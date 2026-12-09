@@ -1,0 +1,336 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.10",
+  "slug": "crane",
+  "skill": "lifts",
+  "colour": "cream white",
+  "note": "Look C body 10, the four-wheeled crane (lifts), cream white. Built on crew_parts.py with shared 20 cm block skin, 3D eyes/lids, clasps, sockets, spoked brass wheels with worn leather tyres, deploying side outriggers, slewing turntable house, rope-wound winch drum, two-stage open 3D steel lattice boom, grooved brass pulleys, drop cable, and forged steel J-hook.",
+  "root": "gearling.10",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.608,
+  "block_edge_m": 0.2,
+  "size_working_m": {
+    "width": 0.348,
+    "height": 0.608,
+    "depth": 0.543
+  },
+  "meshes": {
+    "body": "crane-body",
+    "shell": "crane-shell"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "crane-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "mount": "eye-mount.L",
+      "forward": [
+        0.207912,
+        0.0,
+        0.978148
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        0.978148,
+        -0.0,
+        -0.207912
+      ],
+      "upper_shut_deg": 30.0,
+      "lower_shut_deg": -20.0,
+      "lid_follow": 0.25,
+      "radius_m": 0.0185
+    },
+    "R": {
+      "joint": "eye.R",
+      "mount": "eye-mount.R",
+      "forward": [
+        -0.207912,
+        0.0,
+        0.978148
+      ],
+      "up": [
+        0.0,
+        1.0,
+        -0.0
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        0.978148,
+        0.0,
+        0.207912
+      ],
+      "upper_shut_deg": 30.0,
+      "lower_shut_deg": -20.0,
+      "lid_follow": 0.25,
+      "radius_m": 0.0185
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 3.6,
+      "loop": true
+    },
+    "drive": {
+      "length": 1.0,
+      "loop": true,
+      "ground_speed_mps": 0.3519
+    },
+    "turn.left": {
+      "length": 1.2,
+      "loop": true
+    },
+    "turn.right": {
+      "length": 1.2,
+      "loop": true
+    },
+    "follow": {
+      "length": 0.6,
+      "loop": true,
+      "ground_speed_mps": 0.5864
+    },
+    "hold": {
+      "length": 1.0,
+      "loop": true
+    },
+    "fold": {
+      "length": 2.6,
+      "loop": false,
+      "ends_in": "block"
+    },
+    "unfold": {
+      "length": 2.6,
+      "loop": false,
+      "starts_in": "block"
+    },
+    "clasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "unclasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "lap": {
+      "length": 0.4,
+      "loop": true,
+      "ground_speed_mps": 0.8796
+    },
+    "happy": {
+      "length": 1.8,
+      "loop": false
+    },
+    "lift": {
+      "length": 3.0,
+      "loop": false
+    },
+    "blink": {
+      "length": 0.3,
+      "loop": false
+    }
+  },
+  "markers": [
+    "carry-spot",
+    "chirp",
+    "socket.top",
+    "socket.bottom",
+    "hook-spot"
+  ],
+  "collision": "crane.collision",
+  "expect_nodes": [
+    "gearling.10",
+    "body",
+    "chassis",
+    "gear",
+    "outrigger.L",
+    "foot.L",
+    "outrigger.R",
+    "foot.R",
+    "house",
+    "winch",
+    "boom.lower",
+    "cable.rear",
+    "boom.upper",
+    "pulley.tip",
+    "hook.pivot",
+    "cable.drop",
+    "hook.block",
+    "wheel.fl",
+    "wheel.fr",
+    "wheel.bl",
+    "wheel.br",
+    "cowl",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "clasp.L",
+    "hook.L",
+    "clasp.R",
+    "hook.R",
+    "crane-body",
+    "crane-shell"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": null
+  },
+  "clasp": {
+    "hooks": {
+      "L": "hook.L",
+      "R": "hook.R"
+    },
+    "mounts": {
+      "L": "clasp.L",
+      "R": "clasp.R"
+    },
+    "hook_axis": {
+      "L": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "R": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "open_deg": -100.0,
+    "gap_m": 0.03,
+    "pitch_m": 0.23,
+    "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
+  },
+  "crane": {
+    "drop_len_m": 0.18799999999999994,
+    "rear_cable_len_m": 0.3044
+  },
+  "fold": {
+    "mounts": {
+      "eye-mount.L": {
+        "translation": [
+          0.05,
+          -0.144,
+          0.0925
+        ],
+        "rotation": [
+          0.0,
+          -0.1045285,
+          -0.0,
+          0.9945219
+        ]
+      },
+      "eye-mount.R": {
+        "translation": [
+          -0.05,
+          -0.144,
+          0.0925
+        ],
+        "rotation": [
+          0.0,
+          0.1045285,
+          0.0,
+          0.9945219
+        ]
+      },
+      "clasp.L": {
+        "translation": [
+          0.098,
+          -0.144,
+          -0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      "clasp.R": {
+        "translation": [
+          -0.098,
+          -0.144,
+          -0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "block_box_m": {
+      "note": "the folded block as drawn: 20 cm cube to its caps, real 3D eyes proud of the front",
+      "min": [
+        -0.1,
+        0.0,
+        -0.1
+      ],
+      "max": [
+        0.1,
+        0.2,
+        0.114
+      ]
+    },
+    "sockets": {
+      "top": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "bottom": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "wheels": {
+    "front": [
+      {
+        "joint": "wheel.fl",
+        "radius_m": 0.056
+      },
+      {
+        "joint": "wheel.fr",
+        "radius_m": 0.056
+      }
+    ],
+    "rear": [
+      {
+        "joint": "wheel.bl",
+        "radius_m": 0.056
+      },
+      {
+        "joint": "wheel.br",
+        "radius_m": 0.056
+      }
+    ]
+  }
+}

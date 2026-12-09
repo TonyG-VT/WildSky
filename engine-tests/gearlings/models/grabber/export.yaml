@@ -1,0 +1,97 @@
+# Web export config for Body 6: Grabber Cart (gearling.06, slug 'grabber', full + lite).
+schema: aetherwild-web-export/1
+note: Look C Gearling Body 6 (grabber cart, full + 2020 iPad lite), lane gearling-models-b.
+
+out_dir: ./out
+plain_dir: plain
+manifest: manifest.json
+evidence_dir: ./evidence
+
+render: { capture_height_px: 1800, fov_deg: 45 }
+
+model_defaults:
+  geometry: { meshopt: true, position_bits: 14, position_grid: file, texcoord_bits: 16, color_bits: 12, weight_bits: 8 }
+
+presets:
+  gearling:
+    note: Gearling full web preset (from export-standin.yaml).
+    seen_from_m: 1.5
+    detail_views: [eye.L]
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+  gearling_lite:
+    note: "2020 iPad (A12, 3 GB) lite preset (512 KTX2 atlas cap after clean 1024 bake)."
+    seen_from_m: 1.5
+    detail_views: [eye.L]
+    textures:
+      baseColor: { max_size: 512, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      emissive: { max_size: 256, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+
+models:
+  - id: grabber
+    source: /Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/grabber/grabber.plain.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp, grip-spot, socket.top, socket.bottom]
+    expect_nodes:
+      - gearling.06
+      - body
+      - chassis
+      - gear
+      - turret
+      - arm.lower
+      - arm.mid
+      - arm.fore
+      - wrist
+      - jaw.front
+      - jaw.back
+      - "cyl.{lower,mid,fore}.{barrel,rod}"
+      - "wheel.{fl,fr,bl,br}"
+      - cowl
+      - "eye-mount.{L,R}"
+      - "eye.{L,R}"
+      - "eyelid.{L,R}"
+      - "eyelid.low.{L,R}"
+      - "clasp.{L,R}"
+      - "hook.{L,R}"
+      - grabber-body
+      - grabber-shell
+      - grabber.collision
+  - id: grabber.lite
+    source: /Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/grabber/grabber.lite.plain.glb
+    preset: gearling_lite
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp, grip-spot, socket.top, socket.bottom]
+    expect_nodes:
+      - gearling.06
+      - body
+      - chassis
+      - gear
+      - turret
+      - arm.lower
+      - arm.mid
+      - arm.fore
+      - wrist
+      - jaw.front
+      - jaw.back
+      - "cyl.{lower,mid,fore}.{barrel,rod}"
+      - "wheel.{fl,fr,bl,br}"
+      - cowl
+      - "eye-mount.{L,R}"
+      - "eye.{L,R}"
+      - "eyelid.{L,R}"
+      - "eyelid.low.{L,R}"
+      - "clasp.{L,R}"
+      - "hook.{L,R}"
+      - grabber-body
+      - grabber-shell
+      - grabber.collision

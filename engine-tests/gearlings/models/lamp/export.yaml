@@ -1,0 +1,99 @@
+# Web export config for Body 4: Lamp Carrier (gearling.04, slug 'lamp', full + lite).
+# Emissive max_size is capped at 512 and mip chainColorPsnr waived to 26 because only the ribbed
+# searchlight Fresnel lens emits (sparse emissive island, see tools/art/gearling-crew/FINISH.md §9-10).
+schema: aetherwild-web-export/1
+note: Look C Gearling Body 4 (lamp carrier, full + 2020 iPad lite), lane gearling-models-b.
+
+out_dir: ./out
+plain_dir: plain
+manifest: manifest.json
+evidence_dir: ./evidence
+
+render: { capture_height_px: 1800, fov_deg: 45 }
+
+model_defaults:
+  geometry: { meshopt: true, position_bits: 14, position_grid: file, texcoord_bits: 16, color_bits: 12, weight_bits: 8 }
+
+presets:
+  gearling:
+    note: Gearling full web preset with 512 emissive cap and sparse-emissive mip PSNR waiver (FINISH.md §10).
+    seen_from_m: 1.5
+    detail_views: [eye.L]
+    quality_thresholds: { mip: { chainColorPsnr: 26 } }
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      emissive: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+  gearling_lite:
+    note: "2020 iPad (A12, 3 GB) lite preset (512 KTX2 atlas cap after clean 1024 bake)."
+    seen_from_m: 1.5
+    detail_views: [eye.L]
+    quality_thresholds: { mip: { chainColorPsnr: 26 } }
+    textures:
+      baseColor: { max_size: 512, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: 512, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      emissive: { max_size: 256, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+
+models:
+  - id: lamp
+    source: /Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/lamp/lamp.plain.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp, lamp-beam, socket.top, socket.bottom]
+    expect_nodes:
+      - gearling.04
+      - body
+      - chassis
+      - gear
+      - mast.base
+      - mast.yaw
+      - mast.pole
+      - lamp.pitch
+      - fork
+      - wheel.f
+      - wheel.bl
+      - wheel.br
+      - cowl
+      - "eye-mount.{L,R}"
+      - "eye.{L,R}"
+      - "eyelid.{L,R}"
+      - "eyelid.low.{L,R}"
+      - "clasp.{L,R}"
+      - "hook.{L,R}"
+      - lamp-body
+      - lamp-shell
+      - lamp.collision
+  - id: lamp.lite
+    source: /Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/lamp/lamp.lite.plain.glb
+    preset: gearling_lite
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp, lamp-beam, socket.top, socket.bottom]
+    expect_nodes:
+      - gearling.04
+      - body
+      - chassis
+      - gear
+      - mast.base
+      - mast.yaw
+      - mast.pole
+      - lamp.pitch
+      - fork
+      - wheel.f
+      - wheel.bl
+      - wheel.br
+      - cowl
+      - "eye-mount.{L,R}"
+      - "eye.{L,R}"
+      - "eyelid.{L,R}"
+      - "eyelid.low.{L,R}"
+      - "clasp.{L,R}"
+      - "hook.{L,R}"
+      - lamp-body
+      - lamp-shell
+      - lamp.collision

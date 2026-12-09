@@ -1,0 +1,926 @@
+{
+ "slug": "crane",
+ "id": "gearling.10",
+ "lite": false,
+ "tex": 2048,
+ "crew": {
+  "slug": "crane",
+  "id": "gearling.10",
+  "lite": false,
+  "joints": 33,
+  "templates": 25,
+  "instances": 36,
+  "triangles": 62196,
+  "markers": [
+   "carry-spot",
+   "chirp",
+   "hook-spot",
+   "socket.bottom",
+   "socket.top"
+  ]
+ },
+ "options": {
+  "normal": false,
+  "bake": true,
+  "mask_samples": 16,
+  "map_samples": 4,
+  "margin_px": 8,
+  "trace": {},
+  "pictures": true,
+  "look": true
+ },
+ "uv": {
+  "px_per_cm_lowest": 5.53,
+  "px_per_cm_lowest_in": "skirt",
+  "px_per_cm_median": 7.04,
+  "px_per_cm_p05": 6.06,
+  "px_per_cm_yardstick": 12.3,
+  "stretch_worst_p99": 2.1,
+  "stretch_worst_in": "skin",
+  "templates": {
+   "skin": {
+    "px_per_cm_median": 8.1,
+    "islands": 6,
+    "importance": 2.0,
+    "uv": "keep",
+    "group": "shell",
+    "copies": 1,
+    "stretch_p99": 2.1
+   },
+   "socket-rings": {
+    "px_per_cm_median": 6.77,
+    "islands": 19,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "shell",
+    "copies": 1,
+    "stretch_p99": 1.03
+   },
+   "caps": {
+    "px_per_cm_median": 5.56,
+    "islands": 336,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "cap",
+    "copies": 1,
+    "stretch_p99": 1.18
+   },
+   "eye": {
+    "px_per_cm_median": 11.05,
+    "islands": 7,
+    "importance": 4.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.06
+   },
+   "eye-rim": {
+    "px_per_cm_median": 6.77,
+    "islands": 23,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.05
+   },
+   "lid-upper": {
+    "px_per_cm_median": 6.77,
+    "islands": 13,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.07
+   },
+   "lid-lower": {
+    "px_per_cm_median": 5.53,
+    "islands": 13,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.07
+   },
+   "clasp": {
+    "px_per_cm_median": 7.82,
+    "islands": 77,
+    "importance": 2.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.01
+   },
+   "hook": {
+    "px_per_cm_median": 7.82,
+    "islands": 24,
+    "importance": 2.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.04
+   },
+   "skirt": {
+    "px_per_cm_median": 5.53,
+    "islands": 68,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "trim",
+    "copies": 1,
+    "stretch_p99": 1.03
+   },
+   "wheel": {
+    "px_per_cm_median": 7.0,
+    "islands": 245,
+    "importance": 1.6,
+    "uv": "smart",
+    "group": "body",
+    "copies": 4,
+    "stretch_p99": 1.05
+   },
+   "chassis": {
+    "px_per_cm_median": 7.62,
+    "islands": 914,
+    "importance": 1.9,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.05
+   },
+   "diff-gear": {
+    "px_per_cm_median": 6.06,
+    "islands": 328,
+    "importance": 1.2,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.0
+   },
+   "outrigger-leg": {
+    "px_per_cm_median": 6.06,
+    "islands": 118,
+    "importance": 1.2,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.0
+   },
+   "outrigger-foot": {
+    "px_per_cm_median": 5.53,
+    "islands": 64,
+    "importance": 1.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 2,
+    "stretch_p99": 1.0
+   },
+   "house": {
+    "px_per_cm_median": 7.0,
+    "islands": 346,
+    "importance": 1.6,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.06
+   },
+   "winch": {
+    "px_per_cm_median": 6.77,
+    "islands": 358,
+    "importance": 1.5,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.0
+   },
+   "cable-rear": {
+    "px_per_cm_median": 6.06,
+    "islands": 14,
+    "importance": 1.2,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.0
+   },
+   "boom-lower": {
+    "px_per_cm_median": 8.2,
+    "islands": 538,
+    "importance": 2.2,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.05
+   },
+   "boom-upper": {
+    "px_per_cm_median": 8.2,
+    "islands": 493,
+    "importance": 2.2,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.0
+   },
+   "pulley-tip": {
+    "px_per_cm_median": 7.0,
+    "islands": 108,
+    "importance": 1.6,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.04
+   },
+   "cable-drop": {
+    "px_per_cm_median": 6.06,
+    "islands": 24,
+    "importance": 1.2,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.0
+   },
+   "hook-block": {
+    "px_per_cm_median": 7.82,
+    "islands": 266,
+    "importance": 2.0,
+    "uv": "smart",
+    "group": "body",
+    "copies": 1,
+    "stretch_p99": 1.06
+   }
+  },
+  "tex": 2048,
+  "margin_px": 8,
+  "gap_px": 8,
+  "gap_ok": true,
+  "edge_px": 4,
+  "coverage": 0.2168,
+  "islands": 4402,
+  "overlap_texels": 0,
+  "fold_texels": {
+   "chassis": 201
+  },
+  "packs": 1,
+  "pack_shape": "CONCAVE",
+  "islands_turned": true,
+  "islands_grown": [
+   [
+    "socket-rings",
+    1
+   ],
+   [
+    "caps",
+    288
+   ],
+   [
+    "eye-rim",
+    3
+   ],
+   [
+    "lid-lower",
+    1
+   ],
+   [
+    "clasp",
+    42
+   ],
+   [
+    "hook",
+    11
+   ],
+   [
+    "skirt",
+    44
+   ],
+   [
+    "wheel",
+    124
+   ],
+   [
+    "chassis",
+    408
+   ],
+   [
+    "diff-gear",
+    172
+   ],
+   [
+    "outrigger-leg",
+    55
+   ],
+   [
+    "outrigger-foot",
+    50
+   ],
+   [
+    "house",
+    206
+   ],
+   [
+    "winch",
+    164
+   ],
+   [
+    "cable-rear",
+    8
+   ],
+   [
+    "boom-lower",
+    102
+   ],
+   [
+    "boom-upper",
+    80
+   ],
+   [
+    "pulley-tip",
+    66
+   ],
+   [
+    "cable-drop",
+    12
+   ],
+   [
+    "hook-block",
+    134
+   ]
+  ],
+  "islands_without_a_texel": 3,
+  "mips_the_gap_survives": 3,
+  "swatch": {
+   "materials": [
+    "brass",
+    "dark"
+   ],
+   "patch_px": 16,
+   "strip_px": 32,
+   "templates": [
+    "rivets",
+    "socket-holes"
+   ]
+  },
+  "keep": [
+   "skin"
+  ],
+  "projection_only": [],
+  "seconds": {
+   "unwrap": 1.43,
+   "islands": 0.29,
+   "pack": 5.24,
+   "measure": 0.81
+  }
+ },
+ "trace": {
+  "rule": "the first copy of each template (crew.place order), unless trace= names another: one bake per template, the same answer every run, and a body script can point it at the copy whose surroundings matter most",
+  "copies": {
+   "skin": "skin",
+   "socket-rings": "socket-rings",
+   "caps": "caps",
+   "eye": "eye-l",
+   "eye-rim": "eye-rim-l",
+   "lid-upper": "lid-upper-l",
+   "lid-lower": "lid-lower-l",
+   "clasp": "clasp-l",
+   "hook": "hook-l",
+   "skirt": "skirt",
+   "wheel": "wheel-fl",
+   "chassis": "chassis",
+   "diff-gear": "diff-gear",
+   "outrigger-leg": "outrigger-L",
+   "outrigger-foot": "foot-L",
+   "house": "house",
+   "winch": "winch",
+   "cable-rear": "cable-rear",
+   "boom-lower": "boom-lower",
+   "boom-upper": "boom-upper",
+   "pulley-tip": "pulley-tip",
+   "cable-drop": "cable-drop",
+   "hook-block": "hook-block"
+  }
+ },
+ "counts": {
+  "triangles": {
+   "body": 40088,
+   "shell": 22060,
+   "total": 62148
+  },
+  "vertices": {
+   "body": 46626,
+   "shell": 17612
+  },
+  "joints": 33,
+  "markers": 5,
+  "templates": 25,
+  "instances": 36,
+  "dropped_triangles": {
+   "house": 48
+  },
+  "tiny_triangles_under_0.0001mm2": {},
+  "index_type": {
+   "body": "uint16",
+   "shell": "uint16"
+  }
+ },
+ "paint": {
+  "owned_texels": 909441,
+  "unbaked": {
+   "base": 0,
+   "rm": 0
+  },
+  "pink": 0,
+  "black": 0,
+  "nan": {
+   "base": 0,
+   "orm": 0
+  },
+  "png_bytes": {
+   "colour": 2192724,
+   "orm": 2993822
+  },
+  "ok": true
+ },
+ "bake": {
+  "masks": {
+   "passes": [
+    {
+     "group": "shell",
+     "block": 0.0,
+     "present": [
+      "shell"
+     ],
+     "traced": [
+      "skin",
+      "socket-rings"
+     ]
+    },
+    {
+     "group": "shell",
+     "block": 1.0,
+     "present": [
+      "shell"
+     ],
+     "traced": [
+      "skin",
+      "socket-rings"
+     ]
+    },
+    {
+     "group": "cap",
+     "block": 1.0,
+     "present": [
+      "shell",
+      "cap"
+     ],
+     "traced": [
+      "caps"
+     ]
+    },
+    {
+     "group": "body",
+     "block": 0.0,
+     "present": "all",
+     "traced": [
+      "eye-l",
+      "eye-rim-l",
+      "lid-upper-l",
+      "lid-lower-l",
+      "clasp-l",
+      "hook-l",
+      "wheel-fl",
+      "chassis",
+      "diff-gear",
+      "outrigger-L",
+      "foot-L",
+      "house",
+      "winch",
+      "cable-rear",
+      "boom-lower",
+      "boom-upper",
+      "pulley-tip",
+      "cable-drop",
+      "hook-block"
+     ]
+    },
+    {
+     "group": "trim",
+     "block": 0.0,
+     "present": [
+      "shell",
+      "trim"
+     ],
+     "traced": [
+      "skirt"
+     ]
+    }
+   ],
+   "groups": {
+    "shell": {
+     "templates": [
+      "skin",
+      "socket-rings"
+     ]
+    },
+    "cap": {
+     "templates": [
+      "caps"
+     ]
+    },
+    "body": {
+     "templates": [
+      "eye",
+      "eye-rim",
+      "lid-upper",
+      "lid-lower",
+      "clasp",
+      "hook",
+      "wheel",
+      "chassis",
+      "diff-gear",
+      "outrigger-leg",
+      "outrigger-foot",
+      "house",
+      "winch",
+      "cable-rear",
+      "boom-lower",
+      "boom-upper",
+      "pulley-tip",
+      "cable-drop",
+      "hook-block"
+     ]
+    },
+    "trim": {
+     "templates": [
+      "skirt"
+     ]
+    }
+   },
+   "unbaked_texels": 0,
+   "unbaked_by_template": {}
+  },
+  "unbaked_texels": {
+   "base": 0,
+   "rm": 0
+  },
+  "unbaked_by_template": {}
+ },
+ "glb": {
+  "path": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/crane.plain.glb",
+  "bytes": 9334460,
+  "sha256": "4c2d36d0351ac7c3d0eb1c163dd58bf72d016a55f72df2ab1604b8fa022251f2",
+  "index_type": {
+   "body": "uint16",
+   "shell": "uint16"
+  },
+  "joint_type": "uint8",
+  "images": [
+   "colour",
+   "orm"
+  ],
+  "collision": {
+   "lo": [
+    -0.175,
+    0.0,
+    -0.235
+   ],
+   "hi": [
+    0.175,
+    0.62,
+    0.315
+   ]
+  }
+ },
+ "rig_map_data": {
+  "read": [
+   "note",
+   "eyes",
+   "clips",
+   "look"
+  ],
+  "passed_through": [
+   "clasp",
+   "crane",
+   "fold",
+   "wheels"
+  ],
+  "missing": []
+ },
+ "bounds": {
+  "rest_lo": [
+   -0.174,
+   0.0,
+   -0.231
+  ],
+  "rest_hi": [
+   0.174,
+   0.608,
+   0.312
+  ],
+  "block_lo": [
+   -0.1,
+   0.0,
+   -0.1
+  ],
+  "block_hi": [
+   0.1,
+   0.2,
+   0.1
+  ]
+ },
+ "rig_map": {
+  "path": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/rig-map.json",
+  "sha256": "af507fb036f5e2f2804d51f9e18d86d05b95be0bde53cb708c3fbd65bf7f2911"
+ },
+ "readback": [
+  {
+   "case": "rest",
+   "block": 0.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 3.5e-05,
+   "body_mean_mm": 7e-06,
+   "body_worst_part": "pulley-tip",
+   "body_deg": 0.0,
+   "body_deg_worst_part": "diff-gear",
+   "body_deg_over_1": 0,
+   "body_deg_worst_at": [
+    -0.0517,
+    0.05091,
+    0.11291
+   ],
+   "shell_mm": 2.7e-05,
+   "shell_mean_mm": 1.3e-05,
+   "shell_worst_part": "skin",
+   "shell_deg": 0.0096,
+   "shell_deg_worst_part": "caps",
+   "shell_deg_over_1": 0,
+   "shell_deg_worst_at": [
+    -0.01891,
+    0.23026,
+    0.00909
+   ]
+  },
+  {
+   "case": "pose1",
+   "block": 0.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 6.9e-05,
+   "body_mean_mm": 1.3e-05,
+   "body_worst_part": "cable-drop",
+   "body_deg": 0.0,
+   "body_deg_worst_part": "cable-drop",
+   "body_deg_over_1": 0,
+   "body_deg_worst_at": [
+    0.0793,
+    0.36581,
+    0.19067
+   ],
+   "shell_mm": 2.9e-05,
+   "shell_mean_mm": 1.4e-05,
+   "shell_worst_part": "skin"
+  },
+  {
+   "case": "pose2",
+   "block": 0.5,
+   "stage_lost_mm": 0.0,
+   "body_mm": 3.3e-05,
+   "body_mean_mm": 8e-06,
+   "body_worst_part": "eye-rim-l",
+   "body_deg": 0.0,
+   "body_deg_worst_part": "boom-lower",
+   "body_deg_over_1": 0,
+   "body_deg_worst_at": [
+    -0.01292,
+    0.24372,
+    0.06982
+   ],
+   "shell_mm": 2.8e-05,
+   "shell_mean_mm": 1.3e-05,
+   "shell_worst_part": "skin"
+  },
+  {
+   "case": "pose3",
+   "block": 1.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 3.3e-05,
+   "body_mean_mm": 6e-06,
+   "body_worst_part": "eye-rim-l",
+   "body_deg": 0.0,
+   "body_deg_worst_part": "boom-lower",
+   "body_deg_over_1": 0,
+   "body_deg_worst_at": [
+    0.00051,
+    0.13244,
+    -0.0041
+   ],
+   "shell_mm": 2e-05,
+   "shell_mean_mm": 1.2e-05,
+   "shell_worst_part": "caps"
+  },
+  {
+   "case": "block",
+   "block": 1.0,
+   "stage_lost_mm": 0.0,
+   "body_mm": 3.5e-05,
+   "body_mean_mm": 7e-06,
+   "body_worst_part": "pulley-tip",
+   "body_deg": 0.0,
+   "body_deg_worst_part": "diff-gear",
+   "body_deg_over_1": 0,
+   "body_deg_worst_at": [
+    -0.0517,
+    0.05091,
+    0.11291
+   ],
+   "shell_mm": 2e-05,
+   "shell_mean_mm": 1.2e-05,
+   "shell_worst_part": "caps",
+   "shell_deg": 0.0023,
+   "shell_deg_worst_part": "skin",
+   "shell_deg_over_1": 0,
+   "shell_deg_worst_at": [
+    0.098,
+    0.13513,
+    -0.00221
+   ]
+  }
+ ],
+ "atlas_sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.atlas.png",
+ "pictures": {
+  "views": [
+   [
+    "hero",
+    0.0
+   ],
+   [
+    "back",
+    0.0
+   ],
+   [
+    "hero",
+    1.0
+   ]
+  ],
+  "sheets": {
+   "live_vs_baked": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.live-vs-baked.png"
+  },
+  "mean_diff_live_vs_baked": {
+   "hero": 0.35,
+   "back": 0.4,
+   "hero-block": 0.73
+  },
+  "mean_diff_normal_off_vs_on": {}
+ },
+ "look_check": {
+  "ao": {
+   "exit": 0,
+   "seconds": 10.2,
+   "sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.look-ao.png",
+   "result": {
+    "pixels": 85610,
+    "mean": 36.428,
+    "p95": 119.757,
+    "share_over_16": 0.5297,
+    "outline_mismatch": 0.00359
+   }
+  },
+  "ao_crew_reach": {
+   "exit": 0,
+   "seconds": 8.8,
+   "sheet": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-models-b/engine-tests/gearlings/models/crane/pictures/crane.look-ao_crew_reach.png",
+   "result": {
+    "pixels": 85610,
+    "mean": 11.937,
+    "p95": 58.437,
+    "share_over_16": 0.20737,
+    "outline_mismatch": 0.00359
+   }
+  },
+  "note": "ao: look_check's own reach (a quarter of the body); ao_crew_reach: the reach the crew traces with (0.029999999329447746 m); normal: against a copy with every hard edge rounded 1.5 mm; normal_without_map: the control"
+ },
+ "raw": {
+  "maps": {
+   "colour": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane/crane.colour.png",
+    "bytes": 2192724,
+    "sha256": "8d8013afda60bd31ace4ad3d446427015be13bfd2e98a52fe73350189a64dcec"
+   },
+   "orm": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane/crane.orm.png",
+    "bytes": 2993822,
+    "sha256": "19afa2f7301762f0c043c9a439365809daee25548852322e8993e8cad97d0788"
+   },
+   "masks": {
+    "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane/crane.masks.exr",
+    "bytes": 10414781,
+    "sha256": "a12cae4f283a176e53db336c54ef32ebed12cac2deff88610982fa73a0621361",
+    "format": "OpenEXR half, ZIP; R edge, G close shade, B wide shade"
+   }
+  },
+  "blend": {
+   "path": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane/crane.finish.blend",
+   "bytes": 1565275,
+   "sha256": "1f25290425c1f095eea78180ac0eb90a183e80db7fc51e0f3409cfd104c82097",
+   "holds": "templates (crew materials, live masks) + the body staged at rest (raw-*) wearing finish-baked, which reads the maps beside it"
+  }
+ },
+ "seconds": {
+  "layout": 8.48,
+  "meshes": 0.29,
+  "bake masks shell": 6.48,
+  "bake masks shell (block edge)": 3.15,
+  "bake masks cap": 0.51,
+  "bake masks body": 25.34,
+  "bake masks trim": 0.48,
+  "bake base (work shape)": 5.35,
+  "bake rm (work shape)": 6.03,
+  "bake base (block shape)": 0.34,
+  "bake rm (block shape)": 0.26,
+  "maps": 5.74,
+  "glb": 0.17,
+  "rig map": 0.0,
+  "read-back": 0.71,
+  "pictures": 105.78,
+  "save raw": 0.41,
+  "look_check": 18.97,
+  "total": 192.53
+ },
+ "checks": [
+  {
+   "check": "read-back points",
+   "ok": true,
+   "detail": "worst 0.000069 mm over 5 cases (limit 0.050 mm)"
+  },
+  {
+   "check": "read-back normals",
+   "ok": true,
+   "detail": "worst 0.0096 deg (limit 1.0)"
+  },
+  {
+   "check": "nodes",
+   "ok": true,
+   "detail": "42 nodes, every expected name once"
+  },
+  {
+   "check": "markers",
+   "ok": true,
+   "detail": "5 empty marker nodes with extras.marker"
+  },
+  {
+   "check": "morph",
+   "ok": true,
+   "detail": "morphs {'crane-shell': ['block']}"
+  },
+  {
+   "check": "morph weights",
+   "ok": true,
+   "detail": "shell weights [0]"
+  },
+  {
+   "check": "bind matrices",
+   "ok": true,
+   "detail": "translation-only inverse bind matrices for 33 joints"
+  },
+  {
+   "check": "joints at rest",
+   "ok": true,
+   "detail": "33 joints carry a translation only"
+  },
+  {
+   "check": "collision",
+   "ok": true,
+   "detail": "closed box True"
+  },
+  {
+   "check": "every island painted",
+   "ok": true,
+   "detail": "unbaked {'base': 0, 'rm': 0}, pink 0, black 0, NaN {'base': 0, 'orm': 0}"
+  },
+  {
+   "check": "masks traced",
+   "ok": true,
+   "detail": "unbaked mask texels 0"
+  },
+  {
+   "check": "layout",
+   "ok": true,
+   "detail": "gap 8 px (asked 8), overlap 0 texels"
+  },
+  {
+   "check": "16-bit indices where they fit",
+   "ok": true,
+   "detail": {
+    "body": "uint16",
+    "shell": "uint16"
+   }
+  },
+  {
+   "check": ".blend key check",
+   "ok": true,
+   "detail": "blend_key_check.py on /Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane: exit 0, 0 line(s) listed"
+  }
+ ],
+ "warns": [
+  "template 'chassis': 201 texel(s) are shared by two of its own faces (under the limit)",
+  "3 island(s) are too small to own a texel, so their faces take a neighbour's colour (in chassis, hook, outrigger-foot)",
+  "template 'house': 48 triangle(s) with no area were left out of the game file",
+  "raw_dir /Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/gearlings/crane is inside the working copy /Users/tony.guillaro/Code/nerdy-games/aetherwild and git does not ignore it: keep its .blend out of every commit"
+ ],
+ "errors": [],
+ "ok": true
+}

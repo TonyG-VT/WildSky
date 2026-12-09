@@ -1,0 +1,346 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.06",
+  "slug": "grabber",
+  "skill": "grips",
+  "colour": "poppy red",
+  "note": "Look C body 6, the four-wheeled grabber cart (grips), poppy red. Built on crew_parts.py with shared 20 cm block skin, 3D eyes/lids, clasps, sockets, spoked brass wheels with worn leather tyres, differential spur gears, spring drum, coil shocks, rear brass turntable, 3-segment jointed arm with three aiming hydraulic cylinders, and two serrated bare-steel pincer jaws.",
+  "root": "gearling.06",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.6145,
+  "block_edge_m": 0.202,
+  "size_working_m": {
+    "width": 0.2982,
+    "height": 0.6145,
+    "depth": 0.4282
+  },
+  "meshes": {
+    "body": "grabber-body",
+    "shell": "grabber-shell"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "grabber-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "mount": "eye-mount.L",
+      "forward": [
+        0.207912,
+        0.0,
+        0.978148
+      ],
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        0.978148,
+        0.0,
+        -0.207912
+      ],
+      "upper_shut_deg": 30.0,
+      "lower_shut_deg": -20.0,
+      "lid_follow": 0.25,
+      "radius_m": 0.0185
+    },
+    "R": {
+      "joint": "eye.R",
+      "mount": "eye-mount.R",
+      "forward": [
+        -0.207912,
+        0.0,
+        0.978148
+      ],
+      "up": [
+        0.0,
+        1.0,
+        -0.0
+      ],
+      "max_yaw_deg": 28,
+      "max_pitch_deg": 20,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        0.978148,
+        0.0,
+        0.207912
+      ],
+      "upper_shut_deg": 30.0,
+      "lower_shut_deg": -20.0,
+      "lid_follow": 0.25,
+      "radius_m": 0.0185
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 3.6,
+      "loop": true
+    },
+    "drive": {
+      "length": 1.0,
+      "loop": true,
+      "ground_speed_mps": 0.377
+    },
+    "turn.left": {
+      "length": 1.2,
+      "loop": true
+    },
+    "turn.right": {
+      "length": 1.2,
+      "loop": true
+    },
+    "follow": {
+      "length": 0.6,
+      "loop": true,
+      "ground_speed_mps": 0.6283
+    },
+    "hold": {
+      "length": 1.0,
+      "loop": true
+    },
+    "fold": {
+      "length": 2.6,
+      "loop": false,
+      "ends_in": "block"
+    },
+    "unfold": {
+      "length": 2.6,
+      "loop": false,
+      "starts_in": "block"
+    },
+    "clasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "unclasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block"
+    },
+    "lap": {
+      "length": 0.4,
+      "loop": true,
+      "ground_speed_mps": 0.9425
+    },
+    "happy": {
+      "length": 1.8,
+      "loop": false
+    },
+    "grip": {
+      "length": 2.8,
+      "loop": false
+    },
+    "blink": {
+      "length": 0.3,
+      "loop": false
+    }
+  },
+  "markers": [
+    "carry-spot",
+    "chirp",
+    "socket.top",
+    "socket.bottom",
+    "grip-spot"
+  ],
+  "collision": "grabber.collision",
+  "expect_nodes": [
+    "gearling.06",
+    "body",
+    "chassis",
+    "gear",
+    "turret",
+    "arm.lower",
+    "arm.mid",
+    "arm.fore",
+    "wrist",
+    "jaw.front",
+    "jaw.back",
+    "wheel.fl",
+    "wheel.fr",
+    "wheel.bl",
+    "wheel.br",
+    "cowl",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "clasp.L",
+    "hook.L",
+    "clasp.R",
+    "hook.R",
+    "cyl.lower.barrel",
+    "cyl.lower.rod",
+    "cyl.mid.barrel",
+    "cyl.mid.rod",
+    "cyl.fore.barrel",
+    "cyl.fore.rod",
+    "grabber-body",
+    "grabber-shell"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": null
+  },
+  "clasp": {
+    "hooks": {
+      "L": "hook.L",
+      "R": "hook.R"
+    },
+    "mounts": {
+      "L": "clasp.L",
+      "R": "clasp.R"
+    },
+    "hook_axis": {
+      "L": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "R": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "open_deg": -100.0,
+    "gap_m": 0.03,
+    "pitch_m": 0.23,
+    "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
+  },
+  "cylinders": {
+    "lower": {
+      "barrel": "cyl.lower.barrel",
+      "rod": "cyl.lower.rod"
+    },
+    "mid": {
+      "barrel": "cyl.mid.barrel",
+      "rod": "cyl.mid.rod"
+    },
+    "fore": {
+      "barrel": "cyl.fore.barrel",
+      "rod": "cyl.fore.rod"
+    }
+  },
+  "fold": {
+    "mounts": {
+      "eye-mount.L": {
+        "translation": [
+          0.05,
+          -0.148,
+          0.0365
+        ],
+        "rotation": [
+          0.0,
+          -0.1045285,
+          -0.0,
+          0.9945219
+        ]
+      },
+      "eye-mount.R": {
+        "translation": [
+          -0.05,
+          -0.148,
+          0.0365
+        ],
+        "rotation": [
+          0.0,
+          0.1045285,
+          0.0,
+          0.9945219
+        ]
+      },
+      "clasp.L": {
+        "translation": [
+          0.098,
+          -0.148,
+          -0.056
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "clasp.R": {
+        "translation": [
+          -0.098,
+          -0.148,
+          -0.056
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          -0.0,
+          1.0
+        ]
+      }
+    },
+    "block_box_m": {
+      "note": "the folded block as drawn: 20 cm cube to its caps, real 3D eyes proud of the front",
+      "min": [
+        -0.1,
+        0.0,
+        -0.1
+      ],
+      "max": [
+        0.1,
+        0.2,
+        0.114
+      ]
+    },
+    "sockets": {
+      "top": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "bottom": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "wheels": {
+    "front": [
+      {
+        "joint": "wheel.fl",
+        "radius_m": 0.06
+      },
+      {
+        "joint": "wheel.fr",
+        "radius_m": 0.06
+      }
+    ],
+    "rear": [
+      {
+        "joint": "wheel.bl",
+        "radius_m": 0.06
+      },
+      {
+        "joint": "wheel.br",
+        "radius_m": 0.06
+      }
+    ]
+  }
+}

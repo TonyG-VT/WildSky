@@ -1,0 +1,42 @@
+{
+  "id": "grabber",
+  "what": "Look C Gearling grabber (gearling.06, grips), working body at rest (morph weight 0): Look C body 6 (C-pair-3b-1.jpg): four-wheeled grabber cart, cowl ~0.34 m, arm knee ~0.62 m",
+  "size_m": {
+    "width": 0.2982,
+    "height": 0.6145,
+    "depth": 0.4282
+  },
+  "tolerance": {
+    "relative": 0.02,
+    "absolute_m": 0.005
+  },
+  "pivot": "floor",
+  "pivot_note": "The root sits on the floor at the centre of the 20 cm folded block; working undercarriage and tools extend slightly ahead and behind the block centre as drawn in Look C.",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "20 cm folded block cube and ~40 cm working Gearling scale beside Rafi (1.10 m)",
+      "source": "aetherwild/docs/decisions.md (2026-12-08 Look C approval) and look-C.png size chart"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "Look C body 6 (C-pair-3b-1.jpg): four-wheeled grabber cart, cowl ~0.34 m, arm knee ~0.62 m",
+      "why": "Matches Look C proportions in ai-runs/aetherwild-demo/look/gearlings-v2/work/C/C-pair-3b-1.jpg while folding cleanly into the shared 20 cm block"
+    }
+  ],
+  "derivation": "Measured directly from built working-body mesh bounds at rest: 0.2982 x 0.6145 x 0.4282 m",
+  "reference": {
+    "height_m": 1.1,
+    "what": "Rafi (library aw-rafi 1.0.0), 1.10 m"
+  }
+}

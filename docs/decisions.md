@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "Even if it's 16 to 19 minutes, that's perfectly fine. More is better than less."
+  - Claude's note: about 4 AM, after Claude said the redrawn first-grade demo is estimated at 16 to 19 minutes against the CTO's 10 to 15 and that a fix round would cut it. So the demo keeps its full length; the fix round turns watching into play but cuts nothing for time.
 - "Yes. The P2 Design Alive animation course is probably the most comprehensive."
   - Claude's note: about 1:15 AM, answering "Send the moves job as written, with these lessons added?". The child's moves are rebuilt from real motion capture (the studio's ActorCore and MoCap Online clips), with Gemini studying real videos of children, and with the course lessons on animation, P2Design's "Alive!" first, then Blender Studio's animation fundamentals and character animation. Job child-moves-2, Claude on Opus on the user's Account 4.
 - "Those look kind of funky. You should probably research, like the AI Studio instructed, actual humans doing it, those motions, so you can mimic them." / "The studio might also contain files that may have just that. I don't know."

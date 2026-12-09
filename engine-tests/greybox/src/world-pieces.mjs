@@ -1,7 +1,7 @@
 // The handed-over GLBs are already in the island's world frame. Their named
 // installation point is the roost origin, including for buildings far from it.
 export const WORLD_PIECES = {
-    'aw-haven-island-v17': { lane: 'island', replaces: ['haven.', 'grass.long'] },
+    'aw-haven-island-v25': { lane: 'island', replaces: ['haven.', 'grass.long'] },
     'aw-haven-way-in': { lane: 'way-in', replaces: ['way.', 'dock.', 'roost.', 'roost-frame.', 'chalk-board.', 'trellis'] },
     'aw-haven-bakery-v6': { lane: 'bakery', replaces: ['bakery.'], open: { node: 'bakery.door', deg: 88 } },
     'aw-haven-square-v16': { lane: 'square', replaces: ['square.'] },

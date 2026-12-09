@@ -1,7 +1,8 @@
-// Opens the grey box's built page in Playwright with no server and no port: every request to http://localhost is
-// answered from this repo's own files (the build-checks and movement-proof way); anything else is refused and counted.
+// Serve the game assets from this checkout on an ephemeral loopback port. Stream large GLBs directly
+// to the browser so their full contents never travel through Playwright’s automation transport.
 // Builds the page first (Vite, engine-tests/greybox/vite.config.ts) unless asked not to.
 import fs from 'node:fs';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -31,30 +32,53 @@ export async function openPage({ browser: kind = 'chromium', query = '', width =
     const args = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'];
     if (uncapped) args.push('--disable-gpu-vsync', '--disable-frame-rate-limit');
     const browser = await type.launch(kind === 'webkit' ? { headless: true } : { headless: true, channel: 'chromium', args });
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
-    if (initScript) await context.addInitScript(initScript);
     const log = { outside: [], missing: [], pageErrors: [], consoleErrors: [] };
-    await context.route('**/*', async (route) => {
-        const url = new URL(route.request().url());
-        // WebKit routes the page's own blob: URLs here too (the KTX2 transcoder's worker, made in the page): they never
-        // leave the browser, so they go through as they are (answering them 404 left WebKit waiting forever)
-        if (url.protocol === 'blob:' || url.protocol === 'data:') return route.continue();
-        if (url.origin !== 'http://localhost') { log.outside.push(url.href); return route.abort(); }
-        const p = decodeURIComponent(url.pathname);
-        const file = path.join(ROOT, path.normalize(p));
-        if (!ALLOWED.some((a) => p.startsWith(a)) || !file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { log.missing.push(p); return route.fulfill({ status: 404, body: 'not found' }); }
-        return route.fulfill({ status: 200, body: fs.readFileSync(file), headers: { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' } });
+    const server = createServer((req, res) => {
+        let pathname;
+        try {
+            pathname = path.posix.normalize(decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
+        } catch {
+            res.writeHead(400).end();
+            return;
+        }
+        const file = path.join(ROOT, pathname);
+        const stat = ALLOWED.some(prefix => pathname.startsWith(prefix)) && fs.statSync(file, { throwIfNoEntry: false });
+        if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
+        if (!stat || !stat.isFile()) { log.missing.push(pathname); res.writeHead(404).end(); return; }
+        res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
+            'Content-Length': stat.size, 'Cache-Control': 'no-store' });
+        if (req.method === 'HEAD') { res.end(); return; }
+        const stream = fs.createReadStream(file);
+        stream.on('error', error => res.destroy(error));
+        res.on('close', () => stream.destroy());
+        stream.pipe(res);
     });
-    const page = await context.newPage();
-    page.on('pageerror', (e) => log.pageErrors.push(String(e.message ?? e)));
-    page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(m.text()); });
-    await page.goto(`http://localhost/engine-tests/greybox/dist/page/index.html${query}`);
-    await page.waitForFunction(() => window.__grey?.ready === true || !!window.__grey?.failed, null, { timeout: 300000 });
-    // the game's loading cover fades out over 0.3 s once the shaders are warm (src/stage/cover.ts): wait until it has
-    // gone, or the first pictures catch it half faded (the opening film's first frames did)
-    await page.waitForFunction(() => !document.querySelector('.aw-cover'), null, { timeout: 30000 }).catch(() => undefined);
-    const info = await page.evaluate(() => ({ ...window.__grey.info, failed: window.__grey.failed ?? null, shots: window.__grey.shots, errors: window.__grey.errors }));
-    return { browser, context, page, log, info };
+    browser.once('disconnected', () => { server.closeAllConnections(); server.close(); });
+    try {
+        await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+        const origin = `http://127.0.0.1:${server.address().port}`;
+        const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+        if (initScript) await context.addInitScript(initScript);
+        await context.route('**/*', route => {
+            const url = new URL(route.request().url());
+            if (url.origin === origin || url.protocol === 'blob:' || url.protocol === 'data:') return route.continue();
+            log.outside.push(url.href);
+            return route.abort();
+        });
+        const page = await context.newPage();
+        page.on('pageerror', (e) => log.pageErrors.push(String(e.message ?? e)));
+        page.on('console', (m) => { if (m.type() === 'error') log.consoleErrors.push(m.text()); });
+        await page.goto(`${origin}/engine-tests/greybox/dist/page/index.html${query}`);
+        await page.waitForFunction(() => window.__grey?.ready === true || !!window.__grey?.failed, null, { timeout: 300000 });
+        // the game's loading cover fades out over 0.3 s once the shaders are warm (src/stage/cover.ts): wait until it has
+        // gone, or the first pictures catch it half faded (the opening film's first frames did)
+        await page.waitForFunction(() => !document.querySelector('.aw-cover'), null, { timeout: 30000 }).catch(() => undefined);
+        const info = await page.evaluate(() => ({ ...window.__grey.info, failed: window.__grey.failed ?? null, shots: window.__grey.shots, errors: window.__grey.errors }));
+        return { browser, context, page, log, info };
+    } catch (error) {
+        await browser.close();
+        throw error;
+    }
 }
 
 /** Waits until `n` more frames have been drawn. */

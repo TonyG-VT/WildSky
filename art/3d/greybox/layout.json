@@ -4,8 +4,8 @@
  "frame": "metres, glTF axes (+Y up); the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south",
  "files": {
   "haven-greybox.glb": {
-   "bytes": 4263920,
-   "sha256": "50030908557942806517d4d0ea55459922bf5aa98285b8ccd76b60886cf583c6",
+   "bytes": 4264012,
+   "sha256": "2d60f353b54a31e808e6cd8bc176a6061b56662ebc89a020b2da991e274f3600",
    "parts": 671,
    "collision_nodes": 380
   },
@@ -44,9 +44,9 @@
    "version": "1.0.0",
    "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09"
   },
-  "aw-haven-island-v17": {
-   "version": "17.0.1",
-   "sha256": "96fd3c9b262a48f453d34506b184019f56e913b6c94cfe1f8e9691197d910245",
+  "aw-haven-island-v25": {
+   "version": "25.0.0",
+   "sha256": "2e240862bc5375d159ca6a988e9e735d766cda289a3146952422a96b0fa0ccba",
    "drawn": {
     "place": "anchor.roost",
     "lane": "island",
@@ -54,8 +54,8 @@
      "haven.",
      "grass.long"
     ],
-    "high": "library/aw-haven-island-v17/island-v17.glb",
-    "low": "library/aw-haven-island-v17/island-v17-low.glb"
+    "high": "library/aw-haven-island-v25/island-v25.glb",
+    "low": "library/aw-haven-island-v25/island-v25-low.glb"
    }
   },
   "aw-haven-way-in": {
@@ -159,8 +159,8 @@
    }
   },
   "aw-haven-water-v10": {
-   "version": "10.0.1",
-   "sha256": "113c2d57a036d067f32dc1fe40b86e2a53188b4076aaebd9f4bdaf59d7666eef",
+   "version": "10.0.2",
+   "sha256": "cc41ae7684623ff0d73d9ede2124e632fae2e734f3168e3c59285230eb08f339",
    "drawn": {
     "place": "anchor.roost",
     "lane": "water",
@@ -198,7 +198,7 @@
   }
  },
  "built_world": {
-  "source": "Island v17 layout-changes.json in the roost world frame",
+  "source": "Island v25 layout-changes.json and island-guide.json in the roost world frame",
   "bounds": {
    "x": [
     -127,
@@ -467,10 +467,67 @@
    20.277771,
    -79.75
   ],
+  "pier_shelves": [
+   {
+    "x": [
+     25,
+     26.9
+    ],
+    "z": [
+     11.9,
+     15.2
+    ],
+    "y": -0.63
+   },
+   {
+    "x": [
+     26.9,
+     28.8
+    ],
+    "z": [
+     11.9,
+     15.2
+    ],
+    "y": -2.23
+   },
+   {
+    "x": [
+     28.8,
+     30.9
+    ],
+    "z": [
+     11.9,
+     15.2
+    ],
+    "y": -3.58
+   }
+  ],
   "collision": {
    "file": "haven-collision.bin",
-   "sha256": "6a11b740f032fd43959b10ff336c2cefe4b71bb74719dcadb1854aaae1568dd3",
-   "bytes": 6368544
+   "sha256": "a15a5c8ee0326464f2700ab9f52591d3e11d3eb8514a51bda3a40003a3e4cb8c",
+   "bytes": 3102000,
+   "islandTiers": {
+    "high": {
+     "file": "haven-island-collision-high.bin",
+     "sha256": "95e463a02d4ec3553d1898d17cda3022a41769725bdef970b2cebf14be6ff4c1",
+     "bytes": 4372644,
+     "scatterHeights": {
+      "file": "haven-plant-heights-high.bin",
+      "sha256": "ae7a117d28d5c0dfa913c1b040363f4413c611b6794d1d386e894a23a779ec81",
+      "bytes": 114310
+     }
+    },
+    "low": {
+     "file": "haven-island-collision-low.bin",
+     "sha256": "262e82d3d672351e2fe043921fcc447af74b96adeee27b49c0ecb53ba77c77be",
+     "bytes": 2739168,
+     "scatterHeights": {
+      "file": "haven-plant-heights-low.bin",
+      "sha256": "dc2843da9edc869e9687bb2813e3627525a27aafc96ad1d1af80efd8892485ac",
+      "bytes": 114310
+     }
+    }
+   }
   }
  },
  "sizes": {
@@ -1848,7 +1905,7 @@
   "grass.gearling-07": {
    "pos": [
     -2.5,
-    0.055,
+    0.0547,
     -17.5
    ],
    "yaw": 0,
@@ -1861,7 +1918,7 @@
   "grass.gearling-08": {
    "pos": [
     1.5,
-    0.055,
+    0.0547,
     -17
    ],
    "yaw": 0,
@@ -1874,7 +1931,7 @@
   "grass.gearling-09": {
    "pos": [
     2,
-    0.055,
+    0.0547,
     -21
    ],
    "yaw": 0,
@@ -1887,7 +1944,7 @@
   "grass.gearling-10": {
    "pos": [
     -1.5,
-    0.055,
+    0.0547,
     -21.5
    ],
    "yaw": 0,
@@ -1900,7 +1957,7 @@
   "grass.far-side": {
    "pos": [
     0,
-    0.055,
+    0.0547,
     -27
    ],
    "yaw": 180,
@@ -2055,7 +2112,7 @@
   "gate.south": {
    "pos": [
     0,
-    -0.0165,
+    -0.0164,
     20.3
    ],
    "yaw": 0,
@@ -2068,7 +2125,7 @@
   "gate.west": {
    "pos": [
     -38.3,
-    -0.0162,
+    -0.0164,
     9.5
    ],
    "yaw": -90,
@@ -2184,7 +2241,7 @@
   "house.02.door": {
    "pos": [
     -54,
-    0,
+    0.04,
     -5.3
    ],
    "yaw": 180,
@@ -2197,7 +2254,7 @@
   "house.03.door": {
    "pos": [
     -45.5,
-    0,
+    0.0355,
     -4.8
    ],
    "yaw": 180,
@@ -2210,7 +2267,7 @@
   "house.04.door": {
    "pos": [
     -41.3,
-    0,
+    0.0162,
     -20
    ],
    "yaw": 270,
@@ -2223,7 +2280,7 @@
   "house.05.door": {
    "pos": [
     -55,
-    0,
+    0.0172,
     -13.8
    ],
    "yaw": 180,
@@ -2236,7 +2293,7 @@
   "house.06.door": {
    "pos": [
     -86,
-    0,
+    -0.0045,
     35.3
    ],
    "yaw": 360,
@@ -2249,7 +2306,7 @@
   "house.07.door": {
    "pos": [
     -87.8,
-    0,
+    -0.0124,
     26.5
    ],
    "yaw": 270,
@@ -2275,7 +2332,7 @@
   "house.09.door": {
    "pos": [
     -52,
-    0,
+    -0.0114,
     31.8
    ],
    "yaw": 360,
@@ -2288,7 +2345,7 @@
   "house.10.door": {
    "pos": [
     -24,
-    0,
+    0.04,
     39.8
    ],
    "yaw": 360,
@@ -2314,7 +2371,7 @@
   "house.12.door": {
    "pos": [
     -102.3,
-    0,
+    0.026,
     -6
    ],
    "yaw": 270,
@@ -2340,7 +2397,7 @@
   "house.14.door": {
    "pos": [
     -94.0302,
-    0,
+    -0.0036,
     43.9698
    ],
    "yaw": 225,
@@ -2353,7 +2410,7 @@
   "house.15.door": {
    "pos": [
     -70,
-    0.0498,
+    0.04,
     41.3
    ],
    "yaw": 360,
@@ -2366,7 +2423,7 @@
   "house.16.door": {
    "pos": [
     -57,
-    0,
+    0.04,
     47.3
    ],
    "yaw": 360,
@@ -2379,7 +2436,7 @@
   "house.17.door": {
    "pos": [
     -40,
-    0,
+    0.0025,
     45.8
    ],
    "yaw": 360,
@@ -2392,7 +2449,7 @@
   "house.18.door": {
    "pos": [
     -22.2,
-    0,
+    0.0338,
     29
    ],
    "yaw": 90,
@@ -2405,7 +2462,7 @@
   "house.19.door": {
    "pos": [
     -27,
-    0,
+    0.0355,
     23.8
    ],
    "yaw": 360,
@@ -2431,7 +2488,7 @@
   "house.21.door": {
    "pos": [
     -92.8,
-    0,
+    0.0172,
     -2
    ],
    "yaw": 270,
@@ -2444,7 +2501,7 @@
   "house.22.door": {
    "pos": [
     -22,
-    0.0498,
+    0.0355,
     -56.2
    ],
    "yaw": 360,
@@ -2457,7 +2514,7 @@
   "house.23.door": {
    "pos": [
     -30,
-    0,
+    0.0092,
     12.3
    ],
    "yaw": 360,
@@ -2469,9 +2526,9 @@
   },
   "hill.path": {
    "pos": [
-    -73.4,
-    5.9746,
-    -29.8
+    -73.2,
+    5.7546,
+    -29.6
    ],
    "yaw": -45,
    "frame": "world",
@@ -2521,7 +2578,7 @@
   "mill.wheel-view": {
    "pos": [
     -77.5,
-    11.9595,
+    11.9609,
     -44
    ],
    "yaw": -90,
@@ -2534,7 +2591,7 @@
   "mill.spring-view": {
    "pos": [
     -85,
-    11.9998,
+    12,
     -56.5
    ],
    "yaw": 90,
@@ -2547,7 +2604,7 @@
   "water.channel-side": {
    "pos": [
     -41,
-    0.0653,
+    0.0664,
     -60
    ],
    "yaw": 180,
@@ -2560,7 +2617,7 @@
   "water.fall-rim": {
    "pos": [
     -31,
-    0.0452,
+    0.0469,
     -69
    ],
    "yaw": 167,
@@ -2573,7 +2630,7 @@
   "bridge.footing-front": {
    "pos": [
     -112.6,
-    0.055,
+    0.0547,
     1.6
    ],
    "yaw": -90,
@@ -2586,7 +2643,7 @@
   "orchard": {
    "pos": [
     9,
-    0.055,
+    0.0547,
     30.2
    ],
    "yaw": 0,
@@ -2599,7 +2656,7 @@
   "old-tree": {
    "pos": [
     17.5,
-    -1.8496,
+    -1.8477,
     -27
    ],
    "yaw": 90,

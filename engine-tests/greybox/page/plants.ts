@@ -14,8 +14,8 @@
 // read at the world place rather than the object's own (the same field's statistics, not the same pattern).
 // Nothing here bakes light: every piece is lit by the page's own sun and sky.
 import {
-    BoundingBox, BUFFER_DYNAMIC, Color, Entity, SEMANTIC_TEXCOORD1, SHADERLANGUAGE_WGSL, ShaderChunks, StandardMaterial, Vec3,
-    VertexBuffer, VertexFormat, MeshInstance,
+    BoundingBox, BUFFER_DYNAMIC, Color, Entity, SEMANTIC_POSITION, SEMANTIC_TEXCOORD1, TYPE_INT16, SHADERLANGUAGE_WGSL, ShaderChunks, StandardMaterial, Vec3,
+    VertexBuffer, VertexFormat, VertexIterator, MeshInstance,
     type AppBase, type ContainerResource, type GraphicsDevice, type Material, type RenderComponent
 } from 'playcanvas';
 
@@ -37,6 +37,13 @@ interface GameJson {
 }
 interface ScatterSet { copies: number; models: string[]; nodes: { full: string[]; L1: string[] }; pick: number[]; xyz_blender: number[]; yaw: number[]; scale: number[] }
 interface ScatterJson { sets: Record<string, ScatterSet> }
+
+interface TerrainSeats {
+    treeOffsets: Record<string, number>;
+    windfallOffsets: Record<string, number>;
+    bushOffsets: Record<string, number>;
+    scatterHeights: { file: string; sets: Record<string, { start: number; count: number }> };
+}
 
 export type PlantPart = 'trees' | 'far' | 'small' | 'bushes' | 'fruit' | 'scatter';
 export const PLANT_PARTS: PlantPart[] = ['trees', 'far', 'small', 'bushes', 'fruit', 'scatter'];
@@ -158,6 +165,52 @@ function instanceData(vb: VertexBuffer): Float32Array {
         : new Float32Array(bytes);
 }
 
+/** The v28 pack puts two crossed far quads (12 indices) per tree into one shared draw.
+ * Keep the batch and its UVs while moving each card by its own tree's surveyed offset. */
+function seatFarCards(entity: Entity, trees: string[], offsets: Record<string, number>): void {
+    const mesh = entity.render?.meshInstances[0]?.mesh;
+    if (!mesh?.vertexBuffer) return;
+    const indices: number[] = [];
+    const positions: number[] = [];
+    mesh.getIndices(indices);
+    const count = mesh.getPositions(positions);
+    if (indices.length !== trees.length * 12) throw new Error(`Unexpected v28 card layout for ${entity.name}`);
+    const attribute = mesh.vertexBuffer.format.elements.find(element => element.name === SEMANTIC_POSITION);
+    if (!attribute) throw new Error(`Missing far card positions for ${entity.name}`);
+    const scaleY = entity.getWorldTransform().data[5]!;
+    const quantized = attribute.dataType === TYPE_INT16 && attribute.normalize;
+    const unitsPerMetre = (quantized ? 32767 : 1) / scaleY;
+    let padding = 0;
+    for (const [index, tree] of trees.entries()) {
+        const dy = offsets[tree] ?? 0;
+        if (!dy) continue;
+        const shift = quantized ? Math.round(dy * unitsPerMetre) : dy * unitsPerMetre;
+        for (const vertex of new Set(indices.slice(index * 12, index * 12 + 12))) {
+            positions[vertex * 3 + 1] = positions[vertex * 3 + 1]! + shift;
+        }
+        padding = Math.max(padding, Math.abs(dy / scaleY));
+    }
+    if (!padding) return;
+    // A single-tree cluster can use the entire signed-short range before it moves.
+    // Expand its Y scale if necessary so an endpoint never wraps to the opposite side.
+    if (quantized) {
+        let extent = 32767;
+        for (let i = 1; i < positions.length; i += 3) extent = Math.max(extent, Math.abs(positions[i]!));
+        if (extent > 32767) {
+            const factor = extent / 32767;
+            const scale = entity.getLocalScale();
+            entity.setLocalScale(scale.x, scale.y * factor, scale.z);
+            for (let i = 1; i < positions.length; i += 3) positions[i] = Math.round(positions[i]! / factor);
+        }
+    }
+    const it = new VertexIterator(mesh.vertexBuffer);
+    it.writeData(SEMANTIC_POSITION, positions, count);
+    it.end();
+    const bounds = mesh.aabb.clone();
+    bounds.halfExtents.y += padding;
+    mesh.aabb = bounds;
+}
+
 export class Plants {
     readonly materials: StandardMaterial[] = [];
     readonly roots: Entity[] = [];
@@ -207,19 +260,23 @@ export class Plants {
     }
 
     /** Loads version `v` from `base` (the locked library entry directory) and puts it in the scene. */
-    static async load(app: AppBase, opts: { version: number; tier: Tier; base: string; hide: Set<string> },
+    static async load(app: AppBase, opts: { version: number; tier: Tier; base: string; hide: Set<string>; seats: TerrainSeats },
         loadContainer: (url: string) => Promise<ContainerResource>): Promise<Plants> {
         const t0 = performance.now();
         const v = opts.version;
-        const [game, scatter, placed, kit] = await Promise.all([
+        const [game, scatter, placed, kit, heights] = await Promise.all([
             fetch(`${opts.base}plants-game-v${v}.json`).then((r) => r.json() as Promise<GameJson>),
             fetch(`${opts.base}plants-scatter-game-v${v}.json`).then((r) => r.json() as Promise<ScatterJson>),
             loadContainer(`${opts.base}plants-game-web-v${v}.glb`),
-            loadContainer(`${opts.base}plants-kit-web-v${v}.glb`)
+            loadContainer(`${opts.base}plants-kit-web-v${v}.glb`),
+            fetch('/art/3d/greybox/' + opts.seats.scatterHeights.file).then(async response => {
+                if (!response.ok) throw new Error('Missing scatter heights for ' + opts.tier);
+                return new Int16Array(await response.arrayBuffer());
+            })
         ]);
         const p = new Plants(app, opts.tier, game.switch_m[opts.tier], opts.hide);
         const t1 = performance.now();
-        p.build(game, scatter, placed, kit);
+        p.build(game, scatter, placed, kit, opts.seats, heights);
         p.info['load_ms'] = Math.round(t1 - t0);
         p.info['build_ms'] = Math.round(performance.now() - t1);
         return p;
@@ -262,7 +319,7 @@ export class Plants {
         return !!mi.mesh?.vertexBuffer?.format.elements.some((e) => e.name === SEMANTIC_TEXCOORD1);
     }
 
-    private build(game: GameJson, scatter: ScatterJson, placed: ContainerResource, kit: ContainerResource): void {
+    private build(game: GameJson, scatter: ScatterJson, placed: ContainerResource, kit: ContainerResource, seats: TerrainSeats, heights: Int16Array): void {
         // ------------------------------------------------------------ placed: trees, far cards, smalls, the swing
         const root = placed.instantiateRenderEntity({ castShadows: true, receiveShadows: true });
         root.name = 'aw-plants';
@@ -301,8 +358,14 @@ export class Plants {
         if (!this.hidden('trees')) {
             for (const t of game.trees) {
                 if (t.id === 'AWP_Tree_Old') continue;
+                const dy = seats.treeOffsets[t.id] ?? 0;
+                const at = gl(t.at_blender);
+                at[1] += dy;
+                for (const name of new Set([...t.nodes.full, ...t.nodes.L1, ...t.nodes.L2])) {
+                    byName.get(name)?.translate(0, dy, 0);
+                }
                 const st: TreeState = {
-                    rec: t, at: gl(t.at_blender), group: t.far?.group ?? null, d: 0,
+                    rec: t, at, group: t.far?.group ?? null, d: 0,
                     full: levelOf(t.nodes.full, 'trees'), L1: levelOf(t.nodes.L1, 'trees'), L2: levelOf(t.nodes.L2, 'trees')
                 };
                 this.trees.push(st);
@@ -312,6 +375,8 @@ export class Plants {
         for (const f of game.far) {
             used.add(f.id);
             if (this.hidden('far')) continue;
+            const entity = byName.get(f.id);
+            if (entity) seatFarCards(entity, f.trees, seats.treeOffsets);
             const level = levelOf([f.id], 'far');
             if (level) this.far.set(f.id, { level, trees: f.trees.map((id) => byTree.get(id)).filter((x): x is TreeState => !!x) });
         }
@@ -410,10 +475,16 @@ export class Plants {
             });
             const idx = new Map(names.map((n, i) => [n, i]));
             addGroup('bushes', game.bushes.length, (i, pos, rot, scl) => {
-                const c = game.bushes[i]!; pos.set(c.at_gltf, i * 3); yawQ(i, c.yaw ?? 0, rot); scl[i] = c.scale;
+                const c = game.bushes[i]!; pos.set(c.at_gltf, i * 3);
+                pos[i * 3 + 1] = c.at_gltf[1] + (seats.bushOffsets[c.id] ?? 0);
+                yawQ(i, c.yaw ?? 0, rot); scl[i] = c.scale;
             }, (i) => idx.get(game.bushes[i]!.model) ?? -1, ms);
         }
         // fruit: separate pickable pieces; full under fruit_full, L1 under fruit_cull, none beyond
+        for (const f of game.fruit) {
+            const dy = f.state === 'on-tree' && f.tree ? seats.treeOffsets[f.tree] : seats.windfallOffsets[f.id];
+            f.at_gltf[1] += dy ?? 0;
+        }
         for (const f of game.fruit) this.fruitList.push({ id: f.id, kind: f.kind ?? '', tree: f.tree ?? '', state: f.state ?? '', at: f.at_gltf });
         if (!this.hidden('fruit')) {
             const names = Object.keys(game.fruit_models);
@@ -437,11 +508,19 @@ export class Plants {
                     ...(sw[0] > 0 ? slotsOf(S.nodes.full[k]!, 'scatter', b.full, false, M) : []),
                     ...slotsOf(S.nodes.L1[k]!, 'scatter', b.L1, false, M)
                 ]);
-                addGroup('scatter', S.pick.length, (i, pos, rot, scl) => {
-                    const x = S.xyz_blender[i * 3]!, y = S.xyz_blender[i * 3 + 1]!, z = S.xyz_blender[i * 3 + 2]!;
-                    pos[i * 3] = x; pos[i * 3 + 1] = z; pos[i * 3 + 2] = -y;
-                    yawQ(i, S.yaw[i]!, rot); scl[i] = S.scale[i]!;
-                }, (i) => S.pick[i]!, ms);
+                const range = seats.scatterHeights.sets[set];
+                if (!range || range.count !== S.pick.length || range.start + range.count > heights.length) {
+                    throw new Error('Scatter height count differs for ' + set);
+                }
+                const keep = S.pick.map((_, i) => i).filter(i => heights[range.start + i] !== -32768);
+                addGroup('scatter', keep.length, (i, pos, rot, scl) => {
+                    const source = keep[i]!;
+                    pos[i * 3] = S.xyz_blender[source * 3]!;
+                    pos[i * 3 + 1] = heights[range.start + source]! / 1000;
+                    pos[i * 3 + 2] = -S.xyz_blender[source * 3 + 1]!;
+                    yawQ(i, S.yaw[source]!, rot);
+                    scl[i] = S.scale[source]!;
+                }, i => S.pick[keep[i]!]!, ms);
             }
         }
         kitRoot.destroy();

@@ -111,26 +111,187 @@ function worldGeometry(node, prim) {
     return { positions, indices };
 }
 
+function surfaceHeightAt(packed, x, z, ceiling = Infinity) {
+    const pos = packed.positions, ix = packed.indices;
+    let best = -Infinity;
+    for (let i = 0; i < ix.length; i += 3) {
+        const a = ix[i]*3, b = ix[i+1]*3, c = ix[i+2]*3;
+        if (x < Math.min(pos[a],pos[b],pos[c]) || x > Math.max(pos[a],pos[b],pos[c])
+            || z < Math.min(pos[a+2],pos[b+2],pos[c+2]) || z > Math.max(pos[a+2],pos[b+2],pos[c+2])) continue;
+        const ux=pos[b]-pos[a], uz=pos[b+2]-pos[a+2], vx=pos[c]-pos[a], vz=pos[c+2]-pos[a+2];
+        const det=ux*vz-uz*vx;
+        if (Math.abs(det)<1e-7) continue;
+        const r=((x-pos[a])*vz-(z-pos[a+2])*vx)/det, t=(ux*(z-pos[a+2])-uz*(x-pos[a]))/det;
+        if (r<0 || t<0 || r+t>1.00001) continue;
+        const y=pos[a+1]+r*(pos[b+1]-pos[a+1])+t*(pos[c+1]-pos[a+1]);
+        if (y<=ceiling) best=Math.max(best,y);
+    }
+    return best;
+}
+
+function recordFloors(spots, spotFloors, packed, maxRise = Infinity) {
+    for (const [id, spot] of Object.entries(spots)) {
+        if (spot.frame !== 'world') continue;
+        const [x,y,z] = spot.pos;
+        if (Math.abs(y) > 0.1 && !/^(hill\.|mill\.(wheel-view|spring-view)|water\.|old-tree|house\.)/.test(id)) continue;
+        const floor = surfaceHeightAt(packed, x, z, y+maxRise);
+        if (Number.isFinite(floor)) spotFloors[id]=Math.max(spotFloors[id]??-Infinity,floor);
+    }
+}
+
+// Some house markers intentionally lie in a joint between two raised flags. The
+// controller's rounded foot rests on their edges even when a ray down its axis hits soil.
+function recordDoorstep(door, spot, floors, packed) {
+    const [x,y,z] = spot.pos;
+    const radius = 0.28;
+    let best = surfaceHeightAt(packed, x, z, y+0.25);
+    for (const distance of [0.05, 0.10, 0.15, 0.20]) {
+        const footCurve = radius - Math.sqrt(radius*radius - distance*distance);
+        for (let i = 0; i < 8; i++) {
+            const angle = i*Math.PI/4;
+            const floor = surfaceHeightAt(packed, x + distance*Math.cos(angle), z + distance*Math.sin(angle), y+0.25);
+            best = Math.max(best, floor - footCurve);
+        }
+    }
+    if (Number.isFinite(best)) floors[door] = Math.max(floors[door] ?? -Infinity, best);
+}
+
+function binaryPack() {
+    const chunks = [];
+    let size = 0;
+    return {
+        append(array) {
+            const chunk = Buffer.from(array.buffer, array.byteOffset, array.byteLength);
+            const start = size;
+            chunks.push(chunk);
+            size += chunk.length;
+            return [start, array.length];
+        },
+        write(root, file) {
+            const bytes = Buffer.concat(chunks);
+            fs.writeFileSync(path.join(root, '../../art/3d/greybox', file), bytes);
+            return { file, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), bytes: size };
+        }
+    };
+}
+
+// Each foliage seed samples only the visible terrain triangles in its two-metre cell.
+function indexVisibleGround(meshes) {
+    const tile = 2, buckets = new Map();
+    for (const mesh of meshes) {
+        const pos = mesh.positions, ix = mesh.indices;
+        for (let i = 0; i < ix.length; i += 3) {
+            const a=ix[i]*3, b=ix[i+1]*3, c=ix[i+2]*3;
+            const cross=(pos[b]-pos[a])*(pos[c+2]-pos[a+2]) - (pos[b+2]-pos[a+2])*(pos[c]-pos[a]);
+            if (cross >= -1e-9) continue;
+            const minX=Math.floor(Math.min(pos[a],pos[b],pos[c])/tile), maxX=Math.floor(Math.max(pos[a],pos[b],pos[c])/tile);
+            const minZ=Math.floor(Math.min(pos[a+2],pos[b+2],pos[c+2])/tile), maxZ=Math.floor(Math.max(pos[a+2],pos[b+2],pos[c+2])/tile);
+            for (let x=minX;x<=maxX;x++) for (let z=minZ;z<=maxZ;z++) {
+                const key=x+','+z;
+                if (!buckets.has(key)) buckets.set(key,new Map());
+                const bucket=buckets.get(key);
+                if (!bucket.has(mesh)) bucket.set(mesh,{positions:pos, indices:[]});
+                bucket.get(mesh).indices.push(ix[i],ix[i+1],ix[i+2]);
+            }
+        }
+    }
+    return (x,z) => {
+        const bucket=buckets.get(Math.floor(x/tile)+','+Math.floor(z/tile));
+        if (!bucket) return -Infinity;
+        let top=-Infinity;
+        for (const mesh of bucket.values()) top=Math.max(top,surfaceHeightAt(mesh,x,z));
+        return top;
+    };
+}
+
+// Ground-cover copies retain their source order, horizontal position, model, rotation and
+// scale. A missing surface is an intentional cut-out in the terrain for another piece.
+function writeScatterHeights(root, tier, scatter, floorAt) {
+    const pack=binaryPack(), sets={};
+    let start=0;
+    for (const [name, rows] of Object.entries(scatter.sets)) {
+        const values=new Int16Array(rows.pick.length);
+        for (let i=0;i<values.length;i++) {
+            const y=floorAt(rows.xyz_blender[3*i], -rows.xyz_blender[3*i+1]);
+            if (!Number.isFinite(y)) values[i]=-32768;
+            else {
+                const mm=Math.round(1000*y);
+                if (mm<=-32768 || mm>32767) throw new Error('Plant height is outside the island range');
+                values[i]=mm;
+            }
+        }
+        sets[name]={ start, count:values.length };
+        start+=values.length;
+        pack.append(values);
+    }
+    return { ...pack.write(root, 'haven-plant-heights-' + tier + '.bin'), sets };
+}
+
+// Root crowns, house-flag ground seats and rock steps differ between the two display meshes.
+// Preserve each tier's own four surfaces and fetch only the selected one alongside the town.
+async function extractIsland(io, root, file, tier, spots, trunks, plants, scatter) {
+    const doc = await io.readBinary(fs.readFileSync(path.join(root, file)));
+    const surfaces = ['island.ground', 'island.rock', 'island.steps', 'island.pier-crowns'];
+    const pack = binaryPack(), meshes = [], spotFloors = {};
+    for (const name of surfaces) {
+        const node = doc.getRoot().listNodes().find(n => n.getName() === name + '.collision');
+        if (!node?.getMesh()) throw new Error('Missing ' + name + '.collision in ' + file);
+        for (const prim of node.getMesh().listPrimitives()) {
+            const input = worldGeometry(node, prim);
+            const surface = name === 'island.steps' ? walkableSteps(input.positions, input.indices) : input;
+            const packed = compact(surface.positions, surface.indices, false);
+            if (name === 'island.ground' || name === 'island.steps') recordFloors(spots, spotFloors, packed);
+            meshes.push({ name, lane: 'island', extras: node.getExtras(), positions: pack.append(packed.positions), indices: pack.append(packed.indices) });
+        }
+    }
+    // The tree GLB and its loose fruit share an authored root. Seat all their render LODs,
+    // plus the physical trunk, on the selected tier's visible terrain at that root.
+    const groundNode = doc.getRoot().listNodes().find(n => n.getName() === 'island.ground');
+    const visualGround = groundNode.getMesh().listPrimitives().map(prim => worldGeometry(groundNode, prim));
+    const floorAt = indexVisibleGround(visualGround);
+    function plantOffsets(roots) {
+        const offsets = {};
+        for (const { id, x, y, z, lift = 0 } of roots) {
+            const top = floorAt(x, z);
+            if (!Number.isFinite(top)) throw new Error('No visible ground below plant ' + id + ' on ' + tier);
+            offsets[id] = top + lift - y;
+        }
+        return offsets;
+    }
+    const trees = trunks.map(t => ({ id: t.name, x:t.x, y:t.y, z:t.z }));
+    trees.push({ id: 'AWST_YoungSpring', x: -86.25, y: 20.277771, z: -79.75 });
+    const rootsOf = rows => rows.map(row => ({
+        id: row.id, x: row.at_gltf[0], y: row.at_gltf[1], z: row.at_gltf[2], lift: row.above_ground_m ?? 0,
+    }));
+    const treeOffsets = plantOffsets(trees);
+    const bushOffsets = plantOffsets(rootsOf(plants.bushes));
+    const windfallOffsets = plantOffsets(rootsOf(plants.fruit.filter(row => row.state === 'windfall')));
+    const scatterHeights = writeScatterHeights(root, tier, scatter, floorAt);
+    return { ...pack.write(root, 'haven-island-collision-' + tier + '.bin'), meshes, spotFloors, treeOffsets, bushOffsets, windfallOffsets, scatterHeights };
+}
+
 export async function extractWorld(root, lock) {
     await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]);
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-    const pieces = {}, meshes = [], chunks = [];
+    const pieces = {}, meshes = [], shared = binaryPack(), islandTiers = {};
+    const append = shared.append;
     const trunks = [], houses = [];
+    const plantsId = Object.keys(WORLD_PIECES).find(id => WORLD_PIECES[id].lane === 'plants');
+    const plantsFile = lock.entries[plantsId].files.find(f => /plants-game-v\d+\.json$/.test(f.path));
+    const plants = JSON.parse(fs.readFileSync(path.join(root, plantsFile.path)));
+    const scatterFile = lock.entries[plantsId].files.find(f => /plants-scatter-game-v\d+\.json$/.test(f.path));
+    const scatter = JSON.parse(fs.readFileSync(path.join(root, scatterFile.path)));
+    for (const tree of plants.trees.filter(t => t.kind !== 'old')) {
+        const [x, north, y] = tree.at_blender;
+        trunks.push({ name: tree.id, x, y, z: -north, radius: tree.trunk_r_m ?? Math.min(0.2, tree.crown_r_m / 4), height: tree.height_m });
+    }
     const spots = spotsOf({});
     const spotFloors = {}, markers = {};
-    let offset = 0;
-    function append(array) {
-        const start = offset;
-        const chunk = Buffer.from(array.buffer, array.byteOffset, array.byteLength);
-        chunks.push(chunk);
-        offset += chunk.length;
-        return [start, array.length];
-    }
     for (const [id, spec] of Object.entries(WORLD_PIECES)) {
         const entry = lock.entries[id];
         if (!entry) throw new Error(`Missing world piece in library.lock.json: ${id}`);
         const files = entry.files.map(f => f.path);
-        const { high } = displayFiles(id, files);
+        const { high, low } = displayFiles(id, files);
         const source = files.find(f => /collision.*\.glb$/.test(f)) ?? high;
         let collisionBytes;
         for (const f of entry.files) {
@@ -140,14 +301,13 @@ export async function extractWorld(root, lock) {
         }
         const file = entry.files.find(f => f.path === high);
         pieces[id] = { version: entry.version, file: high, sha256: file.sha256, files };
-        if (spec.lane === 'plants') {
-            const data = JSON.parse(fs.readFileSync(path.join(root, files.find(f => /plants-game-v\d+\.json$/.test(f)))));
-            for (const tree of data.trees.filter(t => t.kind !== 'old')) {
-                const [x, zNorth, y] = tree.at_blender;
-                trunks.push({ name: tree.id, x, y, z: -zNorth, radius: tree.trunk_r_m ?? Math.min(0.2, tree.crown_r_m / 4), height: tree.height_m });
-            }
+        if (spec.lane === 'island') {
+            if (!low) throw new Error('The island needs its lighter collision package');
+            islandTiers.high = await extractIsland(io, root, high, 'high', spots, trunks, plants, scatter);
+            islandTiers.low = await extractIsland(io, root, low, 'low', spots, trunks, plants, scatter);
             continue;
         }
+        if (spec.lane === 'plants') continue;
         if (spec.lane === 'houses') {
             const placement = JSON.parse(fs.readFileSync(path.join(root, files.find(f => /placement\.json$/.test(f)))));
             for (const h of placement.buildings) {
@@ -204,38 +364,22 @@ export async function extractWorld(root, lock) {
             for (const prim of node.getMesh().listPrimitives()) {
                 const { positions, indices } = worldGeometry(node, prim);
                 const isHouse = spec.lane === 'houses';
-                const steps = name === 'island.steps.collision';
-                const source = isHouse ? houseExterior(positions, indices, houses.find(h => name === h.name + '.collision'))
-                    : steps ? walkableSteps(positions, indices) : { positions, indices };
+                const source = isHouse ? houseExterior(positions, indices, houses.find(h => name === h.name + '.collision')) : { positions, indices };
                 const packed = compact(source.positions, source.indices, isHouse || yard || turf);
-                const surface = name === 'island.ground.collision' || steps || yard || turf;
-                if (surface) {
-                    // Keep ground destinations seated on their actual authored surface after the terrain swap.
-                    const pp = packed.positions, ix = packed.indices;
-                    for (const [id, spot] of Object.entries(spots)) {
-                        if (spot.frame !== 'world') continue;
-                        const [px, py, pz] = spot.pos;
-                        if (Math.abs(py) > 0.1 && !/^(hill\.|mill\.(wheel-view|spring-view)|water\.|old-tree|house\.)/.test(id)) continue;
-                        let best = -Infinity;
-                        for (let t = 0; t < ix.length; t += 3) {
-                            const a=3*ix[t], b=3*ix[t+1], c=3*ix[t+2];
-                            if (px < Math.min(pp[a],pp[b],pp[c]) || px > Math.max(pp[a],pp[b],pp[c])
-                                || pz < Math.min(pp[a+2],pp[b+2],pp[c+2]) || pz > Math.max(pp[a+2],pp[b+2],pp[c+2])) continue;
-                            const ux=pp[b]-pp[a], uz=pp[b+2]-pp[a+2], vx=pp[c]-pp[a], vz=pp[c+2]-pp[a+2];
-                            const det=ux*vz-uz*vx;
-                            if (Math.abs(det)<1e-7) continue;
-                            const r=((px-pp[a])*vz-(pz-pp[a+2])*vx)/det, s=(ux*(pz-pp[a+2])-uz*(px-pp[a]))/det;
-                            if (r<0 || s<0 || r+s>1.00001) continue;
-                            best=Math.max(best,pp[a+1]+r*(pp[b+1]-pp[a+1])+s*(pp[c+1]-pp[a+1]));
-                        }
-                        if (Number.isFinite(best)) spotFloors[id]=Math.max(spotFloors[id]??-Infinity,best);
-                    }
+                // The ground is cut away below the houses' laid flags. At a door use its
+                // own step or flag where it is higher than the ground, below porch eaves.
+                if (isHouse) {
+                    const door = name.replace(/\.collision$/, '.door');
+                    if (spots[door]) recordDoorstep(door, spots[door], spotFloors, packed);
                 }
+                if (yard || turf) recordFloors(spots, spotFloors, packed);
                 meshes.push({ lane: spec.lane, name: turf ? 'way.bank.turf' : yard ? 'roost.yard.bedding' : name.replace(/\.collision$/, ''), extras: millWorks ? { collision_shape: 'mesh', tag: 'wall' } : (yard || turf) ? { collision_shape: 'mesh', tag: turf ? 'slide' : 'ground' } : node.getExtras(), positions: append(packed.positions), indices: append(packed.indices) });
             }
         }
     }
-    const bytes = Buffer.concat(chunks);
-    fs.writeFileSync(path.join(root, '../../art/3d/greybox/haven-collision.bin'), bytes);
-    return { pieces, collision: { file: 'haven-collision.bin', sha256: crypto.createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length, trunks, houses, spotFloors, markers, meshes } };
+    // Where the roost pavement or bank turf overlaps the island, stand on the upper surface.
+    for (const terrain of Object.values(islandTiers)) {
+        for (const [id, y] of Object.entries(spotFloors)) terrain.spotFloors[id] = Math.max(y, terrain.spotFloors[id] ?? -Infinity);
+    }
+    return { pieces, collision: { ...shared.write(root, 'haven-collision.bin'), islandTiers, trunks, houses, markers, meshes } };
 }

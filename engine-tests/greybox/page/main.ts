@@ -24,6 +24,8 @@ import { Water } from '../../../src/world/water/index.ts';
 import { bindHavenWater } from './haven-water.ts';
 import { Plants } from './plants.ts';
 import { springTreeGrowth } from './spring-tree.ts';
+import { createPorchMask, filterPorchTurf } from './porch-mask.mjs';
+import { applyIslandLook } from './island-look.mjs';
 import { groundDataOf, Grass } from '../../../src/world/grass/index.ts';
 import { ferryMotion, FERRY } from '../src/ferry.mjs';
 import { HILL, MILL, TOWER, BEA } from '../src/layout.mjs';
@@ -131,7 +133,7 @@ async function main(): Promise<void> {
     const overCabin = ferry.find((e) => /^ferry\.(helm|balloon|tether|wheel)/.test(e.name) && !e.name.endsWith('.collision')) as Entity[];
     const showOverCabin = (on: boolean): void => { for (const e of overCabin) e.enabled = on; };
     type Drawn = { place: string; lane: string; high: string; low: string | null; replaces: string[]; open?: { node: string; deg: number } };
-    const drawnInfo = [];
+    const drawnInfo: { id: string; lane: string; url: string; ms: number; meshes: number; hiddenGrey: number }[] = [];
     const drawnParts: { piece: Entity; grey: RenderComponent[] }[] = [];
     const installed = new Map<string, Entity>();
     let barrelModel: ReturnType<typeof readGlb>;
@@ -146,7 +148,7 @@ async function main(): Promise<void> {
         const url = (d.lane === 'bakery' && q.get('drawn-url')) || `/engine-tests/greybox/${tier === 'low' && d.low ? d.low : d.high}`;
         let piece: Entity;
         if (d.lane === 'plants') {
-            plants = await Plants.load(app, { version: 28, tier, base: url.slice(0, url.lastIndexOf('/') + 1), hide: plantHide }, u => loadContainer(stage, u));
+            plants = await Plants.load(app, { version: 28, tier, base: url.slice(0, url.lastIndexOf('/') + 1), hide: plantHide, seats: builtPieces.collision.islandTiers[tier] }, u => loadContainer(stage, u));
             piece = new Entity('plants');
             for (const root of plants.roots) piece.addChild(root);
         } else {
@@ -177,12 +179,17 @@ async function main(): Promise<void> {
             if (!leaf) throw new Error(`${id} has no ${d.open.node}`);
             leaf.rotateLocal(0, d.open.deg, 0);
         }
-        if (d.lane === 'spring-tree') hook['springTree'] = springTreeGrowth(piece);
+        if (d.lane === 'spring-tree') {
+            const spring = piece.findByName('AWST_YoungSpring');
+            if (!spring) throw new Error('Missing the spring tree root');
+            spring.translate(0, builtPieces.collision.islandTiers[tier].treeOffsets.AWST_YoungSpring, 0);
+            hook['springTree'] = springTreeGrowth(piece);
+        }
         const grey = greyRenders.filter(r => !r.entity.name.endsWith('.collision') && d.replaces.some(prefix => r.entity.name.startsWith(prefix)));
         for (const r of grey) r.enabled = hidden.has('drawn');
         piece.enabled = !hidden.has('drawn') && !hidden.has(d.lane);
         drawnParts.push({ piece, grey });
-        drawnInfo.push({ id, url, ms: Math.round(performance.now() - t0), meshes: meshesOf(piece).length, hiddenGrey: grey.length });
+        drawnInfo.push({ id, lane: d.lane, url, ms: Math.round(performance.now() - t0), meshes: meshesOf(piece).length, hiddenGrey: grey.length });
     }
     hook['drawn'] = drawnInfo;
     hook['plants'] = () => plants?.stats();
@@ -204,14 +211,23 @@ async function main(): Promise<void> {
 
     // ------------------------------------------------------------------------------------------ the water
     const water = new Water(device);
-    const waterURL = drawnInfo.find(d => d.id === 'aw-haven-water-v10')!.url;
-    const bindings = await fetch(waterURL.slice(0, waterURL.lastIndexOf('/') + 1) + 'water-pieces-v10.json');
-    if (!bindings.ok) throw new Error('Missing water flow bindings');
-    const animateWater = bindHavenWater(stage, sky, water, installed.get('water')!, tier, await bindings.json(), installed.has('windmill'));
+    async function companion(lane: string, file: string) {
+        const model = drawnInfo.find(piece => piece.lane === lane);
+        if (!model) throw new Error(`Missing world piece ${lane}`);
+        const path = model.url.slice(0, model.url.lastIndexOf('/') + 1) + file;
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(`Missing world data ${path}`);
+        return response.json();
+    }
+    const [bindings, porches, colours] = await Promise.all([
+        companion('water', 'water-pieces-v10.json'), companion('island', 'porches-v19.json'), companion('island', 'grass-colours.json'),
+    ]);
+    const animateWater = bindHavenWater(stage, sky, water, installed.get('water')!, tier, bindings, installed.has('windmill'));
     // The square owns its well. The water lane supplies the river, pool and falls.
     const well = installed.get('square')?.find(n => /well.*water/i.test(n.name)) as Entity[];
     for (const e of well) if (e.render) water.add('still', e.render.meshInstances, () => ({ x: 1, z: 0 }));
 
+    const island = installed.get('island')!;
     const ground = requiredNode('island', 'island.ground');
     const surfaces = groundDataOf(ground);
     if (!surfaces.length) throw new Error('The built island ground has no grass-density channel');
@@ -221,11 +237,18 @@ async function main(): Promise<void> {
         mat.update();
     }
     const grass = hidden.has('grass') ? null : new Grass(app, { tier });
+    const islandLook = applyIslandLook(island, grass, colours);
     if (grass) {
         const t0 = performance.now();
-        const result = grass.plant(surfaces);
+        const porchMask = createPorchMask(porches);
+        let removed = 0;
+        const result = grass.plant(surfaces, { filterPlanted(raw) {
+            const kept = filterPorchTurf(raw, porchMask, { animatedMargin: true });
+            removed += raw.blades - kept.blades;
+            return kept;
+        } });
         grass.followSun(sky.sun);
-        hook['grassPlant'] = { ms: Math.round(performance.now() - t0), blades: result.map(r => r.blades) };
+        hook['grassPlant'] = { ms: Math.round(performance.now() - t0), blades: result.map(r => r.blades), porchBladesRemoved: removed, ...islandLook };
     }
 
     // ------------------------------------------------------------------------------------------- figures
@@ -555,7 +578,12 @@ async function main(): Promise<void> {
         el.onerror = () => reject(new Error(`${src} didn't load`));
         document.head.appendChild(el);
     });
-    let collision: Promise<Uint8Array> | undefined;
+    let collision: Promise<Uint8Array[]> | undefined;
+    const loadCollision = async (file: string) => {
+        const r = await fetch('/art/3d/greybox/' + file);
+        if (!r.ok) throw new Error('Unable to load collision: ' + file);
+        return new Uint8Array(await r.arrayBuffer());
+    };
     const createWalkSim = async () => {
         const w = window as unknown as { Ammo?: (o: object) => Promise<unknown> };
         if (!ammoFactory) {
@@ -566,11 +594,11 @@ async function main(): Promise<void> {
         // factory's place, so a second walk on the same page found no factory. Keep the factory, call it on a
         // throwaway `this`; each walk still gets its own physics module
         const Ammo = await ammoFactory.call({}, { locateFile: (f: string) => `/engine-tests/movement/vendor/ammo/${f}` });
-        collision ??= fetch('/art/3d/greybox/' + builtPieces.collision.file).then(async r => {
-            if (!r.ok) throw new Error('Unable to load the island collision pack');
-            return new Uint8Array(await r.arrayBuffer());
-        }).catch(err => { collision = undefined; throw err; });
-        return new GreySim(Ammo, { built: { ...builtPieces, collisionBytes: await collision }, barrelGlb: barrelModel, ferry: { docked: true } });
+        collision ??= Promise.all([
+            loadCollision(builtPieces.collision.file), loadCollision(builtPieces.collision.islandTiers[tier].file),
+        ]).catch(err => { collision = undefined; throw err; });
+        const [collisionBytes, islandCollisionBytes] = await collision;
+        return new GreySim(Ammo, { built: { ...builtPieces, tier, collisionBytes, islandCollisionBytes }, barrelGlb: barrelModel, ferry: { docked: true } });
     };
     // camOpts: the follow camera's options (e.g. { rooms: [{ min, max }] }, boxes where it takes its indoor rig)
     hook['walkSetup'] = async (legs: Array<[number, number, number]>, start: [number, number, number], startYaw: number, camOpts: object = {}): Promise<unknown> => {

@@ -314,15 +314,16 @@ export class Grass {
 
     /**
      * Grows grass on a ground: an entity (its meshes with COLOR_0) or ground data already in world space.
-     * Can be called again for another island; each plants on its own triangles.
+     * Each call plants on its own triangles. A piece may filter seeded tufts before their GPU buffers are allocated.
      */
-    plant(ground: Entity | GroundData | readonly GroundData[], options: { keepOut?: readonly KeepOut[] } = {}): PlantResult[] {
+    plant(ground: Entity | GroundData | readonly GroundData[], options: { keepOut?: readonly KeepOut[]; filterPlanted?: (result: PlantResult) => PlantResult } = {}): PlantResult[] {
         const list = ground instanceof Entity ? groundDataOf(ground) : Array.isArray(ground) ? (ground as readonly GroundData[]) : [ground as GroundData];
         const results: PlantResult[] = [];
         const meshInstances: MeshInstance[] = [];
         const start = performance.now();
         for (const g of list) {
-            const r = plantGround(g, { tier: this.tier, seed: this.seed + results.length * 7919, keepOut: options.keepOut ?? [], ...(this.shapes ? { shapes: this.shapes } : {}) });
+            const raw = plantGround(g, { tier: this.tier, seed: this.seed + results.length * 7919, keepOut: options.keepOut ?? [], ...(this.shapes ? { shapes: this.shapes } : {}) });
+            const r = options.filterPlanted ? options.filterPlanted(raw) : raw;
             results.push(r);
             this.planted += r.blades;
             this.stalks += r.stalks;

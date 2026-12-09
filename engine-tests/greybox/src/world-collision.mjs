@@ -8,16 +8,20 @@ export function worldCollision(built, bytes, grey) {
     const lookup = new Map(grey.map(p => [p.name, p]));
     const parts = grey.filter(p => p.frame === 'ferry' || p.place === 'bridge' ||
         (p.place === 'windmill' && !p.name.startsWith('mill.spring.') && !p.name.startsWith('mill.flume.')));
-    for (const mesh of collision.meshes) {
+    const terrain = collision.islandTiers[built.tier ?? 'high'];
+    const island = built.islandCollisionBytes;
+    if (!island || island.byteLength !== terrain.bytes) throw new Error('Incomplete tier-specific island collision pack');
+    for (const mesh of [...terrain.meshes, ...collision.meshes]) {
         const { name, extras, lane } = mesh;
         const original = lookup.get(name);
         let tag = extras.tag ?? original?.tag ?? 'wall';
         if (name === 'trellis') tag = 'trellis';
         else if (name.startsWith('trellis.rail')) tag = 'trellis-rail';
         else if (/roof_part/.test(name)) tag = 'roof';
-        else if (/^island\.(ground|steps)|^crossing\.|door_step|threshold|^dock\.(deck|stair)|\.floor$/.test(name)) tag = 'ground';
-        const pos = new Float32Array(bytes.buffer, bytes.byteOffset + mesh.positions[0], mesh.positions[1]);
-        const ix = new Uint32Array(bytes.buffer, bytes.byteOffset + mesh.indices[0], mesh.indices[1]);
+        else if (/^island\.(ground|steps|pier-crowns)|^crossing\.|door_step|threshold|^dock\.(deck|stair)|\.floor$/.test(name)) tag = 'ground';
+        const buffer = lane === 'island' ? island : bytes;
+        const pos = new Float32Array(buffer.buffer, buffer.byteOffset + mesh.positions[0], mesh.positions[1]);
+        const ix = new Uint32Array(buffer.buffer, buffer.byteOffset + mesh.indices[0], mesh.indices[1]);
         // The physical face of a crate must be continuous for a mantle. Straps and plank
         // grooves in its art collision otherwise catch the small probe under the ledge.
         const crate = /^way\.crate\.\d+$/.test(name);
@@ -41,6 +45,7 @@ export function worldCollision(built, bytes, grey) {
     for (const tree of collision.trunks) {
         parts.push(cyl(tree.name, tree.x, tree.z, tree.radius, tree.y - 0.20, tree.y + Math.min(tree.height, 4), { place: 'trees' }, { sides: 8 }));
     }
-    parts.push(cyl('spring-tree.trunk', -86.25, -79.75, 0.17, 20.07, 23.0, { place: 'spring-tree' }, { sides: 8 }));
+    const springOffset = terrain.treeOffsets.AWST_YoungSpring;
+    parts.push(cyl('spring-tree.trunk', -86.25, -79.75, 0.17, 20.07 + springOffset, 23.0 + springOffset, { place: 'spring-tree' }, { sides: 8 }));
     return parts;
 }

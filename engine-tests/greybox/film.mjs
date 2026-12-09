@@ -1,5 +1,5 @@
 // film.mjs: the grey box's films, frame by frame on the game clock (30 a second), in Chromium on WebGPU, served with
-// no server and no port. Writes OUT/<name>.mp4 and runs the build-checks skill's shake check on it.
+// a temporary loopback file server. Writes OUT/<name>.mp4 and runs the build-checks skill's shake check on it.
 //
 //   node engine-tests/greybox/film.mjs [--film opening|walk|glide|clouds] [--time dawn|day|0..1|NAME] [--seconds N]
 //        [--shot NAME | --ad NAME] [--from NAME --to NAME] [--speed N] [--clouds on|off] [--out DIR] [--frames-dir DIR]

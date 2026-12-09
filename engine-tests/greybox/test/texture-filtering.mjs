@@ -24,6 +24,9 @@ for (const tier of ['low', 'high']) {
     try {
         assert.equal(info.failed, null);
         assert.equal(info.isWebGPU, true);
+        const planting = await page.evaluate(() => window.__grey.grassPlant);
+        assert.ok(planting.porchBladesRemoved > 0, 'grass still covers the laid porch stones');
+        assert.ok(planting.rockMaterials.length > 0, 'the authored island rock finish was not applied');
         // A single-root Blender export can carry its entire world translation on
         // that root. Replacing the root pose puts the tower and mill on the roost.
         const poses = await page.evaluate(() => {
@@ -39,7 +42,7 @@ for (const tier of ['low', 'high']) {
                 at('aw-barrel', 'barrel')
             ];
         });
-        const expectedPoses = [[-84.75, 0, 8.75], [-86, 12, -48], [-86.25, 20.277771, -79.75], [26.262409, 1.026916, 13.042095]];
+        const expectedPoses = [[-84.75, 0, 8.75], [-86, 12, -48], [-86.25, tier === 'low' ? 20.233576 : 20.234371, -79.75], [26.262409, 1.026916, 13.042095]];
         for (const [i, pos] of poses.entries()) {
             assert.ok(Math.hypot(...pos.map((value, k) => value - expectedPoses[i][k])) < 0.001, `displaced piece at ${pos}`);
         }

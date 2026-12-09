@@ -56,13 +56,13 @@ export function spotsOf(built) {
     // the houses' doors (shut)
     for (const H of HOUSES) { const d = houseDoor(H); add(`${H.id}.door`, g(d.front[0], d.front[2]), d.yaw, ['walk'], `in front of ${H.id}'s shut door`); }
     // the windmill's hill
-    add('hill.path', g(-73.4, -29.8), -45, ['walk'], 'halfway up the hill\'s path');
+    add('hill.path', g(-73.2, -29.6), -45, ['walk'], 'halfway up the hill\'s path');
     add('mill.door', [MILL.c[0], HILL.h, MILL.c[1] + MILL.r0 + 1.2], 180, ['walk'], 'in front of the windmill\'s shut door, on the hilltop');
     add('mill.scaffold-foot', g(MILL.scaffold.x0 - 1.4, MILL.c[1]), 90, ['walk'], 'beside Mara\'s scaffold');
     add('mill.mara', [(MILL.scaffold.x0 + MILL.scaffold.x1) / 2, HILL.h + MILL.scaffold.decks[1], MILL.c[1]], 90, [], 'where Mara works, on the scaffold\'s upper deck', { who: 'mara' });
     add('mill.wheel-view', g(MILL.c[0] + 8.5, MILL.c[1] + 4.0), -90, ['walk'], 'beside the water wheel');
     add('mill.spring-view', g(MILL.c[0] + 1.0, MILL.c[1] - 8.5), 90, ['walk'], 'below the spring\'s mound');
-    // The meadow bends toward the v17 rim at (-29.81, -74.26); stand on the dry bank.
+    // The meadow bends toward the waterfall rim at (-29.81, -74.26); stand on the dry bank.
     add('water.channel-side', g(-41, -60), 180, ['walk'], 'on the south bank, looking across the meadow reach');
     add('water.fall-rim', g(-31, -69), 167, ['walk'], 'on the bank above the waterfall lip');
     // the west rim and the south-east
@@ -71,7 +71,7 @@ export function spotsOf(built) {
     add('old-tree', g(17.5, -27), 90, ['walk'], 'by the bench at the rim');
     // Only turf and yard destinations follow the terrain. Raised walkable targets such as the
     // crates, bakery roof, market paving and dock deck keep their own local marker elevations.
-    for (const [name, y] of Object.entries(built?.collision?.spotFloors ?? {})) {
+    for (const [name, y] of Object.entries(built?.collision?.islandTiers?.[built.tier ?? 'high']?.spotFloors ?? {})) {
         if (/^(grass\.|gate\.|hill\.|water\.|house\.|mill\.(wheel-view|spring-view)|bridge\.|orchard$|old-tree$|roost\.|way\.bank-foot$)/.test(name)) S[name].pos[1] = y;
     }
     return S;

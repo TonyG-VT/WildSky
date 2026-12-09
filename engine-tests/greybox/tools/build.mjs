@@ -152,7 +152,13 @@ const layout = {
         'ferry-greybox.glb': { bytes: ferryBytes.byteLength, sha256: sha(ferryBytes), parts: ferry.length, collision_nodes: ferry.filter((p) => p.col).length },
     },
     built_pieces: Object.fromEntries(Object.entries(built.pieces).filter(([id]) => id !== 'aw-bakery').map(([id, p]) => [id, { version: p.version, sha256: p.sha256, ...(L.DRAWN[id] ? { drawn: drawnOf(id, p) } : {}) }])),
-    built_world: { ...landmarks, collision: { file: built.collision.file, sha256: built.collision.sha256, bytes: built.collision.bytes } },
+    built_world: { ...landmarks, collision: {
+        file: built.collision.file, sha256: built.collision.sha256, bytes: built.collision.bytes,
+        islandTiers: Object.fromEntries(Object.entries(built.collision.islandTiers).map(([tier, data]) =>
+            [tier, { file: data.file, sha256: data.sha256, bytes: data.bytes,
+                scatterHeights: { file: data.scatterHeights.file, sha256: data.scatterHeights.sha256, bytes: data.scatterHeights.bytes },
+            }])),
+    } },
     sizes: {
         island: { across_m: 150, outline: L.OUTLINE_CTRL, town_y: 0, underside_tip_y: -110 },
         hill: L.HILL, mill: { ...L.MILL, wheel: L.MILL.wheel }, channel: { points: L.CHANNEL, ...L.CHANNEL_W },

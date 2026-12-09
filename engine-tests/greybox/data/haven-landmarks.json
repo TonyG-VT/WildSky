@@ -1,5 +1,5 @@
 {
- "source": "Island v17 layout-changes.json in the roost world frame",
+ "source": "Island v25 layout-changes.json and island-guide.json in the roost world frame",
  "bounds": {
   "x": [
    -127.0,
@@ -267,5 +267,40 @@
   -86.25,
   20.277771,
   -79.75
+ ],
+ "pier_shelves": [
+  {
+   "x": [
+    25.0,
+    26.9
+   ],
+   "z": [
+    11.9,
+    15.2
+   ],
+   "y": -0.63
+  },
+  {
+   "x": [
+    26.9,
+    28.8
+   ],
+   "z": [
+    11.9,
+    15.2
+   ],
+   "y": -2.23
+  },
+  {
+   "x": [
+    28.8,
+    30.9
+   ],
+   "z": [
+    11.9,
+    15.2
+   ],
+   "y": -3.58
+  }
  ]
 }

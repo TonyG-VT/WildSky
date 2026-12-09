@@ -225,14 +225,14 @@
         }
       ]
     },
-    "aw-haven-island-v17": {
-      "version": "17.0.1",
+    "aw-haven-island-v25": {
+      "version": "25.0.0",
       "kind": "model",
       "title": "Highwind Haven's floating island, carved ground, summit and riverbed",
-      "record_sha256": "c4973be078afb64d1611cef0445ffe35e66f88aa14237bcc3a70e2fba1b6253d",
+      "record_sha256": "90309a64f203aec0250fa8f0bf79f85f96823b93a1671341f75dc8a0c180e6ff",
       "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-09T09:39:12.838Z",
+      "used_at": "2026-12-09T10:27:07.924Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -242,18 +242,32 @@
       },
       "files": [
         {
-          "path": "library/aw-haven-island-v17/island-v17-low.glb",
+          "path": "library/aw-haven-island-v25/grass-colours.json",
           "role": "game-ready",
-          "bytes": 32980392,
-          "sha256": "cc6e7127678b680e3352d934c7f2d2eff221ca48550f63ea7e3cf30dd9e53e52",
-          "from": "studio:.helpers/team-world-integrate/west/island-v17-low.glb"
+          "bytes": 285,
+          "sha256": "22cd83035b92a0e09cf8f47ba79a38cdb45db14d00228ac814b60d4181a4465e",
+          "from": "library:entries/aw-haven-island-v25/files/grass-colours.json"
         },
         {
-          "path": "library/aw-haven-island-v17/island-v17.glb",
+          "path": "library/aw-haven-island-v25/island-v25-low.glb",
           "role": "game-ready",
-          "bytes": 62673248,
-          "sha256": "96fd3c9b262a48f453d34506b184019f56e913b6c94cfe1f8e9691197d910245",
-          "from": "studio:.helpers/team-world-integrate/west/island-v17-high.glb"
+          "bytes": 36887020,
+          "sha256": "0eda4cc002e3b59486717a1f8f6df9e8b68f1c3848dcc84f29f84c3f4f3445cd",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/island/game-v25/web-low/island-low.glb"
+        },
+        {
+          "path": "library/aw-haven-island-v25/island-v25.glb",
+          "role": "game-ready",
+          "bytes": 83995504,
+          "sha256": "2e240862bc5375d159ca6a988e9e735d766cda289a3146952422a96b0fa0ccba",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/island/game-v25/web-high/island-high.glb"
+        },
+        {
+          "path": "library/aw-haven-island-v25/porches-v19.json",
+          "role": "game-ready",
+          "bytes": 128799,
+          "sha256": "87d52af2111dec1da0c6e111ac696a166848755ab796c59060b1ac7a3a84ed01",
+          "from": "library:entries/aw-haven-island-v25/files/porches-v19.json"
         }
       ]
     },
@@ -393,13 +407,13 @@
       ]
     },
     "aw-haven-water-v10": {
-      "version": "10.0.1",
+      "version": "10.0.2",
       "kind": "model",
       "title": "Spring pool, wide river, crossings and falls",
-      "record_sha256": "bdcfbfe7abc717d7bc3b42cde3f7275bfd9a483400263a940a2096d9b15d84fa",
+      "record_sha256": "37bca5e46e7229e4462c592922ec5d9d2a095cce47650b313b213ca93f5487b5",
       "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-09T09:47:01.501Z",
+      "used_at": "2026-12-09T10:28:24.766Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -419,14 +433,14 @@
           "path": "library/aw-haven-water-v10/water-v10-low.glb",
           "role": "game-ready",
           "bytes": 1414440,
-          "sha256": "b6c994bfc67b2a1410547ddc84e94acbdcce4276cd627d5fa7a2e42185b69455",
+          "sha256": "2d4f6d3a09f567ff6b5e994aca88135a425f3958601a2a288ed9866d149a7dc6",
           "from": "library:entries/aw-haven-water-v10/files/water-v10-low.glb"
         },
         {
           "path": "library/aw-haven-water-v10/water-v10.glb",
           "role": "game-ready",
           "bytes": 3960276,
-          "sha256": "113c2d57a036d067f32dc1fe40b86e2a53188b4076aaebd9f4bdaf59d7666eef",
+          "sha256": "cc41ae7684623ff0d73d9ede2124e632fae2e734f3168e3c59285230eb08f339",
           "from": "library:entries/aw-haven-water-v10/files/water-v10.glb"
         }
       ]

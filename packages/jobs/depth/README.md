@@ -27,7 +27,7 @@ The four defaults live in `data/switches.json` and all start off. A visit’s `m
 | Switch | Effect when enabled |
 | --- | --- |
 | `moveEvidence` | Records the skill shown by the move. An exact layout with a dial miscount separates the length observation from the counting observation. |
-| `recordStrategy` | Reads block touches, a starting group and marker changes. Ambiguous traces have no strategy label. There is no elapsed-time input to this decision. |
+| `recordStrategy` | Reads touches on laid blocks or chalk squares, a starting group and marker changes. Counting on accepts the remaining units in any order. Moving a block clears touches for the old layout and preserves the number of dial settings. Ambiguous traces have no strategy label. There is no elapsed-time input to this decision. |
 | `repeatedSlipSideMission` | A slip on the first plan of two distinct graded tasks opens a playable visit in `sideMissions()`. Playing every round in that visit clears its pending triggers. Leaving an optional rack round keeps the mission available for another visit, including after saving. Two fresh tasks can open it again after completion. |
 | `mixedSecureCheck` | Schedules a due second secure check in the mixed dock order. The ordinary secure threshold applies in both locations. |
 

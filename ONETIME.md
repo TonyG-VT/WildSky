@@ -11,3 +11,5 @@ The external evidence archive is `~/ai-runs/aetherwild-demo/scenes-windmill-bea/
 | `gate.log` | The first detached checkout lacked the locked walking-world files. `gate-restore.log` records their installation. |
 | `local/morning-superseded/rules-interface-link` | Read-only temporary interface link used before the local rules commit. The application now imports the committed package. |
 | `local/morning-superseded/shake-spans.py` | Local diagnostic for finding camera-motion peaks in earlier takes. The studio’s build-checks shake script supplies the reported result. |
+| `final-films/`, `wall-clock/`, `playwright/`, `stairs-probe/` and `local/morning-superseded/inspect-stairs.mjs` | The camera study caught the old spring approach crossing the hillside. The next take follows the authored fieldstone treads and checks clearance against the complete terrain. The intermediate market audio mix was rerun after a concurrent build finished. |
+| `gate-final.log` | Intermediate detached gate on the first joined rules snapshot. The handoff links the full run on the delivered tree. |

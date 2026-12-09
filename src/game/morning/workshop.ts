@@ -312,7 +312,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         anchors.clear();
         dynamic = group(root, 'Work in hand');
         carried = group(player.root, 'Carried piece', 0.23, 0.78, 0.21);
-        showTime = 0;
+        const completedEnding = finishing && s.phase === 'done';
+        showTime = completedEnding ? Math.max(7, showTime) : 0;
         shown = [];
         raised = slideStick = collar = null;
         lampRow = [];
@@ -679,6 +680,21 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         const target = new Vec3(fx + cameraX, fy + (travel ? (mill ? 3.2 : 1.55) : 1.08), fz + d);
         follow(cameraAt, eyeVelocity, target, dt, snap);
         follow(aim, lookVelocity, focus, dt, snap);
+        if (mill) {
+            // Keep the camera and its sightline above the steep mound in both directions.
+            // The deck also overhangs the hillside, so use the actual terrain, not player height.
+            for (let n = 1; n <= 8; n++) {
+                const t = n / 8;
+                const sx = aim.x + (cameraAt.x - aim.x) * t;
+                const sz = aim.z + (cameraAt.z - aim.z) * t;
+                const minimum = floor(sx, sz) + 0.14 + 0.27 * t;
+                const sightHeight = aim.y + (cameraAt.y - aim.y) * t;
+                if (sightHeight < minimum) {
+                    cameraAt.y += (minimum - sightHeight) / t;
+                    eyeVelocity.y = Math.max(0, eyeVelocity.y);
+                }
+            }
+        }
         cam.setPosition(cameraAt);
         cam.lookAt(aim);
         cam.camera!.fov = 47;

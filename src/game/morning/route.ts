@@ -22,7 +22,19 @@ function fromRack(to: Stop, calm: boolean): Leg[] {
         case 'pier':
             return [point(-90, -41.8), at(to)];
         case 'mound':
-            return [...backPath, point(-90, -63.5), point(-88, -68.7), at(to)];
+            // Follow the v25 island guide's trail.spring-mound, on the fieldstone treads.
+            return [
+                ...backPath,
+                point(-85, -56.5),
+                point(-87.27, -59.33),
+                point(-89.6, -62.4),
+                point(-90.56, -65.96),
+                point(-90.59, -67.87),
+                point(-90.3, -69.76),
+                point(-89.64, -71.7),
+                point(-88.9, -73.2),
+                at(to),
+            ];
         case 'flume':
             return calm
                 ? [point(-89, -40.8), point(-81, -40.6), point(-76.5, -44), point(-75.7, -52), at(to)]

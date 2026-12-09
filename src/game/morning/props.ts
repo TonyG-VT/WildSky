@@ -3,11 +3,11 @@ import {
     Color,
     Entity,
     StandardMaterial,
+    Vec3,
     type AppBase,
     type ContainerResource,
     type RenderComponent,
 } from 'playcanvas';
-import { groundDataOf } from '../../world/grass/index.ts';
 
 export function group(parent: Entity, name: string, x = 0, y = 0, z = 0) {
     const e = new Entity(name);
@@ -152,11 +152,28 @@ export async function loadModel(app: AppBase, url: string): Promise<Entity> {
 
 // Index just the two work areas. Interpolate the rendered low-tier ground under each foot.
 export function floorOf(island: Entity) {
-    const ground = island.findByName('island.ground') as Entity;
-    const [surface] = groundDataOf(ground);
-    const p = surface.positions,
-        indices = surface.indices,
-        cells = new Map<string, number[]>();
+    const p: number[] = [],
+        indices: number[] = [];
+    const v = new Vec3();
+    for (const name of ['island.ground.collision', 'island.rock.collision', 'island.steps.collision']) {
+        const surface = island.findByName(name) as Entity;
+        for (const instance of surface.render!.meshInstances) {
+            if (!instance.mesh) continue;
+            const positions: number[] = [],
+                triangles: number[] = [];
+            instance.mesh.getPositions(positions);
+            instance.mesh.getIndices(triangles);
+            const base = p.length / 3,
+                world = instance.node.getWorldTransform();
+            for (let i = 0; i < positions.length; i += 3) {
+                v.set(positions[i], positions[i + 1], positions[i + 2]);
+                world.transformPoint(v, v);
+                p.push(v.x, v.y, v.z);
+            }
+            for (const index of triangles) indices.push(base + index);
+        }
+    }
+    const cells = new Map<string, number[]>();
     for (let i = 0; i < indices.length; i += 3) {
         const a = indices[i] * 3,
             b = indices[i + 1] * 3,

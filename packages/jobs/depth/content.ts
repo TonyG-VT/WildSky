@@ -53,7 +53,7 @@ export interface BalanceDraw {
   seed: string;
   index: number;
 }
-export function draw(template: string, seed: string, history?: BalanceDraw[], remember = false): Item {
+export function draw(template: string, seed: string, history: BalanceDraw[] = [], remember = false): Item {
   if (!Object.hasOwn(specs, template)) throw new RangeError('Unknown round ' + template);
   const spec = specs[template]!;
   const rng = createRng(seed).fork(template);
@@ -62,17 +62,18 @@ export function draw(template: string, seed: string, history?: BalanceDraw[], re
   if (spec.kind === 'balance') {
     const { mode } = spec;
     const equations = [spec, ...(spec.variants ?? [])];
-    let index = history?.find((entry) => entry.seed === seed)?.index;
+    let index = history.find((entry) => entry.seed === seed)?.index;
     if (index === undefined) {
-      if (history) {
+      index = 0;
+      if (history.length) {
         const uses = equations.map((_, i) => history.filter((entry) => entry.index === i).length);
         const minimum = Math.min(...uses);
         const available = equations.map((_, i) => i).filter((i) => uses[i] === minimum);
         const fresh = available.filter((i) => i !== history.at(-1)?.index);
         const choices = fresh.length ? fresh : available;
-        index = history.length ? choices[rng.int(choices.length)]! : 0;
-        if (remember) history.push({ seed, index });
-      } else index = rng.int(equations.length);
+        index = choices[rng.int(choices.length)]!;
+      }
+      if (remember) history.push({ seed, index });
     }
     const { left, right, key: answer } = equations[index]!;
     problem = { kind: 'balance', mode, left, right };

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { draw, visits } from '../content.ts';
+import { draw, visits, type BalanceDraw } from '../content.ts';
 import { helpAt, ladder, slipHint } from '../help.ts';
 import authored from '../data/rounds.json' with { type: 'json' };
 import { evaluate } from '../rules.ts';
@@ -109,10 +109,11 @@ export function blindMath(seedCount: number) {
       variants = spec.sizes.length * (spec.mode === 'blocks' ? 4 : 1);
     } else if ('variants' in spec) variants += spec.variants.length;
     const seen = new Set<string>();
+    const history: BalanceDraw[] = [];
     let i = 0;
     while (i < seedCount || seen.size < variants) {
       assert.ok(i < 4096, 'Unreachable generated variants for ' + id);
-      const item = draw(id, 'blind/' + i++);
+      const item = draw(id, 'blind/' + i++, history, true);
       const counts = auditItem(item);
       seen.add(JSON.stringify(item.round.problem));
       hints += counts.hints;

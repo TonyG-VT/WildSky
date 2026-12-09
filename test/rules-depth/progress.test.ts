@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createJob, newLedger } from '../../packages/jobs/depth/index.ts';
+import { createJob, resumeJob, newLedger } from '../../packages/jobs/depth/index.ts';
 import type { Ledger, Visit } from '../../packages/jobs/depth/index.ts';
 import { hours } from '../../packages/jobs/depth/types.ts';
 import { solve, witnesses } from '../../packages/jobs/depth/self-check/solver.ts';
@@ -227,4 +227,67 @@ it('self-check: the presenter may supply the real release time for a visit spann
   expect(() => j.release({ session: 2, realMs: 0 })).toThrow();
   j.release({ session: 2, realMs: hours(20) });
   expect(j.evidence().skills.ME2!.firstSecure).toEqual({ session: 2, realMs: hours(20) });
+});
+
+it('self-check F7: demo and replay slips are ineligible, completion clears one side job, and two fresh tasks can reopen it', () => {
+  let ledger = newLedger();
+  const switches = { repeatedSlipSideMission: true };
+  function miss(template: string, seed: string) {
+    const j = single(template, { seed, ledger, switches });
+    j.setPlan(witnesses(j.snapshot().round!.problem).gap!);
+    j.release();
+    ledger = finish(j);
+    return j.sideMissions();
+  }
+  expect(miss('slot-show', 'demo')).toHaveLength(0);
+  expect(miss('slot-a', 'a')).toHaveLength(0);
+  expect(miss('slot-a', 'a')).toHaveLength(0);
+  const first = miss('slot-b', 'b');
+  expect(first).toHaveLength(1);
+  const side = createJob(first[0]!.visit, {
+    seed: 'side',
+    ledger,
+    switches,
+    sitting: { session: 2, realMs: 1 },
+  });
+  finish(side);
+  side.next();
+  expect(side.sideMissions()).toHaveLength(1);
+  const optionalEnd = resumeJob(side.save());
+  optionalEnd.leaveRack();
+  expect(optionalEnd.snapshot().finished).toBe(true);
+  expect(optionalEnd.sideMissions()).toHaveLength(0);
+  const resumed = resumeJob(side.save());
+  finish(resumed);
+  resumed.next();
+  expect(resumed.sideMissions()).toHaveLength(0);
+  ledger = resumed.evidence();
+  expect(miss('slot-a', 'a')).toHaveLength(0);
+  expect(miss('slot-b', 'b')).toHaveLength(0);
+  expect(miss('slot-a', 'c')).toHaveLength(0);
+  const next = miss('slot-b', 'd');
+  expect(next).toHaveLength(1);
+  expect(next[0]!.tasks.every((task) => !first[0]!.tasks.includes(task))).toBe(true);
+});
+
+it('self-check F7: finishing the side visit resolves its original triggers and leaves other visits pending', () => {
+  let ledger = newLedger();
+  for (const [id, slip] of [
+    ['slot-a', 'gap'],
+    ['slot-b', 'gap'],
+    ['both-sides', 'answer-comes-next'],
+    ['covered-sack', 'answer-comes-next'],
+  ] as const) {
+    const j = single(id, { seed: id, ledger, switches: { repeatedSlipSideMission: true } });
+    j.setPlan(witnesses(j.snapshot().round!.problem)[slip]!);
+    j.release();
+    ledger = finish(j);
+  }
+  const j = createJob('rack-side', { seed: 'side', ledger, sitting: { session: 3, realMs: 2 } });
+  expect(j.sideMissions().map((s) => s.visit)).toEqual(['rack-side', 'balance-side']);
+  while (!j.snapshot().finished) {
+    finish(j);
+    j.next();
+  }
+  expect(j.sideMissions().map((s) => s.visit)).toEqual(['balance-side']);
 });

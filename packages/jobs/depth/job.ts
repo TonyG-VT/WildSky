@@ -31,6 +31,7 @@ import type {
 
 interface Attempt {
   pendingBalanceDraw?: BalanceDraw;
+  unmarkedBlocks?: readonly Block[];
   stick: { start: number; collar: number } | null;
   plan: Plan | null;
   first: FirstRelease | null;
@@ -231,19 +232,26 @@ export function resumeJob(saved: JobSave) {
     return current ?? ended();
   }
   const cuesOff = (r: Round) => r.check || isApplied(s.ledger.skills[r.skill]?.stage);
+  function laidBlocks(): readonly Block[] {
+    const a = s.attempt;
+    return a.plan?.move === 'blocks' ? a.plan.blocks : a.unmarkedBlocks ?? [];
+  }
+  function updateBlocks(blocks: readonly Block[]) {
+    const a = s.attempt;
+    if (a.plan?.move === 'blocks') a.plan = { ...a.plan, blocks };
+    else a.unmarkedBlocks = blocks;
+  }
   function prepare(plan: Plan) {
     const r = active();
     if (r.problem.mode === 'stick' && plan.move !== 'stick')
       throw new RangeError('Set the stick or try a spare at the bolts');
     evaluate(r.problem, plan); // Refuse malformed inputs before changing state. Feedback stays sealed.
     if (plan.move === 'blocks') {
-      if (
-        s.attempt.plan?.move === 'blocks' &&
-        JSON.stringify(s.attempt.plan.blocks) !== JSON.stringify(plan.blocks)
-      ) {
+      if (JSON.stringify(laidBlocks()) !== JSON.stringify(plan.blocks)) {
         s.attempt.trace.touches = [];
         s.attempt.trace.start = null;
       }
+      delete s.attempt.unmarkedBlocks;
       if (s.switches.recordStrategy) s.attempt.trace.settings++;
     }
     if (s.switches.recordStrategy && plan.move === 'dial') s.attempt.trace.settings++;
@@ -360,6 +368,7 @@ export function resumeJob(saved: JobSave) {
         round: r,
         cuesOff: r ? cuesOff(r) : false,
         stick: copy(s.attempt.stick),
+        blocks: copy(laidBlocks()),
         plan: copy(s.attempt.plan),
         world: copy(s.attempt.world?.world ?? null),
         help: s.attempt.level,
@@ -411,12 +420,10 @@ export function resumeJob(saved: JobSave) {
     },
     liftBlock(id: string) {
       active();
-      const a = s.attempt,
-        plan = a.plan;
-      if (plan?.move !== 'blocks' || !plan.blocks.some((b) => b.id === id))
-        throw new RangeError('Block has not been laid');
-      a.plan = { ...plan, blocks: plan.blocks.filter((b) => b.id !== id) };
-      a.trace = newAttempt().trace;
+      const blocks = laidBlocks();
+      if (!blocks.some((b) => b.id === id)) throw new RangeError('Block has not been laid');
+      updateBlocks(blocks.filter((b) => b.id !== id));
+      s.attempt.trace = newAttempt().trace;
     },
     placeBlock(block: Block) {
       const p = active().problem;
@@ -428,32 +435,27 @@ export function resumeJob(saved: JobSave) {
       ) {
         throw new RangeError('Invalid block placement');
       }
-      const prev = s.attempt.plan;
-      const blocks = prev?.move === 'blocks' ? [...prev.blocks] : [];
+      const blocks = [...laidBlocks()];
       const index = blocks.findIndex((b) => b.id === block.id);
       if (index < 0) blocks.push(copy(block));
       else blocks[index] = copy(block);
-      s.attempt.plan = { move: 'blocks', blocks, dial: prev?.move === 'blocks' ? prev.dial : 0 };
+      updateBlocks(blocks);
       s.attempt.trace.touches = [];
       s.attempt.trace.start = null;
     },
     setMarker(n: number) {
       if (active().problem.mode === 'blocks') {
-        const prev = s.attempt.plan;
-        prepare({ move: 'blocks', blocks: prev?.move === 'blocks' ? prev.blocks : [], dial: n });
+        prepare({ move: 'blocks', blocks: laidBlocks(), dial: n });
       } else prepare({ move: 'dial', dial: n });
     },
     touchBlock(id: string) {
       active();
-      const plan = s.attempt.plan;
-      if (plan?.move !== 'blocks' || !plan.blocks.some((b) => b.id === id))
-        throw new RangeError('Block has not been laid');
+      if (!laidBlocks().some((b) => b.id === id)) throw new RangeError('Block has not been laid');
       if (s.switches.recordStrategy) s.attempt.trace.touches.push(id);
     },
     countOnFrom(n: number) {
       active();
-      const plan = s.attempt.plan;
-      if (plan?.move !== 'blocks' || !Number.isInteger(n) || n < 1 || n >= plan.blocks.length)
+      if (!Number.isInteger(n) || n < 1 || n >= laidBlocks().length)
         throw new RangeError('Invalid starting group');
       if (s.switches.recordStrategy) {
         s.attempt.trace.start = n;

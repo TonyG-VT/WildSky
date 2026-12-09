@@ -88,6 +88,22 @@ it('self-check: two missed checks demote independent and secure, clear the strea
       firstSecure: null,
       independent: null,
     });
+    // The old successful tasks cannot supply a fresh streak or restart the original clock.
+    const demoted = l.skills.ME2;
+    l = check(l, 'other-place', hours(190), 4, 'dock', 'dock-cut');
+    expect(l.skills.ME2).toEqual(demoted);
+    l = check(check(l, 'relearn-a', hours(190), 4), 'relearn-b', hours(190), 4);
+    expect(l.skills.ME2!.stage).toBe('applied');
+    l = check(l, 'relearn-c', hours(190), 4, 'dock', 'dock-cut');
+    expect(l.skills.ME2).toMatchObject({
+      stage: 'independent', independent: { session: 4, realMs: hours(190) }, firstSecure: null,
+    });
+    l = check(l, 'too-soon-again', hours(210) - 1, 5);
+    expect(l.skills.ME2!.firstSecure).toBeNull();
+    l = check(l, 'first-again', hours(210), 5);
+    expect(l.skills.ME2!.firstSecure).toEqual({ session: 5, realMs: hours(210) });
+    l = check(l, 'second-again', hours(354), 6);
+    expect(l.skills.ME2!.stage).toBe('secure');
   }
 });
 

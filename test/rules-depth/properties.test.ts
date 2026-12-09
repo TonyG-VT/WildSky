@@ -5,15 +5,19 @@ import { evaluate } from '../../packages/jobs/depth/rules.ts';
 import { solve } from '../../packages/jobs/depth/self-check/solver.ts';
 import { single } from './helpers.ts';
 
-const options = { seed: 12092026, numRuns: 250 };
+const options = { seed: 12092026, numRuns: Number(process.env['FC_RUNS'] ?? 250) };
+if (!Number.isSafeInteger(options.numRuns) || options.numRuns < 1)
+  throw new RangeError('FC_RUNS must be a positive integer');
 
 it('self-check: translating a stick and both bolts leaves the measured length and world answer invariant', () => {
+  let runs = 0;
   fc.assert(
     fc.property(
       fc.string(),
       fc.integer({ min: -1000, max: 1000 }),
       fc.integer({ min: -4, max: 3 }),
       (seed, shift, error) => {
+        runs++;
         const p = draw('mound', seed).round.problem;
         if (p.mode !== 'stick') throw new Error();
         const selected = p.pieces[0]!;
@@ -29,6 +33,7 @@ it('self-check: translating a stick and both bolts leaves the measured length an
     ),
     options,
   );
+  expect(runs).toBe(Number(process.env['FC_RUNS'] ?? 250));
 });
 
 it('self-check: releasing a cut preserves insertion order and coordinates, even for shuffled fractional placements', () => {

@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "No, that's happening today / I need the demo out by Friday afternoon / We need you or another Ai/Agent to grade the work, no one should grade their own work! / Yes it was a step sideways on the digger, there is also an issue with the eyes looking bug eyed, they are too small for the space and lacking the eye lids, But an independent reviews should be able to catch things like that as well as the others."
+  - Claude's note: about 3:30 PM, to the world thread, replying to "Fable rebuilds the digger from Saturday at 4 AM". The digger's learn-and-build started on Fable that afternoon (slot 6); the demo is due Friday afternoon, 11 December; from now on no job grades its own work: a different AI or agent grades it before the user sees it, and the user gets both grades.
 - "Yes that sounds good, but we still need fables, read thoughts and opinions, and suggestions or revisions."
   - Claude's note: about 2:08 PM, to the demo thread, after a plain summary of the combined lesson-depth plan (a job is one sitting and a skill is a season; seven steps for one skill across the year; the demo built around Mara's windmill in full, Bea's scale and "a week later", about 40 to 50 minutes). The direction stands; Fable's read at 3 PM gives its thoughts, opinions, suggestions and revisions, and nothing is built from the plan until then.
 - "Yes, hold them too"

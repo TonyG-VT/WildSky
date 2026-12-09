@@ -1,0 +1,117 @@
+.aw-visits,
+.morning-ui {
+    font-family: system-ui, sans-serif;
+    color: #fff4dc;
+}
+.aw-visits {
+    position: fixed;
+    left: 50%;
+    bottom: 14%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+    z-index: 3;
+}
+.aw-visits[hidden],
+.morning-ui[hidden] {
+    display: none;
+}
+.aw-visits button,
+.morning-ui button {
+    font:
+        600 clamp(14px, 1.8vw, 18px)/1.2 system-ui,
+        sans-serif;
+    cursor: pointer;
+    color: #fff5df;
+    background: #233c39;
+    border: 1px solid #a2b9a5;
+    border-radius: 9px;
+    padding: 0.6em 0.85em;
+}
+.aw-visits button:focus-visible,
+.morning-ui button:focus-visible {
+    outline: 3px solid #ffd479;
+    outline-offset: 2px;
+}
+.morning-ui {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+.morning-ui button {
+    pointer-events: auto;
+}
+.morning-place {
+    position: absolute;
+    top: 17px;
+    left: 18px;
+    margin: 0;
+    text-shadow: 0 2px 5px #172326;
+    font-size: clamp(17px, 2.3vw, 26px);
+    letter-spacing: 0.01em;
+    background: #213832e8;
+    padding: 8px 16px;
+    border-radius: 5px;
+}
+.morning-desk {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 94vw;
+    text-align: center;
+}
+.morning-caption {
+    display: block;
+    margin: 0 auto 7px;
+    padding: 7px 16px;
+    max-width: min(700px, 86vw);
+    color: #fff7dc;
+    background: #1d302dee;
+    border-radius: 7px;
+    font-size: clamp(15px, 2vw, 20px);
+}
+.morning-caption:empty,
+.morning-caption[hidden] {
+    display: none;
+}
+.morning-verbs {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.morning-ui button[data-act='help'] {
+    background: #544328;
+}
+.morning-ui .morning-hit {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 0;
+    width: 34px;
+    height: 34px;
+    border: 2px solid #fff2c4aa;
+    border-radius: 50%;
+    background: #192d2d17;
+    color: transparent;
+}
+.morning-hit:hover,
+.morning-hit:focus-visible {
+    box-shadow: 0 0 0 4px #ffdc9144;
+}
+.morning-hint {
+    position: absolute;
+    right: 16px;
+    top: 68px;
+    color: #fff7dc;
+    background: #283e37df;
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 16px;
+    pointer-events: none;
+}
+.morning-hint:empty {
+    display: none;
+}

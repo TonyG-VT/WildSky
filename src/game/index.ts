@@ -3,6 +3,7 @@
 // add the lines (shell.captions.add), the voices (shell.sound.useVoices), the facts for the grown-up page
 // (shell.grownUpFacts), the way back to a safe spot (shell.safeSpots.onReturn) and its test hooks
 // (shell.hook). Until then the shell plays its own stand-in place, a plain 3D view.
+import { registerMornings } from './morning/index.ts';
 import { makeShellView } from '../stage/shell-view.ts';
 import { mountSky } from '../world/sky/index.ts';
 import type { Shell } from './shell.ts';
@@ -27,5 +28,6 @@ export async function mountGame(shell: Shell): Promise<void> {
     });
     shell.firstPlace(STAND_IN_PLACE);
     // the sky (sky-threads lane): made once, its shaders warmed behind the cover; its test place is ?place=sky-view
-    await mountSky(shell);
+    const sky = await mountSky(shell);
+    registerMornings(shell, sky);
 }

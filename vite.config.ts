@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { defineConfig } from 'vite';
+import { morningAssets } from './tools/morning/world-assets.mjs';
 import { screenOverrides, wordsFor, type WordId } from './src/core/words.ts';
 
 // Which copy of the game this is, written into the page at build time, so every film, report and the
@@ -21,7 +22,7 @@ const build = { copy: process.env['AW_COPY'] ?? 'working copy', commit: commit()
 // vite.config.ts). Every asset stays its own file, so manifests and byte reports see it.
 export default defineConfig({
     base: './',
-    plugins: [{
+    plugins: [morningAssets(), {
         name: 'authored-loading-words',
         transformIndexHtml(html, { filename }) {
             const file = join(dirname(filename), 'content/lines/screen.json');

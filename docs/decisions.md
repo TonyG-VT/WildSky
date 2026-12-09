@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "Why are you worred about the API / We have two open accouts today"
+  - Claude's note: about 3:40 PM, to the world thread, after the question about running the nine Gearlings and the cast on the API key to make Friday. The two open accounts (slots 6 and 8) are filled first: Opus reads and scripts, Fable looks, judges and finishes, the AI team does the rest; the key comes up again only if both run out, and only with the user's yes.
 - "No, that's happening today / I need the demo out by Friday afternoon / We need you or another Ai/Agent to grade the work, no one should grade their own work! / Yes it was a step sideways on the digger, there is also an issue with the eyes looking bug eyed, they are too small for the space and lacking the eye lids, But an independent reviews should be able to catch things like that as well as the others."
   - Claude's note: about 3:30 PM, to the world thread, replying to "Fable rebuilds the digger from Saturday at 4 AM". The digger's learn-and-build started on Fable that afternoon (slot 6); the demo is due Friday afternoon, 11 December; from now on no job grades its own work: a different AI or agent grades it before the user sees it, and the user gets both grades.
 - "Yes that sounds good, but we still need fables, read thoughts and opinions, and suggestions or revisions."

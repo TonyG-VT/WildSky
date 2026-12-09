@@ -1,0 +1,133 @@
+{
+  "label": "self-check",
+  "seed": "mill/4",
+  "blindMath": {
+    "seedCount": 64,
+    "maxSeedsPerTemplate": 637,
+    "templates": 31,
+    "distinctRounds": 550,
+    "roundsSolved": 4137,
+    "slipWitnesses": 8930,
+    "hintsChecked": 33752
+  },
+  "bots": [
+    {
+      "id": "leaves-a-gap",
+      "visitsFinished": 1,
+      "roundsFinished": 7,
+      "bracesFitted": 0,
+      "lengthEvidence": 6,
+      "fullCredit": 5,
+      "togetherCredit": 0,
+      "recovered": {
+        "slip": "gap",
+        "world": "daylight, short cut",
+        "repair": "fits"
+      }
+    },
+    {
+      "id": "overlaps-blocks",
+      "visitsFinished": 1,
+      "roundsFinished": 7,
+      "bracesFitted": 0,
+      "lengthEvidence": 6,
+      "fullCredit": 5,
+      "togetherCredit": 0,
+      "recovered": {
+        "slip": "overlap",
+        "world": "cut sticks out",
+        "repair": "fits"
+      }
+    },
+    {
+      "id": "compares-tops",
+      "visitsFinished": 1,
+      "roundsFinished": 7,
+      "bracesFitted": 3,
+      "lengthEvidence": 5,
+      "fullCredit": 4,
+      "togetherCredit": 0,
+      "recovered": {
+        "slip": "ends-not-lined-up",
+        "world": "chosen longest does not reach",
+        "repair": "matched"
+      }
+    },
+    {
+      "id": "starts-stick-late",
+      "visitsFinished": 1,
+      "roundsFinished": 7,
+      "bracesFitted": 3,
+      "lengthEvidence": 5,
+      "fullCredit": 4,
+      "togetherCredit": 0,
+      "recovered": {
+        "slip": "stick-off-bolt",
+        "world": "hangs from one bolt",
+        "repair": "fits"
+      }
+    },
+    {
+      "id": "counts-the-start",
+      "visitsFinished": 1,
+      "roundsFinished": 7,
+      "bracesFitted": 3,
+      "lengthEvidence": 5,
+      "fullCredit": 5,
+      "togetherCredit": 0,
+      "recovered": {
+        "slip": "counted-the-start",
+        "world": "lamps pass the dial",
+        "repair": "matched"
+      }
+    },
+    {
+      "id": "puts-the-answer-next",
+      "visitsFinished": 1,
+      "roundsFinished": 6,
+      "bracesFitted": 0,
+      "lengthEvidence": 0,
+      "fullCredit": 4,
+      "togetherCredit": 0,
+      "recovered": {
+        "slip": "answer-comes-next",
+        "world": "right pan hangs down",
+        "repair": "level"
+      }
+    },
+    {
+      "id": "tries-every-piece",
+      "visitsFinished": 1,
+      "roundsFinished": 4,
+      "bracesFitted": 3,
+      "physicalTrials": 9,
+      "millRunning": true,
+      "optionalRackRoundsPassedBy": [
+        "rack-show",
+        "rack-order",
+        "rack-stone"
+      ],
+      "lengthEvidence": 0,
+      "fullCredit": 0,
+      "togetherCredit": 0
+    },
+    {
+      "id": "right-alone",
+      "visitsFinished": 10,
+      "roundsFinished": 37,
+      "bracesFitted": 3,
+      "lengthEvidence": 19,
+      "fullCredit": 31,
+      "togetherCredit": 0
+    },
+    {
+      "id": "needs-every-help-step",
+      "visitsFinished": 10,
+      "roundsFinished": 37,
+      "bracesFitted": 3,
+      "lengthEvidence": 19,
+      "fullCredit": 0,
+      "togetherCredit": 31
+    }
+  ]
+}

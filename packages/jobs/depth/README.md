@@ -1,0 +1,38 @@
+# Measuring and balance
+
+The engine-free entry point is `index.ts`. The presenter chooses a visit from `data/visits.json`. Its ordered list refers to templates in `data/rounds.json`, which owns the levels, skills, contexts, sizes, equations and invited slips. A visit label such as “a week later” has no effect on the real clock. The catalogue includes ten playable visits, comprising five main visits, the later Surveyor example, a mixed dock order and three short side jobs.
+
+```ts
+import { createJob } from './index.ts';
+
+const mill = createJob('mill-morning', {
+  seed: 'morning-A',
+  sitting: { session: 1, realMs: 0 },
+});
+const view = mill.snapshot();
+```
+
+Use bolt coordinates in block widths. The collar position is an absolute coordinate on the same axis as the two bolts. Set the stick on a bolt, slide its collar to the far bolt, then choose a rack spare. The draft survives carrying and saving. A block has a stock ID, a longitudinal position and a lateral offset. Stock sizes are authored. Blocks can be placed in any order, moved and lifted. The bench cuts the number set on the dial even when a layout has a gap or overlap. The result describes both the layout and the cut.
+
+`setPlan` accepts a complete rack order, a slate call or any other machine plan. Incremental inputs include `placeStick`, `slideCollar`, `pickSpare`, `placeBlock`, `liftBlock`, `placeWeight`, `liftWeight` and `setMarker`. Editing the plan produces no world answer. `release()` operates the machine. A false sentence correctly called false still tips the balance. After a mismatch, the child fixes the same task. After completion, `next()` advances.
+
+`tryPiece` is the one-at-a-time route at the bolts. A child can pass by the optional rack exercises with `leaveRack()`, fit all three braces by trial and release the brake. Trying a piece exposes its fit. A later commitment on the same exposed task earns no length evidence. A first commitment on an unseen task uses the contract’s credit table. The first submitted plan and its result, the highest help, and prior exposure all survive a retry or reopening. Return `save()` to `resumeJob()` for the same visit, or pass the previous `evidence()` ledger to the next visit.
+
+Every try starts at `world`. A `tassel()` call represents an accepted request for the next step. The presenter controls when an offer or tap is accepted. The adult ledger carries the first plan and credit. The true/false slate retains the first call and uses the ordinary correction table. The contract reserves zero-credit correction for its three-picture prediction. The rotor gauge is ungraded on this visit. Tasks repeated in another visit cannot supply duplicate stage evidence.
+
+The four switches in `defaultSwitches` all start off.
+
+| Switch | Effect when enabled |
+| --- | --- |
+| `moveEvidence` | Records the skill shown by the move. An exact layout with a dial miscount separates the length observation from the counting observation. |
+| `recordStrategy` | Reads block touches, a starting group and marker changes. Ambiguous traces have no strategy label. There is no elapsed-time input to this decision. |
+| `repeatedSlipSideMission` | The second distinct task showing the same slip opens a playable visit in `sideMissions()`. |
+| `mixedSecureCheck` | Schedules a due second secure check in the mixed dock order. The ordinary secure threshold applies in both locations. |
+
+Supply a genuine session number and real calendar time for a live learner. A presenter can also pass the current sitting to `release(sitting)` when a visit spans a boundary. Independent requires applied, then three consecutive full-credit cues-off checks across at least two missions. Secure requires a later session at least 20 hours after independence and a second successful check at least six days after the first. The transferred-stage self-check authors two held-out slots in a visit fixture. Production visits carry no held-out labels.
+
+## Self-check
+
+From the worktree root, run `fnm exec --using=22.18.0 npm run typecheck`, `fnm exec --using=22.18.0 npm test` and `fnm exec --using=22.18.0 node packages/jobs/depth/self-check/report.ts`.
+
+The last command compares the recorded report with a fresh replay. Add `--write` only to update the report following an intentional data or rules change. The blind solver receives the player’s problem alone. A separate audit opens the key, probes the named slips, verifies hints and measures coverage of the bounded catalogue. The negative controls are in `test/rules-depth/reachability.test.ts`. These are lane self-checks. Gemini owns the independent grade.

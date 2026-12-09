@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Skywright movement review</title>
+  <style>
+    :root { color-scheme: dark; font: 15px/1.35 system-ui, sans-serif; background: #27313a; color: #f6efe2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    aside { position: fixed; bottom: 0; inset-inline: 0; display: flex; gap: .85rem; align-items: end; flex-wrap: wrap; padding: .7rem 1rem; background: #202b32f5; }
+    label { display: grid; gap: .2rem; font-size: .78rem; }
+    select, button { padding: .35rem .6rem; font: inherit; border: 1px solid #737f80; border-radius: 4px; background: #34434a; color: inherit; }
+    button { min-width: 4.5rem; }
+    #scrub { flex: 1; min-width: 8rem; }
+    #status { position: fixed; top: .7rem; left: 1rem; margin: 0; padding: .35rem .6rem; background: #202b32e8; border-radius: .3rem; }
+    #status:empty, .filming aside, .filming #status:empty { display: none; }
+    #frame { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-label="Skywright animation on a measured floor"></canvas>
+  <aside aria-label="Movement review controls">
+    <label>Body <select id="look"><option value="face">Look 1 · rigged face</option><option value="body">Look 1 · body rig</option></select></label>
+    <label>Move <select id="move"></select></label>
+    <label>Camera <select id="camera"><option value="whole">Whole body</option><option value="side">Side</option><option value="right">Right grip</option><option value="left">Left grip</option><option value="feet">Feet</option></select></label>
+    <button id="play" disabled>Play</button>
+    <label id="scrub">Frame <output id="frame">–</output><input id="seek" type="range" min="1" max="2" step="1" value="1" disabled></label>
+  </aside>
+  <p id="status" role="status">Loading the Skywright…</p>
+  <script type="module" src="./review.ts"></script>
+</body>
+</html>

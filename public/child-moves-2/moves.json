@@ -1,0 +1,191 @@
+{
+  "fps": 30,
+  "clips": [
+    {
+      "id": "pickup-ground",
+      "label": "Pick up from the ground",
+      "frames": 112,
+      "groups": [
+        "CM_Spool"
+      ],
+      "contact": {
+        "side": "L",
+        "first": 62,
+        "last": 111,
+        "contactErrorMm": 0.0
+      },
+      "blenderActions": {
+        "body": "pickup-ground",
+        "prop": "pickup-ground.prop"
+      }
+    },
+    {
+      "id": "pickup-waist",
+      "label": "Lift from the bench",
+      "frames": 78,
+      "groups": [
+        "CM_Spool",
+        "CM_Table"
+      ],
+      "contact": {
+        "side": "R",
+        "first": 36,
+        "last": 77,
+        "contactErrorMm": 0.0
+      },
+      "blenderActions": {
+        "body": "pickup-waist",
+        "prop": "pickup-waist.prop"
+      }
+    },
+    {
+      "id": "carry-small",
+      "label": "Carry a wind bead",
+      "frames": 79,
+      "groups": [
+        "CM_Spool"
+      ],
+      "contact": {
+        "side": "R",
+        "first": 0,
+        "last": 78,
+        "contactErrorMm": 0
+      },
+      "blenderActions": {
+        "body": "carry-small",
+        "prop": "carry-small.prop"
+      }
+    },
+    {
+      "id": "carry-large",
+      "label": "Carry a two-handed crate",
+      "frames": 96,
+      "groups": [
+        "CM_Crate"
+      ],
+      "contact": {
+        "side": "R",
+        "first": 0,
+        "last": 95,
+        "contactErrorMm": 0.0
+      },
+      "blenderActions": {
+        "body": "carry-large",
+        "prop": "carry-large.prop"
+      }
+    },
+    {
+      "id": "carry-long",
+      "label": "Carry a survey staff",
+      "frames": 79,
+      "groups": [
+        "CM_Pole"
+      ],
+      "contact": {
+        "side": "R",
+        "first": 0,
+        "last": 78,
+        "contactErrorMm": 0
+      },
+      "blenderActions": {
+        "body": "carry-long",
+        "prop": "carry-long.prop"
+      }
+    },
+    {
+      "id": "put-down",
+      "label": "Lower to the ground",
+      "frames": 108,
+      "groups": [
+        "CM_Spool"
+      ],
+      "contact": {
+        "side": "L",
+        "first": 0,
+        "last": 55,
+        "contactErrorMm": 0.0
+      },
+      "blenderActions": {
+        "body": "put-down",
+        "prop": "put-down.prop"
+      }
+    },
+    {
+      "id": "place-exact",
+      "label": "Seat the bead in the cup",
+      "frames": 92,
+      "groups": [
+        "CM_Spool",
+        "CM_Table",
+        "CM_Target"
+      ],
+      "contact": {
+        "side": "R",
+        "first": 0,
+        "last": 47,
+        "contactErrorMm": 0.0
+      },
+      "blenderActions": {
+        "body": "place-exact",
+        "prop": "place-exact.prop"
+      }
+    },
+    {
+      "id": "push",
+      "label": "Push the workshop cart",
+      "frames": 88,
+      "groups": [
+        "CM_Cart"
+      ],
+      "contact": {
+        "side": "R",
+        "first": 0,
+        "last": 87,
+        "contactErrorMm": 0.0
+      },
+      "blenderActions": {
+        "body": "push",
+        "prop": "push.prop",
+        "wheels": "push.wheels"
+      }
+    },
+    {
+      "id": "pull",
+      "label": "Pull the workshop cart",
+      "frames": 84,
+      "groups": [
+        "CM_Cart"
+      ],
+      "contact": {
+        "side": "R",
+        "first": 0,
+        "last": 83,
+        "contactErrorMm": 0.0
+      },
+      "blenderActions": {
+        "body": "pull",
+        "prop": "pull.prop",
+        "wheels": "pull.wheels"
+      }
+    },
+    {
+      "id": "climb-ladder",
+      "label": "Climb the trellis",
+      "frames": 57,
+      "groups": [
+        "CM_Ladder"
+      ],
+      "contact": {},
+      "blenderActions": {
+        "body": "climb-ladder",
+        "prop": "climb-ladder.prop"
+      }
+    }
+  ],
+  "sockets": {
+    "palm_socket_l": "L_PalmSocket",
+    "palm_socket_r": "R_PalmSocket",
+    "pinch_socket_l": "L_PinchSocket",
+    "pinch_socket_r": "R_PinchSocket"
+  }
+}

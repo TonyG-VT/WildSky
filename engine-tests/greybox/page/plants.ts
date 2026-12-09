@@ -167,7 +167,7 @@ function instanceData(vb: VertexBuffer): Float32Array {
 
 /** The v28 pack puts two crossed far quads (12 indices) per tree into one shared draw.
  * Keep the batch and its UVs while moving each card by its own tree's surveyed offset. */
-function seatFarCards(entity: Entity, trees: string[], offsets: Record<string, number>): void {
+export function seatFarCards(entity: Entity, trees: string[], offsets: Record<string, number>): void {
     const mesh = entity.render?.meshInstances[0]?.mesh;
     if (!mesh?.vertexBuffer) return;
     const indices: number[] = [];
@@ -177,6 +177,8 @@ function seatFarCards(entity: Entity, trees: string[], offsets: Record<string, n
     if (indices.length !== trees.length * 12) throw new Error(`Unexpected v28 card layout for ${entity.name}`);
     const attribute = mesh.vertexBuffer.format.elements.find(element => element.name === SEMANTIC_POSITION);
     if (!attribute) throw new Error(`Missing far card positions for ${entity.name}`);
+    // The glTF loader pads normalized short VEC3 positions to four components on WebGPU.
+    const components = attribute.numComponents;
     const scaleY = entity.getWorldTransform().data[5]!;
     const quantized = attribute.dataType === TYPE_INT16 && attribute.normalize;
     const unitsPerMetre = (quantized ? 32767 : 1) / scaleY;
@@ -186,7 +188,8 @@ function seatFarCards(entity: Entity, trees: string[], offsets: Record<string, n
         if (!dy) continue;
         const shift = quantized ? Math.round(dy * unitsPerMetre) : dy * unitsPerMetre;
         for (const vertex of new Set(indices.slice(index * 12, index * 12 + 12))) {
-            positions[vertex * 3 + 1] = positions[vertex * 3 + 1]! + shift;
+            const y = vertex * components + 1;
+            positions[y] = positions[y]! + shift;
         }
         padding = Math.max(padding, Math.abs(dy / scaleY));
     }
@@ -195,12 +198,12 @@ function seatFarCards(entity: Entity, trees: string[], offsets: Record<string, n
     // Expand its Y scale if necessary so an endpoint never wraps to the opposite side.
     if (quantized) {
         let extent = 32767;
-        for (let i = 1; i < positions.length; i += 3) extent = Math.max(extent, Math.abs(positions[i]!));
+        for (let i = 1; i < positions.length; i += components) extent = Math.max(extent, Math.abs(positions[i]!));
         if (extent > 32767) {
             const factor = extent / 32767;
             const scale = entity.getLocalScale();
             entity.setLocalScale(scale.x, scale.y * factor, scale.z);
-            for (let i = 1; i < positions.length; i += 3) positions[i] = Math.round(positions[i]! / factor);
+            for (let i = 1; i < positions.length; i += components) positions[i] = Math.round(positions[i]! / factor);
         }
     }
     const it = new VertexIterator(mesh.vertexBuffer);

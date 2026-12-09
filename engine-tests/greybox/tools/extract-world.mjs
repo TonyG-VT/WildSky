@@ -355,7 +355,7 @@ export async function extractWorld(root, lock) {
         }
         for (const node of nodes) {
             const name = node.getName();
-            const millWorks = mill && (name === 'windmill_works_sack' || name === 'windmill_works_pine');
+            const millWorks = mill && ['windmill_works_sack', 'windmill_works_pine', 'windmill_works_oak_frame'].includes(name);
             const yard = spec.lane === 'way-in' && name === 'roost_yard_earth';
             const turf = spec.lane === 'way-in' && name === 'way_ground_turf';
             // The terrain deliberately has a hole under this pavement. Its earth bed is a continuous,

@@ -1,9 +1,5 @@
-// The grey box's page: the walkable world in grey (art/3d/greybox/haven-greybox.glb and ferry-greybox.glb, their
-// .collision nodes hidden, as a game hides them), drawn the way the game draws it: on the game's own stage (WebGPU
-// only, the game clock, the warm-up behind the cover) and in the game's own light and air (src/world/sky: the dawn
-// and day suns with their shadows, the sky and its clouds, the haze in layers on every surface, the cloud sea; the
-// sky's light baked from it; the camera frame's tone), with the game's water (src/world/water), the island's one
-// wind in its grass (src/world/grass) and trees (src/world/sway.ts). Built with Vite on its own:
+// Highwind Haven on the game's WebGPU stage. The locked place files supply
+// their own surfaces, plant density, animated water and movement collision.
 //   node node_modules/vite/bin/vite.js build --config engine-tests/greybox/vite.config.ts
 // window.__grey drives it (run.mjs takes the pictures, film.mjs the films). Address switches:
 //   ?time=dawn|day|0..1   the time of day (default day)      ?tier=high|low   the game's tier (default high)
@@ -16,7 +12,7 @@
 //                         N times a pixel (xN): the last two only for pricing them (tools/cost-ab.mjs)
 //   ?drawn-url=PATH       (checks) draw that file in place of a finished piece's game copy, to compare the two
 import {
-    BoundingBox, Color, Entity, Mat4, Mesh, MeshInstance, PRIMITIVE_TRIANGLES, Quat, StandardMaterial, Vec3, Asset, type ContainerResource, type RenderComponent
+    Color, Entity, Mat4, MeshInstance, Quat, StandardMaterial, Vec3, Asset, type ContainerResource, type RenderComponent
 } from 'playcanvas';
 import { GameClock } from '../../../library/rh-game-clock/index.ts';
 import { startStage, type StartedStage } from '../../../src/stage/stage.ts';
@@ -25,18 +21,21 @@ import { createSky, type Sky } from '../../../src/world/sky/sky.ts';
 import type { AirRecord } from '../../../src/world/sky/look.ts';
 import { isTimeName, type TimeName } from '../../../src/world/sky/times.ts';
 import { Water } from '../../../src/world/water/index.ts';
-import { Sway } from '../../../src/world/sway.ts';
-import { applyGroundUnderGrass, Grass, type GroundData, type KeepOut } from '../../../src/world/grass/index.ts';
+import { bindHavenWater } from './haven-water.ts';
+import { Plants } from './plants.ts';
+import { springTreeGrowth } from './spring-tree.ts';
+import { groundDataOf, Grass } from '../../../src/world/grass/index.ts';
 import { ferryMotion, FERRY } from '../src/ferry.mjs';
-import { HILL, MILL, TOWER, BEA, ROOST } from '../src/layout.mjs';
+import { HILL, MILL, TOWER, BEA } from '../src/layout.mjs';
 import layout from '../../../art/3d/greybox/layout.json';
 import builtPieces from '../data/built-pieces.json';
 import { GreySim } from '../src/world.mjs';
 import { Bot } from '../src/route.mjs';
+import { readGlb } from '../../movement/src/ammo-world.mjs';
 import { FollowCamera } from '../../movement/src/camera.mjs';
 
 type V3 = [number, number, number];
-type Motion = ((t: number) => { pos: V3; rot: [number, number, number, number] }) & { holdAt: number };
+type Motion = ReturnType<typeof ferryMotion>;
 const q = new URLSearchParams(location.search);
 const tier: 'high' | 'low' = q.get('tier') === 'low' ? 'low' : 'high';
 const still = q.get('still') === '1';
@@ -59,9 +58,9 @@ const fail = (text: string): void => {
 };
 const capEl = document.getElementById('cap')!;
 
-function loadContainer(stage: StartedStage, url: string): Promise<ContainerResource> {
+function loadContainer(stage: StartedStage, url: string, contents?: ArrayBuffer): Promise<ContainerResource> {
     return new Promise((resolve, reject) => {
-        const asset = new Asset(url, 'container', { url });
+        const asset = new Asset(url, 'container', contents ? { url, contents } : { url });
         stage.app.assets.add(asset);
         asset.once('load', () => resolve(asset.resource as ContainerResource));
         asset.once('error', (e: unknown) => reject(new Error(`${url}: ${String(e)}`)));
@@ -83,16 +82,6 @@ function meshesOf(e: Entity): MeshInstance[] {
     return out;
 }
 
-/** The world box of everything drawn under an entity. */
-function boxOf(e: Entity): BoundingBox {
-    const box = new BoundingBox();
-    let first = true;
-    for (const mi of meshesOf(e)) {
-        if (first) { box.copy(mi.aabb); first = false; } else box.add(mi.aabb);
-    }
-    return box;
-}
-
 let heightProbe: ((x: number, z: number) => number) | null = null;
 /** The ground's height under a point, once the ground is read (the cards are placed after it). */
 const heightAtLater = (p: V3) => (): number => (heightProbe ? heightProbe(p[0], p[2]) : 0);
@@ -104,7 +93,7 @@ async function main(): Promise<void> {
     let stage: StartedStage;
     try {
         stage = await startStage(canvas, clock, {
-            still, maxPixelRatio: 1, base: './', containerHandler: worldContainerHandler(tier),
+            still, maxPixelRatio: 1, base: import.meta.env.DEV ? '/' : './', containerHandler: worldContainerHandler(tier),
             onDeviceFailed: (why) => fail(`The graphics device failed: ${why}`),
             onError: (m) => errors.push(m)
         });
@@ -141,52 +130,71 @@ async function main(): Promise<void> {
     const gateLeaf = ferry.findByName('ferry.gate') as Entity | null;
     const overCabin = ferry.find((e) => /^ferry\.(helm|balloon|tether|wheel)/.test(e.name) && !e.name.endsWith('.collision')) as Entity[];
     const showOverCabin = (on: boolean): void => { for (const e of overCabin) e.enabled = on; };
-    const node = (name: string): Entity => {
-        const e = haven.findByName(name) as Entity | null;
-        if (!e) throw new Error(`the grey box has no ${name}`);
-        return e;
-    };
-    const place = (name: string): V3 => { const p = node(name).getPosition(); return [p.x, p.y, p.z]; };
-
-    // ------------------------------------------------------------- the finished built pieces, drawn as themselves
-    // layout.json's built_pieces lists each piece the grey box is built from; a finished one (src/layout.mjs DRAWN)
-    // carries its game copies (`library use` copies, served from this folder's library/): the page draws that copy at
-    // its place node, moves its moving part the way the grey box moves its collision, and hides the grey parts made
-    // from its collision (the collision stays the grey box's, so what is walked is what is drawn: the same file).
-    type Drawn = { place: string; high: string; low: string | null; open?: { node: string; deg: number } };
-    const drawnInfo: { id: string; url: string; ms: number; meshes: number; hiddenGrey: number }[] = [];
+    type Drawn = { place: string; lane: string; high: string; low: string | null; replaces: string[]; open?: { node: string; deg: number } };
+    const drawnInfo = [];
     const drawnParts: { piece: Entity; grey: RenderComponent[] }[] = [];
+    const installed = new Map<string, Entity>();
+    let barrelModel: ReturnType<typeof readGlb>;
+    let plants: Plants | undefined;
+    const greyRenders = haven.findComponents('render') as RenderComponent[];
+    const plantHide = new Set(hidden);
+    if (hidden.has('trees')) { plantHide.add('plants-trees'); plantHide.add('plants-far'); }
     for (const [id, bp] of Object.entries((layout as { built_pieces: Record<string, { drawn?: Drawn }> }).built_pieces)) {
         const d = bp.drawn;
         if (!d) continue;
         const t0 = performance.now();
-        // ?drawn-url=PATH (checks only): draw that file instead, e.g. a piece's uncompressed source beside its web copy
-        const url = q.get('drawn-url') ?? `/engine-tests/greybox/${tier === 'low' && d.low ? d.low : d.high}`;
-        const res = await loadContainer(stage, url);
-        const piece = res.instantiateRenderEntity();
-        piece.name = `drawn.${id}`;
-        hideCollision(piece);
-        const at = node(d.place);
-        piece.setPosition(at.getPosition());
-        piece.setRotation(at.getRotation());
-        app.root.addChild(piece);
+        const url = (d.lane === 'bakery' && q.get('drawn-url')) || `/engine-tests/greybox/${tier === 'low' && d.low ? d.low : d.high}`;
+        let piece: Entity;
+        if (d.lane === 'plants') {
+            plants = await Plants.load(app, { version: 28, tier, base: url.slice(0, url.lastIndexOf('/') + 1), hide: plantHide }, u => loadContainer(stage, u));
+            piece = new Entity('plants');
+            for (const root of plants.roots) piece.addChild(root);
+        } else {
+            let bytes: ArrayBuffer | undefined;
+            if (d.lane === 'barrel') {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Missing dock barrel');
+                bytes = await response.arrayBuffer();
+                barrelModel = readGlb(bytes);
+            }
+            const res = await loadContainer(stage, url, bytes);
+            piece = res.instantiateRenderEntity();
+            hideCollision(piece);
+        }
+        // Blender can put the world transform on the top node itself. Move a
+        // separate parent to the layout marker and keep that authored pose.
+        const display = new Entity(`drawn.${id}`);
+        display.addChild(piece);
+        piece = display;
+        app.root.addChild(display);
+        const anchor = haven.findByName(d.place) as Entity | null;
+        if (!anchor) throw new Error(`Missing placement ${d.place} for ${id}`);
+        piece.setPosition(anchor.getPosition());
+        piece.setRotation(anchor.getRotation());
+        installed.set(d.lane, piece);
         if (d.open) {
             const leaf = piece.findByName(d.open.node) as Entity | null;
             if (!leaf) throw new Error(`${id} has no ${d.open.node}`);
             leaf.rotateLocal(0, d.open.deg, 0);
         }
-        const greyParts: RenderComponent[] = [];
-        const colliders = (builtPieces as { pieces: Record<string, { colliders: { name: string }[] }> }).pieces[id]?.colliders ?? [];
-        for (const c of colliders) {
-            const grey = haven.findByName(c.name.replace(/\.collision$/, '')) as Entity | null;
-            if (!grey) continue;
-            for (const r of grey.findComponents('render') as RenderComponent[]) if (!r.entity.name.endsWith('.collision')) { r.enabled = false; greyParts.push(r); }
-        }
-        drawnParts.push({ piece, grey: greyParts });
-        if (hidden.has('drawn')) { piece.enabled = false; for (const r of greyParts) r.enabled = true; }
-        drawnInfo.push({ id, url, ms: Math.round(performance.now() - t0), meshes: meshesOf(piece).length, hiddenGrey: greyParts.length });
+        if (d.lane === 'spring-tree') hook['springTree'] = springTreeGrowth(piece);
+        const grey = greyRenders.filter(r => !r.entity.name.endsWith('.collision') && d.replaces.some(prefix => r.entity.name.startsWith(prefix)));
+        for (const r of grey) r.enabled = hidden.has('drawn');
+        piece.enabled = !hidden.has('drawn') && !hidden.has(d.lane);
+        drawnParts.push({ piece, grey });
+        drawnInfo.push({ id, url, ms: Math.round(performance.now() - t0), meshes: meshesOf(piece).length, hiddenGrey: grey.length });
     }
     hook['drawn'] = drawnInfo;
+    hook['plants'] = () => plants?.stats();
+    const requiredNode = (lane: string, name: string): Entity => {
+        const e = installed.get(lane)?.findByName(name) as Entity | null;
+        if (!e) throw new Error(`Missing ${lane} node ${name}`);
+        return e;
+    };
+    const sails = requiredNode('windmill', 'windmill_sails');
+    const wheel = requiredNode('windmill', 'windmill_wheel');
+    const sailsRest = sails.getLocalRotation().clone(), wheelRest = wheel.getLocalRotation().clone();
+    const spin = new Quat();
 
     // a warm lamp in the ferry's cabin (as the passed cabin drawing has it)
     const cabinLamp = new Entity('cabin-lamp');
@@ -196,87 +204,29 @@ async function main(): Promise<void> {
 
     // ------------------------------------------------------------------------------------------ the water
     const water = new Water(device);
-    const channel = (layout as { sizes: { channel: { points: number[][] } } }).sizes.channel.points;
-    const fall = (layout as { sizes: { fall: { dir: number[] } } }).sizes.fall;
-    /** The channel's flow at a point: along the nearest piece of its line, toward the rim. */
-    const channelFlow = (x: number, z: number): { x: number; z: number } => {
-        let best = Infinity, dir = { x: 1, z: 0 };
-        for (let i = 0; i + 1 < channel.length; i++) {
-            const a = channel[i]!, b = channel[i + 1]!;
-            const ax = a[0]!, az = a[1]!, bx = b[0]!, bz = b[1]!;
-            const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
-            const u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
-            const d = Math.hypot(ax + dx * u - x, az + dz * u - z);
-            if (d < best) { best = d; dir = { x: dx, z: dz }; }
-        }
-        return dir;
-    };
-    if (!hidden.has('water')) {
-        const centreOf = (mi: MeshInstance): Vec3 => mi.aabb.center;
-        const streams = (haven.find((e) => /^water\.channel\.\d+$/.test(e.name)) as Entity[]).flatMap(meshesOf);
-        water.add('stream', streams, (mi) => { const c = centreOf(mi); return channelFlow(c.x, c.z); });
-        const spring = place('place.spring');
-        const wheel = place('place.water-wheel');
-        water.add('stream', meshesOf(node('mill.flume.water')), () => ({ x: wheel[0] - spring[0], z: wheel[2] - spring[2] }));
-        water.add('pool', meshesOf(node('mill.spring.water')), () => ({ x: 1, z: 0, centre: [spring[0], spring[2]] as const }));
-        water.add('still', meshesOf(node('square.well.water')), () => ({ x: 1, z: 0 }));
-        const fallBox = boxOf(node('water.fall'));
-        water.add('fall', meshesOf(node('water.fall')), () => ({ x: fall.dir[0]!, z: fall.dir[1]!, rim: fallBox.getMax().y, drop: fallBox.getMax().y - fallBox.getMin().y }));
-        // The grey box's ground runs over its channel and the well's mouth, and the spring's water lies under a solid
-        // brass disc on its basin (geometry made in grey, without holes): here only, each covered water is lifted to
-        // lie just over what covers it, so the water can be seen and judged. The island's own pieces cut them.
-        for (const e of haven.find((n) => /^water\.channel\.\d+$|^mill\.flume\.water$/.test(n.name)) as Entity[]) e.translate(0, 0.56, 0);
-        node('mill.spring.water').translate(0, 0.19, 0);
-        node('square.well.water').translate(0, 0.66, 0);
-    }
+    const waterURL = drawnInfo.find(d => d.id === 'aw-haven-water-v10')!.url;
+    const bindings = await fetch(waterURL.slice(0, waterURL.lastIndexOf('/') + 1) + 'water-pieces-v10.json');
+    if (!bindings.ok) throw new Error('Missing water flow bindings');
+    const animateWater = bindHavenWater(stage, sky, water, installed.get('water')!, tier, await bindings.json(), installed.has('windmill'));
+    // The square owns its well. The water lane supplies the river, pool and falls.
+    const well = installed.get('square')?.find(n => /well.*water/i.test(n.name)) as Entity[];
+    for (const e of well) if (e.render) water.add('still', e.render.meshInstances, () => ({ x: 1, z: 0 }));
 
-    // ------------------------------------------------------------------------------- the wind: grass and trees
+    const ground = requiredNode('island', 'island.ground');
+    const surfaces = groundDataOf(ground);
+    if (!surfaces.length) throw new Error('The built island ground has no grass-density channel');
+    for (const mi of meshesOf(ground)) {
+        const mat = mi.material as StandardMaterial;
+        mat.diffuseVertexColor = false; // COLOR_0 stores coverage, not albedo
+        mat.update();
+    }
     const grass = hidden.has('grass') ? null : new Grass(app, { tier });
-    const sway = new Sway(device);
-    const ground = node('haven.ground');
     if (grass) {
         const t0 = performance.now();
-        const data = groundData(ground);
-        const result = grass.plant(data, { keepOut: keepOuts() });
+        const result = grass.plant(surfaces);
         grass.followSun(sky.sun);
-        hook['grassPlant'] = { ms: Math.round(performance.now() - t0), blades: result.map((r) => r.blades) };
-        // the ground carries its grass amount in COLOR_0 (the drop-in spec's rule 21, as the island's built ground
-        // does), so the soil under the lawn takes the grass's own turf colour and the paths keep theirs: a copy of
-        // the grey box's ground with the amounts, in its place
-        const turfMesh = new Mesh(device);
-        turfMesh.setPositions(data.positions);
-        turfMesh.setNormals(data.normals as Float32Array);
-        const cols = new Float32Array((data.positions.length / 3) * 4);
-        for (let v = 0; v < cols.length / 4; v++) { cols[v * 4] = data.amounts[v]!; cols[v * 4 + 3] = 1; }
-        turfMesh.setColors(cols);
-        turfMesh.setIndices(data.indices);
-        turfMesh.update(PRIMITIVE_TRIANGLES);
-        const first = meshesOf(ground)[0]!;
-        const turfMat = (first.material as StandardMaterial).clone() as StandardMaterial;
-        applyGroundUnderGrass(turfMat);
-        turfMat.update();
-        const turf = new Entity('haven.ground.turf');
-        turf.addComponent('render', { castShadows: true, receiveShadows: true });
-        turf.render!.meshInstances = [new MeshInstance(turfMesh, turfMat, turf)];
-        app.root.addChild(turf);
-        for (const r of ground.findComponents('render') as RenderComponent[]) r.enabled = false;
-        // the grey box's see-through block standing for the long grass goes: the long grass itself grows there now
-        node('grass.long').enabled = false;
+        hook['grassPlant'] = { ms: Math.round(performance.now() - t0), blades: result.map(r => r.blades) };
     }
-    if (!hidden.has('trees')) {
-        const trees = new Map<string, Entity[]>();
-        for (const e of haven.find((n) => /^(tree|orchard)\.\d+\.(trunk|crown)$/.test(n.name)) as Entity[]) {
-            const key = e.name.replace(/\.(trunk|crown)$/, '');
-            trees.set(key, [...(trees.get(key) ?? []), e]);
-        }
-        for (const [key, parts] of trees) {
-            const box = new BoundingBox();
-            parts.forEach((p, i) => { const b = boxOf(p); if (i === 0) box.copy(b); else box.add(b); });
-            const min = box.getMin(), max = box.getMax();
-            for (const p of parts) sway.add(p, [box.center.x, min.y, box.center.z], max.y - min.y, key.startsWith('orchard') ? 'orchard' : 'tree');
-        }
-    }
-    hook['sway'] = { trees: sway.count };
 
     // ------------------------------------------------------------------------------------------- figures
     const mats = new Map<string, StandardMaterial>();
@@ -310,8 +260,8 @@ async function main(): Promise<void> {
     function people(): void {
         if (hidden.has('people')) return;
         figure([2.6, 0, 0.6], PERSON, 1.10);
-        figure([-27.2, 0, 4.0], PERSON, 1.6);
-        figure(BEA.spot, PERSON, 1.6);
+        figure(layout.spots['bakery.plum'].pos as V3, PERSON, 1.6);
+        figure(layout.spots['square.bea'].pos as V3, PERSON, 1.6);
         figure([TOWER.c[0] + TOWER.w / 2 + 1.8, 0, TOWER.c[1] + 2.2], PERSON, 1.65);
         figure([(MILL.scaffold.x0 + MILL.scaffold.x1) / 2, HILL.h + MILL.scaffold.decks[1], MILL.c[1]], PERSON, 1.65);
     }
@@ -323,8 +273,8 @@ async function main(): Promise<void> {
         ferry.setRotation(p.rot[0], p.rot[1], p.rot[2], p.rot[3]);
     }
     const onFerry = (l: V3): V3 => { const m = ferry.getWorldTransform(); const v = new Vec3(); m.transformPoint(new Vec3(l[0], l[1], l[2]), v); return [v.x, v.y, v.z]; };
-    const docked = ferryMotion({ docked: true }) as Motion;
-    const sailing = ferryMotion({ start: 0, goAt: null, calm: true }) as Motion;
+    const docked = ferryMotion({ docked: true });
+    const sailing = ferryMotion({ start: 0, goAt: null, calm: true });
 
     // --------------------------------------------------------------------------------------- the pictures
     const look = (from: V3, to: V3, fov = 50): void => { cam.setPosition(from[0], from[1], from[2]); cam.lookAt(to[0], to[1], to[2]); cam.camera!.fov = fov; };
@@ -370,7 +320,7 @@ async function main(): Promise<void> {
         'eye-pier': { caption: 'From the player\'s eye on the pier, the way in ahead', ferry: 'docked', child: [27.5, 1.03, 13], cam: () => behind([27.5, 1.03, 13], [10, 1, 11]) },
         calib: { caption: 'Grey cards (albedo 0.35) in the sun, in shade, toward and away from the sun, and an overhang', ferry: 'docked', cam: () => look(calibCam.from, calibCam.to, 57) },
         'water-channel': { caption: 'The channel close: the water flowing toward the rim', ferry: 'docked', cam: () => look([-50.2, 7.2, -57.5], [-46.0, 3.6, -63.0], 55) },
-        'water-spring': { caption: 'The spring on its mound, welling up', ferry: 'docked', cam: () => look([-75.5, 22.5, -50.5], [-80, 18.7, -54.6], 55) },
+        'water-spring': { caption: 'The spring on its mound, welling up', ferry: 'docked', cam: () => look([-77.0, 23.0, -68.0], layout.built_world.spring as V3, 55) },
         'water-well': { caption: 'The well in the square', ferry: 'docked', cam: () => look([-54.0, 2.3, 18.8], [-56, -0.5, 17], 55) },
         'water-fall-down': { caption: 'The fall from out in the air beside it', ferry: 'docked', cam: () => look([-12.0, -6.0, -96.0], [-30.0, -40, -73.2], 55) },
         'afar-approach': { caption: 'Highwind Haven from the ferry\'s way in, far out', ferry: 'hold', cam: () => look([150, 12, -40], [-40, 0, -10], 45) },
@@ -571,7 +521,10 @@ async function main(): Promise<void> {
         if (what === 'sky') sky.root.enabled = !on;
         if (what === 'sea') for (const e of sky.root.find((n) => /^aw-sky-sea/.test(n.name)) as Entity[]) e.enabled = !on;
         if (what === 'grass' && grass) grass.root.enabled = !on;
-        if (what === 'water') for (const p of water.pieces) for (const mi of p.meshInstances) mi.visible = !on;
+        if (what === 'water') {
+            installed.get('water')!.enabled = !on;
+            for (const p of water.pieces) for (const mi of p.meshInstances) mi.visible = !on;
+        }
         if (what === 'haven') haven.enabled = !on;
         // the finished built pieces back to their grey stand-ins (what a drawn piece costs over the grey box)
         if (what === 'drawn') for (const d of drawnParts) { d.piece.enabled = !on; for (const r of d.grey) r.enabled = on; }
@@ -592,7 +545,7 @@ async function main(): Promise<void> {
     // physics adapter and nav grid, unchanged), driven by the grey box's bot along a route, recorded at its 60 Hz
     // step; then played back a drawn frame at a time with the movement proof's follow camera (3 m behind, 2 m up,
     // 57 degrees), the grass pressed aside where the child walks, and the game clock stepped with the film.
-    type Rec = { pos: V3; yaw: number; speed: number; frame: unknown; framePose: unknown };
+    type Rec = { barrel: V3; pos: V3; yaw: number; speed: number; frame: unknown; framePose: unknown };
     let walk: { rec: Rec[]; cam: InstanceType<typeof FollowCamera>; child: Entity; pusher: ReturnType<Grass['pusher']> | null } | null = null;
     let ammoFactory: ((o: object) => Promise<unknown>) | null = null;
     const loadScript = (src: string): Promise<void> => new Promise((resolve, reject) => {
@@ -602,8 +555,8 @@ async function main(): Promise<void> {
         el.onerror = () => reject(new Error(`${src} didn't load`));
         document.head.appendChild(el);
     });
-    // camOpts: the follow camera's options (e.g. { rooms: [{ min, max }] }, boxes where it takes its indoor rig)
-    hook['walkSetup'] = async (legs: Array<[number, number, number]>, start: [number, number, number], startYaw: number, camOpts: object = {}): Promise<unknown> => {
+    let collision: Promise<Uint8Array> | undefined;
+    const createWalkSim = async () => {
         const w = window as unknown as { Ammo?: (o: object) => Promise<unknown> };
         if (!ammoFactory) {
             if (typeof w.Ammo !== 'function') await loadScript('/engine-tests/movement/vendor/ammo/ammo.wasm.js');
@@ -613,15 +566,25 @@ async function main(): Promise<void> {
         // factory's place, so a second walk on the same page found no factory. Keep the factory, call it on a
         // throwaway `this`; each walk still gets its own physics module
         const Ammo = await ammoFactory.call({}, { locateFile: (f: string) => `/engine-tests/movement/vendor/ammo/${f}` });
+        collision ??= fetch('/art/3d/greybox/' + builtPieces.collision.file).then(async r => {
+            if (!r.ok) throw new Error('Unable to load the island collision pack');
+            return new Uint8Array(await r.arrayBuffer());
+        }).catch(err => { collision = undefined; throw err; });
+        return new GreySim(Ammo, { built: { ...builtPieces, collisionBytes: await collision }, barrelGlb: barrelModel, ferry: { docked: true } });
+    };
+    // camOpts: the follow camera's options (e.g. { rooms: [{ min, max }] }, boxes where it takes its indoor rig)
+    hook['walkSetup'] = async (legs: Array<[number, number, number]>, start: [number, number, number], startYaw: number, camOpts: object = {}): Promise<unknown> => {
         const t0 = performance.now();
-        const sim = new GreySim(Ammo, { built: builtPieces, ferry: { docked: true } });
+        const sim = await createWalkSim();
+        const barrel = sim.barrel;
+        if (!barrel) throw new Error('The dock barrel has no body');
         const bot = new Bot(sim);
         const rec: Rec[] = [];
         const step0 = bot.step.bind(bot);
         bot.step = (input: unknown) => {
             const ch = step0(input);
             const d = sim.drawnPose(sim.t);
-            rec.push({ pos: d.pos, yaw: d.yaw, speed: Math.hypot(ch.vel[0], ch.vel[2]), frame: ch.frame, framePose: d.framePose });
+            rec.push({ barrel: barrel.pos.slice() as V3, pos: d.pos as V3, yaw: d.yaw, speed: Math.hypot(ch.vel[0], ch.vel[2]), frame: ch.frame, framePose: d.framePose });
             return ch;
         };
         sim.place({ pos: start, yaw: startYaw });
@@ -644,6 +607,7 @@ async function main(): Promise<void> {
         if (!walk) throw new Error('walkSetup first');
         const k = Math.max(0, Math.min(walk.rec.length - 1, Math.round((i * 60) / fps)));
         const r = walk.rec[k]!;
+        installed.get('barrel')!.setPosition(...r.barrel);
         walk.child.setPosition(r.pos[0], r.pos[1], r.pos[2]);
         walk.child.setEulerAngles(0, r.yaw, 0);
         walk.pusher?.move(r.pos[0], r.pos[2], 0);
@@ -655,8 +619,8 @@ async function main(): Promise<void> {
     };
 
     // ------------------------------------------------------------------------------------------ the opening shot
-    const opening = ferryMotion({ start: 0, goAt: null }) as Motion;
-    const openingCalm = ferryMotion({ start: 0, goAt: null, calm: true }) as Motion;
+    const opening = ferryMotion({ start: 0, goAt: null });
+    const openingCalm = ferryMotion({ start: 0, goAt: null, calm: true });
     const smoother = (t: number): number => { t = Math.max(0, Math.min(1, t)); return t * t * t * (t * (t * 6 - 15) + 10); };
     const lerp3 = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
     let openingFigures: { gale: Entity; child: Entity } | null = null;
@@ -687,7 +651,7 @@ async function main(): Promise<void> {
     };
 
     // ------------------------------------------------------------------------- heights, the ground, keep-outs
-    const groundTris = groundData(ground);
+    const groundTris = surfaces[0]!;
     heightProbe = (x: number, z: number) => heightAt(x, z) ?? 0;
     function heightAt(x: number, z: number): number | null {
         // the ground's own triangles under (x, z): a straight search (figures only, a few per picture)
@@ -712,87 +676,35 @@ async function main(): Promise<void> {
     app.on('prerender', () => {
         const s = clock.now / 1000;
         water.update(s);
+        animateWater(s);
+        sails.setLocalRotation(spin.setFromAxisAngle(Vec3.FORWARD, 20 * s).mul2(sailsRest, spin));
+        wheel.setLocalRotation(spin.setFromAxisAngle(Vec3.RIGHT, 14 * s).mul2(wheelRest, spin));
+        plants?.update(cam.getPosition(), s);
         if (grass) {
-            sway.update(s, grass.wind);
             grass.update(cam.getPosition(), s);
         }
     });
     app.on('frameend', () => { (hook['frames'] as number)++; hook['frames'] = (hook['frames'] as number); });
 
     // ------------------------------------------------------------------------------- warm up, then show
-    stage.warm([...sky.materials, ...water.materials, ...sway.materials, ...(grass ? grass.materials : [])], [sky.root]);
+    plants?.showAllForWarmup(true);
+    stage.warm([...sky.materials, ...water.materials, ...(plants?.materials ?? []), ...(grass ? grass.materials : [])], [sky.root]);
     (hook['shot'] as (n: string) => boolean)('eye-roost');
     const warm = await stage.warmUp();
     hook['warmup'] = { ms: Math.round((warm as unknown as { ms?: number }).ms ?? 0) };
+    plants?.showAllForWarmup(false);
+    if (q.get('walk') === '1') {
+        const [{startLiveWalk}, sim] = await Promise.all([import('./live-walk.ts'), createWalkSim()]);
+        clearFigures();
+        people();
+        placeFerry(docked, 0);
+        if (gateLeaf) gateLeaf.enabled = false;
+        const start = layout.spots['roost.plaza'].pos as V3;
+        hook['walkState'] = startLiveWalk(stage, sim, figure(start, CHILD), installed.get('barrel')!, grass, canvas, { pos: start, yaw: -90 });
+        (hook['caption'] as (on: boolean) => void)(false);
+    }
     stage.cover.lift();
     hook['ready'] = true;
-}
-
-/** The ground's triangles in world space, with the grass amount for each point (the grey box's ground carries none:
- *  lawn everywhere but the paths, the square, the plaza and under the buildings; the long grass in its patch). */
-function groundData(ground: Entity): GroundData & { positions: Float32Array; indices: Uint32Array } {
-    const positions: number[] = [], normals: number[] = [], indices: number[] = [];
-    const v = new Vec3(), n = new Vec3();
-    for (const mi of meshesOf(ground)) {
-        const mesh = mi.mesh;
-        const p: number[] = [], nn: number[] = [], idx: number[] = [];
-        mesh.getPositions(p);
-        mesh.getNormals(nn);
-        mesh.getIndices(idx);
-        const m = mi.node.getWorldTransform();
-        const base = positions.length / 3;
-        for (let i = 0; i < p.length; i += 3) {
-            m.transformPoint(v.set(p[i]!, p[i + 1]!, p[i + 2]!), v);
-            positions.push(v.x, v.y, v.z);
-            m.transformVector(n.set(nn[i] ?? 0, nn[i + 1] ?? 1, nn[i + 2] ?? 0), n).normalize();
-            normals.push(n.x, n.y, n.z);
-        }
-        for (const i of idx) indices.push(base + i);
-    }
-    const amounts = new Float32Array(positions.length / 3);
-    for (let i = 0; i < amounts.length; i++) amounts[i] = grassAmount(positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!);
-    return { positions: Float32Array.from(positions), indices: Uint32Array.from(indices), normals: Float32Array.from(normals), amounts };
-}
-
-const L = layout as unknown as { sizes: { paths: Array<{ w: number; pts: number[][] }>; square: { x0: number; x1: number; z0: number; z1: number }; channel: { points: number[][] } }; places: Record<string, { lo: number[]; hi: number[] }> };
-function distToPolyline(x: number, z: number, pts: number[][]): number {
-    let best = Infinity;
-    for (let i = 0; i + 1 < pts.length; i++) {
-        const a = pts[i]!, b = pts[i + 1]!;
-        const dx = b[0]! - a[0]!, dz = b[1]! - a[1]!, l2 = dx * dx + dz * dz || 1;
-        const u = Math.max(0, Math.min(1, ((x - a[0]!) * dx + (z - a[1]!) * dz) / l2));
-        best = Math.min(best, Math.hypot(a[0]! + dx * u - x, a[1]! + dz * u - z));
-    }
-    return best;
-}
-const smooth = (lo: number, hi: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
-/** The grass amount at a point of the grey box's ground (see groundData): 0 none, 0.5 full lawn, 1 long grass. */
-function grassAmount(x: number, _y: number, z: number): number {
-    let a = 0.46;
-    for (const p of L.sizes.paths) a = Math.min(a, 0.46 * smooth(p.w / 2 + 0.05, p.w / 2 + 0.9, distToPolyline(x, z, p.pts)));
-    const inRect = (r: { x0: number; x1: number; z0: number; z1: number }, pad: number): number => {
-        const dx = Math.max(r.x0 - pad - x, 0, x - r.x1 - pad), dz = Math.max(r.z0 - pad - z, 0, z - r.z1 - pad);
-        return Math.hypot(dx, dz);
-    };
-    a = Math.min(a, 0.46 * smooth(0, 1.2, inRect(L.sizes.square, 0.3)));
-    a = Math.min(a, 0.46 * smooth(0, 1.0, inRect(ROOST.plaza, 0.2)));
-    a = Math.min(a, 0.46 * smooth(1.4, 2.4, distToPolyline(x, z, L.sizes.channel.points.map((p) => [p[0]!, p[1]!]))));
-    const lg = ROOST.longGrass;
-    // 1 inside the patch (the distance outside it is 0 there), fading to the lawn over its last metre
-    const inLong = 1 - smooth(0, 1.0, inRect({ x0: lg.x0 + lg.r, x1: lg.x1 - lg.r, z0: lg.z0 + lg.r, z1: lg.z1 - lg.r }, lg.r));
-    return Math.max(a, inLong);
-}
-function keepOuts(): KeepOut[] {
-    const out: KeepOut[] = [];
-    for (const [name, p] of Object.entries(L.places)) {
-        if (/^(island|long-grass|water|trees|walls|roost|way-in|windmill)$/.test(name)) continue;
-        out.push({ minX: p.lo[0]! - 0.4, maxX: p.hi[0]! + 0.4, minZ: p.lo[2]! - 0.4, maxZ: p.hi[2]! + 0.4 });
-    }
-    // on the hill: the mill's foot, the spring's mound and the wheel, not the whole hilltop
-    out.push({ x: MILL.c[0], z: MILL.c[1], r: MILL.r0 + 1.2 });
-    out.push({ x: MILL.spring.c[0], z: MILL.spring.c[1], r: MILL.spring.mound + 0.6 });
-    out.push({ x: MILL.wheel.c[0], z: MILL.wheel.c[2], r: 2.2 });
-    return out;
 }
 
 main().catch((err) => { errors.push(String(err?.stack ?? err)); fail(`The page failed: ${err instanceof Error ? err.message : String(err)}`); });

@@ -5,7 +5,7 @@ import { loadAmmo } from '../../movement/src/load-ammo-node.mjs';
 import { readGlb } from '../../movement/src/ammo-world.mjs';
 import { GreySim } from '../src/world.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const built = JSON.parse(fs.readFileSync(path.join(here, '..', 'data', 'built-pieces.json'), 'utf8'));
+import built from '../tools/read-world.mjs';
 const barrelGlb = readGlb(fs.readFileSync(path.join(here, '..', '..', 'movement', 'library', 'aw-barrel', 'barrel.glb')));
 const Ammo = await loadAmmo();
 let t0 = performance.now();

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { writeGlb } from '../src/glb.mjs';
 import { bounds } from '../src/geom.mjs';
 import * as L from '../src/layout.mjs';
+import { displayFiles } from '../src/world-pieces.mjs';
 import { ferryParts, FERRY, FERRY_SPOTS, ROUTE_CTRL, ROUTE_LENGTH, SAIL, BERTH, routeAt, ferryMotion, ferryRot } from '../src/ferry.mjs';
 import { qRot } from '../../movement/src/math.mjs';
 import { spotsOf } from '../src/spots.mjs';
@@ -19,6 +20,7 @@ const REPO = path.resolve(here, '..', '..', '..');
 const OUT = path.join(REPO, 'art', '3d', 'greybox');
 fs.mkdirSync(OUT, { recursive: true });
 const built = JSON.parse(fs.readFileSync(path.join(here, '..', 'data', 'built-pieces.json'), 'utf8'));
+const landmarks = JSON.parse(fs.readFileSync(path.join(here, '../data/haven-landmarks.json'), 'utf8'));
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const P3 = (p) => p.map(r4);
 
@@ -58,7 +60,7 @@ const newPlaces = {
     'place.ferry-berth': [BERTH.pos, BERTH.heading, 'where the ferry rests, docked: its deck\'s middle at deck height; its bow (its own +X) points west, its port side and gate to the pier'],
     'place.windmill': [[L.MILL.c[0], L.HILL.h, L.MILL.c[1]], 0, 'the windmill\'s foot middle on the hilltop; its door faces south (+Z)'],
     'place.water-wheel': [L.MILL.wheel.c, 90, 'the water wheel\'s axle middle (7 m across, its axle east-west)'],
-    'place.spring': [[L.MILL.spring.c[0], L.MILL.wheel.c[1] + L.MILL.wheel.r, L.MILL.spring.c[1]], 0, 'the spring basin\'s rim middle, level with the wheel\'s top'],
+    'place.spring': [landmarks.spring, 0, 'the summit spring eye, at its waterline'],
     'place.scaffold': [[(L.MILL.scaffold.x0 + L.MILL.scaffold.x1) / 2, L.HILL.h, (L.MILL.scaffold.z0 + L.MILL.scaffold.z1) / 2], 90, 'Mara\'s scaffold\'s foot middle (decks at 3 m and 6 m)'],
     'place.clock-tower': [[L.TOWER.c[0], 0, L.TOWER.c[1]], 90, 'Orin\'s clock tower\'s foot middle; its door faces the square (+X)'],
     'place.map-room': [[L.MAPROOM.c[0], 0, L.MAPROOM.c[1]], 180, 'Lio\'s map room\'s foot middle; its door faces the square (-Z)'],
@@ -130,10 +132,7 @@ function berthGap() {
 }
 /** A drawn piece's game copies (paths from the grey box's folder): the high tier's, and the 2020 iPad tier's. */
 function drawnOf(id, p) {
-    const files = p.files ?? [p.file];
-    const high = files.find((f) => !/-low\.glb$/.test(f)) ?? p.file;
-    const low = files.find((f) => /-low\.glb$/.test(f)) ?? null;
-    return { ...L.DRAWN[id], high, low };
+    return { place: 'anchor.roost', ...L.DRAWN[id], ...displayFiles(id, p.files) };
 }
 const placeBounds = {};
 for (const p of [...haven]) {
@@ -152,7 +151,8 @@ const layout = {
         'haven-greybox.glb': { bytes: havenBytes.byteLength, sha256: sha(havenBytes), parts: haven.length, collision_nodes: haven.filter((p) => p.col).length },
         'ferry-greybox.glb': { bytes: ferryBytes.byteLength, sha256: sha(ferryBytes), parts: ferry.length, collision_nodes: ferry.filter((p) => p.col).length },
     },
-    built_pieces: Object.fromEntries(Object.entries(built.pieces).map(([id, p]) => [id, { version: p.version, sha256: p.sha256, ...(L.DRAWN[id] ? { drawn: drawnOf(id, p) } : {}) }])),
+    built_pieces: Object.fromEntries(Object.entries(built.pieces).filter(([id]) => id !== 'aw-bakery').map(([id, p]) => [id, { version: p.version, sha256: p.sha256, ...(L.DRAWN[id] ? { drawn: drawnOf(id, p) } : {}) }])),
+    built_world: { ...landmarks, collision: { file: built.collision.file, sha256: built.collision.sha256, bytes: built.collision.bytes } },
     sizes: {
         island: { across_m: 150, outline: L.OUTLINE_CTRL, town_y: 0, underside_tip_y: -110 },
         hill: L.HILL, mill: { ...L.MILL, wheel: L.MILL.wheel }, channel: { points: L.CHANNEL, ...L.CHANNEL_W },

@@ -22,7 +22,7 @@ const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i
 const OUT = path.resolve(opt('out', path.join(process.env.HOME, 'ai-runs/aetherwild-demo/world-greybox/town-map')));
 const CUT = path.resolve(opt('cut', path.join(process.env.HOME, 'ai-runs/aetherwild-demo/look/work/cut')));
 fs.mkdirSync(OUT, { recursive: true });
-const built = JSON.parse(fs.readFileSync(path.join(here, '..', 'data', 'built-pieces.json'), 'utf8'));
+import built from '../tools/read-world.mjs';
 
 // ------------------------------------------------------------------------------------------- walking distances
 const Ammo = await loadAmmo();

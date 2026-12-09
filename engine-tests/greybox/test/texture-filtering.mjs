@@ -24,11 +24,30 @@ for (const tier of ['low', 'high']) {
     try {
         assert.equal(info.failed, null);
         assert.equal(info.isWebGPU, true);
+        // A single-root Blender export can carry its entire world translation on
+        // that root. Replacing the root pose puts the tower and mill on the roost.
+        const poses = await page.evaluate(() => {
+            const at = (id, child) => {
+                const display = globalThis.greyApp.root.findByName('drawn.' + id);
+                const p = display.findByName(child).getPosition();
+                return [p.x, p.y, p.z];
+            };
+            return [
+                at('aw-haven-clock-tower', 'clock_tower'),
+                at('aw-haven-windmill-v2', 'windmill'),
+                at('aw-haven-spring-tree', 'AWST_YoungSpring'),
+                at('aw-barrel', 'barrel')
+            ];
+        });
+        const expectedPoses = [[-84.75, 0, 8.75], [-86, 12, -48], [-86.25, 20.277771, -79.75], [26.262409, 1.026916, 13.042095]];
+        for (const [i, pos] of poses.entries()) {
+            assert.ok(Math.hypot(...pos.map((value, k) => value - expectedPoses[i][k])) < 0.001, `displaced piece at ${pos}`);
+        }
         const report = await page.evaluate(async ({ sampleType, oldFilter }) => {
             const app = globalThis.greyApp;
             const device = app.graphicsDevice;
             device.wgpu.pushErrorScope('validation');
-            const bakery = app.assets.getByUrl(window.__grey.drawn.find(piece => piece.id === 'aw-bakery').url);
+            const bakery = app.assets.getByUrl(window.__grey.drawn.find(piece => piece.id === 'aw-haven-bakery-v6').url);
             const textures = bakery.resource.textures.map(asset => asset.resource);
             const samplers = textures.map(texture => {
                 const native = texture.impl.getSampler(device, sampleType);

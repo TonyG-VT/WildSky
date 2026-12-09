@@ -1,9 +1,19 @@
-# Highwind Haven and the sky-ferry, in grey
+# Highwind Haven and the sky-ferry
 
-Job 12 of the demo (world-greybox): every place the demo walks, laid out at game size in grey, with collision; a
-bot that reaches every spot with each move the place needs; nothing that traps the child; and the town map for
-look checkpoint 1, drawn from it. Engine-free JavaScript, like the movement proof beside it, whose physics adapter,
-controller, ride frames and nav grid it uses unchanged (`../movement/src/`).
+## Walk the rebuilt island
+
+From the game repository, restore the pinned game files and start the local game server.
+
+```sh
+node engine-tests/greybox/tools/restore-built.mjs
+npm run dev
+```
+
+Open [Highwind Haven](http://127.0.0.1:5400/engine-tests/greybox/page/index.html?walk=1) in Chrome or Safari. Add `&time=dawn` for dawn or `&tier=low` for the lighter graphics. The world page uses PlayCanvas, the game sky and clock, and the island movement controller. The root URL opens the separate game shell.
+
+`art/3d/greybox/layout.json` lists the drawn pieces and their tier files. The world files share the coordinate frame of the roost. The buildings, plants and terrain are installed under `engine-tests/greybox/library/`. Restoring a fresh checkout requires the studio library and its source files. Set `AW_STUDIO_LIBRARY` if the library is outside `~/Code/nerdy-games/library`. The library records a new local installation time when it restores missing copies.
+
+For an asset update, use the studio library to install its new record in `engine-tests/greybox`. Run `node engine-tests/greybox/tools/extract-built.mjs` followed by `node engine-tests/greybox/tools/build.mjs`. The extractor verifies the source hashes and builds the shared physics pack. The page and movement checks read the same pack. The large visual files stay in the studio library workflow.
 
 ## What is here
 
@@ -15,17 +25,17 @@ controller, ride frames and nav grid it uses unchanged (`../movement/src/`).
 | `src/world.mjs` | The colliders (static island, the ferry's on its ride frame), a triangle-mesh ground, and the controller with a slide down the bank (the climb is the shared controller's own) |
 | `src/route.mjs` | The nav grid made strict for a town (spans across a face swept with the body, the whole body over ground) and the bot that plays routes with the real controller |
 | `src/glb.mjs`, `tools/build.mjs` | Write `art/3d/greybox/haven-greybox.glb`, `ferry-greybox.glb` and `layout.json` |
-| `tools/extract-built.mjs` | Reads the built pieces (`library use` copies, git-ignored) into `data/built-pieces.json` |
+| `tools/extract-built.mjs`, `tools/extract-world.mjs` | Read the locked `library use` copies, verify their hashes, write the piece index and extract the triangle data used for world collision. |
 | `tools/town-map.mjs` | The town map, drawn from the layout, with walking distances from the route finder |
 | `test/reach.mjs`, `test/bots.mjs`, `test/ferry.mjs` | The checks (below) |
-| `page/`, `vite.config.ts`, `serve.mjs` | The page: the two GLB files drawn the way the game draws, on the game's own stage (`src/stage`) in the game's own light and air (`src/world/sky`: the dawn and day suns with their shadows, the sky and its clouds, the haze in layers on every surface, the cloud sea, the sky's own light, the camera frame's tone), with the game's water (`src/world/water`), the island's wind in its grass (`src/world/grass`) and trees (`src/world/sway.ts`), and a walk with the real controller. TypeScript, built by Vite on its own; `serve.mjs` builds it and opens it in Playwright with no server and no port |
+| `page/`, `vite.config.ts`, `serve.mjs` | The page draws the installed buildings, plants and water, the remaining grey scenery and the ferry on the game's own stage (`src/stage`) in the game's own light and air (`src/world/sky`: the dawn and day suns with their shadows, the sky and its clouds, the haze in layers on every surface, the cloud sea, the sky's own light, the camera frame's tone), with the game's water (`src/world/water`), the island's wind in its grass (`src/world/grass`) and trees (`src/world/sway.ts`), and a walk with the real controller. TypeScript, built by Vite on its own; `serve.mjs` builds it and opens it in Playwright with no server and no port |
 | `run.mjs`, `film.mjs` | Its pictures (its own shots, or the art director's cameras with `--ad`) and films (the opening shot, a walk from the player's eye, the dawn-to-day glide) |
 | `tools/light-cards.mjs`, `tools/cost.mjs`, `tools/fps.mjs`, `tools/darks.mjs` | The light's checks: grey cards measured against the passed frames, each part's cost per frame uncapped, the speed gate capped at 60 (with a soak), nothing near black |
 | `tools/times.mjs`, `tools/time-sheet.mjs`, `tools/cost-ab.mjs` | The time of day's: pictures at each time from the art director's cameras or the page's shots (JPEG), one labelled sheet per proposed time for the user, and a feature's cost as an A/B pair of pages (the cloud shadows: built without them against with them) |
 
 ## The frame
 
-Metres, glTF axes (+Y up). The island's origin is `anchor.roost`, the built M1 roost corner's (`art/3d/m1/world/world.json`): +X east, +Z south. The built pieces (aw-bakery, aw-trellis, aw-roost-frame, aw-chalk-board, aw-dock, aw-barrel) stand at their M1 place nodes unchanged, so Copy A's stand-ins drop in where the grey box has them. The ferry's frame: the middle of its main deck at deck height, +X its bow, +Z its starboard side.
+Metres, glTF axes (+Y up). The island's origin is `anchor.roost`, the built M1 roost corner's (`art/3d/m1/world/world.json`): +X east, +Z south. The eleven rebuilt pieces use this shared world frame. The way-in includes the dock, roost, chalkboard and trellis. Its `spot.barrel` places the movable barrel. The original six M1 records also supply the stand-in fixtures for comparison. The ferry's frame: the middle of its main deck at deck height, +X its bow, +Z its starboard side.
 
 ## How to run it
 
@@ -56,15 +66,12 @@ Results go to `~/ai-runs/aetherwild-demo/world-greybox/` (checks/, pictures/, to
 proposed look the page shows only for its pictures, `src/world/sky/times.ts`), `?tier=high|low`, `?still=1` (the
 clock moves only when a check steps it), `?hide=sky,sea,water,grass,trees,people,ferry` (for costing), `?frame=0` (no
 camera frame), `?clouds=0` (the drifting cloud shadows off) or `?clouds=none` (left out of the shaders, for costing).
-Judging pictures (`run.mjs`, `times.mjs`) leave the cloud shadows off unless asked (`--clouds on`), so a piece is
-judged in the passed light and the same from one round to the next; the game itself has them by day. Where the grey box's geometry covers its own water (the ground over the
-channel and the well's mouth, a brass disc over the spring), the page lifts each water just over what covers it so the
-water can be judged; the island's own pieces cut them properly.
+Judging pictures (`run.mjs`, `times.mjs`) leave the cloud shadows off unless asked (`--clouds on`). The game uses day cloud shadows. The water pack follows the island's carved riverbed and supplies both flume surfaces when the windmill is present.
 
 ## What the checks prove
 
-- **Reach** (`test/reach.mjs`): a flood over the island's nav grid from the roost (0.4 m cells, the controller's own moves: walking, steps to 0.3 m, slopes to 35 degrees, ledges 0.5 to 1.335 m, drops to 4 m, the gap jumped, the trellis climbed) reaches every spot; a flood back along the same moves reversed reaches every cell it reached (no traps).
-- **Bots** (`test/bots.mjs`): with the real controller, every spot from the roost; the way in from the ferry's gate (the gap jumped, three crates climbed, the bank slid) and back; the barrel pushed a metre; the trellis up and down with the roof's two Gearling spots; the bakery walked into; the square at a run; the windmill's hill. The body never goes more than 2 mm into anything.
+- **Reach** (`test/reach.mjs`): a flood over the island's nav grid from the roost (0.4 m cells, the controller's own moves: walking, steps to 0.3 m, slopes to 35 degrees, ledges 0.5 to 1.335 m, drops to 4 m, the gap jumped, the trellis climbed) checks which named spots the child can reach. A reverse flood reports any reached cell without a way back.
+- **Bots** (`test/bots.mjs`): with the real controller, every spot from the roost; the way in from the ferry's gate (the gap jumped, three crates climbed, the bank slid) and back; the barrel pushed a metre; the trellis up and down with the roof's two Gearling spots; the bakery walked into; the square at a run; the windmill's hill. The check records body penetrations deeper than 2 mm.
 - **Ferry** (`test/ferry.mjs`): bow first along its whole route; a child standing at the bow rail for 30 s while it sails and through the gust doesn't move; the deck, the cabin, the steps to Gale's wheel, the crates walked and climbed while it sails; running and jumping at every rail from nine places never carries the child over; the deck has no traps; it docks at the berth to the millimetre; at rest the dock's walkable edge is a short step (0.25 m) from the ferry's side all along its gate, level with its deck and never touching; the child walks off through the gate onto the pier without leaving the ground, and on to the roost; the balloon and rotors hide none of the view ahead from the bow, the follow camera or behind Gale.
 
 ## The ferry's cabin and the berth (2026-12-07, lane world-fix-1)

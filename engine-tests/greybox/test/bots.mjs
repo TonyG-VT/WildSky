@@ -22,7 +22,7 @@ const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i
 const ONLY = new Set(opt('only', 'spots,moves').split(','));
 const OUT = path.resolve(opt('out', path.join(process.env.HOME, 'ai-runs/aetherwild-demo/world-greybox/checks')));
 fs.mkdirSync(OUT, { recursive: true });
-const built = JSON.parse(fs.readFileSync(path.join(here, '..', 'data', 'built-pieces.json'), 'utf8'));
+import built from '../tools/read-world.mjs';
 const barrelGlb = readGlb(fs.readFileSync(path.join(here, '..', '..', 'movement', 'library', 'aw-barrel', 'barrel.glb')));
 const Ammo = await loadAmmo();
 const fresh = () => { const sim = new GreySim(Ammo, { built, barrelGlb, ferry: { docked: true } }); return { sim, bot: new Bot(sim) }; };

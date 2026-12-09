@@ -20,7 +20,7 @@ const CELL = Number(opt('cell', '0.4'));
 const OUT = path.resolve(opt('out', path.join(process.env.HOME, 'ai-runs/aetherwild-demo/world-greybox/checks')));
 fs.mkdirSync(OUT, { recursive: true });
 
-const built = JSON.parse(fs.readFileSync(path.join(here, '..', 'data', 'built-pieces.json'), 'utf8'));
+import built from '../tools/read-world.mjs';
 const Ammo = await loadAmmo();
 const sim = new GreySim(Ammo, { built, barrelGlb: null, ferry: { docked: true } });
 const nav = islandNav(sim, { cell: CELL });

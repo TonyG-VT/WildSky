@@ -2,7 +2,7 @@
 // it (the Movement gate: "a bot reaches every intended spot with each verb that place needs"). Island spots are in
 // the island's frame; ferry spots in the ferry's own frame (FERRY_SPOTS). Headings are walker degrees (0 faces +Z,
 // 90 faces +X). `who` marks where a character stands (a spot for the scene director, not a walk goal).
-import { groundHeight, WAY, PIER, HOUSES, houseDoor, MILL, HILL, channelPoints, TOWER, MAPROOM, BEA } from './layout.mjs';
+import { groundHeight, WAY, PIER, HOUSES, houseDoor, MILL, HILL, TOWER, MAPROOM, BEA } from './layout.mjs';
 import { FERRY_SPOTS } from './ferry.mjs';
 
 const g = (x, z, lift = 0) => [x, groundHeight(x, z) + lift, z];
@@ -56,23 +56,23 @@ export function spotsOf(built) {
     // the houses' doors (shut)
     for (const H of HOUSES) { const d = houseDoor(H); add(`${H.id}.door`, g(d.front[0], d.front[2]), d.yaw, ['walk'], `in front of ${H.id}'s shut door`); }
     // the windmill's hill
-    add('hill.path', g(-73, -30), -45, ['walk'], 'halfway up the hill\'s path');
+    add('hill.path', g(-73.4, -29.8), -45, ['walk'], 'halfway up the hill\'s path');
     add('mill.door', [MILL.c[0], HILL.h, MILL.c[1] + MILL.r0 + 1.2], 180, ['walk'], 'in front of the windmill\'s shut door, on the hilltop');
     add('mill.scaffold-foot', g(MILL.scaffold.x0 - 1.4, MILL.c[1]), 90, ['walk'], 'beside Mara\'s scaffold');
     add('mill.mara', [(MILL.scaffold.x0 + MILL.scaffold.x1) / 2, HILL.h + MILL.scaffold.decks[1], MILL.c[1]], 90, [], 'where Mara works, on the scaffold\'s upper deck', { who: 'mara' });
     add('mill.wheel-view', g(MILL.c[0] + 8.5, MILL.c[1] + 4.0), -90, ['walk'], 'beside the water wheel');
     add('mill.spring-view', g(MILL.c[0] + 1.0, MILL.c[1] - 8.5), 90, ['walk'], 'below the spring\'s mound');
-    // the water's way
-    const ch = channelPoints(1.0);
-    const mid = ch[Math.floor(ch.length * 0.55)], end = ch[ch.length - 1], before = ch[ch.length - 6];
-    const off = (p, q, d) => { const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); return [p[0] - (dz / L) * d, p[1] + (dx / L) * d]; };
-    const m2 = off(mid, ch[Math.floor(ch.length * 0.55) + 1], 3.0);
-    add('water.channel-side', g(m2[0], m2[1]), 0, ['walk'], 'beside the channel');
-    const e2 = off(before, end, 3.0);
-    add('water.fall-rim', g(e2[0], e2[1]), 0, ['walk'], 'near the rim where the water falls over');
+    // The meadow bends toward the v17 rim at (-29.81, -74.26); stand on the dry bank.
+    add('water.channel-side', g(-41, -60), 180, ['walk'], 'on the south bank, looking across the meadow reach');
+    add('water.fall-rim', g(-31, -69), 167, ['walk'], 'on the bank above the waterfall lip');
     // the west rim and the south-east
     add('bridge.footing-front', g(-112.6, 1.6), -90, ['walk'], 'in front of the bridge\'s stone footing (the bridge is a later copy)');
     add('orchard', g(9, 30.2), 0, ['walk'], 'in the orchard');
-    add('old-tree', g(17.5, -27), 90, ['walk'], 'under the old tree at the rim');
+    add('old-tree', g(17.5, -27), 90, ['walk'], 'by the bench at the rim');
+    // Only turf and yard destinations follow the terrain. Raised walkable targets such as the
+    // crates, bakery roof, market paving and dock deck keep their own local marker elevations.
+    for (const [name, y] of Object.entries(built?.collision?.spotFloors ?? {})) {
+        if (/^(grass\.|gate\.|hill\.|water\.|house\.|mill\.(wheel-view|spring-view)|bridge\.|orchard$|old-tree$|roost\.|way\.bank-foot$)/.test(name)) S[name].pos[1] = y;
+    }
     return S;
 }

@@ -29,6 +29,7 @@ import {
     C, part, box, block, prism, cyl, cone, ellipsoid, hull, wall, wedge, movePart, tf, inside, edgeDistance,
     clipToRect, earcut2, outlineFrom, fixWinding, boxFaces, DEG, openCurve, softRamp,
 } from './geom.mjs';
+import { WORLD_PIECES } from './world-pieces.mjs';
 
 // ------------------------------------------------------------------------------------------------ the island
 /** The island's rim, control points [x, z, sharp]: the town map's outline, with the bay round the dock's spur. */
@@ -270,13 +271,8 @@ export function builtMarker(built, id, name, pose) {
 
 // ------------------------------------------------------------------------------------------------ the bakery
 export const BAKERY = { place: { pos: [-17, 0, 0], yaw: 90 }, trellis: { pos: [-20.79, 0.03, -2.6], yaw: 90 } };
-/**
- * The built pieces the grey box's page draws as their own game copies, each where its place node stands, hiding the
- * grey parts made from its collision (the collision itself stays the grey box's): which place node, and a part that
- * moves the way the grey box moves its collision (the bakery's door, open +88 degrees about its hinge's own +Y).
- * Only a finished piece goes here (the world build's: aw-bakery 2.0.0 on); the others stay grey until theirs is.
- */
-export const DRAWN = { 'aw-bakery': { place: 'place.bakery', open: { node: 'bakery.door', deg: 88 } } };
+// The original bakery proxies below also support the grey comparison view.
+export const DRAWN = { ...WORLD_PIECES, 'aw-barrel': { lane: 'barrel', place: 'place.barrel', replaces: [] } };
 /** Turns the bakery's door leaf open (+88 degrees about its hinge, inward: the built file's own rule). */
 function openDoor(built) {
     const hinge = built.pieces['aw-bakery'].markers['bakery.door'].pos;

@@ -1,0 +1,46 @@
+// Game copies supply authored terrain, crossing, door, roof and prop collisions.
+// Keep the mill shell and scaffold proxies where the mill ships visual geometry only.
+import { box, cyl, prism } from './geom.mjs';
+
+export function worldCollision(built, bytes, grey) {
+    const { collision } = built;
+    if (bytes.byteLength !== collision.bytes) throw new Error('Incomplete Haven collision pack');
+    const lookup = new Map(grey.map(p => [p.name, p]));
+    const parts = grey.filter(p => p.frame === 'ferry' || p.place === 'bridge' ||
+        (p.place === 'windmill' && !p.name.startsWith('mill.spring.') && !p.name.startsWith('mill.flume.')));
+    for (const mesh of collision.meshes) {
+        const { name, extras, lane } = mesh;
+        const original = lookup.get(name);
+        let tag = extras.tag ?? original?.tag ?? 'wall';
+        if (name === 'trellis') tag = 'trellis';
+        else if (name.startsWith('trellis.rail')) tag = 'trellis-rail';
+        else if (/roof_part/.test(name)) tag = 'roof';
+        else if (/^island\.(ground|steps)|^crossing\.|door_step|threshold|^dock\.(deck|stair)|\.floor$/.test(name)) tag = 'ground';
+        const pos = new Float32Array(bytes.buffer, bytes.byteOffset + mesh.positions[0], mesh.positions[1]);
+        const ix = new Uint32Array(bytes.buffer, bytes.byteOffset + mesh.indices[0], mesh.indices[1]);
+        // The physical face of a crate must be continuous for a mantle. Straps and plank
+        // grooves in its art collision otherwise catch the small probe under the ledge.
+        const crate = /^way\.crate\.\d+$/.test(name);
+        if (crate) {
+            const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+            for (let i = 0; i < pos.length; i++) {
+                const k = i % 3;
+                lo[k] = Math.min(lo[k], pos[i]); hi[k] = Math.max(hi[k], pos[i]);
+            }
+            parts.push(box(name, lo, hi, { place: lane, tag }));
+            continue;
+        }
+        const col = extras.collision_shape === 'mesh' || lane === 'island' ? 'trimesh' : 'hull';
+        parts.push({ name, place: lane, col, tag, group: tag === 'thin' ? 'thin' : original?.group ?? 'static', positions: pos, indices: ix });
+    }
+    for (const h of collision.houses) {
+        const opts = { place: 'houses', tag: 'wall' };
+        if (h.radius) parts.push(cyl(h.name + '.wall', h.x, h.z, h.radius, h.bottom, h.top, opts, { sides: 24 }));
+        h.rectangles.forEach((r, i) => parts.push(prism(h.name + '.wall.' + i, r, h.bottom, h.top, opts)));
+    }
+    for (const tree of collision.trunks) {
+        parts.push(cyl(tree.name, tree.x, tree.z, tree.radius, tree.y - 0.20, tree.y + Math.min(tree.height, 4), { place: 'trees' }, { sides: 8 }));
+    }
+    parts.push(cyl('spring-tree.trunk', -86.25, -79.75, 0.17, 20.07, 23.0, { place: 'spring-tree' }, { sides: 8 }));
+    return parts;
+}

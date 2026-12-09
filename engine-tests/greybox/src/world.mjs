@@ -9,6 +9,7 @@ import { Barrel } from '../../movement/src/course.mjs';
 import { toWorld, toLocal, dirToWorld, normH, dot, headingOf, headingOfQ, wrapDeg, lerp, DEG, qYaw } from '../../movement/src/math.mjs';
 import { havenParts, BAKERY, PIER } from './layout.mjs';
 import { ferryParts, ferryMotion, FERRY } from './ferry.mjs';
+import { worldCollision } from './world-collision.mjs';
 import { spotsOf } from './spots.mjs';
 
 export const STEP = 1 / 60;
@@ -16,14 +17,24 @@ export const GROUPS = { static: G.STATIC, thin: G.THIN, ferry: G.FERRY, trellis:
 
 export class GreyWorld extends AmmoWorld {
     /** A static triangle mesh (the ground): concave, never moved. */
-    trimesh(tris) {
+    trimesh(part) {
         const A = this.A;
         const m = new A.btTriangleMesh(true, false);
         const a = new A.btVector3(0, 0, 0), b = new A.btVector3(0, 0, 0), c = new A.btVector3(0, 0, 0);
-        for (const [p, q, r] of tris) {
-            a.setValue(p[0], p[1], p[2]); b.setValue(q[0], q[1], q[2]); c.setValue(r[0], r[1], r[2]);
-            m.addTriangle(a, b, c, false);
+        if (part.positions) {
+            const v = part.positions, ix = part.indices;
+            for (let i = 0; i < ix.length; i += 3) {
+                const p = ix[i]*3, q = ix[i+1]*3, r = ix[i+2]*3;
+                a.setValue(v[p], v[p+1], v[p+2]); b.setValue(v[q], v[q+1], v[q+2]); c.setValue(v[r], v[r+1], v[r+2]);
+                m.addTriangle(a, b, c, false);
+            }
+        } else {
+            for (const [p, q, r] of partTris(part)) {
+                a.setValue(...p); b.setValue(...q); c.setValue(...r);
+                m.addTriangle(a, b, c, false);
+            }
         }
+        A.destroy(a); A.destroy(b); A.destroy(c);
         const s = new A.btBvhTriangleMeshShape(m, true, true);
         s.setMargin(0.001);
         this.keep = this.keep ?? [];
@@ -34,6 +45,7 @@ export class GreyWorld extends AmmoWorld {
 
 /** Unique points of a part's faces. */
 export function partPoints(p) {
+    if (p.positions) return Array.from({ length: p.positions.length / 3 }, (_, i) => Array.from(p.positions.subarray(i*3, i*3+3)));
     const out = [], seen = new Set();
     for (const f of p.faces) for (const q of f) { const k = q.map((v) => v.toFixed(5)).join(','); if (!seen.has(k)) { seen.add(k); out.push(q); } }
     return out;
@@ -65,7 +77,7 @@ export function buildColliders(world, parts, { trellis, ferryPose }) {
         if (p.tag === 'trellis' || p.tag === 'trellis-rail') info = { ...info, trellis };
         if (p.tag === 'roof') info = { ...info, roofOf: trellis };
         let shape;
-        if (p.col === 'trimesh') shape = world.trimesh(partTris(p));
+        if (p.col === 'trimesh') shape = world.trimesh(p);
         else shape = world.hull(partPoints(p));
         const onFerry = p.frame === 'ferry';
         const pose = onFerry ? ferryPose : { pos: [0, 0, 0], rot: [0, 0, 0, 1] };
@@ -95,7 +107,7 @@ export class GreyController extends Controller {
     stepGround(dt, input, wish) {
         const tag = this.w.tagOf(this.groundId);
         const ws = Math.hypot(wish[0], wish[1]);
-        if (tag === 'slide' && !input.jump) {
+        if (tag === 'slide' && this.groundNormal[1] < Math.cos(15 * DEG) && !input.jump) {
             const n = this.groundNormal;
             const fall = normH([n[0], 0, n[2]]);
             const tilt = Math.acos(Math.max(-1, Math.min(1, n[1])));
@@ -135,17 +147,34 @@ export class GreyController extends Controller {
  * the child's controller. built: data/built-pieces.json; barrelGlb: the aw-barrel file read with readGlb.
  */
 export class GreySim {
-    constructor(Ammo, { built, barrelGlb, ferry = { docked: true }, controller = {}, parts = null } = {}) {
+    /**
+     * @param {*} Ammo Loaded Bullet physics module.
+     * @param {{built: any, barrelGlb?: any, ferry?: {docked?: boolean, start?: number, goAt?: number}, controller?: object, parts?: any[] | null}} options
+     */
+    constructor(Ammo, { built, barrelGlb, ferry = { docked: true }, controller = {}, parts = null }) {
         this.w = new GreyWorld(Ammo);
         this.trellis = trellisOf();
         this.motion = ferryMotion(ferry);
         this.ferryFrame = new RideFrame('ferry', this.motion, { minX: -7.2, maxX: 8.4, minZ: -2.6, maxZ: 2.6 });
-        this.parts = parts ?? [...havenParts(built), ...ferryParts()];
+        this.parts = parts ?? worldCollision(built, built.collisionBytes, [...havenParts(built), ...ferryParts()]);
         const r = buildColliders(this.w, this.parts, { trellis: this.trellis, ferryPose: this.ferryFrame.pose });
         Object.assign(this, r);
         this.ferryIds = [...this.colliderFrame.keys()];
         // the barrel on the pier, at its spot (the built dock's spot.barrel)
-        this.barrel = barrelGlb ? new Barrel(this.w, barrelGlb, [26.262409, PIER.top - 0.000084, 13.042095]) : null;
+        this.barrel = null;
+        if (barrelGlb) {
+            // Apply the dock marker's rotation to both the hulls and the radial palm samples.
+            // A fresh scene wrapper leaves the shared, locked source reusable by other simulations.
+            const { json } = barrelGlb;
+            const sceneIndex = json.scene ?? 0, scene = json.scenes[sceneIndex];
+            const scenes = json.scenes.slice();
+            scenes[sceneIndex] = { ...scene, nodes: [json.nodes.length] };
+            const marker = built.collision?.markers?.['spot.barrel'];
+            const rotation = qYaw(marker?.yaw ?? -90);
+            const nodes = [...json.nodes, { rotation, children: scene.nodes }];
+            this.barrel = new Barrel(this.w, { ...barrelGlb, json: { ...json, nodes, scenes } },
+                marker?.pos ?? [26.262409, PIER.top - 0.000084, 13.042095]);
+        }
         this.ch = new GreyController(this.w, controller);
         this.ch.setFrames([this.ferryFrame], (id) => this.colliderFrame.get(id) ?? 'world');
         this.t = 0;

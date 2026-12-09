@@ -11,7 +11,7 @@ import { CHAR_MASK } from '../../movement/src/controller.mjs';
 import { toWorld, toLocal, dirToWorld, headingOf, normH, sub, dot } from '../../movement/src/math.mjs';
 import { WAY } from './layout.mjs';
 
-export const ISLAND_BOUNDS = { minX: -122, maxX: 33, minZ: -81, maxZ: 68 };
+export const ISLAND_BOUNDS = { minX: -129, maxX: 36, minZ: -106, maxZ: 74 };
 export const WALK = 0.8, RUN = 3.5;
 
 /** The plank gap's link (jumped both ways) and the trellis's (climbed both ways). */
@@ -68,7 +68,8 @@ export class GreyNav extends NavGrid {
                     if (!g.hit) { ok = false; break; }
                 }
             }
-            s = { y, ok };
+            const roughSlope = this.w.infoOf(hit.id)?.part === 'island.ground' ? tilt : 0;
+            s = { y, ok, roughSlope };
         }
         this.cache.set(key, s);
         return s;
@@ -83,6 +84,17 @@ export class GreyNav extends NavGrid {
         const yTop = Math.max(a.y, b.y) + lift;
         const from = tw2(P, [a.x, yTop + h / 2, a.z]), to = tw2(P, [b.x, yTop + h / 2, b.z]);
         if (act === 'mantle') {
+            // A height difference across open terrain is not necessarily a climbable ledge.
+            // Match the controller's front face and 15 cm landing probe before choosing it.
+            const fromFace=tw2(P,[a.x,a.y+this.stepUp+0.03,a.z]);
+            const toFace=tw2(P,[b.x,a.y+this.stepUp+0.03,b.z]);
+            const face=this.w.ray(fromFace,toFace,this.mask);
+            if (!face.hit || face.normal[1]>0.45) return false;
+            const length=Math.hypot(face.normal[0],face.normal[2]);
+            if (length<0.5) return false;
+            const x=face.point[0]-0.15*face.normal[0]/length, z=face.point[2]-0.15*face.normal[2]/length;
+            const ledge=this.w.ray([x,fromFace[1]+this.mantle[1],z],[x,fromFace[1]-0.05,z],this.mask);
+            if (!ledge.hit || tiltOf(ledge.normal)>this.maxSlope+0.5) return false;
             // straight up beside the face, then over (the controller's own way up)
             const start = tw2(P, [a.x, a.y + this.skin + h / 2 + 0.02, a.z]);
             if (this.w.sweepCapsule(start, from, r * 0.9, h, this.mask).hit) return false;
@@ -109,6 +121,8 @@ export class GreyNav extends NavGrid {
             if (diag) { const a = this.sample(n.i + di, n.j, n.y), b = this.sample(n.i, n.j + dj, n.y); if (!a || !a.ok || !b || !b.ok) continue; }
             const act = this.edge(n.y, s.y, diag);
             if (!act || (diag && act !== 'walk')) continue;
+            if (act === 'mantle' && !this.clearMove(
+                { x: this.cx(n.i), z: this.cz(n.j), y: n.y }, { x: this.cx(i), z: this.cz(j), y: s.y }, act)) continue;
             cb(i, j, s.y, act);
         }
         for (const [di, dj] of N8.slice(0, 4)) {
@@ -142,7 +156,21 @@ export class GreyNav extends NavGrid {
         const startKey = key(si, sj, s0.y);
         const nodes = new Map();
         const open = new MinHeap();
-        const [gi, gj] = this.cellOf(to.x, to.z);
+        let [gi, gj] = this.cellOf(to.x, to.z);
+        // A door marker can stand between grid centres beside a jamb. Route from a neighbouring
+        // supported centre only when the final short movement to the actual marker is clear.
+        if (!this.sample(gi, gj, to.y)?.ok) {
+            const targetFloor = this.w.ray(tw2(this.pose(),[to.x,to.y+0.35,to.z]),tw2(this.pose(),[to.x,to.y-0.35,to.z]),this.mask);
+            if (!targetFloor.hit) return null;
+            const candidates=[];
+            for (let di=-1;di<=1;di++) for (let dj=-1;dj<=1;dj++) {
+                const i=gi+di, j=gj+dj, x=this.cx(i), z=this.cz(j), cell=this.sample(i,j,to.y);
+                if (cell?.ok && this.clearMove({x,y:cell.y,z},to,'walk')) candidates.push({i,j,d:Math.hypot(x-to.x,z-to.z)});
+            }
+            candidates.sort((a,b)=>a.d-b.d);
+            if (!candidates.length) return null;
+            ({i:gi,j:gj}=candidates[0]);
+        }
         const h = (i, j, y) => Math.hypot((i - gi) * this.cell, (j - gj) * this.cell) + Math.max(0, Math.abs(y - to.y) - 0.3) * 0.5;
         nodes.set(startKey, { i: si, j: sj, y: s0.y, g: 0, prev: null, act: 'walk', closed: false });
         open.push(startKey, h(si, sj, s0.y));
@@ -157,9 +185,13 @@ export class GreyNav extends NavGrid {
             if (hn < bestH) { bestH = hn; best = k; }
             if (n.i === gi && n.j === gj && Math.abs(n.y - to.y) < 0.4) { best = k; break; }
             this.neighbours(n, (i, j, y, act) => {
-                const diag = i !== n.i && j !== n.j;
                 const dist = Math.hypot((i - n.i) * this.cell, (j - n.j) * this.cell);
-                const cost = dist + (act === 'mantle' ? 3 : act === 'drop' ? 1.5 : act === 'jump' ? 3 : act === 'climb-up' || act === 'climb-down' ? 8 : 0) + (diag ? 0 : 0);
+                // Follow the paved switchback where the bare hillside is steep enough that
+                // neighbouring rock facets can push the controller downhill between cell centres.
+                const roughSlope = this.sample(i, j, n.y)?.roughSlope ?? 0;
+                const slopeCost = Math.max(0, roughSlope - 18) / 5;
+                // Prefer a walk around market furniture; required ledges still have their climb edge.
+                const cost = dist * (1 + slopeCost) + (act === 'mantle' ? 12 : act === 'drop' ? 1.5 : act === 'jump' ? 3 : act === 'climb-up' || act === 'climb-down' ? 8 : 0);
                 const k2 = key(i, j, y);
                 const g = n.g + cost;
                 const m = nodes.get(k2);

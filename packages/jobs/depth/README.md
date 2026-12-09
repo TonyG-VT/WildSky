@@ -1,6 +1,6 @@
 # Measuring and balance
 
-The engine-free entry point is `index.ts`. The presenter chooses a visit from `data/visits.json`. Its ordered list refers to templates in `data/rounds.json`, which owns the levels, skills, contexts, sizes, equations and invited slips. A visit label such as “a week later” has no effect on the real clock. The catalogue includes ten playable visits, comprising five main visits, the later Surveyor example, a mixed dock order and three short side jobs.
+The engine-free entry point is `index.ts`. The presenter chooses a visit from `data/visits.json`. Its ordered list refers to templates in `data/rounds.json`, which owns the levels, skills, contexts, sizes, equations and invited slips. A visit label such as “a week later” has no effect on the real clock. Bea’s first exposure uses the named equation. On a new seed the ledger chooses among the least-used authored equations for that template. Reopening the same seed restores its equation and task ID. The dock has a plain-numeral ordering task for ME1. The catalogue includes ten playable visits, comprising five main visits, the later Surveyor example, a mixed dock order and three short side jobs.
 
 ```ts
 import { createJob } from './index.ts';

@@ -5,10 +5,10 @@
     "seedCount": 64,
     "maxSeedsPerTemplate": 637,
     "templates": 31,
-    "distinctRounds": 550,
-    "roundsSolved": 4137,
-    "slipWitnesses": 8930,
-    "hintsChecked": 33752
+    "distinctRounds": 560,
+    "roundsSolved": 3879,
+    "slipWitnesses": 8592,
+    "hintsChecked": 31866
   },
   "bots": [
     {

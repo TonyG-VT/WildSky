@@ -48,6 +48,13 @@ const cues = {
     'Read the order, then set the dial.',
     'Point from the order to the dial while the child sets it.',
   ],
+  numbers: [
+    'Look at the number order.',
+    'Which length comes first in the order?',
+    'Underline the numerals on the order.',
+    'Compare the lengths, then arrange the order.',
+    'Point along the order while the child sets the numerals.',
+  ],
   gauge: [
     'Look at the rotor.',
     'Which braces are on now?',
@@ -69,15 +76,17 @@ export function helpAt(p: Problem, level: Help): string | null {
   const kind =
     p.kind === 'balance'
       ? 'pans'
-      : p.mode === 'order'
-        ? 'rack'
-        : p.mode === 'blocks'
-          ? 'cut'
-          : p.mode === 'fit' || p.mode === 'stick'
-            ? 'brace'
-            : p.mode === 'gauge'
-              ? 'gauge'
-              : 'board';
+      : p.mode === 'numeral-order'
+        ? 'numbers'
+        : p.mode === 'order'
+          ? 'rack'
+          : p.mode === 'blocks'
+            ? 'cut'
+            : p.mode === 'fit' || p.mode === 'stick'
+              ? 'brace'
+              : p.mode === 'gauge'
+                ? 'gauge'
+                : 'board';
   return cues[kind][ladder.indexOf(level) - 1]!;
 }
 export const slipHint: Readonly<Record<Slip, string>> = Object.freeze({

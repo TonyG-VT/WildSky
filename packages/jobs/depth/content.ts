@@ -47,7 +47,13 @@ export function visitById(id: string): Visit {
   return visit;
 }
 
-export function draw(template: string, seed: string): Item {
+// The first visit presents the authored anchor. Later seeds draw least-used equations;
+// reopening a seed returns its original choice even after other visits.
+export interface BalanceDraw {
+  seed: string;
+  index: number;
+}
+export function draw(template: string, seed: string, history?: BalanceDraw[], remember = false): Item {
   if (!Object.hasOwn(specs, template)) throw new RangeError('Unknown round ' + template);
   const spec = specs[template]!;
   const rng = createRng(seed).fork(template);
@@ -56,7 +62,19 @@ export function draw(template: string, seed: string): Item {
   if (spec.kind === 'balance') {
     const { mode } = spec;
     const equations = [spec, ...(spec.variants ?? [])];
-    const { left, right, key: answer } = equations[rng.int(equations.length)]!;
+    let index = history?.find((entry) => entry.seed === seed)?.index;
+    if (index === undefined) {
+      if (history) {
+        const uses = equations.map((_, i) => history.filter((entry) => entry.index === i).length);
+        const minimum = Math.min(...uses);
+        const available = equations.map((_, i) => i).filter((i) => uses[i] === minimum);
+        const fresh = available.filter((i) => i !== history.at(-1)?.index);
+        const choices = fresh.length ? fresh : available;
+        index = history.length ? choices[rng.int(choices.length)]! : 0;
+        if (remember) history.push({ seed, index });
+      } else index = rng.int(equations.length);
+    }
+    const { left, right, key: answer } = equations[index]!;
     problem = { kind: 'balance', mode, left, right };
     key = answer;
   } else {
@@ -66,6 +84,12 @@ export function draw(template: string, seed: string): Item {
     const end = bolt + size;
     key = size;
     switch (mode) {
+      case 'numeral-order': {
+        const numerals = rng.shuffle([size, size + 3, size - 2]);
+        problem = { kind: 'length', mode, numerals };
+        key = [...numerals].sort((a, b) => a - b);
+        break;
+      }
       case 'order':
       case 'fit':
       case 'stick': {
@@ -112,11 +136,7 @@ export function draw(template: string, seed: string): Item {
     round: {
       template,
       level: spec.level,
-      task: JSON.stringify([
-        template,
-        spec.kind === 'length' && spec.mode !== 'gauge' ? seed : 'fixed',
-        problem,
-      ]),
+      task: JSON.stringify([template, spec.mode === 'gauge' ? 'fixed' : seed, problem]),
       context: spec.context,
       skill: spec.skill,
       graded: spec.graded ?? true,

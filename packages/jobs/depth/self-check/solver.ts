@@ -31,6 +31,10 @@ export function solve(p: Problem): { plan: Plan; answer: Key } {
       answer,
     };
   }
+  if (p.mode === 'numeral-order') {
+    const answer = [...p.numerals].sort((a, b) => a - b);
+    return { answer, plan: { move: 'numeral-order', values: answer } };
+  }
   if (p.mode === 'order') {
     const order = p.pieces.slice().sort((a, b) => a.length - b.length);
     return {

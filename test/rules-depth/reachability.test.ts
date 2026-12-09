@@ -59,7 +59,7 @@ it('self-check: every named slip can be corrected on the same seeded machine wit
   const { single, finish } = await import('./helpers.ts');
   const { witnesses } = await import('../../packages/jobs/depth/self-check/solver.ts');
   for (const template of Object.keys(templates)) {
-    const p = draw(template, 'reach').round.problem;
+    const p = single(template, {seed:'reach'}).snapshot().round!.problem;
     for (const [slip, plan] of Object.entries(witnesses(p))) {
       const job = single(template, { seed: 'reach' });
       const task = job.snapshot().round!.task;
@@ -74,3 +74,64 @@ it('self-check: every named slip can be corrected on the same seeded machine wit
     }
   }
 });
+
+it('self-check F1: a later Bea visit draws new equations, including a fresh match on the side visit, and the same seed replays', async () => {
+  const { createJob, newLedger } = await import('../../packages/jobs/depth/index.ts');
+  const { finish } = await import('./helpers.ts');
+  let ledger = newLedger();
+  function play(id: string, seed: string) {
+    const job = createJob(id, { seed, ledger, sitting: { session: 2, realMs: 86400000 } });
+    const items: Record<string, string> = {};
+    while (!job.snapshot().finished) {
+      const r = job.snapshot().round!;
+      if (r.graded) items[r.template] = JSON.stringify(r.problem);
+      finish(job);
+      job.next();
+    }
+    ledger = job.evidence();
+    return items;
+  }
+  const first = { ...play('bea-weights', 'morning'), ...play('bea-slate', 'morning') };
+  const side = play('balance-side', 'return');
+  expect(side['match-five']).not.toBe(first['match-five']);
+  const second = { ...play('bea-weights', 'return'), ...play('bea-slate', 'return') };
+  for (const id of Object.keys(first)) expect(second[id], id).not.toBe(first[id]);
+  const completed = ledger.finishedTasks.length;
+  expect(play('balance-side', 'return')).toEqual(side);
+  expect(ledger.finishedTasks).toHaveLength(completed);
+});
+
+it.each([
+  ['ME1', 'rack-order', 'dock-order', 'dock-order'],
+  ['ME2', 'slot-alone', 'dock-cut', 'chalk-number'],
+  ['EQ1', 'match-five', 'dock-truth', 'slate-total-first'],
+  ['EQ2', 'both-sides', 'dock-balance', 'slate-missing'],
+] as const)(
+  'self-check F1: %s reaches independent, secure and transferred through authored problems',
+  async (skill, home, dock, plain) => {
+    const { newLedger } = await import('../../packages/jobs/depth/index.ts');
+    const { single, finish } = await import('./helpers.ts');
+    let ledger = newLedger();
+    function play(
+      template: Parameters<typeof single>[0],
+      mission: string,
+      seed: string,
+      session = 1,
+      hour = 0,
+    ) {
+      ledger = finish(
+        single(template, { seed, ledger, sitting: { session, realMs: hour * 3600000 } }, mission),
+      );
+    }
+    for (let i = 0; i < 6; i++) play(home, 'home', String(i));
+    play(dock, 'dock', '6');
+    expect(ledger.skills[skill]?.stage).toBe('independent');
+    play(home, 'home', '7', 2, 20);
+    play(dock, 'dock', '8', 3, 164);
+    expect(ledger.skills[skill]?.stage).toBe('secure');
+    play({ template: home, context: 'unpractised', heldOut: 'context' }, 'held', '9', 4, 165);
+    play({ template: plain, context: 'number machine', heldOut: 'numerals' }, 'held', '10', 4, 165);
+    expect(ledger.skills[skill]?.stage).toBe('transferred');
+    expect(ledger.skills[skill]?.rows.at(-1)?.plain).toBe(true);
+  },
+);

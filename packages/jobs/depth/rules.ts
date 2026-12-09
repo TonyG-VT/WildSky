@@ -53,6 +53,20 @@ function blocksResult(
 }
 
 function lengthResult(p: Length, plan: Plan): Result {
+  if (p.mode === 'numeral-order' && plan.move === 'numeral-order') {
+    if (
+      plan.values.length !== p.numerals.length ||
+      new Set(plan.values).size !== p.numerals.length ||
+      plan.values.some((n) => !p.numerals.includes(n))
+    )
+      invalid();
+    const correct = plan.values.every((n, i) => i === 0 || plan.values[i - 1]! < n);
+    return {
+      correct,
+      slips: correct ? [] : ['unknown'],
+      world: { kind: 'number-order', values: plan.values },
+    };
+  }
   if (p.mode === 'order' && plan.move === 'order') {
     const lengths = plan.rack.map((position) => {
       if (!Number.isFinite(position.start)) invalid();

@@ -1,6 +1,7 @@
 // Length coordinates are measured in block widths. The bolt is an absolute coordinate.
 export type Skill = 'ME1' | 'ME2' | 'CN1' | 'AS1' | 'AM1' | 'EQ1' | 'EQ2';
-export type LengthMode = 'order' | 'fit' | 'stick' | 'blocks' | 'squares' | 'numeral' | 'gauge';
+export type LengthMode =
+  'order' | 'numeral-order' | 'fit' | 'stick' | 'blocks' | 'squares' | 'numeral' | 'gauge';
 export type BalanceMode = 'show' | 'weights' | 'sack' | 'slate' | 'missing';
 export type Slip =
   | 'ends-not-lined-up'
@@ -25,6 +26,7 @@ export type Piece = { id: string; start: number; length: number };
 export type Block = { id: string; x: number; y: number };
 export type RackPosition = { id: string; start: number };
 export type Plan =
+  | { move: 'numeral-order'; values: readonly number[] }
   | { move: 'order'; rack: readonly RackPosition[] }
   | { move: 'fit'; piece: string }
   | { move: 'stick'; start: number; collar: number; piece: string }
@@ -36,6 +38,7 @@ export type Plan =
 
 export type Span = { bolt: number; end: number };
 export type Length = { kind: 'length' } & (
+  | { mode: 'numeral-order'; numerals: readonly number[] }
   | { mode: 'order'; pieces: readonly Piece[] }
   | ({ mode: 'fit' | 'stick'; pieces: readonly Piece[] } & Span)
   | ({ mode: 'blocks'; units: readonly { id: string; size: number }[] } & Span)
@@ -45,7 +48,7 @@ export type Length = { kind: 'length' } & (
 );
 export type Balance = { kind: 'balance'; mode: BalanceMode; left: Expression; right: Expression };
 export type Problem = Length | Balance;
-export type Key = number | boolean | readonly string[];
+export type Key = number | boolean | readonly string[] | readonly number[];
 export interface Visit {
   id: string;
   mission: string;
@@ -73,6 +76,7 @@ export interface Item {
   slips: readonly Slip[];
 }
 export type World =
+  | { kind: 'number-order'; values: readonly number[] }
   | { kind: 'rack'; rack: readonly RackPosition[]; reaches: boolean }
   | {
       kind: 'brace';

@@ -100,7 +100,8 @@ export function blindMath(seedCount: number) {
     if ('sizes' in spec && ['order', 'fit', 'stick'].includes(spec.mode)) {
       const permutations = 'count' in spec && spec.count === 2 ? 2 : 6;
       variants = spec.sizes.length * 4 * permutations;
-    } else if ('sizes' in spec) {
+    } else if ('sizes' in spec && spec.mode === 'numeral-order') variants = spec.sizes.length * 6;
+    else if ('sizes' in spec) {
       variants = spec.sizes.length * (spec.mode === 'blocks' ? 4 : 1);
     } else if ('variants' in spec) variants += spec.variants.length;
     const seen = new Set<string>();

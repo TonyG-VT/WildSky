@@ -1,0 +1,395 @@
+{
+  "rack-show": {
+    "kind": "length",
+    "mode": "order",
+    "skill": "ME1",
+    "context": "rack",
+    "sizes": [3, 4, 5],
+    "slips": [],
+    "raised": false,
+    "optional": true,
+    "graded": false,
+    "count": 2,
+    "level": "Compare lengths"
+  },
+  "rack-order": {
+    "kind": "length",
+    "mode": "order",
+    "skill": "ME1",
+    "context": "rack",
+    "sizes": [3, 4, 5],
+    "slips": [],
+    "raised": false,
+    "optional": true,
+    "graded": true,
+    "level": "Compare lengths"
+  },
+  "rack-stone": {
+    "kind": "length",
+    "mode": "order",
+    "skill": "ME1",
+    "context": "rack",
+    "sizes": [3, 4, 5],
+    "slips": ["ends-not-lined-up"],
+    "raised": true,
+    "optional": true,
+    "graded": true,
+    "level": "Compare lengths"
+  },
+  "pier": {
+    "kind": "length",
+    "mode": "fit",
+    "skill": "ME1",
+    "context": "stone-pier",
+    "sizes": [4, 5, 6],
+    "slips": ["too-short", "too-long"],
+    "brace": true,
+    "check": false,
+    "level": "Fit a spare"
+  },
+  "mound": {
+    "kind": "length",
+    "mode": "stick",
+    "skill": "ME1",
+    "context": "spring-mound",
+    "sizes": [4, 5, 6],
+    "slips": ["too-short", "too-long", "stick-off-bolt"],
+    "brace": true,
+    "check": false,
+    "level": "Carry a length"
+  },
+  "flume": {
+    "kind": "length",
+    "mode": "stick",
+    "skill": "ME1",
+    "context": "under-flume",
+    "sizes": [4, 5, 6],
+    "slips": ["too-short", "too-long", "stick-off-bolt"],
+    "brace": true,
+    "check": true,
+    "level": "Carry a length"
+  },
+  "brake": {
+    "kind": "length",
+    "mode": "gauge",
+    "skill": "AM1",
+    "context": "rotor",
+    "sizes": [7],
+    "slips": ["counted-the-start"],
+    "inPlace": 4,
+    "found": 3,
+    "graded": false,
+    "level": "Count on from the braces in place"
+  },
+  "slot-show": {
+    "kind": "length",
+    "mode": "blocks",
+    "skill": "ME2",
+    "context": "flume-slots",
+    "sizes": [4, 5],
+    "slips": ["gap", "middle", "overlap", "wavy", "counting-slip", "too-short", "too-long"],
+    "graded": false,
+    "check": false,
+    "mixedUnits": false,
+    "level": "Measure in equal units"
+  },
+  "slot-a": {
+    "kind": "length",
+    "mode": "blocks",
+    "skill": "ME2",
+    "context": "flume-slots",
+    "sizes": [5, 6],
+    "slips": ["gap", "middle", "overlap", "wavy", "counting-slip", "too-short", "too-long"],
+    "graded": true,
+    "check": false,
+    "mixedUnits": false,
+    "level": "Measure in equal units"
+  },
+  "slot-b": {
+    "kind": "length",
+    "mode": "blocks",
+    "skill": "ME2",
+    "context": "flume-slots",
+    "sizes": [6, 7],
+    "slips": ["gap", "middle", "overlap", "wavy", "counting-slip", "too-short", "too-long"],
+    "graded": true,
+    "check": false,
+    "mixedUnits": false,
+    "level": "Measure in equal units"
+  },
+  "slot-c": {
+    "kind": "length",
+    "mode": "blocks",
+    "skill": "ME2",
+    "context": "flume-slots",
+    "sizes": [4, 5],
+    "slips": ["gap", "middle", "overlap", "wavy", "counting-slip", "too-short", "too-long"],
+    "graded": true,
+    "check": false,
+    "mixedUnits": false,
+    "level": "Measure in equal units"
+  },
+  "behind-bolt": {
+    "kind": "length",
+    "mode": "blocks",
+    "skill": "ME2",
+    "context": "behind-bolt",
+    "sizes": [5, 6],
+    "slips": ["gap", "middle", "overlap", "wavy", "counting-slip", "too-short", "too-long"],
+    "graded": true,
+    "check": true,
+    "mixedUnits": false,
+    "level": "Measure in equal units"
+  },
+  "over-lip": {
+    "kind": "length",
+    "mode": "blocks",
+    "skill": "ME2",
+    "context": "over-lip",
+    "sizes": [6, 7],
+    "slips": ["gap", "middle", "overlap", "wavy", "counting-slip", "too-short", "too-long"],
+    "graded": true,
+    "check": true,
+    "mixedUnits": false,
+    "level": "Measure in equal units"
+  },
+  "slot-alone": {
+    "kind": "length",
+    "mode": "blocks",
+    "skill": "ME2",
+    "context": "slot-alone",
+    "sizes": [4, 5],
+    "slips": ["gap", "middle", "overlap", "wavy", "counting-slip", "too-short", "too-long"],
+    "graded": true,
+    "check": true,
+    "mixedUnits": false,
+    "level": "Measure in equal units"
+  },
+  "two-unit-sizes": {
+    "kind": "length",
+    "mode": "blocks",
+    "skill": "ME2",
+    "context": "two-unit-sizes",
+    "sizes": [5, 6],
+    "slips": ["gap", "middle", "overlap", "wavy", "counting-slip", "mixed-units", "too-short", "too-long"],
+    "graded": true,
+    "check": false,
+    "mixedUnits": true,
+    "level": "Measure in equal units"
+  },
+  "chalk-row": {
+    "kind": "length",
+    "mode": "squares",
+    "skill": "ME2",
+    "context": "chalk-board",
+    "sizes": [4, 5, 6, 7],
+    "slips": ["too-short", "too-long"],
+    "check": true,
+    "level": "Cut from a picture"
+  },
+  "chalk-number": {
+    "kind": "length",
+    "mode": "numeral",
+    "skill": "ME2",
+    "context": "chalk-board",
+    "sizes": [4, 5, 6, 7],
+    "slips": ["too-short", "too-long"],
+    "check": true,
+    "level": "Cut from a numeral"
+  },
+  "dock-cut": {
+    "kind": "length",
+    "mode": "numeral",
+    "skill": "ME2",
+    "context": "dock-order",
+    "sizes": [4, 5, 6, 7],
+    "slips": ["too-short", "too-long"],
+    "check": true,
+    "level": "Cut from a numeral"
+  },
+  "seven-balances": {
+    "kind": "balance",
+    "mode": "show",
+    "skill": "EQ1",
+    "context": "scale",
+    "left": [7],
+    "right": [3, 4],
+    "key": true,
+    "slips": [],
+    "graded": false,
+    "level": "Match two amounts"
+  },
+  "match-five": {
+    "kind": "balance",
+    "mode": "weights",
+    "skill": "EQ1",
+    "context": "scale",
+    "left": [5],
+    "right": ["?"],
+    "key": 5,
+    "slips": [],
+    "level": "Match two amounts"
+  },
+  "five-is-two-plus": {
+    "kind": "balance",
+    "mode": "weights",
+    "skill": "EQ2",
+    "context": "scale",
+    "left": [5],
+    "right": [2, "?"],
+    "key": 3,
+    "slips": ["answer-comes-next"],
+    "check": true,
+    "level": "Find a missing weight"
+  },
+  "box-plus-three": {
+    "kind": "balance",
+    "mode": "weights",
+    "skill": "EQ2",
+    "context": "scale",
+    "left": ["?", 3],
+    "right": [8],
+    "key": 5,
+    "slips": ["answer-comes-next"],
+    "check": true,
+    "level": "Find a missing weight"
+  },
+  "covered-sack": {
+    "kind": "balance",
+    "mode": "sack",
+    "skill": "EQ2",
+    "context": "scale",
+    "left": ["?", 2],
+    "right": [9],
+    "key": 7,
+    "slips": ["answer-comes-next"],
+    "check": true,
+    "level": "Work out a covered amount"
+  },
+  "both-sides": {
+    "kind": "balance",
+    "mode": "weights",
+    "skill": "EQ2",
+    "context": "scale",
+    "left": [4, 3],
+    "right": [5, "?"],
+    "key": 2,
+    "slips": ["answer-comes-next"],
+    "check": true,
+    "level": "Find a missing weight"
+  },
+  "slate-missing": {
+    "kind": "balance",
+    "mode": "missing",
+    "skill": "EQ2",
+    "context": "slate",
+    "left": [6, 2],
+    "right": ["?", 5],
+    "key": 3,
+    "slips": ["answer-comes-next"],
+    "check": true,
+    "level": "Set a missing numeral"
+  },
+  "dock-balance": {
+    "kind": "balance",
+    "mode": "missing",
+    "skill": "EQ2",
+    "context": "dock-order",
+    "left": [4, 4],
+    "right": ["?", 3],
+    "key": 5,
+    "slips": ["answer-comes-next"],
+    "check": true,
+    "variants": [
+      {
+        "left": [2, 5],
+        "right": ["?", 4],
+        "key": 3
+      },
+      {
+        "left": [5, 4],
+        "right": ["?", 3],
+        "key": 6
+      },
+      {
+        "left": [3, 3],
+        "right": ["?", 2],
+        "key": 4
+      }
+    ],
+    "level": "Set a missing numeral"
+  },
+  "slate-total-first": {
+    "kind": "balance",
+    "mode": "slate",
+    "skill": "EQ1",
+    "context": "slate",
+    "left": [7],
+    "right": [8, -1],
+    "key": true,
+    "slips": ["total-first"],
+    "check": true,
+    "level": "Call a number sentence"
+  },
+  "slate-commuted": {
+    "kind": "balance",
+    "mode": "slate",
+    "skill": "EQ1",
+    "context": "slate",
+    "left": [5, 2],
+    "right": [2, 5],
+    "key": true,
+    "slips": [],
+    "check": true,
+    "level": "Call a number sentence"
+  },
+  "slate-unequal": {
+    "kind": "balance",
+    "mode": "slate",
+    "skill": "EQ1",
+    "context": "slate",
+    "left": [4, 1],
+    "right": [5, 2],
+    "key": false,
+    "slips": [],
+    "check": true,
+    "level": "Call a number sentence"
+  },
+  "dock-order": {
+    "kind": "length",
+    "mode": "order",
+    "skill": "ME1",
+    "context": "dock-order",
+    "sizes": [3, 4, 5],
+    "slips": ["ends-not-lined-up"],
+    "raised": true,
+    "optional": false,
+    "graded": true,
+    "check": true,
+    "level": "Compare lengths"
+  },
+  "dock-truth": {
+    "kind": "balance",
+    "mode": "slate",
+    "skill": "EQ1",
+    "context": "dock-order",
+    "left": [4, 2],
+    "right": [3, 3],
+    "key": true,
+    "slips": [],
+    "check": true,
+    "variants": [
+      {
+        "left": [3, 2],
+        "right": [2, 4],
+        "key": false
+      },
+      {
+        "left": [4, 4],
+        "right": [6, 2],
+        "key": true
+      }
+    ],
+    "level": "Call a number sentence"
+  }
+}

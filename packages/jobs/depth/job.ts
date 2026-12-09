@@ -1,0 +1,454 @@
+import { draw, visitById } from './content.ts';
+import { evaluate } from './rules.ts';
+import { credit, helpAt, ladder, slipHint } from './help.ts';
+import {
+  encounter,
+  isApplied,
+  newLedger,
+  noteContext,
+  noteSlip,
+  record,
+  secondSecureDue,
+  score,
+} from './progress.ts';
+import type { Evidence, FirstRelease, Ledger } from './progress.ts';
+import { copy, defaultSwitches, freeze } from './types.ts';
+import type {
+  Block,
+  Help,
+  Plan,
+  Problem,
+  Result,
+  Round,
+  Sitting,
+  Skill,
+  Slip,
+  Strategy,
+  Switches,
+  Visit,
+} from './types.ts';
+
+interface Attempt {
+  stick: { start: number; collar: number } | null;
+  plan: Plan | null;
+  first: FirstRelease | null;
+  level: Help;
+  highest: Help;
+  explored: boolean;
+  complete: boolean;
+  world: Result | null;
+  trace: { touches: string[]; start: number | null; settings: number };
+}
+function newAttempt(): Attempt {
+  return {
+    stick: null,
+    plan: null,
+    first: null,
+    level: 'world',
+    highest: 'world',
+    explored: false,
+    complete: false,
+    world: null,
+    trace: { touches: [], start: null, settings: 0 },
+  };
+}
+export interface JobSave {
+  version: 1;
+  visit: Visit;
+  seed: string;
+  switches: Switches;
+  sitting: Sitting;
+  ledger: Ledger;
+  index: number;
+  braces: number;
+  millRunning: boolean;
+  attempt: Attempt;
+}
+export interface JobOptions {
+  seed: string;
+  sitting: Sitting;
+  switches?: Partial<Switches>;
+  ledger?: Ledger;
+  // A scheduler may ask for a particular skill's due check. This only selects a visit.
+  secureFor?: Skill;
+}
+export function createJob(id: string | Visit, options: JobOptions) {
+  const switches = { ...defaultSwitches, ...options.switches };
+  const ledger = copy(options.ledger ?? newLedger());
+  const requested = typeof id === 'string' ? visitById(id) : id;
+  let visit = requested;
+  let seed = options.seed;
+  if (switches.mixedSecureCheck) {
+    const mixed = visitById('dock-mixed');
+    const targets = options.secureFor
+      ? [options.secureFor]
+      : requested.rounds.map(
+          (slot) => draw(typeof slot === 'string' ? slot : slot.template, seed).round.skill,
+        );
+    const due = targets.filter((skill) => secondSecureDue(skill, ledger, options.sitting));
+    const offersDueSkill = mixed.rounds.some((slot) =>
+      due.includes(draw(typeof slot === 'string' ? slot : slot.template, seed).round.skill),
+    );
+    if (offersDueSkill) {
+      visit = mixed;
+      // A scheduled return may reuse the sitting seed. Prefer a fresh task in the mixed order.
+      for (let n = 0; n < 64; n++) {
+        const candidate = n === 0 ? seed : options.seed + '/return/' + n;
+        const fresh = mixed.rounds.some((slot) => {
+          const r = draw(typeof slot === 'string' ? slot : slot.template, candidate).round;
+          return due.includes(r.skill) && !ledger.finishedTasks.includes(r.task) && !ledger.open[r.task];
+        });
+        if (fresh) {
+          seed = candidate;
+          break;
+        }
+      }
+    }
+  }
+  return resumeJob({
+    version: 1,
+    visit,
+    seed,
+    switches,
+    sitting: options.sitting,
+    ledger,
+    index: 0,
+    braces: 0,
+    millRunning: false,
+    attempt: newAttempt(),
+  });
+}
+
+function strategyOf(a: Attempt, plan: Plan, p: Problem): Strategy | undefined {
+  if (plan.move === 'dial' && a.trace.settings === 1) return 'set-at-once';
+  if (plan.move !== 'blocks' || p.kind !== 'length' || p.mode !== 'blocks' || !plan.blocks.length) return;
+  const { touches, start, settings } = a.trace;
+  const ordered = [...plan.blocks].sort((x, y) => x.x - y.x);
+  const touched = new Set(touches);
+  if (touches.length !== touched.size) return;
+  if (start === null && ordered.length === touched.size && ordered.every((b) => touched.has(b.id)))
+    return 'touched-every-block';
+  if (
+    start !== null &&
+    start > 0 &&
+    start < ordered.length &&
+    touches.length === ordered.length - start &&
+    ordered.slice(start).every((b, i) => b.id === touches[i])
+  )
+    return 'counted-on';
+  if (!touches.length && start === null && settings === 1) return 'set-at-once';
+  return undefined;
+}
+
+function slipSkill(slip: Slip, target: Skill): Skill {
+  if (slip === 'counting-slip') return 'CN1';
+  return slip === 'counted-the-start' ? 'AS1' : target;
+}
+function sideVisit(skill: Skill): string {
+  if (skill === 'EQ1' || skill === 'EQ2') return 'balance-side';
+  return skill === 'CN1' || skill === 'AS1' || skill === 'AM1' ? 'count-side' : 'rack-side';
+}
+
+function evidenceFor(round: Round, first: FirstRelease, byMove: boolean): { skill: Skill; right: boolean }[] {
+  const { problem: p, skill } = round;
+  const right = first.result.correct;
+  if (!byMove) return [{ skill, right }];
+  if (p.kind === 'balance')
+    return [
+      { skill: p.mode === 'slate' || (p.left.length === 1 && p.right.length === 1) ? 'EQ1' : 'EQ2', right },
+    ];
+  if (p.mode === 'blocks') {
+    const exactRow = right || first.result.slips.includes('counting-slip');
+    const rows: { skill: Skill; right: boolean }[] = [{ skill: 'ME2', right: exactRow }];
+    if (exactRow) rows.push({ skill: 'CN1', right });
+    return rows;
+  }
+  if (p.mode === 'order' || p.mode === 'stick' || p.mode === 'fit') {
+    return p.pieces.length > 1 ? [{ skill: 'ME1', right }] : [];
+  }
+  return [{ skill: p.mode === 'gauge' ? 'AM1' : 'ME2', right }];
+}
+
+function checkClock(at: Sitting) {
+  if (
+    !Number.isSafeInteger(at.session) ||
+    at.session < 0 ||
+    !Number.isSafeInteger(at.realMs) ||
+    at.realMs < 0
+  ) {
+    throw new RangeError('Invalid real clock or session');
+  }
+}
+function ended(): never {
+  throw new RangeError('Visit is over');
+}
+
+export function resumeJob(saved: JobSave) {
+  if (saved.version !== 1) throw new RangeError('Unknown depth job save version');
+  checkClock(saved.sitting);
+  const s = copy(saved);
+  const items = s.visit.rounds.map((slot) => {
+    if (typeof slot === 'string') return draw(slot, s.seed).round;
+    const r = draw(slot.template, s.seed).round;
+    return freeze({ ...r, context: slot.context, heldOut: slot.heldOut, check: true });
+  });
+  const round = (): Round => items[s.index] ?? ended();
+  function active(): Round {
+    if (s.attempt.complete) throw new RangeError('Advance after the world answers');
+    return round();
+  }
+  const cuesOff = (r: Round) => r.check || isApplied(s.ledger.skills[r.skill]?.stage);
+  function prepare(plan: Plan) {
+    const r = active();
+    if (r.problem.mode === 'stick' && plan.move !== 'stick')
+      throw new RangeError('Set the stick or try a spare at the bolts');
+    evaluate(r.problem, plan); // Refuse malformed inputs before changing state. Feedback stays sealed.
+    if (plan.move === 'blocks') {
+      if (
+        s.attempt.plan?.move === 'blocks' &&
+        JSON.stringify(s.attempt.plan.blocks) !== JSON.stringify(plan.blocks)
+      ) {
+        s.attempt.trace.touches = [];
+        s.attempt.trace.start = null;
+      }
+      if (s.switches.recordStrategy) s.attempt.trace.settings++;
+    }
+    if (s.switches.recordStrategy && plan.move === 'dial') s.attempt.trace.settings++;
+    if (plan.move === 'stick') s.attempt.stick = { start: plan.start, collar: plan.collar };
+    s.attempt.plan = copy(plan);
+  }
+
+  function finish(r: Round) {
+    const a = s.attempt;
+    const first = a.first;
+    if (r.brace) s.braces++;
+    if (r.problem.mode === 'gauge' && s.braces === r.problem.found) s.millRunning = true;
+    const off = s.ledger.open[r.task]!.cuesOff;
+    if (r.graded && !a.explored && first && !s.ledger.finishedTasks.includes(r.task)) {
+      for (const observation of evidenceFor(r, first, s.switches.moveEvidence)) {
+        const highest = observation.right ? first.highest : a.highest;
+        const corrected = score(observation.right, highest);
+        const row: Evidence = {
+          task: r.task,
+          mission: s.visit.mission,
+          context: r.context,
+          skill: observation.skill,
+          check: off,
+          cuesOff: off,
+          first: first.plan,
+          firstResult: first.result,
+          firstSkillCorrect: observation.right,
+          highest,
+          credit: corrected,
+          heldOut: r.heldOut,
+          plain: r.problem.mode === 'numeral' || r.problem.mode === 'missing' || r.problem.mode === 'slate',
+          ...(first.strategy ? { strategy: first.strategy } : {}),
+        };
+        record(s.ledger, row, s.sitting);
+        noteContext(s.ledger, observation.skill, r.context);
+      }
+    }
+    noteContext(s.ledger, r.skill, r.context);
+    if (!s.ledger.finishedTasks.includes(r.task)) s.ledger.finishedTasks.push(r.task);
+    delete s.ledger.open[r.task];
+    a.complete = true;
+  }
+  function respond(r: Round, plan: Plan): Result {
+    const a = s.attempt;
+    const result = copy(evaluate(r.problem, plan));
+    const previous = s.ledger.open[r.task];
+    if (previous) {
+      a.explored = previous.explored;
+      a.first = previous.first;
+      if (credit[previous.highest] < credit[a.highest]) a.highest = previous.highest;
+    }
+    if (!a.first && !a.explored) {
+      const strategy = s.switches.recordStrategy ? strategyOf(a, plan, r.problem) : undefined;
+      a.first = { plan: copy(plan), result, highest: a.highest, ...(strategy ? { strategy } : {}) };
+    }
+    if (r.graded && a.first && !a.explored && !s.ledger.finishedTasks.includes(r.task)) {
+      for (const observation of evidenceFor(r, a.first, s.switches.moveEvidence))
+        encounter(s.ledger, observation.skill);
+    }
+    s.ledger.open[r.task] = {
+      first: a.first,
+      explored: a.explored,
+      highest: a.highest,
+      cuesOff: previous?.cuesOff ?? cuesOff(r),
+    };
+    if (s.switches.repeatedSlipSideMission && !a.explored) {
+      for (const slip of result.slips) noteSlip(s.ledger, slipSkill(slip, r.skill), slip, r.task);
+    }
+    a.world = result;
+    if (result.correct) finish(r);
+    else {
+      a.level = 'world'; // A new try starts without help. Highest help and the first plan survive.
+      a.trace = newAttempt().trace;
+    }
+    return freeze(copy(result));
+  }
+  return {
+    snapshot() {
+      const r = items[s.index] ?? null;
+      return freeze({
+        visit: s.visit.id,
+        round: r,
+        cuesOff: r ? cuesOff(r) : false,
+        stick: copy(s.attempt.stick),
+        plan: copy(s.attempt.plan),
+        world: copy(s.attempt.world?.world ?? null),
+        help: s.attempt.level,
+        finishedRound: s.attempt.complete,
+        finished: !r,
+        bracesFitted: s.braces,
+        millRunning: s.millRunning,
+      });
+    },
+    setPlan: prepare,
+    placeStick(start: number) {
+      const a = s.attempt;
+      if (active().problem.mode !== 'stick' || !Number.isFinite(start))
+        throw new RangeError('Cannot position this stick');
+      const span = a.stick ? a.stick.collar - a.stick.start : 0;
+      if (!Number.isFinite(start + span)) throw new RangeError('Invalid stick position');
+      a.stick = { start, collar: start + span };
+      if (a.plan?.move === 'stick') a.plan = { ...a.plan, ...a.stick };
+    },
+    slideCollar(collar: number) {
+      active();
+      const a = s.attempt;
+      if (!a.stick || !Number.isFinite(collar) || collar < a.stick.start)
+        throw new RangeError('Set the stick before sliding the collar');
+      a.stick.collar = collar;
+      if (a.plan?.move === 'stick') a.plan = { ...a.plan, collar };
+    },
+    pickSpare(piece: string) {
+      const p = active().problem;
+      if (p.mode === 'fit') prepare({ move: 'fit', piece });
+      else if (p.mode === 'stick' && s.attempt.stick) prepare({ move: 'stick', ...s.attempt.stick, piece });
+      else throw new RangeError('Measure the space before choosing the spare');
+    },
+    placeWeight(weight: number) {
+      const prev = s.attempt.plan;
+      prepare({ move: 'load', weights: [...(prev?.move === 'load' ? prev.weights : []), weight] });
+    },
+    liftWeight(index: number) {
+      const prev = s.attempt.plan;
+      if (
+        prev?.move !== 'load' ||
+        !Number.isSafeInteger(index) ||
+        index < 0 ||
+        index >= prev.weights.length
+      ) {
+        throw new RangeError('No weight at this position');
+      }
+      prepare({ move: 'load', weights: prev.weights.filter((_, i) => i !== index) });
+    },
+    liftBlock(id: string) {
+      active();
+      const a = s.attempt,
+        plan = a.plan;
+      if (plan?.move !== 'blocks' || !plan.blocks.some((b) => b.id === id))
+        throw new RangeError('Block has not been laid');
+      a.plan = { ...plan, blocks: plan.blocks.filter((b) => b.id !== id) };
+      a.trace = newAttempt().trace;
+    },
+    placeBlock(block: Block) {
+      const p = active().problem;
+      if (
+        p.mode !== 'blocks' ||
+        !p.units.some((b) => b.id === block.id) ||
+        !Number.isFinite(block.x) ||
+        !Number.isFinite(block.y)
+      ) {
+        throw new RangeError('Invalid block placement');
+      }
+      const prev = s.attempt.plan;
+      const blocks = prev?.move === 'blocks' ? [...prev.blocks] : [];
+      const index = blocks.findIndex((b) => b.id === block.id);
+      if (index < 0) blocks.push(copy(block));
+      else blocks[index] = copy(block);
+      s.attempt.plan = { move: 'blocks', blocks, dial: prev?.move === 'blocks' ? prev.dial : 0 };
+      s.attempt.trace.touches = [];
+      s.attempt.trace.start = null;
+    },
+    setMarker(n: number) {
+      if (active().problem.mode === 'blocks') {
+        const prev = s.attempt.plan;
+        prepare({ move: 'blocks', blocks: prev?.move === 'blocks' ? prev.blocks : [], dial: n });
+      } else prepare({ move: 'dial', dial: n });
+    },
+    touchBlock(id: string) {
+      active();
+      const plan = s.attempt.plan;
+      if (plan?.move !== 'blocks' || !plan.blocks.some((b) => b.id === id))
+        throw new RangeError('Block has not been laid');
+      if (s.switches.recordStrategy) s.attempt.trace.touches.push(id);
+    },
+    countOnFrom(n: number) {
+      active();
+      const plan = s.attempt.plan;
+      if (plan?.move !== 'blocks' || !Number.isInteger(n) || n < 1 || n >= plan.blocks.length)
+        throw new RangeError('Invalid starting group');
+      if (s.switches.recordStrategy) {
+        s.attempt.trace.start = n;
+        s.attempt.trace.touches = [];
+      }
+    },
+    tassel() {
+      const r = active();
+      const a = s.attempt;
+      a.level = ladder[Math.min(ladder.length - 1, ladder.indexOf(a.level) + 1)]!;
+      if (credit[a.level] < credit[a.highest]) a.highest = a.level;
+      const slip = a.world?.slips[0];
+      return {
+        level: a.level,
+        hint: a.level === 'strategy' && slip ? slipHint[slip] : helpAt(r.problem, a.level),
+      };
+    },
+    release(at?: Sitting) {
+      const r = active(),
+        plan = s.attempt.plan;
+      if (!plan) throw new RangeError('Set a plan before release');
+      if (at) {
+        checkClock(at);
+        if (at.realMs < s.sitting.realMs || at.session < s.sitting.session)
+          throw new RangeError('Clock precedes the sitting');
+        s.sitting = { ...at };
+      }
+      return respond(r, plan);
+    },
+    // Taking one spare at a time directly to the bolts is a physical repair, available to every player.
+    // Once a fit is exposed on this task it cannot subsequently be presented as an unseen first plan.
+    tryPiece(id: string) {
+      const r = active(),
+        p = r.problem;
+      if ((p.mode !== 'fit' && p.mode !== 'stick') || !p.pieces.some((b) => b.id === id))
+        throw new RangeError('No such spare at these bolts');
+      // Preserve an already committed plan when a child tries the physical route to correct it.
+      if (!s.attempt.first) s.attempt.explored = true;
+      const plan: Plan = { move: 'fit', piece: id };
+      s.attempt.plan = plan;
+      return respond(r, plan);
+    },
+    leaveRack() {
+      if (!active().optional) throw new RangeError('This round is required');
+      s.index++;
+      s.attempt = newAttempt();
+    },
+    next() {
+      if (!s.attempt.complete) throw new RangeError('Finish the current round first');
+      s.index++;
+      s.attempt = newAttempt();
+    },
+    evidence(): Ledger {
+      return freeze(copy(s.ledger));
+    },
+    sideMissions() {
+      return freeze(s.ledger.sideMissions.map((t) => ({ ...copy(t), visit: sideVisit(t.skill) })));
+    },
+    save(): JobSave {
+      return freeze(copy(s));
+    },
+  };
+}

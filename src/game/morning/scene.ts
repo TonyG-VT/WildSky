@@ -5,6 +5,7 @@ import { playMorning, type Checkpoint, type Morning, type Action } from './play.
 import type { Ledger, VisitId } from './adapter.ts';
 import { workshop } from './workshop.ts';
 import words from './lines.json';
+import { speakAmounts } from './narration.ts';
 import lift from '../../../audio/game/roost/gearling/rock-02.wav?url';
 import place from '../../../audio/game/roost/perch/land-01.wav?url';
 import catchSound from '../../../audio/game/roost/gearling/rock-03.wav?url';
@@ -170,7 +171,9 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
                           : 'brace';
             return words.help[kind][level - 1];
         }
-        return r ? words.rounds[r.template as keyof typeof words.rounds] : '';
+        if (!r) return '';
+        const line = words.rounds[r.template as keyof typeof words.rounds];
+        return p?.kind === 'balance' ? speakAmounts(line, p) : line;
     }
     function controls() {
         shown.forEach((el) => el.remove());

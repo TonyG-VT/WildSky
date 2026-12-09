@@ -23,7 +23,7 @@ The presenter uses the public rules package through `src/game/morning/adapter.ts
 | Market | Studio square, scale, pans, market buildings and houses. The weight stacks and shelf, catch, covered sack, slate, apple, coin and return basket are stand-ins. |
 | Audio | Existing studio WAVs for footsteps, handling pieces, contacts, Tassel and bells. Spoken lines appear as captions pending the recording pass. |
 
-The recording list is in [lines.json](../src/game/morning/lines.json). The approved gauge line is “4 in place, 3 found, 7 in all.” Every other string in that file is a stand-in for review, including the 13 opening prompts in `rounds`, the remaining responses in `feedback`, the five families of Tassel prompts in `help`, and the place, visit and control labels in `stops`, `visits` and `actions`. The scale writes the current round’s equation and the released pan totals directly from game state. The writer can review all 107 keyed strings together in the word self-check output.
+The recording list is in [lines.json](../src/game/morning/lines.json). The approved gauge line is “4 in place, 3 found, 7 in all.” Every other string in that file is a stand-in for review, including the 13 opening prompts in `rounds`, the remaining responses in `feedback`, the five families of Tassel prompts in `help`, and the place, visit and control labels in `stops`, `visits` and `actions`. The scale writes the current round’s equation and the released pan totals directly from game state. The writer can review every rendered line, including the rules package’s alternate equations, together in the word self-check output.
 
 ## Reproduce the self-checks
 

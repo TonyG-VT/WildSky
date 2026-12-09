@@ -21,12 +21,12 @@
         "mound": "Take my stick to the spring. Slide the ring to the far bolt. Carry that length to the rack.",
         "flume": "There’s one space left under the flume. Take the stick with you.",
         "brake": "How many braces are on now? Turn the gauge, then pull the brake.",
-        "seven-balances": "I’ve got seven here. Watch the other pan when I put on three, then four.",
-        "match-five": "Five on this side. Can you make the pans hang level?",
-        "five-is-two-plus": "Five here. Two over there. What else goes with the two?",
-        "box-plus-three": "Three on this side. Eight on the other. What goes with the three?",
-        "covered-sack": "Put weights in the sack. The sack and these two have to balance nine.",
-        "both-sides": "Four and three on my side. There are five on yours. What else goes there?"
+        "seven-balances": "I’ve got {L0} here. Watch the other pan when I put on {R0}, then {R1}.",
+        "match-five": "{L0} on this side. Can you make the pans hang level?",
+        "five-is-two-plus": "{L0} here. {R0} over there. What else goes with the {R0}?",
+        "box-plus-three": "{L1} on this side. {R0} on the other. What goes with the {L1}?",
+        "covered-sack": "Put weights in the sack. The sack and these {L1} have to balance {R0}.",
+        "both-sides": "{L0} and {L1} on my side. There are {R0} on yours. What else goes there?"
     },
     "feedback": {
         "rack": "Look at the tops. Bring the spares back and try them side by side.",

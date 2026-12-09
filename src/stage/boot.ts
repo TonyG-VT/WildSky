@@ -44,6 +44,7 @@ export interface BootOptions {
     /** More component systems for parts of the game that need them (physics, particles, sound). */
     readonly extraSystems?: ReadonlyArray<AppOptions['componentSystems'][number]>;
     readonly extraHandlers?: ReadonlyArray<AppOptions['resourceHandlers'][number]>;
+    readonly containerHandler?: typeof ContainerHandler;
 }
 
 export interface Booted {
@@ -81,7 +82,7 @@ export async function boot(canvas: HTMLCanvasElement, options: BootOptions = {})
     const appOptions = new AppOptions();
     appOptions.graphicsDevice = device;
     appOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem, AnimComponentSystem, ScriptComponentSystem, ...(options.extraSystems ?? [])];
-    appOptions.resourceHandlers = [TextureHandler, ContainerHandler, AnimClipHandler, AnimStateGraphHandler, ...(options.extraHandlers ?? [])];
+    appOptions.resourceHandlers = [TextureHandler, options.containerHandler ?? ContainerHandler, AnimClipHandler, AnimStateGraphHandler, ...(options.extraHandlers ?? [])];
 
     const app = new AppBase(canvas);
     app.init(appOptions);

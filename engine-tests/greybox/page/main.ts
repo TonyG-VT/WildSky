@@ -20,6 +20,7 @@ import {
 } from 'playcanvas';
 import { GameClock } from '../../../library/rh-game-clock/index.ts';
 import { startStage, type StartedStage } from '../../../src/stage/stage.ts';
+import { worldContainerHandler } from '../../../src/world/texture-filtering.ts';
 import { createSky, type Sky } from '../../../src/world/sky/sky.ts';
 import type { AirRecord } from '../../../src/world/sky/look.ts';
 import { isTimeName, type TimeName } from '../../../src/world/sky/times.ts';
@@ -103,7 +104,7 @@ async function main(): Promise<void> {
     let stage: StartedStage;
     try {
         stage = await startStage(canvas, clock, {
-            still, maxPixelRatio: 1, base: './',
+            still, maxPixelRatio: 1, base: './', containerHandler: worldContainerHandler(tier),
             onDeviceFailed: (why) => fail(`The graphics device failed: ${why}`),
             onError: (m) => errors.push(m)
         });

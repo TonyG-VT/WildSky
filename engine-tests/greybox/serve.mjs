@@ -25,13 +25,14 @@ export function buildPage() {
  * Opens the page: { browser, context, page, log, info }. `query` is the page's address switches ("?time=dawn");
  * `uncapped` frees Chromium's frame rate (for pricing the picture on the graphics chip, look-and-light step 7).
  */
-export async function openPage({ browser: kind = 'chromium', query = '', width = 1920, height = 1080, uncapped = false, build = true } = {}) {
+export async function openPage({ browser: kind = 'chromium', query = '', width = 1920, height = 1080, uncapped = false, build = true, initScript } = {}) {
     if (build) buildPage();
     const type = kind === 'webkit' ? webkit : chromium;
     const args = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=metal'];
     if (uncapped) args.push('--disable-gpu-vsync', '--disable-frame-rate-limit');
     const browser = await type.launch(kind === 'webkit' ? { headless: true } : { headless: true, channel: 'chromium', args });
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+    if (initScript) await context.addInitScript(initScript);
     const log = { outside: [], missing: [], pageErrors: [], consoleErrors: [] };
     await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());

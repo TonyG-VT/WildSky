@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "The gearlings are closer not not done / Compaire them to the refrance images one to one / Make sure we use the course leasons teaching to build them the right way! / Then it needs to be compaired and shown to me for approval so we can get these skills down and put them into the Ai game studio / Look at them vs the renderings and tell me what you think is wrong."
+  - Claude's note: about 1:20 PM, to the demo thread, after the full update showed the digger, the lamp carrier, grabber and crane, the crawler and the paddle boat beside Look C. No more team fix rounds on the Gearlings; they are rebuilt with the course lessons' teaching, each compared one to one with its Look C picture, and shown to the user for approval before anything goes into the skills.
 - "Yes all of that and more, We did not follow the teaching is the lessons and that is blatantly obvious. / We might need to wait for fable and Opus to learn and build these parts correctly"
   - Claude's note: about 1:15 PM, to the world thread, on Orin's pass 3 (hair stuck on, head wrong in profile, rubber-glove hands, trousers like tights, flat shoes, long arms, big hands and feet). The team stopped on Orin; his 7 PM Fable job became learn-then-build (the character, sculpting and face-rigging lessons, lesson by lesson, then his parts one at a time beside the teacher's results and the drawing).
 - "That face is looking better but still no where near done / It face rigging is better than were we first started but still needs improvement / Its hard to tell, I doubt you sent me everything to judge / But his arms look too long / Hand and feet are too big"

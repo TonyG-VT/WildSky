@@ -60,20 +60,23 @@
     "mission": "windmill",
     "storyTime": "side mission",
     "mixed": false,
-    "rounds": ["rack-order", "rack-stone"]
+    "rounds": ["rack-order", "rack-stone"],
+    "sideFor": ["ME1", "ME2"]
   },
   {
     "id": "count-side",
     "mission": "windmill",
     "storyTime": "side mission",
     "mixed": false,
-    "rounds": ["slot-show", "slot-a"]
+    "rounds": ["slot-show", "slot-a"],
+    "sideFor": ["CN1", "AS1", "AM1"]
   },
   {
     "id": "balance-side",
     "mission": "market-scale",
     "storyTime": "side mission",
     "mixed": false,
-    "rounds": ["seven-balances", "match-five"]
+    "rounds": ["seven-balances", "match-five"],
+    "sideFor": ["EQ1", "EQ2"]
   }
 ]

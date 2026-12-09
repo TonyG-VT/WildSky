@@ -659,7 +659,7 @@
     "left": [4, 1],
     "right": [5, 2],
     "key": false,
-    "slips": [],
+    "slips": ["answer-comes-next"],
     "check": true,
     "level": "Call a number sentence",
     "variants": [

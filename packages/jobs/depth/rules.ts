@@ -158,6 +158,8 @@ function balanceResult(p: Balance, plan: Plan): Result {
   if (!correct) {
     const opposite = p.left.includes('?') ? p.right : p.left;
     if (plan.move === 'call' && level && p.left.length === 1 && !plan.claim) slips.push('total-first');
+    else if (plan.move === 'call' && plan.claim && p.right.length > 1 && left === p.right[0])
+      slips.push('answer-comes-next');
     else if (
       (plan.move === 'load' || plan.move === 'dial') &&
       (load === mass(opposite, 0) || opposite.includes(load))

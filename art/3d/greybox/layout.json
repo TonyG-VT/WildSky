@@ -107,7 +107,7 @@
    }
   },
   "aw-haven-houses-v19": {
-   "version": "19.0.0",
+   "version": "19.0.1",
    "sha256": "9434818ded4df6c310d56c0601dde1eeb4e8bb228a189e4c8218dded50b0d542",
    "drawn": {
     "place": "anchor.roost",

@@ -180,13 +180,13 @@
       ]
     },
     "aw-haven-houses-v19": {
-      "version": "19.0.0",
+      "version": "19.0.1",
       "kind": "model",
       "title": "Highwind Haven's 29 homes and 14 outbuildings",
-      "record_sha256": "e74bc953373c1bf1a399a140e5ecb9fdadf221e26919e471dce70a75037706e6",
+      "record_sha256": "739906937d965ee352120ff2c657b05e8211aaae14cddd8d46102172b055b749",
       "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-09T09:14:13.215Z",
+      "used_at": "2026-12-09T10:40:55.081Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -205,8 +205,8 @@
         {
           "path": "library/aw-haven-houses-v19/houses-v19-low.glb",
           "role": "game-ready",
-          "bytes": 6831248,
-          "sha256": "ef36568b90da921fa617d332a12e8936b4ac0fad38255b0631658922e9f7eca2",
+          "bytes": 6943712,
+          "sha256": "78f71969bf2a46da22b8878c334c8f5b89e02c2101250e3b0dc0e3673a5e211a",
           "from": "library:entries/aw-haven-houses-v19/files/houses-v19-low.glb"
         },
         {

@@ -241,6 +241,7 @@ export class Bot {
     /** One physics step with these controls; keeps the deepest the body went into anything. */
     step(input) {
         const ch = this.sim.step(input);
+        if (!Number.isFinite(ch.depth)) throw new Error('Non-finite capsule penetration at ' + ch.pos.join(', '));
         if (ch.depth > this.maxDepth) { this.maxDepth = ch.depth; this.depthAt = { t: +this.sim.t.toFixed(3), pos: ch.pos.map((v) => +v.toFixed(3)), mode: ch.mode }; }
         return ch;
     }

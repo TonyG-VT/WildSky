@@ -54,6 +54,7 @@ export const DEFAULTS = {
 };
 
 const UP = [0, 1, 0];
+const CONTACT_TOLERANCE = 0.0002;
 
 export class Controller {
     constructor(world, opts = {}) {
@@ -202,7 +203,7 @@ export class Controller {
             const c = this.centre;
             const cs = this.w.contacts(c, r, this.h, mask);
             let deepest = null;
-            for (const k of cs) if (k.depth > 0.0002 && (!deepest || k.depth > deepest.depth)) deepest = k;
+            for (const k of cs) if (k.depth > CONTACT_TOLERANCE && (!deepest || k.depth > deepest.depth)) deepest = k;
             if (!deepest) break;
             worst = Math.max(worst, deepest.depth);
             this.pos = add(this.pos, mul(deepest.normal, deepest.depth + this.o.skin * 0.5));
@@ -234,12 +235,34 @@ export class Controller {
         this.depenetrate(this.task?.kind === 'climb' ? this.o.climbRadius : this.r, this.task?.mask ?? this.mask);
         if (input.jump) this.pressedAt = this.t;
         const before = this.pos.slice();
+        const wasTask = !!this.task;
         if (this.task) this.stepTask(dt, input);
         else if (this.mode === 'ground') this.stepGround(dt, input, wish);
         else this.stepAir(dt, input, wish);
-        // keep what was measured for the checks
+        // Measure every solid, including the barrel during its coordinated push.
+        // A slide mask omits the moving barrel; the finished pose must still clear it.
         const r = this.task?.kind === 'climb' ? this.task.r ?? this.o.climbRadius : this.r;
-        this.depth = this.w.depth(this.centre, r, this.h, this.task?.mask ?? this.mask);
+        this.depth = this.w.depth(this.centre, r, this.h, this.mask);
+        // At an acute bank or wall seam, projecting out of one face can push the
+        // capsule back into its neighbour. Keep the reachable part of the step.
+        if (this.depth > CONTACT_TOLERANCE && !wasTask && !this.task &&
+            this.w.depth(this.centreAt(before), r, this.h, this.mask) <= CONTACT_TOLERANCE) {
+            const attempted = this.pos;
+            const contacts = this.w.contacts(this.centre, r, this.h, this.mask);
+            let clear = 0, blocked = 1;
+            for (let i = 0; i < 12; i++) {
+                const t = (clear + blocked) / 2;
+                const point = this.centreAt(lerp(before, attempted, t));
+                if (this.w.depth(point, r, this.h, this.mask) <= CONTACT_TOLERANCE) clear = t;
+                else blocked = t;
+            }
+            this.pos = lerp(before, attempted, clear);
+            this.depth = this.w.depth(this.centre, r, this.h, this.mask);
+            for (const contact of contacts) {
+                const inward = dot(this.vel, contact.normal);
+                if (contact.depth > 0 && inward < 0) this.vel = sub(this.vel, mul(contact.normal, inward));
+            }
+        }
         this.lastMove = len(sub(this.pos, before));
         this.prevLocal = this.local;
         this.local = toLocal(this.frame.pose, this.pos);
@@ -754,8 +777,15 @@ export class Controller {
         const wish = input.wish ?? [0, 0];
         const ws = Math.hypot(wish[0], wish[1]);
         const wdir = ws > 0.05 ? [wish[0] / ws, 0, wish[1] / ws] : null;
-        // the palm plane on the barrel's drawn surface, the way we push
-        const standoff = (dir) => o.pushPalm + b.radiusToward(dir);
+        // Aim the palms at the drawn wood. A wider hoop lower down can touch the
+        // capsule first, so sweep the entire body up to the intended hand position.
+        const standoff = (dir) => {
+            const palm = o.pushPalm + b.radiusToward(dir);
+            const outer = Math.max(palm, b.maxRadius + this.r + o.skin * 2);
+            const c = [b.pos[0], this.centre[1], b.pos[2]];
+            const hit = this.w.sweepCapsule(sub(c, mul(dir, outer)), sub(c, mul(dir, palm)), this.r, this.h, G.BARREL);
+            return hit.hit ? outer - (outer - palm) * hit.fraction : palm;
+        };
         // first the hands come onto the barrel: a quarter second to step into the push spot, nothing moves yet
         if (k.settle < 0.25) {
             k.from = k.from ?? this.pos.slice();

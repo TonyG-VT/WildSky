@@ -30,11 +30,16 @@ const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i
 const OUT = path.resolve(opt('out', path.join(process.env.HOME, 'ai-runs/aetherwild-demo/world-greybox/checks')));
 fs.mkdirSync(OUT, { recursive: true });
 import built from '../tools/read-world.mjs';
+import { checkDepth } from './controller-returns.mjs';
 const barrelGlb = readGlb(fs.readFileSync(path.join(here, '..', '..', 'movement', 'library', 'aw-barrel', 'barrel.glb')));
 const Ammo = await loadAmmo();
 const r3 = (v) => +v.toFixed(3), r1 = (v) => +v.toFixed(1);
-const report = { started: new Date().toISOString(), checks: [] };
+const report = { started: new Date().toISOString(), checks: [], deepestMm: 0 };
 let failures = 0;
+function certifyBody(bot) {
+    checkDepth(bot);
+    report.deepestMm = Math.max(report.deepestMm, bot.maxDepth * 1000);
+}
 const check = (name, ok, data) => { if (!ok) failures++; report.checks.push({ check: name, ok, ...data }); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${JSON.stringify(data).slice(0, 400)}`); };
 const onBoard = (sim) => {
     const l = sim.onBoard();
@@ -90,6 +95,7 @@ const onBoard = (sim) => {
     const mantled = sim.ch.events.slice(e0).some((e) => e.type === 'mantle');
     const lc = sim.onBoard();
     check('onto the crates on the sailing deck', rc.ok && mantled && lc[1] > 0.55, { ok: rc.ok, mantled, at: lc.map(r3), why: rc.why ?? null });
+    certifyBody(bot);
 }
 
 // ------------------------------------------------------------------------------------------- the gust
@@ -103,6 +109,7 @@ const onBoard = (sim) => {
     for (let i = 0; i < 6 * 60; i++) { bot.step({ wish: [0, 0] }); if (sim.ch.mode !== 'ground') airFrames++; if (!onBoard(sim)) offBoard++; }
     const l1 = sim.onBoard();
     check('the gust lurches the deck: the child stays standing, on board', offBoard === 0 && airFrames < 10, { driftCm: r3(Math.hypot(l1[0] - l0[0], l1[2] - l0[2]) * 100), airFrames, offBoardFrames: offBoard, deepestMm: r3(bot.maxDepth * 1000) });
+    certifyBody(bot);
 }
 
 // ------------------------------------------------------------------------------------------- the rails keep the child on board
@@ -135,6 +142,7 @@ const onBoard = (sim) => {
         results.push({ from: s.name, toward: k * 45, stayed });
     }
     check('running and jumping at every rail never carries the child over', over === 0, { runs: results.length, overboard: over, which: results.filter((r) => !r.stayed), deepestMm: r3(bot.maxDepth * 1000) });
+    certifyBody(bot);
 }
 
 // ------------------------------------------------------------------------------------------- docking, and off by the gate
@@ -203,6 +211,7 @@ const onBoard = (sim) => {
     }
     const moves = bot.movesSince(e0);
     check('off the ferry through its gate onto the pier, and the way in to the roost', ok && ['jump', 'mantle', 'slide'].every((m) => moves.includes(m)), { legs, moves, deepestMm: r3(bot.maxDepth * 1000), gameSeconds: r1(sim.t) });
+    certifyBody(bot);
 }
 
 // ------------------------------------------------------------------------------------------- the deck: every spot, no traps

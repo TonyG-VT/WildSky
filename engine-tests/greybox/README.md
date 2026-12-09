@@ -44,7 +44,8 @@ Node needs `PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"`. From the r
 ```
 node engine-tests/greybox/tools/extract-built.mjs     # only when a built piece changes (needs the library use copies)
 node engine-tests/greybox/tools/build.mjs             # the GLB files and layout.json
-node engine-tests/greybox/test/reach.mjs              # every spot reached, no traps (about 3 s)
+node engine-tests/greybox/test/walking-gate.mjs       # both tiers, the same walking checks as the full gate
+node engine-tests/greybox/test/reach.mjs              # one tier, reverse flood and physical returns
 node engine-tests/greybox/test/bots.mjs               # every spot and every move with the real controller (about 40 s)
 node engine-tests/greybox/test/ferry.mjs              # the ferry (about 10 s)
 node engine-tests/greybox/run.mjs [--time dawn|day] [--ad all]   # the pictures, Chromium on WebGPU (builds the page first)
@@ -70,8 +71,8 @@ Judging pictures (`run.mjs`, `times.mjs`) leave the cloud shadows off unless ask
 
 ## What the checks prove
 
-- **Reach** (`test/reach.mjs`): a flood over the island's nav grid from the roost (0.4 m cells, the controller's own moves: walking, steps to 0.3 m, slopes to 35 degrees, ledges 0.5 to 1.335 m, drops to 4 m, the gap jumped, the trellis climbed) checks which named spots the child can reach. A reverse flood reports any reached cell without a way back.
-- **Bots** (`test/bots.mjs`): with the real controller, every spot from the roost; the way in from the ferry's gate (the gap jumped, three crates climbed, the bank slid) and back; the barrel pushed a metre; the trellis up and down with the roof's two Gearling spots; the bakery walked into; the square at a run; the windmill's hill. The check records body penetrations deeper than 2 mm.
+- **Reach** (`test/reach.mjs`): a flood over the island's nav grid from the roost (0.4 m cells, the controller's own moves: walking, steps to 0.3 m, slopes to 35 degrees, ledges 0.5 to 1.335 m, drops to 4 m, the gap jumped, the trellis climbed) must reach every named world destination. A reverse flood checks the route back. For every remaining one-way cell a bot starts on that cell and floor, walks or jumps using the real controller, and must finish standing at the roost. The gate requires no traps.
+- **Bots** (`test/bots.mjs`): with the real controller, every spot from the roost; the way in from the ferry's gate (the gap jumped, three crates climbed, the bank slid) and back; the barrel pushed a metre; the trellis up and down with the roof's two Gearling spots; the bakery walked into; the square at a run; the windmill's hill. On every tested physics tick the body is never more than 2 mm into anything. This limit also applies to the ferry checks and the controller returns.
 - **Ferry** (`test/ferry.mjs`): bow first along its whole route; a child standing at the bow rail for 30 s while it sails and through the gust doesn't move; the deck, the cabin, the steps to Gale's wheel, the crates walked and climbed while it sails; running and jumping at every rail from nine places never carries the child over; the deck has no traps; it docks at the berth to the millimetre; at rest the dock's walkable edge is a short step (0.25 m) from the ferry's side all along its gate, level with its deck and never touching; the child walks off through the gate onto the pier without leaving the ground, and on to the roost; the balloon and rotors hide none of the view ahead from the bow, the follow camera or behind Gale.
 
 ## The ferry's cabin and the berth (2026-12-07, lane world-fix-1)

@@ -1,5 +1,5 @@
 {
-  "about": "Aetherwild's gate: every check a branch passes before it is merged, in order, stopping at the first that fails. npm run gate runs all of it; npm run gate:quick leaves out the steps marked full (the build and the browser checks) and says it is not a full gate. Run with the library's gate (library/rh-gate/gate.mjs, rh-gate@1.0.0). Add a step here when a part of the game brings a check of its own.",
+  "about": "Aetherwild's gate: every check a branch passes before it is merged, in order, stopping at the first that fails. npm run gate runs all of it; npm run gate:quick leaves out the steps marked full (the build and the longer integration checks) and says it is not a full gate. Run with the library's gate (library/rh-gate/gate.mjs, rh-gate@1.0.0). Add a step here when a part of the game brings a check of its own.",
   "steps": [
     { "name": "typecheck", "run": [
       ["node", "node_modules/typescript/bin/tsc", "-p", "tsconfig.json"],
@@ -20,6 +20,9 @@
       "/opt/homebrew/bin/python3 -I .claude/hooks/test_guard.py" ] },
     { "name": "build", "full": true, "run": [["node", "node_modules/vite/bin/vite.js", "build", "--logLevel", "warn"]] },
     { "name": "names", "full": true, "run": [["node", "tools/game/names.mjs"]] },
+    { "name": "haven-walking", "full": true, "run": [
+      ["node", "--test", "engine-tests/greybox/test/walking-regression.mjs"],
+      ["node", "engine-tests/greybox/test/walking-gate.mjs"] ] },
     { "name": "browser", "full": true, "run": [
       ["node", "node_modules/vitest/vitest.mjs", "run", "--config", "vitest.browser.config.ts"],
       ["node", "engine-tests/greybox/test/texture-filtering.mjs"] ] }

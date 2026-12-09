@@ -54,8 +54,8 @@ fn awSky(dIn: vec3f) -> vec3f {
     let d = normalize(dIn);
     let h = d.y;
     let up = clamp(h, 0.0, 1.0);
-    var sky = mix(uniform.aw_airHorizon.rgb, uniform.aw_airUpper.rgb, smoothstep(0.0, 0.3, up));
-    sky = mix(sky, uniform.aw_airZenith.rgb, smoothstep(0.2, 0.95, up));
+    var sky = mix(uniform.aw_airHorizon.rgb, uniform.aw_airUpper.rgb, smoothstep(0.0, uniform.aw_airHorizon.a, up));
+    sky = mix(sky, uniform.aw_airZenith.rgb, smoothstep(0.2, uniform.aw_airZenith.a, up));
     let flatLen = max(length(d.xz), 1e-4);
     let sunLen = max(length(uniform.aw_airSunDir.xz), 1e-4);
     let side = dot(d.xz / flatLen, uniform.aw_airSunDir.xz / sunLen);
@@ -159,9 +159,9 @@ export class AirUniforms {
         const h = hazeOf(l);
         return {
             aw_airSunDir: [l.toSun[0], l.toSun[1], l.toSun[2], 0],
-            aw_airZenith: [...l.zenith, 0],
+            aw_airZenith: [...l.zenith, l.zenithBand],
             aw_airUpper: [...l.upper, 0],
-            aw_airHorizon: [...l.horizon, 0],
+            aw_airHorizon: [...l.horizon, l.horizonBand],
             aw_airHorizonSun: [...l.horizonSun, 0],
             aw_airBelt: [...l.belt, l.beltStrength],
             aw_airBelow: [...l.below, 0],

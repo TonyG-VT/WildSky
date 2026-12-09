@@ -63,8 +63,7 @@ node engine-tests/greybox/tools/town-map.mjs          # the town map
 ```
 
 Results go to `~/ai-runs/aetherwild-demo/world-greybox/` (checks/, pictures/, town-map/). The page's address switches:
-`?time=dawn|day|0..1` or a time by name (`dawn`, `midday`, `afternoon`, `golden-hour`, `dusk`: dusk is a
-proposed look the page shows only for its pictures, `src/world/sky/times.ts`), `?tier=high|low`, `?still=1` (the
+`?time=dawn|day|0..1` or a time by name (`dawn`, `midday`, `afternoon`, `golden-hour`, `dusk`), `?tier=high|low`, `?still=1` (the
 clock moves only when a check steps it), `?hide=sky,sea,water,grass,trees,people,ferry` (for costing), `?frame=0` (no
 camera frame), `?clouds=0` (the drifting cloud shadows off) or `?clouds=none` (left out of the shaders, for costing).
 Judging pictures (`run.mjs`, `times.mjs`) leave the cloud shadows off unless asked (`--clouds on`). The game uses day cloud shadows. The water pack follows the island's carved riverbed and supplies both flume surfaces when the windmill is present.

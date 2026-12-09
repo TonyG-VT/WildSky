@@ -4,7 +4,8 @@
 //   - the sun: one directional light along the light's sun, its colour and strength, casting the island's shadows
 //     in cascades whose reach follows the camera (look-and-light step 4.1);
 //   - the sky's own light: the sky drawn here baked into the engine's light atlas (env.ts), and its strength;
-//   - the air: the game's haze on every lit surface (air.ts), its uniforms for this light.
+//   - the air: the game's haze on every lit surface (air.ts), its uniforms for this light;
+//   - the sunset line: how high the sun's last light reaches at dusk (sun-line.ts), on the sun's light.
 // The fog type, the shadow type and the tone mapping are set once, when the sky is made, and never change after,
 // so no material's shader is ever rebuilt as the light changes (look-and-light, step 4.3: keep the fog type,
 // shadow type and material features the same at every time of day).
@@ -19,6 +20,7 @@ import { AirUniforms, installAir } from './air.ts';
 import { CloudShade } from './cloud-shade.ts';
 import { SkyEnv } from './env.ts';
 import { engineIntensity, type AirLight } from './look.ts';
+import { SunLine } from './sun-line.ts';
 
 /** A linear colour as PlayCanvas takes a light's colour: to the power 1/2.2 (aw-env-sky's README). */
 export function engineColour(c: Rgb, out = new Color()): Color {
@@ -50,6 +52,8 @@ export interface SkyLight {
     readonly env: SkyEnv;
     /** The drifting cloud shadows on the sun's light (null when the sky was made without them). */
     readonly clouds: CloudShade | null;
+    /** The sunset line on the sun's light (sun-line.ts). */
+    readonly line: SunLine;
     /** Writes the light (each frame the sky is shown). `eye`: the camera; `island`: the island's middle and radius;
      *  `dt`: game seconds since the last frame; `timeSec`: the game time; `wind`: the sky clouds' drift (metres a
      *  second), which the cloud shadows follow. */
@@ -69,6 +73,8 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
     // the drifting cloud shadows: one line in the engine's sun, installed before any lit shader is built
     // (cloud-shade.ts); left out entirely only when asked (to price them against a sun without them)
     const clouds = options.cloudShadows === false ? null : new CloudShade(device, tier, undefined, options.cloudShadeRepeat ?? 1);
+    // the sunset line: one more factor in the engine's sun, installed after the cloud shadows so the two multiply
+    const line = new SunLine(device);
     camera.toneMapping = TONEMAP_NEUTRAL;
     const air = new AirUniforms(device);
     // the sky's light: a smaller cube and atlas on the low tier (the 2020 iPad), baked again less often
@@ -110,6 +116,7 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
         sun,
         env,
         clouds,
+        line,
         apply(l, eye, island, dt, timeSec = 0, wind = [0, 0]) {
             sun.enabled = true;
             const li = sun.light!;
@@ -127,6 +134,7 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
             li.shadowDistance = Math.max(look.nearReach, Math.min(900, fromMiddle + island.radius * 1.1));
             air.write(l);
             clouds?.write(l.toSun, wind, timeSec);
+            line.write(l.sunLine, l.sunLineSoft, l.sunLineGround);
             env.update(l, dt);
             if (!atlasSet) {
                 scene.envAtlas = env.shown;
@@ -138,13 +146,16 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
             sun.enabled = false;
             air.clear();
             clouds?.clear();
+            line.clear();
         },
         remake() {
             env.invalidate();
             clouds?.bind();
+            line.bind();
         },
         destroy() {
             clouds?.destroy();
+            line.destroy();
             sun.destroy();
             if (scene.envAtlas === env.shown) scene.envAtlas = null;
             env.destroy();

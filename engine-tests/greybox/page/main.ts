@@ -3,8 +3,7 @@
 //   node node_modules/vite/bin/vite.js build --config engine-tests/greybox/vite.config.ts
 // window.__grey drives it (run.mjs takes the pictures, film.mjs the films). Address switches:
 //   ?time=dawn|day|0..1   the time of day (default day)      ?tier=high|low   the game's tier (default high)
-//         or a time by name: dawn, midday, afternoon, golden-hour, dusk (dusk is a proposed look, shown
-//         here only for their pictures: src/world/sky/times.ts)
+//         or by story time: dawn, midday, afternoon, golden-hour, dusk
 //   ?still=1              the clock moves only when a check steps it
 //   ?hide=a,b             leave parts out (sky, sea, water, grass, trees, people, ferry; drawn: the finished built pieces
 //                         back to their grey stand-ins), for costing
@@ -30,6 +29,7 @@ import { applyIslandLook } from './island-look.mjs';
 import { groundDataOf, Grass } from '../../../src/world/grass/index.ts';
 import { ferryMotion, FERRY } from '../src/ferry.mjs';
 import { HILL, MILL, TOWER, BEA } from '../src/layout.mjs';
+import { sunsetGroundMap } from './sunset-ground.ts';
 import layout from '../../../art/3d/greybox/layout.json';
 import builtPieces from '../data/built-pieces.json';
 import { GreySim, STEP, WHEEL_DEGREES_PER_SECOND } from '../src/world.mjs';
@@ -116,7 +116,7 @@ async function main(): Promise<void> {
 
     // ------------------------------------------------------------------------------ the light and the air
     const sky: Sky = await createSky(stage, clock, {
-        tier, timeOfDay: startTime, frame: q.get('frame') !== '0', proposedTimes: true, cloudShadows: cloudsArg !== 'none',
+        tier, timeOfDay: startTime, frame: q.get('frame') !== '0', cloudShadows: cloudsArg !== 'none',
         cloudShadeRepeat: /^x\d+$/.test(cloudsArg ?? '') ? Number(cloudsArg!.slice(1)) : 1, onError: (m) => errors.push(m)
     });
     if (timeName) sky.setTime(timeName);
@@ -130,6 +130,7 @@ async function main(): Promise<void> {
     const haven = havenRes.instantiateRenderEntity();
     hideCollision(haven);
     app.root.addChild(haven);
+    sky.addWorldMaterials(haven);
     const spots = markersForTier(haven, builtPieces, tier);
     const ferry = ferryRes.instantiateRenderEntity();
     hideCollision(ferry);
@@ -211,6 +212,7 @@ async function main(): Promise<void> {
                     r.enabled = !name.endsWith('.collision') && [...replacedPrefixes].some(prefix => name.startsWith(prefix));
                 }
                 haven.addChild(entity);
+                sky.addWorldMaterials(entity);
                 comparison = { entity, asset };
             } else if (!on && comparison) {
                 comparison.entity.destroy();
@@ -265,6 +267,8 @@ async function main(): Promise<void> {
     const ground = requiredNode('island', 'island.ground');
     const surfaces = groundDataOf(ground);
     if (!surfaces.length) throw new Error('The built island ground has no grass-density channel');
+    const sunsetGround = sunsetGroundMap(surfaces);
+    sky.light.line.setGround(sunsetGround.heights, sunsetGround.rect.sizeX, sunsetGround.rect.sizeZ, sunsetGround.rect);
     for (const mi of meshesOf(ground)) {
         const mat = mi.material as StandardMaterial;
         mat.diffuseVertexColor = false; // COLOR_0 stores coverage, not albedo
@@ -284,6 +288,7 @@ async function main(): Promise<void> {
         grass.followSun(sky.sun);
         hook['grassPlant'] = { ms: Math.round(performance.now() - t0), blades: result.map(r => r.blades), porchBladesRemoved: removed, ...islandLook };
     }
+    for (const display of installed.values()) sky.addWorldMaterials(display);
 
     // ------------------------------------------------------------------------------------------- figures
     const mats = new Map<string, StandardMaterial>();
@@ -551,6 +556,38 @@ async function main(): Promise<void> {
     hook['clouds'] = (on: boolean): void => sky.setCloudShadows(on);
     hook['cloudsHold'] = (x: number | null, z = 0): void => sky.holdCloudShadows(x === null ? null : [x, z]);
     hook['cloudsState'] = () => sky.cloudShadows();
+    /** The lowest and highest world heights of the drawn meshes whose built shaders hold a piece of text (how deep the
+     *  sunset line, awSunLine, has to sit to leave every lit surface in the sun): from their vertices where the mesh
+     *  keeps them, else from their bounding boxes (which reach further than a turned mesh does). */
+    hook['heightsWith'] = (needle: string): { lowest: number; lowestName: string; lowestFrom: string; highest: number; highestName: string; boxesOnly: number } => {
+        const out = { lowest: Infinity, lowestName: '', lowestFrom: '', highest: -Infinity, highestName: '', boxesOnly: 0 };
+        const pos: number[] = [];
+        for (const e of app.root.find((n) => !!(n as Entity).render) as Entity[]) {
+            for (const mi of e.render!.meshInstances) {
+                const cache = (mi as unknown as { _shaderCache?: Map<number, { shader?: { definition?: { fshader?: string } } }> })._shaderCache;
+                if (!cache || ![...cache.values()].some((si) => si.shader?.definition?.fshader?.includes(needle))) continue;
+                let lo = Infinity, hi = -Infinity;
+                pos.length = 0;
+                const mesh = mi.mesh;
+                const n = mi.skinInstance || mi.instancingData || !mesh ? 0 : mesh.getPositions(pos);
+                if (n > 0) {
+                    const m = mi.node.getWorldTransform().data;
+                    for (let i = 0; i < n; i++) {
+                        const y = m[1]! * pos[3 * i]! + m[5]! * pos[3 * i + 1]! + m[9]! * pos[3 * i + 2]! + m[13]!;
+                        if (y < lo) lo = y;
+                        if (y > hi) hi = y;
+                    }
+                } else {
+                    out.boxesOnly++;
+                    lo = mi.aabb.getMin().y;
+                    hi = mi.aabb.getMax().y;
+                }
+                if (lo < out.lowest) { out.lowest = lo; out.lowestName = e.name; out.lowestFrom = n > 0 ? 'vertices' : 'box'; }
+                if (hi > out.highest) { out.highest = hi; out.highestName = e.name; }
+            }
+        }
+        return out;
+    };
     /** How many drawn meshes' built shaders hold a piece of text, of how many (a check that every lit surface took a
      *  change made in the device's chunk registry, such as the cloud shadows' awCloudShade). */
     hook['shadersWith'] = (needle: string): { meshes: number; withIt: number; without: string[] } => {

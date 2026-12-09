@@ -15,9 +15,10 @@
 //     place above or below it takes the shadow of the ground point on its line to the sun (cloud-shade.ts), so a
 //     wall and the ground at its foot share a cloud's shadow, and a sun moving through a glide sweeps nothing;
 //   - the map drifts with the sky's own clouds' wind, on the game clock;
-//   - only by day: none with the sun under 12 degrees (dawn, golden hour, dusk), full from 26 (the afternoon, midday).
+//   - cloud shadows fade in as the sun rises and fade out again before golden hour.
+//     The descending arc reaches full strength at the lower afternoon sun angle.
 import { createRng } from '../../core/sky/rng.ts';
-import { clamp01, type V3 } from '../../core/sky/vec.ts';
+import { clamp01, elevationOf, type V3 } from '../../core/sky/vec.ts';
 
 /** How the cloud shadows look and move. */
 export interface CloudShadeLook {
@@ -36,6 +37,8 @@ export interface CloudShadeLook {
     /** No shadows with the sun under `fadeFromDeg` degrees; all of them from `fullAtDeg`. */
     readonly fadeFromDeg: number;
     readonly fullAtDeg: number;
+    /** The descending arc can reach full strength at a lower sun angle than the morning. */
+    readonly afternoonFullAtDeg?: number;
 }
 
 export const CLOUD_SHADE: CloudShadeLook = {
@@ -49,7 +52,8 @@ export const CLOUD_SHADE: CloudShadeLook = {
     // 15% darker; 0.6 gave 14.6% and barely read from afar), still lighter than the shade behind a wall
     strength: 0.78,
     fadeFromDeg: 12,
-    fullAtDeg: 26
+    fullAtDeg: 26,
+    afternoonFullAtDeg: 21
 };
 
 /** The map: one value per pixel, 0 (clear sky) to 255 (a cloud's thickest middle), rows along +Z, columns along +X. */
@@ -220,8 +224,13 @@ export function makeCloudShadeMap(look: CloudShadeLook = CLOUD_SHADE): CloudShad
 }
 
 /** How strong the cloud shadows are with the sun this high (degrees): none low down, all of `strength` by day. */
-export function cloudShadeStrength(sunElevationDeg: number, look: CloudShadeLook = CLOUD_SHADE): number {
-    return look.strength * smoothstep(look.fadeFromDeg, look.fullAtDeg, sunElevationDeg);
+export function cloudShadeStrength(sun: number | V3, look: CloudShadeLook = CLOUD_SHADE): number {
+    // Midday lies at a bearing of 45 degrees. On the descending arc +Z exceeds -X.
+    // An elevation alone retains the original height-based curve used by existing callers.
+    const descending = typeof sun !== 'number' && sun[2] > -sun[0];
+    const full = descending ? look.afternoonFullAtDeg ?? look.fullAtDeg : look.fullAtDeg;
+    const height = typeof sun === 'number' ? sun : elevationOf(sun);
+    return look.strength * smoothstep(look.fadeFromDeg, full, height);
 }
 
 /** The map's value (0 to 1) at a place on it, metres, read between pixels as the graphics chip does (bilinear). */

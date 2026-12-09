@@ -18,7 +18,7 @@
 import {
     ADDRESS_REPEAT, FILTER_LINEAR, PIXELFORMAT_R8, SHADERLANGUAGE_WGSL, ShaderChunks, Texture, type GraphicsDevice
 } from 'playcanvas';
-import { elevationOf, type V3 } from '../../core/sky/vec.ts';
+import type { V3 } from '../../core/sky/vec.ts';
 import { CLOUD_SHADE, cloudShadeStrength, makeCloudShadeMap, type CloudShadeLook, type CloudShadeMap } from './cloud-shade-map.ts';
 
 /**
@@ -68,8 +68,9 @@ ${read}
 /** The level the cloud shadows' map lies on: the town's (metres, the island's frame). */
 export const GROUND_LEVEL = 0;
 
-/** The line in PlayCanvas 2.24.0's WGSL lightFunctionLightPS where a directional light's attenuation starts. */
-const SUN_ANCHOR = /(dLightDirNormW = uniform\.light\{i\}_direction;\s*)dAtten = 1\.0;/;
+/** The line in PlayCanvas 2.24.0's WGSL lightFunctionLightPS where a directional light's attenuation starts (as the
+ *  engine has it, or as the sunset line has changed it: src/world/sky/sun-line.ts). */
+const SUN_ANCHOR = /(dLightDirNormW = uniform\.light\{i\}_direction;\s*)dAtten = (1\.0|awSunLine\(vPositionW\));/;
 /** Where the function goes in lightingPS: before the per-light functions are made. */
 const LIGHTING_ANCHOR = '#ifdef LIGHT_COUNT > 0';
 
@@ -115,7 +116,7 @@ export function installCloudShade(device: GraphicsDevice, repeat = 1): void {
     if (!light.includes('awCloudShade(vPositionW)')) {
         const hits = light.match(new RegExp(SUN_ANCHOR.source, 'g'))?.length ?? 0;
         if (hits !== 1) throw new Error('cloud shadows: the engine\'s lightFunctionLightPS has changed (PlayCanvas is pinned at 2.24.0); the cloud shadows can\'t be added');
-        wgsl.set('lightFunctionLightPS', light.replace(SUN_ANCHOR, '$1dAtten = awCloudShade(vPositionW);'));
+        wgsl.set('lightFunctionLightPS', light.replace(SUN_ANCHOR, (_all: string, head: string, start: string) => `${head}dAtten = ${start === '1.0' ? '' : `${start} * `}awCloudShade(vPositionW);`));
     }
 }
 
@@ -187,7 +188,7 @@ export class CloudShade {
         const wrap = (v: number): number => ((v % P) + P) % P;
         if (this.held) this.drift = [wrap(this.held[0]), wrap(this.held[1])];
         else this.drift = [wrap(wind[0] * timeSec), wrap(wind[1] * timeSec)];
-        this.strength = this.on ? cloudShadeStrength(elevationOf(toSun), this.look) : 0;
+        this.strength = this.on ? cloudShadeStrength(toSun, this.look) : 0;
         this.a[0] = this.strength; this.a[1] = 1 / P; this.a[2] = GROUND_LEVEL; this.a[3] = 0;
         this.sun[0] = toSun[0]; this.sun[1] = toSun[1]; this.sun[2] = toSun[2]; this.sun[3] = 0;
         this.flow[0] = this.drift[0]; this.flow[1] = this.drift[1]; this.flow[2] = 0; this.flow[3] = 0;

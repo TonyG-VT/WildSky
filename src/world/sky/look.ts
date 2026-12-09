@@ -98,8 +98,18 @@ export function grayPercent(display: Rgb): number {
 
 // --------------------------------------------------------------------------------------- the records
 
+/** Leaf reflections and fixture light, where the time of day changes them. */
+export interface DayMaterialLight {
+    /** How strongly the leaves catch the low sun, with up to 55% extra direct light at 1. */
+    readonly leafSun?: number;
+    /** Extra light from windows and lanterns, as a fraction of their authored emission. */
+    readonly windowGlow?: number;
+    /** Output of the named town fixtures. The dusk setting supplies 52 W per post and 26 W per porch. */
+    readonly practicalGlow?: number;
+}
+
 /** One time of day's light and air, as set down (colours as measured, or as scene light where marked). */
-export interface AirRecord {
+export interface AirRecord extends DayMaterialLight {
     readonly name: string;
     /** The sun: degrees above the horizon, and from +Z toward -X. Its light: linear colour and strength. */
     readonly sunElevationDeg: number;
@@ -121,6 +131,14 @@ export interface AirRecord {
     readonly belt: string;
     readonly beltStrength: number;
     readonly below: string;
+    /** How high the horizon's colour reaches up the sky: the upper sky has taken over by this sine of the height above
+     *  the horizon (a smooth step from the horizon). Absent is HORIZON_BAND, the band the passed dawn and midday were
+     *  drawn with; a thin band keeps the horizon's colour to a strip under a bluer sky. */
+    readonly horizonBand?: number;
+    /** Where the zenith's colour has taken over the sky: the top of a smooth step that starts at a sine of 0.2 of the
+     *  height above the horizon. Absent is ZENITH_BAND, the step the passed dawn and midday were drawn with; a lower
+     *  one brings the zenith's colour down the sky, so the sky above a low sun's warm horizon turns blue sooner. */
+    readonly zenithBand?: number;
     /** Glows round the sun, in scene light: a tight one and a wide halo, each with its cosine power. */
     readonly sunGlow: Rgb;
     readonly sunGlowPower: number;
@@ -165,6 +183,17 @@ export interface AirRecord {
      *  sun too low to light deep water (dusk), so it reads by the sky as a painter shows it, not as a dark hole.
      *  Absent is 0: the passed dawn and midday don't set it, so their water is as the look job left it. */
     readonly waterSky?: number;
+    /** The sunset line (src/world/sky/sun-line.ts): the world height (metres, the island's frame) below which the
+     *  sun's light is gone, behind the far cloud bank as it sinks, and the soft half-width of the step (metres). Absent
+     *  is no line (NO_SUN_LINE: far below the island), as for the passed dawn and midday. */
+    readonly sunLine?: number;
+    readonly sunLineSoft?: number;
+    /** How much the sunset line follows the ground (0 to 1): its height is measured from the world's level (0) or
+     *  from the ground under each point (1), so at 1 the sun's last light stays on what stands high above its own
+     *  ground (the roofs, the tower, the windmill on its hill, the trees' crowns) and leaves the ground itself in
+     *  shade, on the hill as in the town. The ground is a height map the world gives the sky (sun-line.ts,
+     *  SunLine.setGround); off the map it is 0, so far away the line is level. Absent is 0: a level line. */
+    readonly sunLineGround?: number;
 }
 
 /**
@@ -280,10 +309,37 @@ export const DAY_AIR: AirRecord = {
     bloom: 0.025
 };
 
+// ------------------------------------------------------------------------------------ the sunset line
+
+/** The sunset line when a time sets none: far below the island (its rock's lowest tip is about 110 m down), with a
+ *  soft half-width (metres). src/world/sky/sun-line.ts draws it. */
+export const NO_SUN_LINE: readonly [number, number] = [-1000, 30];
+
+// ------------------------------------------------------------------------------------------ the horizon band
+
+/** How high the horizon's colour reaches when a time sets none: the sine of the height above the horizon by which the
+ *  upper sky has taken over (src/world/sky/air.ts, awSky), the band the passed dawn and midday were drawn with. */
+export const HORIZON_BAND = 0.3;
+
+/** Where the zenith's colour has taken over when a time sets none: the sine of the height above the horizon at the top
+ *  of the zenith's smooth step from 0.2 (src/world/sky/air.ts, awSky), the step the passed dawn and midday were drawn
+ *  with. */
+export const ZENITH_BAND = 0.95;
+
+/** The sun's share at world height `y` under a sunset line (0 below, 1 above, a smooth step `soft` metres either
+ *  side), the height measured from `share` (0 to 1, look-record sunLineGround) of the ground's height `ground` under
+ *  the point: the shader's awSunLine, line for line (src/world/sky/sun-line.ts). */
+export function sunLineShare(line: number, soft: number, y: number, ground = 0, share = 0): number {
+    const a = line - soft, b = line + soft;
+    const h = y - share * ground;
+    const t = Math.min(1, Math.max(0, (h - a) / Math.max(1e-6, b - a)));
+    return t * t * (3 - 2 * t);
+}
+
 // ----------------------------------------------------------------------- the light at a time of day
 
 /** Everything the drawing needs at one time of day: the sky's Daylight (as the sky's parts read it) and more. */
-export interface AirLight extends Daylight {
+export interface AirLight extends Daylight, DayMaterialLight {
     readonly envSaturation: number;
     readonly upper: Rgb;
     readonly horizonSun: Rgb;
@@ -315,6 +371,15 @@ export interface AirLight extends Daylight {
     readonly bloom: number;
     /** The sky's light the water's body takes (look-record waterSky), 0 for none. */
     readonly waterSky: number;
+    /** The sunset line's height and soft half-width (metres; look-record sunLine, NO_SUN_LINE when absent). */
+    readonly sunLine: number;
+    readonly sunLineSoft: number;
+    /** How much the line follows the ground (look-record sunLineGround, 0 when absent: a level line). */
+    readonly sunLineGround: number;
+    /** How high the horizon's colour reaches up the sky (look-record horizonBand, HORIZON_BAND when absent). */
+    readonly horizonBand: number;
+    /** Where the zenith's colour has taken over the sky (look-record zenithBand, ZENITH_BAND when absent). */
+    readonly zenithBand: number;
 }
 
 /** A record with its display colours turned into scene light (worked out once per record). */
@@ -365,10 +430,27 @@ export function mixAir(first: AirRecord, second: AirRecord, share: number, t: nu
     const toSun = u <= 0 ? from : u >= 1 ? to : slerp(from, to, u);
     const m = (x: Rgb, y: Rgb): Rgb => (u <= 0 ? x : u >= 1 ? y : mixRgb(x, y, u));
     const n = (x: number, y: number): number => (u <= 0 ? x : u >= 1 ? y : lerp(x, y, u));
+    const leafSun = n(dawn.leafSun ?? 0, day.leafSun ?? 0);
+    const practicalGlow = n(dawn.practicalGlow ?? 0, day.practicalGlow ?? 0);
+    const windowGlow = n(dawn.windowGlow ?? 0, day.windowGlow ?? 0);
     const g = (x: number, y: number): number => (u <= 0 ? x : u >= 1 ? y : Math.exp(lerp(Math.log(x), Math.log(y), u)));
+    // the sunset line rises fastest while it is low, in the empty air under the islands where it shades nothing, and
+    // slows as it nears the higher of its two heights (a cubic ease toward that end), so the ground and what stands on
+    // it pass into its shade over a long stretch of the glide. Mixed evenly, the line climbed from golden hour's parked
+    // -186 m to dusk's 6 m with the island's ground in its last 3%, and a whole flat stretch of ground went from sun to
+    // shade in a fifth of a second: on the hill, the picture's mean grey fell 0.43% a frame (time2 films, 2026-12-08)
+    const rise = (x: number, y: number): number => {
+        if (u <= 0) return x;
+        if (u >= 1) return y;
+        const lo = Math.min(x, y), hi = Math.max(x, y);
+        return hi - (hi - lo) * (1 - (x <= y ? u : 1 - u)) ** 3;
+    };
     return {
         t,
         toSun,
+        ...(leafSun > 0 ? { leafSun } : {}),
+        ...(practicalGlow > 0 ? { practicalGlow } : {}),
+        ...(windowGlow > 0 ? { windowGlow } : {}),
         sunColour: m(dawn.sunColour, day.sunColour),
         sunIntensity: n(dawn.sunIntensity, day.sunIntensity),
         envIntensity: n(dawn.envIntensity, day.envIntensity),
@@ -415,7 +497,12 @@ export function mixAir(first: AirRecord, second: AirRecord, share: number, t: nu
         saturation: n(dawn.saturation, day.saturation),
         contrast: n(dawn.contrast, day.contrast),
         bloom: n(dawn.bloom, day.bloom),
-        waterSky: n(dawn.waterSky ?? 0, day.waterSky ?? 0)
+        waterSky: n(dawn.waterSky ?? 0, day.waterSky ?? 0),
+        sunLine: rise(dawn.sunLine ?? NO_SUN_LINE[0], day.sunLine ?? NO_SUN_LINE[0]),
+        sunLineSoft: n(dawn.sunLineSoft ?? NO_SUN_LINE[1], day.sunLineSoft ?? NO_SUN_LINE[1]),
+        sunLineGround: n(dawn.sunLineGround ?? 0, day.sunLineGround ?? 0),
+        horizonBand: n(dawn.horizonBand ?? HORIZON_BAND, day.horizonBand ?? HORIZON_BAND),
+        zenithBand: n(dawn.zenithBand ?? ZENITH_BAND, day.zenithBand ?? ZENITH_BAND)
     };
 }
 
@@ -493,5 +580,17 @@ export function checkAir(l: AirLight): string[] {
     }
     if (!(l.hazeMost > 0 && l.hazeMost < 1)) faults.push('the haze must never cover a thing entirely');
     if (!(l.hazeStart >= 10)) faults.push('the near view must stay clear: the haze starts at 10 m or more');
+    // the horizon's colour reaches some way up the sky, and no higher than straight up
+    if (!(Number.isFinite(l.horizonBand) && l.horizonBand > 0.01 && l.horizonBand <= 1)) {
+        faults.push('the horizon band must reach above 0.01 and no higher than 1 (a sine of the height above the horizon)');
+    }
+    // the zenith's colour takes over some way above where its step starts (a sine of 0.2), and no higher than straight up
+    if (!(Number.isFinite(l.zenithBand) && l.zenithBand >= 0.3 && l.zenithBand <= 1)) {
+        faults.push('the zenith band must end at 0.3 or higher and no higher than 1 (a sine of the height above the horizon)');
+    }
+    // the sunset line follows none, some or all of the ground's height, never more and never against it
+    if (!(Number.isFinite(l.sunLineGround) && l.sunLineGround >= 0 && l.sunLineGround <= 1)) {
+        faults.push('the sunset line must follow between none and all of the ground (sunLineGround 0 to 1)');
+    }
     return faults;
 }

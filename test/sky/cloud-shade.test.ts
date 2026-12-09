@@ -92,11 +92,15 @@ describe('the cloud shadows\' map', () => {
 
 describe('the cloud shadows on the island', () => {
     it('come only by day: none at dawn, golden hour or dusk; all of them at midday and in the afternoon', () => {
-        expect(cloudShadeStrength(elevationOf(airOnDay(0).toSun))).toBe(0);
-        expect(cloudShadeStrength(elevationOf(airOnDay(3).toSun))).toBe(0);
-        expect(cloudShadeStrength(elevationOf(airOnDay(4).toSun))).toBe(0);
-        expect(cloudShadeStrength(elevationOf(airOnDay(1).toSun))).toBeCloseTo(CLOUD_SHADE.strength, 9);
-        expect(cloudShadeStrength(elevationOf(airOnDay(2).toSun))).toBeCloseTo(CLOUD_SHADE.strength, 9);
+        expect(cloudShadeStrength(airOnDay(0).toSun)).toBe(0);
+        expect(cloudShadeStrength(airOnDay(3).toSun)).toBe(0);
+        expect(cloudShadeStrength(airOnDay(4).toSun)).toBe(0);
+        expect(cloudShadeStrength(airOnDay(1).toSun)).toBeCloseTo(CLOUD_SHADE.strength, 9);
+        expect(cloudShadeStrength(airOnDay(2).toSun)).toBeCloseTo(CLOUD_SHADE.strength, 9);
+        for (let i = 0; i <= 100; i++) {
+            const morning = airOnDay(i / 100).toSun;
+            expect(cloudShadeStrength(morning)).toBeCloseTo(cloudShadeStrength(elevationOf(morning)), 10);
+        }
         let last = -1;
         for (let el = 0; el <= 90; el += 0.5) {
             const s = cloudShadeStrength(el);

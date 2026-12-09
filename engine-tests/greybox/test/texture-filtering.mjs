@@ -1,13 +1,21 @@
 // node engine-tests/greybox/test/texture-filtering.mjs
 import assert from 'node:assert/strict';
 import { FILTER_LINEAR_MIPMAP_LINEAR, FILTER_LINEAR_MIPMAP_NEAREST, SAMPLETYPE_FLOAT } from 'playcanvas';
-import { openPage } from '../serve.mjs';
+import { frames, openPage } from '../serve.mjs';
 import { checkWorldDrawResources } from './world-draw-resources.mjs';
 
 // WebGPU doesn't expose the descriptor of a sampler or the entries in a bind group after creation.
 function inspectWebGPU() {
     performance.setResourceTimingBufferSize(5000);
     globalThis[Symbol.for('playcanvas.inspector')] = { register(app) { globalThis.greyApp = app; } };
+    // A rejected shadow pipeline can discard the entire frame while the page still reports ready.
+    const errors = globalThis.worldGpuErrors = new Set();
+    const requestDevice = GPUAdapter.prototype.requestDevice;
+    GPUAdapter.prototype.requestDevice = async function (...args) {
+        const device = await requestDevice.apply(this, args);
+        device.addEventListener('uncapturederror', event => errors.add(event.error.message));
+        return device;
+    };
     const descriptors = globalThis.gpuDescriptors = new WeakMap();
     for (const method of ['createSampler', 'createBindGroup']) {
         const original = GPUDevice.prototype[method];
@@ -28,6 +36,30 @@ for (const tier of ['low', 'high']) {
         assert.equal(info.isWebGPU, true);
         const drawReport = await checkWorldDrawResources(page, tier);
         console.log(tier, 'world resources', JSON.stringify(drawReport));
+        for (const time of ['golden-hour', 'dusk', 'midday']) {
+            await page.evaluate(name => window.__grey.setTime(name), time);
+            await frames(page, 4);
+            const active = await page.evaluate(async () => {
+                const app = globalThis.greyApp;
+                await app.graphicsDevice.wgpu.queue.onSubmittedWorkDone();
+                const counts = {};
+                for (const { id, lane } of window.__grey.drawn) {
+                    const piece = app.root.findByName('drawn.' + id);
+                    const lit = piece.find(node => node.enabled && node.light?.enabled && node.name.startsWith('evening-light.'));
+                    if (lit.length) counts[lane] = lit.length;
+                }
+                const houses = app.root.findByName('drawn.aw-haven-houses-v19');
+                const rooms = houses.find(node => /^(house|outbuilding)\.[^.]+_room$/.test(node.name));
+                const roomLight = rooms.flatMap(room => room.findComponents('render')
+                    .flatMap(render => render.meshInstances.map(mesh => mesh.material.emissiveIntensity)));
+                return { counts, roomLight, errors: [...globalThis.worldGpuErrors] };
+            });
+            assert.deepEqual(active.errors, [], tier + ' GPU validation at ' + time);
+            assert.equal(active.roomLight.length, 33);
+            assert.ok(active.roomLight.every(strength => time === 'dusk' ? strength > 1 : strength === 1),
+                tier + ' window-room light at ' + time);
+            assert.deepEqual(active.counts, time === 'dusk' ? { houses: 36, bakery: 3, square: 4, 'way-in': 4 } : {});
+        }
         const planting = await page.evaluate(() => window.__grey.grassPlant);
         assert.ok(planting.porchBladesRemoved > 0, 'grass still covers the laid porch stones');
         assert.ok(planting.rockMaterials.length > 0, 'the authored island rock finish was not applied');

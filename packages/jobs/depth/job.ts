@@ -106,7 +106,9 @@ export function createJob(id: string | Visit, options: JobOptions) {
         const fresh = mixed.rounds.some((slot) => {
           const template = typeof slot === 'string' ? slot : slot.template;
           const r = draw(template, candidate, ledger.balanceDraws?.[template] ?? []).round;
-          return due.includes(r.skill) && !ledger.finishedTasks.includes(r.task) && !ledger.open[r.task];
+          return (
+            r.graded && due.includes(r.skill) && !ledger.finishedTasks.includes(r.task) && !ledger.open[r.task]
+          );
         });
         if (fresh) {
           seed = candidate;

@@ -77,11 +77,15 @@ export function auditItem(
               ? /spare|bolt/
               : p.mode === 'stick'
                 ? /bolt|stick|span|end/
-                : /order|dial/;
+                : p.mode === 'numeral-order'
+                  ? /order|numeral|number|length/
+                  : /order|dial/;
   for (const line of lines) {
     checkHint(line);
     if (p.mode === 'fit')
       assert.doesNotMatch(line, /\b(?:stick|collar|rack|measure)\b/i, 'Unavailable tool at the pier');
+    if (p.mode === 'numeral-order')
+      assert.doesNotMatch(line, /\bdials?\b/i, 'Number ordering has no dial');
     assert.match(line.toLowerCase(), subject, 'Help points at the wrong machine for ' + p.mode);
     hintCount++;
   }
@@ -110,15 +114,26 @@ export function blindMath(seedCount: number) {
     } else if ('variants' in spec) variants += spec.variants.length;
     const seen = new Set<string>();
     const history: BalanceDraw[] = [];
-    let i = 0;
-    while (i < seedCount || seen.size < variants) {
-      assert.ok(i < 4096, 'Unreachable generated variants for ' + id);
-      const item = draw(id, 'blind/' + i++, history, true);
+    function auditDraw(item: Item) {
       const counts = auditItem(item);
       seen.add(JSON.stringify(item.round.problem));
       hints += counts.hints;
       slips += counts.slips;
       rounds++;
+    }
+    // Earlier saves can still open these by their original index.
+    if ('variants' in spec) {
+      spec.variants.forEach((equation, i) => {
+        if ('replayOnly' in equation && equation.replayOnly) {
+          const seed = 'saved/' + i;
+          auditDraw(draw(id, seed, [{ seed, index: i + 1 }]));
+        }
+      });
+    }
+    let i = 0;
+    while (i < seedCount || seen.size < variants) {
+      assert.ok(i < 4096, 'Unreachable generated variants for ' + id);
+      auditDraw(draw(id, 'blind/' + i++, history, true));
     }
     assert.equal(seen.size, variants, 'Unexpected generated variant for ' + id);
     distinctRounds += seen.size;

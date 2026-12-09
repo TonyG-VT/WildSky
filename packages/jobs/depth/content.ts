@@ -15,6 +15,7 @@ interface Common {
   heldOut?: 'context' | 'numerals';
 }
 interface Equation {
+  replayOnly?: boolean;
   left: Expression;
   right: Expression;
   key: number | boolean;
@@ -66,9 +67,11 @@ export function draw(template: string, seed: string, history: BalanceDraw[] = []
     if (index === undefined) {
       index = 0;
       if (history.length) {
+        // Old assignments keep their equation indexes; only active equations enter a new draw.
+        const active = equations.flatMap((equation, i) => equation.replayOnly ? [] : [i]);
         const uses = equations.map((_, i) => history.filter((entry) => entry.index === i).length);
-        const minimum = Math.min(...uses);
-        const available = equations.map((_, i) => i).filter((i) => uses[i] === minimum);
+        const minimum = Math.min(...active.map((i) => uses[i]!));
+        const available = active.filter((i) => uses[i] === minimum);
         const fresh = available.filter((i) => i !== history.at(-1)?.index);
         const choices = fresh.length ? fresh : available;
         index = choices[rng.int(choices.length)]!;

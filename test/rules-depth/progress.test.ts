@@ -256,7 +256,8 @@ it('self-check F7: demo and replay slips are ineligible, completion clears one s
   const optionalEnd = resumeJob(side.save());
   optionalEnd.leaveRack();
   expect(optionalEnd.snapshot().finished).toBe(true);
-  expect(optionalEnd.sideMissions()).toHaveLength(0);
+  expect(optionalEnd.sideMissions()).toEqual(first);
+  expect(optionalEnd.evidence().slipTasks.ME2?.gap).toEqual(first[0]!.tasks);
   const resumed = resumeJob(side.save());
   finish(resumed);
   resumed.next();
@@ -290,4 +291,46 @@ it('self-check F7: finishing the side visit resolves its original triggers and l
     j.next();
   }
   expect(j.sideMissions().map((s) => s.visit)).toEqual(['balance-side']);
+});
+
+it.each([
+  { skip: [true, true], played: 0 },
+  { skip: [true, false], played: 1 },
+  { skip: [false, true], played: 1 },
+])('self-check N1: leaving rack rounds $skip keeps the side mission pending after $played played', ({ skip, played }) => {
+  const switches = { repeatedSlipSideMission: true };
+  const sitting = { session: 1, realMs: 0 };
+  let ledger = newLedger();
+  for (const template of ['slot-a', 'slot-b']) {
+    const job = single(template, { ledger, switches });
+    job.setPlan(witnesses(job.snapshot().round!.problem).gap!);
+    job.release();
+    ledger = finish(job);
+  }
+  const pending = ledger.sideMissions;
+  expect(pending).toHaveLength(1);
+  const start = (ledger: Ledger, seed: string) => createJob('rack-side', { seed, ledger, switches, sitting });
+  let side = start(ledger, 'first-side');
+  for (const leave of skip) {
+    if (leave) side.leaveRack();
+    else {
+      finish(side);
+      side.next();
+    }
+    side = resumeJob(side.save());
+  }
+  expect(side.snapshot().finished).toBe(true);
+  const partial = side.evidence();
+  expect(partial.skills.ME1?.rows.length ?? 0).toBe(played);
+  expect(partial.sideMissions).toEqual(pending);
+  expect(partial.slipTasks.ME2?.gap).toEqual(pending[0]!.tasks);
+
+  const retry = start(partial, 'return-side');
+  while (!retry.snapshot().finished) {
+    finish(retry);
+    retry.next();
+  }
+  expect(retry.evidence().skills.ME1?.rows).toHaveLength(played + 2);
+  expect(retry.sideMissions()).toEqual([]);
+  expect(retry.evidence().slipTasks.ME2?.gap).toBeUndefined();
 });

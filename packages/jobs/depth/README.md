@@ -26,7 +26,7 @@ The four defaults live in `data/switches.json` and all start off. A visit’s `m
 | --- | --- |
 | `moveEvidence` | Records the skill shown by the move. An exact layout with a dial miscount separates the length observation from the counting observation. |
 | `recordStrategy` | Reads block touches, a starting group and marker changes. Ambiguous traces have no strategy label. There is no elapsed-time input to this decision. |
-| `repeatedSlipSideMission` | A slip on the first plan of two distinct graded tasks opens a playable visit in `sideMissions()`. Completing that visit clears its pending triggers. Two fresh tasks can open it again. |
+| `repeatedSlipSideMission` | A slip on the first plan of two distinct graded tasks opens a playable visit in `sideMissions()`. Playing every round in that visit clears its pending triggers. Leaving an optional rack round keeps the mission available for another visit, including after saving. Two fresh tasks can open it again after completion. |
 | `mixedSecureCheck` | Schedules a due second secure check in the mixed dock order. The ordinary secure threshold applies in both locations. |
 
 Supply a genuine session number and real calendar time for a live learner. A presenter can also pass the current sitting to `release(sitting)` when a visit spans a boundary. Independent requires applied, then three consecutive full-credit cues-off checks across at least two missions. Secure requires a later session at least 20 hours after independence and a second successful check at least six days after the first. The transferred-stage self-check authors two held-out slots in a visit fixture. Production visits carry no held-out labels.

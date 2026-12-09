@@ -440,9 +440,20 @@ export function resumeJob(saved: JobSave) {
         p = r.problem;
       if ((p.mode !== 'fit' && p.mode !== 'stick') || !p.pieces.some((b) => b.id === id))
         throw new RangeError('No such spare at these bolts');
-      // Preserve an already committed plan when a child tries the physical route to correct it.
-      if (!s.attempt.first) s.attempt.explored = true;
       const plan: Plan = { move: 'fit', piece: id };
+      const open = s.ledger.open[r.task];
+      const first = open?.first ?? s.attempt.first;
+      if (p.mode === 'stick' && first?.plan.move === 'stick') {
+        // The spare can physically fit while the committed measurement is still unresolved.
+        // The fit is now visible, including to a reopened copy of this task.
+        s.attempt.explored = true;
+        if (open) open.explored = true;
+        s.attempt.plan = null;
+        s.attempt.level = 'world';
+        s.attempt.world = { ...evaluate(p, plan), correct: false };
+        return freeze(copy(s.attempt.world));
+      }
+      if (!first) s.attempt.explored = true;
       s.attempt.plan = plan;
       return respond(r, plan);
     },

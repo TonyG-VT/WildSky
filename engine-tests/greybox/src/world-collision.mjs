@@ -43,7 +43,8 @@ export function worldCollision(built, bytes, grey) {
         h.rectangles.forEach((r, i) => parts.push(prism(h.name + '.wall.' + i, r, h.bottom, h.top, opts)));
     }
     for (const tree of collision.trunks) {
-        parts.push(cyl(tree.name, tree.x, tree.z, tree.radius, tree.y - 0.20, tree.y + Math.min(tree.height, 4), { place: 'trees' }, { sides: 8 }));
+        const floor = tree.y + terrain.treeOffsets[tree.name];
+        parts.push(cyl(tree.name, tree.x, tree.z, tree.radius, floor - 0.20, floor + Math.min(tree.height, 4), { place: 'trees' }, { sides: 8 }));
     }
     const springOffset = terrain.treeOffsets.AWST_YoungSpring;
     parts.push(cyl('spring-tree.trunk', -86.25, -79.75, 0.17, 20.07 + springOffset, 23.0 + springOffset, { place: 'spring-tree' }, { sides: 8 }));

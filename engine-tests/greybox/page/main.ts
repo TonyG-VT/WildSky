@@ -23,7 +23,8 @@ import { isTimeName, type TimeName } from '../../../src/world/sky/times.ts';
 import { Water } from '../../../src/world/water/index.ts';
 import { bindHavenWater } from './haven-water.ts';
 import { Plants } from './plants.ts';
-import { springTreeGrowth } from './spring-tree.ts';
+import { springTreeGrowth, type GrowthNode } from './spring-tree.ts';
+import { markersForTier } from './terrain-markers.ts';
 import { createPorchMask, filterPorchTurf } from './porch-mask.mjs';
 import { applyIslandLook } from './island-look.mjs';
 import { groundDataOf, Grass } from '../../../src/world/grass/index.ts';
@@ -125,6 +126,7 @@ async function main(): Promise<void> {
     const haven = havenRes.instantiateRenderEntity();
     hideCollision(haven);
     app.root.addChild(haven);
+    const spots = markersForTier(haven, builtPieces, tier);
     const ferry = ferryRes.instantiateRenderEntity();
     hideCollision(ferry);
     app.root.addChild(ferry);
@@ -161,6 +163,10 @@ async function main(): Promise<void> {
             }
             const res = await loadContainer(stage, url, bytes);
             piece = res.instantiateRenderEntity();
+            if (d.lane === 'spring-tree') {
+                const source = res as ContainerResource & { data: { gltf: { nodes: GrowthNode[] } } };
+                hook['springTree'] = springTreeGrowth(piece, source.data.gltf.nodes);
+            }
             hideCollision(piece);
         }
         // Blender can put the world transform on the top node itself. Move a
@@ -183,7 +189,6 @@ async function main(): Promise<void> {
             const spring = piece.findByName('AWST_YoungSpring');
             if (!spring) throw new Error('Missing the spring tree root');
             spring.translate(0, builtPieces.collision.islandTiers[tier].treeOffsets.AWST_YoungSpring, 0);
-            hook['springTree'] = springTreeGrowth(piece);
         }
         const grey = greyRenders.filter(r => !r.entity.name.endsWith('.collision') && d.replaces.some(prefix => r.entity.name.startsWith(prefix)));
         for (const r of grey) r.enabled = hidden.has('drawn');
@@ -283,8 +288,8 @@ async function main(): Promise<void> {
     function people(): void {
         if (hidden.has('people')) return;
         figure([2.6, 0, 0.6], PERSON, 1.10);
-        figure(layout.spots['bakery.plum'].pos as V3, PERSON, 1.6);
-        figure(layout.spots['square.bea'].pos as V3, PERSON, 1.6);
+        figure(spots['bakery.plum']!.pos, PERSON, 1.6);
+        figure(spots['square.bea']!.pos, PERSON, 1.6);
         figure([TOWER.c[0] + TOWER.w / 2 + 1.8, 0, TOWER.c[1] + 2.2], PERSON, 1.65);
         figure([(MILL.scaffold.x0 + MILL.scaffold.x1) / 2, HILL.h + MILL.scaffold.decks[1], MILL.c[1]], PERSON, 1.65);
     }
@@ -727,7 +732,7 @@ async function main(): Promise<void> {
         people();
         placeFerry(docked, 0);
         if (gateLeaf) gateLeaf.enabled = false;
-        const start = layout.spots['roost.plaza'].pos as V3;
+        const start = spots['roost.plaza']!.pos;
         hook['walkState'] = startLiveWalk(stage, sim, figure(start, CHILD), installed.get('barrel')!, grass, canvas, { pos: start, yaw: -90 });
         (hook['caption'] as (on: boolean) => void)(false);
     }

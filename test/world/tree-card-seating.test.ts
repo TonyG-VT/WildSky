@@ -1,4 +1,4 @@
-import { AppBase, AppOptions, Asset, ContainerHandler, type ContainerResource, NullGraphicsDevice, RenderComponentSystem } from 'playcanvas';
+import { AppBase, AppOptions, Asset, ContainerHandler, type ContainerResource, NullGraphicsDevice, RenderComponentSystem, Vec3 } from 'playcanvas';
 import { expect, it } from 'vitest';
 import { seatFarCards } from '../../engine-tests/greybox/page/plants.ts';
 
@@ -33,7 +33,7 @@ function crossedTreeCards() {
     return { contents: new TextEncoder().encode(JSON.stringify(gltf)).buffer, raw };
 }
 
-it.each([false, true])('preserves the parsed far cards when the glTF loader uses WebGPU padding = %s', async webgpu => {
+it.each([[false, false], [true, false], [true, true]])('shifts parsed tree cards vertically with WebGPU padding = %s, tilt = %s', async (webgpu, tilt) => {
     const device = new NullGraphicsDevice();
     const app = new AppBase(device.canvas);
     const options = new AppOptions();
@@ -57,17 +57,24 @@ it.each([false, true])('preserves the parsed far cards when the glTF loader uses
         const mesh = group.render!.meshInstances[0]!.mesh!;
         const components = mesh.vertexBuffer.format.elements.find(e => e.name === 'POSITION')!.numComponents;
         expect(components).toBe(webgpu ? 4 : 3);
+        if (tilt) group.setLocalEulerAngles(33, -17, 45);
+        const before = group.getWorldTransform().clone();
         seatFarCards(group, ['oak', 'pear'], { oak: -0.2, pear: 0.13 });
         const result: number[] = [];
         expect(mesh.getPositions(result)).toBe(16);
-        const scaleY = group.getWorldTransform().data[5]!;
-        expect(scaleY).toBeGreaterThan(3); // The first tree crosses the original quantized extent.
+        if (!tilt) expect(group.getLocalScale().y).toBeGreaterThan(3); // The first tree crosses the quantized extent.
         for (let vertex = 0; vertex < 16; vertex++) {
             const at = vertex * components, src = vertex * 4;
-            const expectedY = raw[src + 1]! * 3 / 32767 + (vertex < 8 ? -0.2 : 0.13);
-            expect(Math.abs(result[at + 1]! * scaleY / 32767 - expectedY)).toBeLessThan(0.0001);
-            expect(result[at]).toBe(raw[src]);
-            expect(result[at + 2]).toBe(raw[src + 2]);
+            const original = new Vec3(raw[src], raw[src + 1], raw[src + 2]).divScalar(32767);
+            const expected = before.transformPoint(original);
+            expected.y += vertex < 8 ? -0.2 : 0.13;
+            const moved = new Vec3(result[at], result[at + 1], result[at + 2]).divScalar(32767);
+            expect(group.getWorldTransform().transformPoint(moved).distance(expected)).toBeLessThan(0.00025);
+            expect(mesh.aabb.containsPoint(moved)).toBe(true);
+            if (!tilt) {
+                expect(result[at]).toBe(raw[src]);
+                expect(result[at + 2]).toBe(raw[src + 2]);
+            }
             if (components === 4) expect(result[at + 3]).toBe(raw[src + 3]);
         }
     } finally {

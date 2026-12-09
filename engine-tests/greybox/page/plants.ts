@@ -179,38 +179,51 @@ export function seatFarCards(entity: Entity, trees: string[], offsets: Record<st
     if (!attribute) throw new Error(`Missing far card positions for ${entity.name}`);
     // The glTF loader pads normalized short VEC3 positions to four components on WebGPU.
     const components = attribute.numComponents;
-    const scaleY = entity.getWorldTransform().data[5]!;
+    const localUp = entity.getWorldTransform().clone().invert().transformVector(Vec3.UP);
     const quantized = attribute.dataType === TYPE_INT16 && attribute.normalize;
-    const unitsPerMetre = (quantized ? 32767 : 1) / scaleY;
-    let padding = 0;
+    const unit = quantized ? 32767 : 1;
+    const direction = [localUp.x, localUp.y, localUp.z];
+    let moved = false;
     for (const [index, tree] of trees.entries()) {
         const dy = offsets[tree] ?? 0;
         if (!dy) continue;
-        const shift = quantized ? Math.round(dy * unitsPerMetre) : dy * unitsPerMetre;
+        moved = true;
+        const delta = direction.map(component => dy * component * unit);
         for (const vertex of new Set(indices.slice(index * 12, index * 12 + 12))) {
-            const y = vertex * components + 1;
-            positions[y] = positions[y]! + shift;
+            for (let axis = 0; axis < 3; axis++) {
+                const at = vertex * components + axis;
+                positions[at] = positions[at]! + delta[axis]!;
+            }
         }
-        padding = Math.max(padding, Math.abs(dy / scaleY));
     }
-    if (!padding) return;
-    // A single-tree cluster can use the entire signed-short range before it moves.
-    // Expand its Y scale if necessary so an endpoint never wraps to the opposite side.
+    if (!moved) return;
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let axis = 0; axis < 3; axis++) {
+        for (let at = axis; at < positions.length; at += components) {
+            min[axis] = Math.min(min[axis]!, positions[at]!);
+            max[axis] = Math.max(max[axis]!, positions[at]!);
+        }
+    }
+    // Expand only the overloaded local axes before packing back to normalized shorts.
+    // Multiplying the corresponding node scales preserves the world-space positions.
     if (quantized) {
-        let extent = 32767;
-        for (let i = 1; i < positions.length; i += components) extent = Math.max(extent, Math.abs(positions[i]!));
-        if (extent > 32767) {
-            const factor = extent / 32767;
-            const scale = entity.getLocalScale();
-            entity.setLocalScale(scale.x, scale.y * factor, scale.z);
-            for (let i = 1; i < positions.length; i += components) positions[i] = Math.round(positions[i]! / factor);
+        const scale = entity.getLocalScale();
+        const factors = max.map((high, i) => Math.max(1, high / unit, -min[i]! / unit));
+        entity.setLocalScale(scale.x * factors[0]!, scale.y * factors[1]!, scale.z * factors[2]!);
+        for (let axis = 0; axis < 3; axis++) {
+            const factor = factors[axis]!;
+            for (let at = axis; at < positions.length; at += components) positions[at] = Math.round(positions[at]! / factor);
+            min[axis] = Math.round(min[axis]! / factor) / unit;
+            max[axis] = Math.round(max[axis]! / factor) / unit;
         }
     }
     const it = new VertexIterator(mesh.vertexBuffer);
     it.writeData(SEMANTIC_POSITION, positions, count);
     it.end();
-    const bounds = mesh.aabb.clone();
-    bounds.halfExtents.y += padding;
+    const bounds = new BoundingBox();
+    bounds.setMinMax(new Vec3(min), new Vec3(max));
+    // Include the rounding of packed positions and the centre/half-extent bounds.
+    bounds.halfExtents.addScalar(quantized ? 0.5 / unit : 0.000001);
     mesh.aabb = bounds;
 }
 

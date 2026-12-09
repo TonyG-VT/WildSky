@@ -303,7 +303,7 @@
     "right": [2, "?"],
     "key": 3,
     "slips": ["answer-comes-next"],
-    "check": true,
+    "check": false,
     "level": "Find a missing weight",
     "variants": [
       {
@@ -352,7 +352,7 @@
     "right": [8],
     "key": 5,
     "slips": ["answer-comes-next"],
-    "check": true,
+    "check": false,
     "level": "Find a missing weight",
     "variants": [
       {
@@ -396,7 +396,7 @@
     "right": [9],
     "key": 7,
     "slips": ["answer-comes-next"],
-    "check": true,
+    "check": false,
     "level": "Work out a covered amount",
     "variants": [
       {

@@ -504,8 +504,8 @@
   ],
   "collision": {
    "file": "haven-collision.bin",
-   "sha256": "a9ade341d67b2c3d0078334a8a50dadfa70d95771cc93f5e9b052da96acc0342",
-   "bytes": 3207240,
+   "sha256": "c48e7fc5758d041219c3d2867720a3e02686d281b81c899a0def8498206c4afb",
+   "bytes": 3208440,
    "islandTiers": {
     "high": {
      "file": "haven-island-collision-high.bin",

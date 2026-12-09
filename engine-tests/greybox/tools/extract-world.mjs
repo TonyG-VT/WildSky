@@ -9,6 +9,7 @@ import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import { WORLD_PIECES, displayFiles } from '../src/world-pieces.mjs';
 
 import { spotsOf } from '../src/spots.mjs';
+import { wellWallGeometry } from './well-wall.mjs';
 
 // Use the authored solid footprint indoors. Outside it, lightweight collision keeps steps,
 // porch posts, fences and lowered eaves. A 12.5 cm horizontal, 4 cm vertical grid removes
@@ -363,6 +364,12 @@ export async function extractWorld(root, lock) {
             if (!node.getMesh() || (!name.endsWith('.collision') && !yard && !turf && !millWorks)) continue;
             for (const prim of node.getMesh().listPrimitives()) {
                 const { positions, indices } = worldGeometry(node, prim);
+                if (name === 'square.well.wall.collision') {
+                    const ring = wellWallGeometry(positions, 0.48);
+                    meshes.push({ lane: spec.lane, name: 'square.well.wall', extras: { collision_shape: 'mesh' },
+                        positions: append(ring.positions), indices: append(ring.indices) });
+                    continue;
+                }
                 const isHouse = spec.lane === 'houses';
                 const source = isHouse ? houseExterior(positions, indices, houses.find(h => name === h.name + '.collision')) : { positions, indices };
                 const packed = compact(source.positions, source.indices, isHouse || yard || turf);

@@ -290,6 +290,21 @@ export function resumeJob(saved: JobSave) {
       if (slips) delete slips[target.slip];
     }
   }
+  function rememberAttempt(r: Round) {
+    const a = s.attempt;
+    const saved = (s.ledger.open[r.task] ??= {
+      first: a.first,
+      highest: a.highest,
+      explored: a.explored,
+      cuesOff: cuesOff(r),
+    });
+    a.first ??= saved.first;
+    a.explored ||= saved.explored;
+    if (credit[saved.highest] < credit[a.highest]) a.highest = saved.highest;
+    saved.highest = a.highest;
+    saved.explored = a.explored;
+    return saved;
+  }
   function respond(r: Round, plan: Plan): Result {
     const a = s.attempt;
     const result = copy(evaluate(r.problem, plan));
@@ -298,27 +313,17 @@ export function resumeJob(saved: JobSave) {
       (draws[r.template] ??= []).push(a.pendingBalanceDraw);
       delete a.pendingBalanceDraw;
     }
-    const previous = s.ledger.open[r.task];
-    if (previous) {
-      a.explored = previous.explored;
-      a.first = previous.first;
-      if (credit[previous.highest] < credit[a.highest]) a.highest = previous.highest;
-    }
+    const saved = rememberAttempt(r);
     const firstPlan = !a.first && !a.explored;
     if (firstPlan) {
       const strategy = s.switches.recordStrategy ? strategyOf(a, plan, r.problem) : undefined;
       a.first = { plan: copy(plan), result, highest: a.highest, ...(strategy ? { strategy } : {}) };
+      saved.first = a.first;
     }
     if (r.graded && a.first && !a.explored && !s.ledger.finishedTasks.includes(r.task)) {
       for (const observation of evidenceFor(r, a.first, s.switches.moveEvidence))
         encounter(s.ledger, observation.skill);
     }
-    s.ledger.open[r.task] = {
-      first: a.first,
-      explored: a.explored,
-      highest: a.highest,
-      cuesOff: previous?.cuesOff ?? cuesOff(r),
-    };
     if (
       s.switches.repeatedSlipSideMission &&
       r.graded &&
@@ -448,7 +453,8 @@ export function resumeJob(saved: JobSave) {
       const a = s.attempt;
       a.level = ladder[Math.min(ladder.length - 1, ladder.indexOf(a.level) + 1)]!;
       if (credit[a.level] < credit[a.highest]) a.highest = a.level;
-      const slip = a.world?.slips[0];
+      if (r.graded && !s.ledger.finishedTasks.includes(r.task)) rememberAttempt(r);
+      const slip = a.world?.slips.find((s) => s !== 'unknown') ?? a.world?.slips[0];
       return {
         level: a.level,
         hint: a.level === 'strategy' && slip ? slipHint[slip] : helpAt(r.problem, a.level),

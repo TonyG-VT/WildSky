@@ -39,7 +39,13 @@ export interface FirstRelease {
 }
 export interface Ledger {
   balanceDraws?: Record<string, BalanceDraw[]>;
-  open: Record<string, { first: FirstRelease | null; highest: Help; explored: boolean; cuesOff: boolean }>;
+  open: Record<string, {
+    first: FirstRelease | null;
+    highest: Help;
+    explored: boolean;
+    cuesOff: boolean;
+    balanceDraft?: BalanceDraw & { template: string };
+  }>;
   finishedTasks: string[];
   skills: Partial<Record<Skill, SkillLog>>;
   seen: Partial<Record<Skill, string[]>>;

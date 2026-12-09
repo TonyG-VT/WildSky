@@ -75,6 +75,20 @@ export interface JobOptions {
   // A scheduler may ask for a particular skill's due check. This only selects a visit.
   secureFor?: Skill;
 }
+// A helped draft pins its equation for a ledger-only return. Only a release enters draw history.
+function drawForLedger(template: string, seed: string, ledger: Ledger, draft?: BalanceDraw) {
+  const history = ledger.balanceDraws?.[template] ?? [];
+  const choices = [...history];
+  if (!history.some((pick) => pick.seed === seed)) {
+    const assisted = draft ?? Object.values(ledger.open).find(
+      ({ balanceDraft }) => balanceDraft?.template === template && balanceDraft.seed === seed,
+    )?.balanceDraft;
+    if (assisted) choices.push({ seed, index: assisted.index });
+  }
+  const { round } = draw(template, seed, choices, true);
+  return { round, pending: choices[history.length] };
+}
+
 export function createJob(id: string | Visit, options: JobOptions) {
   const switches = { ...defaultSwitches, ...options.switches };
   const ledger = copy(options.ledger ?? newLedger());
@@ -103,7 +117,7 @@ export function createJob(id: string | Visit, options: JobOptions) {
         const candidate = n === 0 ? seed : options.seed + '/return/' + n;
         const fresh = mixed.rounds.some((slot) => {
           const template = typeof slot === 'string' ? slot : slot.template;
-          const r = draw(template, candidate, ledger.balanceDraws?.[template] ?? []).round;
+          const r = drawForLedger(template, candidate, ledger).round;
           return due.includes(r.skill) && !ledger.finishedTasks.includes(r.task) && !ledger.open[r.task];
         });
         if (fresh) {
@@ -199,12 +213,9 @@ export function resumeJob(saved: JobSave) {
     const slot = s.visit.rounds[s.index];
     if (!slot) return;
     const template = typeof slot === 'string' ? slot : slot.template;
-    const pending = s.attempt.pendingBalanceDraw;
-    // Draw against a private copy. A saved draft already identifies the exact equation to reopen.
-    const choices = pending ? [pending] : [...(s.ledger.balanceDraws?.[template] ?? [])];
-    const known = choices.length;
-    const r = draw(template, s.seed, choices, true).round;
-    if (choices.length > known) s.attempt.pendingBalanceDraw = choices[known]!;
+    const { round: r, pending } = drawForLedger(template, s.seed, s.ledger, s.attempt.pendingBalanceDraw);
+    if (pending) s.attempt.pendingBalanceDraw = pending;
+    else delete s.attempt.pendingBalanceDraw;
     return typeof slot === 'string'
       ? r
       : freeze({ ...r, context: slot.context, heldOut: slot.heldOut, check: true });
@@ -290,6 +301,21 @@ export function resumeJob(saved: JobSave) {
       if (slips) delete slips[target.slip];
     }
   }
+  function rememberAttempt(r: Round) {
+    const a = s.attempt;
+    const saved = (s.ledger.open[r.task] ??= {
+      first: a.first,
+      highest: a.highest,
+      explored: a.explored,
+      cuesOff: cuesOff(r),
+    });
+    a.first = saved.first ?? a.first;
+    a.explored ||= saved.explored;
+    if (credit[saved.highest] < credit[a.highest]) a.highest = saved.highest;
+    saved.highest = a.highest;
+    saved.explored = a.explored;
+    return saved;
+  }
   function respond(r: Round, plan: Plan): Result {
     const a = s.attempt;
     const result = copy(evaluate(r.problem, plan));
@@ -298,27 +324,18 @@ export function resumeJob(saved: JobSave) {
       (draws[r.template] ??= []).push(a.pendingBalanceDraw);
       delete a.pendingBalanceDraw;
     }
-    const previous = s.ledger.open[r.task];
-    if (previous) {
-      a.explored = previous.explored;
-      a.first = previous.first;
-      if (credit[previous.highest] < credit[a.highest]) a.highest = previous.highest;
-    }
+    const saved = rememberAttempt(r);
+    delete saved.balanceDraft;
     const firstPlan = !a.first && !a.explored;
     if (firstPlan) {
       const strategy = s.switches.recordStrategy ? strategyOf(a, plan, r.problem) : undefined;
       a.first = { plan: copy(plan), result, highest: a.highest, ...(strategy ? { strategy } : {}) };
+      saved.first = a.first;
     }
     if (r.graded && a.first && !a.explored && !s.ledger.finishedTasks.includes(r.task)) {
       for (const observation of evidenceFor(r, a.first, s.switches.moveEvidence))
         encounter(s.ledger, observation.skill);
     }
-    s.ledger.open[r.task] = {
-      first: a.first,
-      explored: a.explored,
-      highest: a.highest,
-      cuesOff: previous?.cuesOff ?? cuesOff(r),
-    };
     if (
       s.switches.repeatedSlipSideMission &&
       r.graded &&
@@ -448,7 +465,11 @@ export function resumeJob(saved: JobSave) {
       const a = s.attempt;
       a.level = ladder[Math.min(ladder.length - 1, ladder.indexOf(a.level) + 1)]!;
       if (credit[a.level] < credit[a.highest]) a.highest = a.level;
-      const slip = a.world?.slips[0];
+      if (r.graded && !s.ledger.finishedTasks.includes(r.task)) {
+        const open = rememberAttempt(r);
+        if (a.pendingBalanceDraw) open.balanceDraft = { template: r.template, ...a.pendingBalanceDraw };
+      }
+      const slip = a.world?.slips.find((s) => s !== 'unknown') ?? a.world?.slips[0];
       return {
         level: a.level,
         hint: a.level === 'strategy' && slip ? slipHint[slip] : helpAt(r.problem, a.level),

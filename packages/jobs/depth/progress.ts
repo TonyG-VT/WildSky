@@ -37,9 +37,16 @@ export interface FirstRelease {
   highest: Help;
   strategy?: Strategy;
 }
+export type CueSettings = Partial<Record<Skill, boolean>>;
 export interface Ledger {
   balanceDraws?: Record<string, BalanceDraw[]>;
-  open: Record<string, { first: FirstRelease | null; highest: Help; explored: boolean; cuesOff: boolean }>;
+  open: Record<string, {
+    first: FirstRelease | null;
+    highest: Help;
+    explored: boolean;
+    cuesOff: boolean;
+    cuesOffBySkill?: CueSettings;
+  }>;
   finishedTasks: string[];
   skills: Partial<Record<Skill, SkillLog>>;
   seen: Partial<Record<Skill, string[]>>;

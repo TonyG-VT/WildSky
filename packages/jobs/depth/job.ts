@@ -12,7 +12,7 @@ import {
   secondSecureDue,
   score,
 } from './progress.ts';
-import type { Evidence, FirstRelease, Ledger } from './progress.ts';
+import type { CueSettings, Evidence, FirstRelease, Ledger } from './progress.ts';
 import { copy, defaultSwitches, freeze } from './types.ts';
 import type {
   Block,
@@ -30,6 +30,7 @@ import type {
 } from './types.ts';
 
 interface Attempt {
+  cuesOffBySkill?: CueSettings;
   pendingBalanceDraw?: BalanceDraw;
   unmarkedBlocks?: readonly Block[];
   stick: { start: number; collar: number } | null;
@@ -160,23 +161,19 @@ function slipSkill(slip: Slip, target: Skill): Skill {
   if (slip === 'counting-slip') return 'CN1';
   return slip === 'counted-the-start' ? 'AS1' : target;
 }
-function evidenceFor(round: Round, first: FirstRelease, byMove: boolean): { skill: Skill; right: boolean }[] {
-  const { problem: p, skill } = round;
-  const right = first.result.correct;
-  if (!byMove) return [{ skill, right }];
+function skillForMove(p: Problem): Skill {
   if (p.kind === 'balance')
-    return [
-      { skill: p.mode === 'slate' || (p.left.length === 1 && p.right.length === 1) ? 'EQ1' : 'EQ2', right },
-    ];
-  if (p.mode === 'blocks') {
-    const exactRow = right || first.result.slips.includes('counting-slip');
-    const rows: { skill: Skill; right: boolean }[] = [{ skill: 'ME2', right: exactRow }];
-    if (exactRow) rows.push({ skill: 'CN1', right });
-    return rows;
-  }
+    return p.mode === 'slate' || (p.left.length === 1 && p.right.length === 1) ? 'EQ1' : 'EQ2';
   if (p.mode === 'numeral-order' || p.mode === 'order' || p.mode === 'stick' || p.mode === 'fit')
-    return [{ skill: 'ME1', right }];
-  return [{ skill: p.mode === 'gauge' ? 'AM1' : 'ME2', right }];
+    return 'ME1';
+  return p.mode === 'gauge' ? 'AM1' : 'ME2';
+}
+function evidenceFor(round: Round, first: FirstRelease, byMove: boolean): { skill: Skill; right: boolean }[] {
+  const right = first.result.correct;
+  if (!byMove) return [{ skill: round.skill, right }];
+  if (round.problem.mode === 'blocks' && (right || first.result.slips.includes('counting-slip')))
+    return [{ skill: 'ME2', right: true }, { skill: 'CN1', right }];
+  return [{ skill: skillForMove(round.problem), right }];
 }
 
 function checkClock(at: Sitting) {
@@ -201,6 +198,26 @@ export function resumeJob(saved: JobSave) {
     s.visit.sideFor?.includes(t.skill),
   ));
 
+  function cueSettings(r: Round): CueSettings {
+    const open = s.ledger.open[r.task];
+    const off = (skill: Skill) => {
+      // Older open tasks have one stored setting for the entire machine.
+      const saved = open?.cuesOffBySkill?.[skill] ?? open?.cuesOff ?? s.attempt.cuesOffBySkill?.[skill];
+      if (saved !== undefined) return saved;
+      if (s.attempt.complete) {
+        const row = s.ledger.skills[skill]?.rows.find((row) => row.task === r.task);
+        if (row) return row.cuesOff;
+      }
+      return r.check || isApplied(s.ledger.skills[skill]?.stage);
+    };
+    const settings: CueSettings = { [r.skill]: off(r.skill) };
+    if (s.switches.moveEvidence) {
+      const skill = skillForMove(r.problem);
+      settings[skill] = off(skill);
+      if (r.problem.mode === 'blocks') settings.CN1 = off('CN1');
+    }
+    return settings;
+  }
   function openRound(): Round | undefined {
     const slot = s.visit.rounds[s.index];
     if (!slot) return;
@@ -211,9 +228,11 @@ export function resumeJob(saved: JobSave) {
     const known = choices.length;
     const r = draw(template, s.seed, choices, true).round;
     if (choices.length > known) s.attempt.pendingBalanceDraw = choices[known]!;
-    return typeof slot === 'string'
+    const round = typeof slot === 'string'
       ? r
       : freeze({ ...r, context: slot.context, heldOut: slot.heldOut, check: true });
+    s.attempt.cuesOffBySkill = cueSettings(round);
+    return round;
   }
   let current = openRound();
   function advance() {
@@ -225,7 +244,6 @@ export function resumeJob(saved: JobSave) {
     if (s.attempt.complete) throw new RangeError('Advance after the world answers');
     return current ?? ended();
   }
-  const cuesOff = (r: Round) => r.check || isApplied(s.ledger.skills[r.skill]?.stage);
   function laidBlocks(): readonly Block[] {
     const a = s.attempt;
     return a.plan?.move === 'blocks' ? a.plan.blocks : a.unmarkedBlocks ?? [];
@@ -260,9 +278,9 @@ export function resumeJob(saved: JobSave) {
     const first = a.first;
     if (r.brace) s.braces++;
     if (r.problem.mode === 'gauge' && s.braces === r.problem.found) s.millRunning = true;
-    const off = s.ledger.open[r.task]!.cuesOff;
     if (r.graded && !a.explored && first && !s.ledger.finishedTasks.includes(r.task)) {
       for (const observation of evidenceFor(r, first, s.switches.moveEvidence)) {
+        const off = a.cuesOffBySkill![observation.skill]!;
         const highest = observation.right ? first.highest : a.highest;
         const corrected = score(observation.right, highest);
         const row: Evidence = {
@@ -311,7 +329,8 @@ export function resumeJob(saved: JobSave) {
       first: a.first,
       highest: a.highest,
       explored: a.explored,
-      cuesOff: cuesOff(r),
+      cuesOff: a.cuesOffBySkill![r.skill]!,
+      cuesOffBySkill: a.cuesOffBySkill!,
     });
     a.first ??= saved.first;
     a.explored ||= saved.explored;
@@ -361,7 +380,8 @@ export function resumeJob(saved: JobSave) {
       return freeze({
         visit: s.visit.id,
         round: r,
-        cuesOff: r ? cuesOff(r) : false,
+        cuesOff: r ? s.attempt.cuesOffBySkill![r.skill]! : false,
+        cuesOffBySkill: copy(s.attempt.cuesOffBySkill ?? {}),
         stick: copy(s.attempt.stick),
         blocks: copy(laidBlocks()),
         plan: copy(s.attempt.plan),

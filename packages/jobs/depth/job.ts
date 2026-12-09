@@ -278,7 +278,7 @@ export function resumeJob(saved: JobSave) {
             r.problem.mode === 'slate',
           ...(first.strategy ? { strategy: first.strategy } : {}),
         };
-        record(s.ledger, row, s.sitting);
+        record(s.ledger, row, s.sitting, !s.switches.mixedSecureCheck || s.visit.mixed);
         noteContext(s.ledger, observation.skill, r.context);
       }
     }

@@ -217,6 +217,46 @@ it('self-check: switching on mixed placement also schedules a due skill when the
   expect(j.snapshot().visit).toBe('dock-mixed');
 });
 
+it('self-check F11: six days in the same session neither schedules nor completes the second secure check', () => {
+  const first = check(independent(), 'first-secure', hours(20), 2);
+  const sitting = { session: 2, realMs: hours(164) };
+  const job = createJob('mill-board', {
+    seed: 'same-session',
+    ledger: first,
+    switches: { mixedSecureCheck: true },
+    sitting,
+  });
+  expect.soft(job.snapshot().visit).toBe('mill-board');
+  const ordinary = single('slot-alone', { seed: 'ordinary', ledger: first, sitting });
+  expect(finish(ordinary).skills.ME2!.stage).toBe('independent');
+});
+
+it('self-check F11: a return becoming due at release earns credit there and promotes only in the mixed visit', () => {
+  const ledger = check(independent(), 'first-secure', hours(20), 2);
+  const switches = { mixedSecureCheck: true };
+  const sitting = { session: 3, realMs: hours(164) };
+  const job = createJob('mill-board', {
+    seed: 'crossing',
+    ledger,
+    switches,
+    sitting: { ...sitting, realMs: sitting.realMs - 1 },
+  });
+  expect(job.snapshot().visit).toBe('mill-board');
+  job.setPlan(solve(job.snapshot().round!.problem).plan);
+  job.release(sitting);
+  const after = job.evidence();
+  expect(after.skills.ME2!.rows.at(-1)?.credit).toBe(10);
+  expect(after.skills.ME2!.stage).toBe('independent');
+
+  const mixed = createJob('mill-board', { seed: 'return', ledger: after, switches, sitting });
+  expect(mixed.snapshot().visit).toBe('dock-mixed');
+  while (mixed.snapshot().round!.skill !== 'ME2') {
+    finish(mixed);
+    mixed.next();
+  }
+  expect(finish(mixed).skills.ME2!.stage).toBe('secure');
+});
+
 it('self-check: the presenter may supply the real release time for a visit spanning the boundary', () => {
   const j = single('slot-alone', {
     ledger: independent(),

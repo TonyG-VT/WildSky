@@ -75,7 +75,7 @@ export function encounter(ledger: Ledger, skill: Skill): SkillLog {
 }
 
 // Replayable per-skill transition. A visit label never supplies a session or advances the real clock.
-export function record(ledger: Ledger, row: Evidence, at: Sitting): void {
+export function record(ledger: Ledger, row: Evidence, at: Sitting, allowSecondSecure = true): void {
   const log = encounter(ledger, row.skill);
   if (log.rows.some((r) => r.task === row.task)) return;
   const previous = log.stage;
@@ -122,7 +122,7 @@ export function record(ledger: Ledger, row: Evidence, at: Sitting): void {
       at.realMs >= log.independent.realMs + hours(20)
     ) {
       log.firstSecure = { ...at };
-    } else if (log.firstSecure && at.realMs >= log.firstSecure.realMs + hours(6 * 24)) {
+    } else if (allowSecondSecure && secondSecureDue(row.skill, ledger, at)) {
       log.stage = 'secure';
     }
   }
@@ -141,10 +141,13 @@ export function noteSlip(ledger: Ledger, skill: Skill, slip: Slip, task: string)
   if (tasks.length === 2) ledger.sideMissions.push({ skill, slip, tasks: [...tasks] });
 }
 
-// Scheduling is separate from the stage transition: record() never asks where a spaced check took place.
+// The scheduler and the release use the same sitting and elapsed-time requirements.
 export function secondSecureDue(skill: Skill, ledger: Ledger, at: Sitting): boolean {
   const log = ledger.skills[skill];
   return (
-    log?.stage === 'independent' && !!log.firstSecure && at.realMs >= log.firstSecure.realMs + hours(6 * 24)
+    log?.stage === 'independent' &&
+    !!log.firstSecure &&
+    at.session > log.firstSecure.session &&
+    at.realMs >= log.firstSecure.realMs + hours(6 * 24)
   );
 }

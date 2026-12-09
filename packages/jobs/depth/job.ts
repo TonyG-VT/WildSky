@@ -174,10 +174,8 @@ function evidenceFor(round: Round, first: FirstRelease, byMove: boolean): { skil
     if (exactRow) rows.push({ skill: 'CN1', right });
     return rows;
   }
-  if (p.mode === 'numeral-order') return [{ skill: 'ME1', right }];
-  if (p.mode === 'order' || p.mode === 'stick' || p.mode === 'fit') {
-    return p.pieces.length > 1 ? [{ skill: 'ME1', right }] : [];
-  }
+  if (p.mode === 'numeral-order' || p.mode === 'order' || p.mode === 'stick' || p.mode === 'fit')
+    return [{ skill: 'ME1', right }];
   return [{ skill: p.mode === 'gauge' ? 'AM1' : 'ME2', right }];
 }
 

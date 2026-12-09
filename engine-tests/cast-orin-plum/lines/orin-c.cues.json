@@ -1,0 +1,22 @@
+{
+  "metadata": {
+    "soundFile": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-cast-orin-plum/engine-tests/cast-orin-plum/lines/orin-c.wav",
+    "duration": 3.28
+  },
+  "mouthCues": [
+    { "start": 0.00, "end": 0.04, "value": "X" },
+    { "start": 0.04, "end": 0.26, "value": "C" },
+    { "start": 0.26, "end": 0.33, "value": "E" },
+    { "start": 0.33, "end": 0.61, "value": "B" },
+    { "start": 0.61, "end": 0.75, "value": "C" },
+    { "start": 0.75, "end": 1.38, "value": "B" },
+    { "start": 1.38, "end": 1.66, "value": "C" },
+    { "start": 1.66, "end": 1.74, "value": "A" },
+    { "start": 1.74, "end": 2.02, "value": "C" },
+    { "start": 2.02, "end": 2.16, "value": "H" },
+    { "start": 2.16, "end": 2.44, "value": "B" },
+    { "start": 2.44, "end": 2.51, "value": "F" },
+    { "start": 2.51, "end": 3.07, "value": "B" },
+    { "start": 3.07, "end": 3.28, "value": "X" }
+  ]
+}

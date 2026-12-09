@@ -1,0 +1,30 @@
+{
+  "character": "orin",
+  "glb": "orin.glb",
+  "height_m": 1.7,
+  "width_m": 0.6388,
+  "depth_m": 0.3399,
+  "min_gltf": [
+    -0.31939,
+    0.0,
+    -0.12147
+  ],
+  "max_gltf": [
+    0.31939,
+    1.7,
+    0.21847
+  ],
+  "origin": "floor_between_feet",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "triangles": 84596,
+  "size_mb": 7.115,
+  "clips": [
+    "idle",
+    "talk",
+    "gesture",
+    "point",
+    "walk"
+  ]
+}

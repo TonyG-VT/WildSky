@@ -1,0 +1,38 @@
+{
+  "metadata": {
+    "soundFile": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-cast-orin-plum/engine-tests/cast-orin-plum/lines/plum-b.wav",
+    "duration": 4.00
+  },
+  "mouthCues": [
+    { "start": 0.00, "end": 0.06, "value": "X" },
+    { "start": 0.06, "end": 0.22, "value": "F" },
+    { "start": 0.22, "end": 0.36, "value": "D" },
+    { "start": 0.36, "end": 0.43, "value": "B" },
+    { "start": 0.43, "end": 0.64, "value": "C" },
+    { "start": 0.64, "end": 0.73, "value": "A" },
+    { "start": 0.73, "end": 0.86, "value": "C" },
+    { "start": 0.86, "end": 1.14, "value": "B" },
+    { "start": 1.14, "end": 1.50, "value": "X" },
+    { "start": 1.50, "end": 1.60, "value": "B" },
+    { "start": 1.60, "end": 1.70, "value": "D" },
+    { "start": 1.70, "end": 1.74, "value": "C" },
+    { "start": 1.74, "end": 1.81, "value": "G" },
+    { "start": 1.81, "end": 1.88, "value": "B" },
+    { "start": 1.88, "end": 1.96, "value": "A" },
+    { "start": 1.96, "end": 2.10, "value": "B" },
+    { "start": 2.10, "end": 2.24, "value": "C" },
+    { "start": 2.24, "end": 2.64, "value": "B" },
+    { "start": 2.64, "end": 2.78, "value": "C" },
+    { "start": 2.78, "end": 2.85, "value": "G" },
+    { "start": 2.85, "end": 2.99, "value": "B" },
+    { "start": 2.99, "end": 3.13, "value": "F" },
+    { "start": 3.13, "end": 3.20, "value": "C" },
+    { "start": 3.20, "end": 3.27, "value": "B" },
+    { "start": 3.27, "end": 3.34, "value": "G" },
+    { "start": 3.34, "end": 3.41, "value": "E" },
+    { "start": 3.41, "end": 3.48, "value": "B" },
+    { "start": 3.48, "end": 3.62, "value": "E" },
+    { "start": 3.62, "end": 3.83, "value": "F" },
+    { "start": 3.83, "end": 4.00, "value": "X" }
+  ]
+}

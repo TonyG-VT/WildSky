@@ -1,0 +1,30 @@
+{
+  "character": "plum",
+  "glb": "plum.glb",
+  "height_m": 1.56,
+  "width_m": 0.8454,
+  "depth_m": 0.5598,
+  "min_gltf": [
+    -0.42377,
+    0.0,
+    -0.19777
+  ],
+  "max_gltf": [
+    0.42163,
+    1.56,
+    0.36205
+  ],
+  "origin": "floor_between_feet",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "triangles": 86584,
+  "size_mb": 7.096,
+  "clips": [
+    "idle",
+    "talk",
+    "gesture",
+    "point",
+    "walk"
+  ]
+}

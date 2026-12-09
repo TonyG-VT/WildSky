@@ -6,6 +6,10 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- "You never answered me regarding Codex and the visual updates to the rest of the town and all the buildings, like it did for the bakery. That has nothing to do with the gameplay."
+  - Claude's note: about 5:48 PM, to the world thread. Their 3:45 PM question meant the look of the rest of the town, not the gameplay pieces. At 5:58 PM Codex started the bakery way on eight places (the clock tower, map room, plants and trees, windmill, market square, houses, way in and the island's ground), each graded blind by another AI, then judged by the art director (Fable), then passed by the user.
+- "Should what it did to the bakery be turned into a skill that can be used across the game for the buildings?"
+  - Claude's note: about 5:53 PM, to the world thread, which answered them directly: the method is in world-building ("Take it to the bar"); the bakery's building techniques go into the skills once the user passes them side by side, per their 9 December rule.
 - The user, about 5:20 PM, after watching the first playable windmill and Bea films (quoted as sent, with the middle of point 4 as in the message):
 
   > I'm assuming the full world hasn't been rendered yet, and I don't know everything else you have planned—but based on what's here so far, the gameplay is lacking across the board and fundamentally doesn't make sense.

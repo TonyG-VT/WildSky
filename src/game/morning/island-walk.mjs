@@ -21,7 +21,29 @@ export class IslandWalk {
         this.safe = { position: [...ch.pos], yaw };
         this.turnRate = this.fallTime = 0;
         this.jumping = false;
+        this.drawSpring = null;
         this.camera = new ViewCamera(this.world, { distance: this.camera.o.distance });
+    }
+
+    // The kit already glides over discrete steps. At the ends of a continuous
+    // ramp or a landing, carry its drawn vertical velocity into a damped
+    // spring. At constant speed the drawing meets the capsule again.
+    bodyY(height, dt, onStairs) {
+        const last = this.drawSpring;
+        if (!last || dt <= 0) {
+            this.drawSpring = { height, speed: 0, offset: 0, relativeSpeed: 0 };
+            return height;
+        }
+        const speed = (height - last.height) / dt;
+        const relative = last.relativeSpeed + last.speed - speed;
+        // Hold onto uphill velocity when coming to rest, then settle back to
+        // the tread. Travelling uses the kit's faster body response.
+        const w = onStairs && Math.abs(speed) < 0.1 ? 12 : 28;
+        const decay = Math.exp(-w * dt);
+        const b = relative + w * last.offset;
+        const offset = (last.offset + b * dt) * decay;
+        this.drawSpring = { height, speed, offset, relativeSpeed: (relative - w * b * dt) * decay };
+        return height + offset;
     }
 
     step(dt, sample, carried) {
@@ -50,7 +72,8 @@ export class IslandWalk {
         } else this.velocity = [0, 0, 0];
 
         const floorSkin = ch.grounded && ch.mode === 'ground' ? ch.o.skin : 0;
-        const drawn = [ch.pos[0], ch.pos[1] + ch.visOff - floorSkin, ch.pos[2]];
+        const onStairs = ch.grounded && this.world.tagOf(ch.groundId) === 'stairs';
+        const drawn = [ch.pos[0], this.bodyY(ch.pos[1] + ch.visOff - floorSkin, dt, onStairs), ch.pos[2]];
         const target = [ch.pos[0], ch.pos[1] + ch.camOff - floorSkin, ch.pos[2]];
         this.camera.setDistance(DISTANCES[sample.distanceIndex]);
         const camera = this.camera.update(dt || 1 / 60, {pos: target, yaw: ch.yaw,
@@ -58,7 +81,7 @@ export class IslandWalk {
             frame: ch.frame, framePose: ch.frame.pose }, sample);
         return {
             child: {position: ch.pos.slice(), velocity: this.velocity, facing: ch.yaw,
-                grounded: ch.grounded, onStairs: ch.grounded && this.world.tagOf(ch.groundId) === 'stairs',
+                grounded: ch.grounded, onStairs,
                 jumping: this.jumping, mode: ch.mode, carried: carried ? {...carried} : null },
             drawn, camera: {...camera, distance: this.camera.o.distance}, turnRate: this.turnRate,
             held: sample.held, capsuleDepth: ch.depth,

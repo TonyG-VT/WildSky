@@ -282,8 +282,16 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     body.addComponent('anim', { activate: true });
     for (const a of (childContainer as unknown as { animations: Asset[] }).animations) {
         const track = a.resource as AnimTrack;
-        if (['idle', 'walk', 'run', 'jump', 'mantle', 'climb_up', 'climb_down'].includes(track.name))
-            body.anim!.assignAnimation(track.name, inPlaceClip(track));
+        if (!['idle', 'walk', 'run', 'jump', 'mantle', 'climb_up', 'climb_down'].includes(track.name)) continue;
+        const clip = inPlaceClip(track);
+        body.anim!.assignAnimation(track.name, clip);
+        if (track.name === 'walk' || track.name === 'run') {
+            body.anim!.assignAnimation(track.name + '_back', clip, undefined, -1);
+            const matrix = body.findByName('Hip')!.parent!.getWorldTransform().data;
+            const stairs = inPlaceClip(track, [matrix[1], matrix[5], matrix[9]]);
+            body.anim!.assignAnimation('stairs_' + track.name, stairs);
+            body.anim!.assignAnimation('stairs_' + track.name + '_back', stairs, undefined, -1);
+        }
     }
     body.anim!.baseLayer!.transition('idle', 0);
     body.anim!.playing = false; // Sample each pose once on the same fixed game step as the capsule.
@@ -832,14 +840,17 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         player.root.setPosition(...frame.drawn);
         player.root.setLocalEulerAngles(0, ch.facing, 0);
         const speed = Math.hypot(ch.velocity[0], ch.velocity[2]);
+        const angle = ch.facing * Math.PI / 180;
+        const backward = ch.velocity[0] * Math.sin(angle) + ch.velocity[2] * Math.cos(angle) < -0.03;
+        const gait = (ch.onStairs ? 'stairs_' : '') + (speed > 1.9 ? 'run' : 'walk');
         const clip = ch.mode === 'climb' ? (ch.velocity[1] < 0 ? 'climb_down' : 'climb_up') :
             ch.mode === 'mantle' ? 'mantle' : ch.jumping ? 'jump' :
-            speed > 1.9 ? 'run' : speed > 0.04 ? 'walk' : 'idle';
+            speed > 0.04 ? gait + (backward ? '_back' : '') : 'idle';
         if (clip !== playing) {
-            body.anim!.baseLayer!.transition(clip, 0.14);
+            body.anim!.baseLayer!.transition(clip, clip === 'idle' ? 0.28 : 0.14);
             playing = clip;
         }
-        body.anim!.speed = clip === 'walk' ? speed / 0.8 : 1;
+        body.anim!.speed = clip.includes('walk') ? speed / 0.8 : 1;
         body.anim!.update(dt);
         if (ch.mode === 'climb') {
             carried.setLocalPosition(0.12, 0.72, -0.17);

@@ -3,6 +3,7 @@ import { builtPage, game } from './built-page.ts';
 import { screenPlayer } from '../../tools/morning/screen-player.mjs';
 import type { JobSave } from '../../packages/jobs/depth/index.ts';
 
+// Allow for the trips from the roost, around the mill and back to Bea under player control.
 it('self-check plays the full mill and Bea through tablet touch, reopens a correction and replays a finished visit', async () => {
     const world = await builtPage({ viewport: { width: 1024, height: 768 }, touch: true });
     try {
@@ -35,6 +36,9 @@ it('self-check plays the full mill and Bea through tablet touch, reopens a corre
             expect(picture.weightGaps.every((gap) => gap < 0.012)).toBe(true);
             if (name === 'brake') expect(picture.lamps).toBe(7);
         });
+        expect(await game(page, 'g=>g.morning.read().nextPlace.id')).toBe('rack');
+        await bot.go('Mara’s rack', -0.65, 0.25);
+        expect(await game(page, 'g=>g.morning.read().nextPlace')).toBeNull();
         expect(await page.locator('.morning-hit:visible').first().boundingBox()).toMatchObject({
             width: 78,
             height: 78,
@@ -86,4 +90,4 @@ it('self-check plays the full mill and Bea through tablet touch, reopens a corre
     } finally {
         await world.close();
     }
-}, 240_000);
+}, 480_000);

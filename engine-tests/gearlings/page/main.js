@@ -10,7 +10,7 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { GameClock } from '/clock/index.ts';
-import { Gearling, loadContainer, evenSkinCounts, BLINK } from './lib/gearling.js';
+import { Gearling, loadContainer, evenSkinCounts, turnDeg, BLINK, AUTO, DART, LOOK_BLINK } from './lib/gearling.js';
 import { parseGlb, sample, keyValue } from './lib/glb.js';
 import { skinnedParts, skinEngine, skinFile, boxOf, outside, pokes, fileCullBoxes } from './lib/skin.js';
 import * as M from './lib/m.js';
@@ -448,8 +448,8 @@ function partAct(a) {
         if (a.hold) g.hold(a.hold.clip, a.hold.t);
         if (a.rest) g.rest();
         if (a.fold !== undefined) foldTo(g, a.fold);
-        if (a.look !== undefined) g.lookAt(lookPoint(a.look), { dart: a.dart ?? undefined });
-        if (a.blink) g.blinkAt(T);
+        if (a.look !== undefined) g.lookAt(lookPoint(a.look), { dart: a.dart ?? undefined, ...(a.lookBlink !== undefined ? { blink: a.lookBlink } : {}) });
+        if (a.blink) g.blinkAt(T, a.blink === true ? undefined : a.blink);      // { eye, hold }: that eye alone
         if (a.still !== undefined) g.setStill(a.still, T);
         if (a.autoBlinks !== undefined) g.autoBlinks = a.autoBlinks;
         if (a.autoGlances !== undefined) g.autoGlances = a.autoGlances;
@@ -896,18 +896,21 @@ function checkLids(g, Tc) {
     for (const eye of g.eyes) {
         const d = eye.parent.getWorldTransform().transformVector(new pc.Vec3().copy(eye.f).mulScalar(Math.cos(eye.maxPitch * 0.5 * RAD)).add(new pc.Vec3().copy(eye.u).mulScalar(Math.sin(eye.maxPitch * 0.5 * RAD))), new pc.Vec3());
         g.lookAt(M.add(va(eye.node.getPosition()), M.scale(va(d.normalize()), 0.6)), { at: Tc - 1 }); g.update(Tc);
-        for (const lid of eye.lids) follow.push({ eye: eye.side, lid: lid.which, pitch: r4(g.now.eyes[eye.side].pitch, 3), angle: r4(lidAngle(lid), 3), expected: r4(-eye.follow * g.now.eyes[eye.side].pitch * lid.s, 3) });
+        for (const lid of eye.lids) {
+            const angle = lidAngle(lid), expected = -eye.follow * g.now.eyes[eye.side].pitch * lid.s;
+            follow.push({ eye: eye.side, lid: lid.which, pitch: r4(g.now.eyes[eye.side].pitch, 3), angle: r4(angle, 3), expected: r4(expected, 3), pass: Math.abs(angle - expected) <= TOL.lidDeg });
+        }
     }
     g.lookAt(null, { at: Tc - 0.5 }); g.update(Tc);
     const rows = [];
-    let ok = move.mm > TOL.lidMoveMm && g.eyes.every((e) => e.lids.length === 2);
+    let ok = move.mm > TOL.lidMoveMm && g.eyes.every((e) => e.lids.length === 2) && follow.every((f) => f.pass);
     for (const eye of g.eyes) for (const lid of eye.lids) {
         const o = open.get(lid), sh = shut.get(lid);
         const pass = Math.abs(o) <= TOL.lidDeg && Math.abs(sh - lid.shut) <= TOL.lidDeg;
         ok = ok && pass;
         rows.push({ eye: eye.side, lid: lid.which, joint: lid.node.name, openDeg: r4(o, 3), shutDeg: r4(sh, 3), rigShutDeg: lid.shut, pass });
     }
-    return item('lids', 'both lids of each eye shut to the rig-map angle and open again (degrees about lid_axis, measured from the lid joints)', ok,
+    return item('lids', 'both lids of each eye shut to the rig-map angle and open again, and follow the eye\'s pitch by the rig map\'s lid_follow (degrees about lid_axis, measured from the lid joints)', ok,
         { rows, drawnMove_mm: move.mm, verticesMoved: move.moved, follow, toleranceDeg: TOL.lidDeg });
 }
 
@@ -951,6 +954,150 @@ function checkBlink(g, Tc) {
         timing: BLINK, peakValue: r4(peak, 3), shareOfShutAtPeak: shutShare, lids: lids.map(({ e, l }) => `${e.side} ${l.which}`), frames, clip,
         note: clip ? 'clip: the rig map has a blink clip; it passes if it takes a lid at least half way to shut and ends where it started' : 'no blink clip in the rig map'
     });
+}
+
+/** A world point `dist` metres from the middle of the eyes, `yaw` degrees to the Gearling's left and `pitch` up. */
+function lookTarget(g, yaw, pitch, dist = 0.6) {
+    const R = g.root.getWorldTransform();
+    const fwd = va(R.transformVector(v3(axisOf(rig.forward, [0, 0, 1])), new pc.Vec3()).normalize());
+    const up = va(R.transformVector(v3(axisOf(rig.up, [0, 1, 0])), new pc.Vec3()).normalize());
+    const left = M.cross(up, fwd);
+    const y = yaw * RAD, p = pitch * RAD;
+    return M.add(eyesMid(g), [0, 1, 2].map((i) => dist * (Math.cos(p) * (Math.cos(y) * fwd[i] + Math.sin(y) * left[i]) + Math.sin(p) * up[i])));
+}
+
+/** The automatic blinks and glances as the game runs them: blinks fire, shut every lid and leave it open again. */
+function checkAutoBlink(g, Tc) {
+    const lids = g.eyes.flatMap((e) => e.lids.map((l) => ({ e, l })));
+    if (!lids.length) return item('autoBlink', 'the automatic blink fires', null, { note: 'no lids in the rig map' });
+    g.rest(); g.blinkTimes = []; g.eyeBlinks = []; g.lookAt(null, { at: Tc - 2 });
+    g.autoGlances = true; g.autoBlinks = true;
+    const STEP = 1 / 60, slots = 8;
+    const blinks = [], glances = [];
+    let cur = null, glance = null, afterOk = true;
+    for (let k = 0; k * STEP <= slots * AUTO.blinkSlot; k++) {
+        g.update(Tc + k * STEP);
+        const v = g.now.blink;
+        if (v > 0) {
+            if (!cur) { cur = { at: r4(k * STEP, 3), peak: 0, share: lids.map(() => 0) }; blinks.push(cur); }
+            cur.peak = Math.max(cur.peak, v);
+            lids.forEach(({ l }, i) => { cur.share[i] = Math.max(cur.share[i], lidAngle(l) / l.shut); });
+        } else {
+            if (cur) {          // the first frame after a blink: every lid is back where the eye's pitch puts it
+                cur.openAgainDeg = lids.map(({ e, l }) => r4(lidAngle(l) + e.follow * g.now.eyes[e.side].pitch * l.s, 3));
+                afterOk = afterOk && cur.openAgainDeg.every((d) => Math.abs(d) <= TOL.lidDeg);
+                cur.peak = r4(cur.peak, 3); cur.share = cur.share.map((x) => r4(x, 3));
+            }
+            cur = null;
+        }
+        if (g.now.glance && !glance) { glance = { at: r4(k * STEP, 3), yaw: 0, pitch: 0 }; glances.push(glance); }
+        if (g.now.glance) { if (Math.abs(g.now.glance.yaw) > Math.abs(glance.yaw)) glance.yaw = r4(g.now.glance.yaw, 2); if (Math.abs(g.now.glance.pitch) > Math.abs(glance.pitch)) glance.pitch = r4(g.now.glance.pitch, 2); } else glance = null;
+    }
+    g.autoGlances = false; g.autoBlinks = false; g.update(Tc);
+    const done = blinks.filter((b) => b.openAgainDeg);
+    const ok = done.length >= 1 && done.every((b) => b.peak >= 0.95 && b.share.every((x) => x >= 0.95)) && afterOk;
+    return item('autoBlink', 'the automatic blink fires on the game clock: every lid reaches shut and is open again after it', ok, {
+        seconds: r4(slots * AUTO.blinkSlot, 2), stepsPerSecond: 60, blinks: done.length, glances: glances.length, lids: lids.map(({ e, l }) => `${e.side} ${l.which}`),
+        blinkRows: done, glanceRows: glances, settings: AUTO
+    });
+}
+
+/** One eye's lids shut while the other eye stays open (a wink), each eye in turn: lid joints and drawn vertices. */
+function checkWink(g, Tc) {
+    if (g.eyes.length < 2 || g.eyes.some((e) => e.lids.length === 0)) return item('wink', 'one eye shuts while the other stays open', null, { note: 'needs two eyes with lids in the rig map' });
+    g.rest(); g.autoGlances = false; g.autoBlinks = false; g.blinkTimes = []; g.eyeBlinks = []; g.lookAt(null, { at: Tc - 2 });
+    g.update(Tc);
+    const openList = skinEngine(g, parts, 'root');
+    const rootInv = new pc.Mat4().copy(g.root.getWorldTransform()).invert();
+    const centres = g.eyes.map((e) => va(rootInv.transformPoint(e.node.getPosition(), new pc.Vec3())));
+    const rows = [];
+    let ok = true;
+    g.eyes.forEach((eye, ei) => {
+        g.eyeBlinks = [];
+        g.blinkAt(Tc - (BLINK.shut + BLINK.hold / 2), { eye: eye.side }); g.update(Tc);       // the middle of its shut hold
+        const list = skinEngine(g, parts, 'root');
+        const moved = g.eyes.map(() => 0);
+        let worst = 0;
+        for (let i = 0; i < list.length; i++) {
+            const pa = openList[i].pos, pb = list[i].pos;
+            for (let v = 0; v < list[i].count; v++) {
+                const a = [pa[v * 3], pa[v * 3 + 1], pa[v * 3 + 2]];
+                const d = M.dist(a, [pb[v * 3], pb[v * 3 + 1], pb[v * 3 + 2]]);
+                if (d <= 0.0001) continue;
+                worst = Math.max(worst, d);
+                let near = 0;
+                centres.forEach((c, j) => { if (M.dist(a, c) < M.dist(a, centres[near])) near = j; });
+                moved[near]++;
+            }
+        }
+        const lidRows = g.eyes.flatMap((other) => other.lids.map((lid) => {
+            const angle = lidAngle(lid), want = other === eye ? lid.shut : 0;
+            return { eye: other.side, lid: lid.which, angleDeg: r4(angle, 3), wantedDeg: want, pass: Math.abs(angle - want) <= TOL.lidDeg };
+        }));
+        const othersMoved = moved.reduce((a, m, j) => a + (j === ei ? 0 : m), 0);
+        const pass = lidRows.every((r) => r.pass) && moved[ei] > 0 && othersMoved === 0 && worst * 1000 > TOL.lidMoveMm
+            && g.now.eyes[eye.side].blink >= 0.95 && g.eyes.every((o) => o === eye || g.now.eyes[o.side].blink === 0);
+        ok = ok && pass;
+        rows.push({ shut: eye.side, lids: lidRows, drawnMove_mm: r4(worst * 1000, 3), verticesMovedAtThisEye: moved[ei], verticesMovedAtTheOtherEye: othersMoved, pass });
+    });
+    g.eyeBlinks = []; g.update(Tc);
+    const back = moveMm(openList, skinEngine(g, parts, 'root'));
+    return item('wink', 'one eye shuts while the other stays open, each eye in turn (lid joints against the rig-map angles; drawn vertices move at the shut eye only)', ok && back.mm <= TOL.stillMm,
+        { rows, afterwards_mm: back.mm, toleranceDeg: TOL.lidDeg });
+}
+
+/**
+ * Eyes that move: a big change of look takes a blink with it and a small one does not, and either way the eyes
+ * dart instead of gliding. The rules are the character-motion skill's look_blink_check.py (a change of 20
+ * degrees or more is bare when the lids never get half shut on the frames of the move) and eye_dart_check.py
+ * (a move of more than 2.5 frames at 24 a second is a glide), read here on the game clock.
+ */
+function checkLookBlink(g, Tc) {
+    if (!g.eyes.length || g.eyes.some((e) => e.lids.length === 0)) return item('lookBlink', 'a big change of look takes a blink with it', null, { note: 'needs eyes with lids in the rig map' });
+    const STEP = 1 / 120, HALF = 0.5, SLOW24 = 2.5;
+    const yawTo = Math.min(15, ...g.eyes.map((e) => e.maxYaw - 2));
+    const cases = [
+        { name: 'big: side to side', from: [yawTo, 0], to: [-yawTo, 0], wantBlink: 2 * yawTo >= LOOK_BLINK },
+        { name: 'small: a few degrees', from: [-yawTo, 0], to: [-yawTo + 8, 3], wantBlink: false },
+        { name: 'big, told not to blink', from: [yawTo, 0], to: [-yawTo, 0], blink: false, wantBlink: false }
+    ];
+    const rows = [];
+    let ok = true;
+    for (const c of cases) {
+        g.rest(); g.autoGlances = false; g.autoBlinks = false; g.blinkTimes = []; g.eyeBlinks = [];
+        g.lookAt(null, { at: Tc - 3, blink: false }); g.update(Tc);
+        g.lookAt(lookTarget(g, ...c.from), { at: Tc - 2, blink: false }); g.update(Tc);
+        const from = Object.fromEntries(g.eyes.map((e) => [e.side, [g.now.eyes[e.side].yaw, g.now.eyes[e.side].pitch]]));
+        const t0 = Tc + 0.05;
+        g.lookAt(lookTarget(g, ...c.to), { at: t0, ...(c.blink !== undefined ? { blink: c.blink } : {}) });
+        const order = g.looks[g.looks.length - 1];
+        const frames = [];
+        for (let k = -2; k * STEP <= 0.5; k++) {
+            g.update(t0 + k * STEP);
+            frames.push({ t: k * STEP, shut: Math.min(...g.eyes.map((e) => g.now.eyes[e.side].blink)), look: Object.fromEntries(g.eyes.map((e) => [e.side, [g.now.eyes[e.side].yaw, g.now.eyes[e.side].pitch]])) });
+        }
+        const to = frames[frames.length - 1].look;
+        const turn = Math.max(...g.eyes.map((e) => turnDeg(from[e.side], to[e.side])));
+        const share = (f) => Math.max(...g.eyes.map((e) => turnDeg(from[e.side], f.look[e.side]) / Math.max(1e-6, turnDeg(from[e.side], to[e.side]))));
+        const moving = frames.filter((f) => share(f) > 0.02 && share(f) < 0.98);
+        const crossing = frames.filter((f) => share(f) > 0.05 && share(f) < 0.95);
+        const dart24 = moving.length ? (moving[moving.length - 1].t - moving[0].t + 2 * STEP) * 24 : 0;
+        const peak = Math.max(...frames.map((f) => f.shut));
+        const mostShutOnTheMove = moving.length ? Math.max(...moving.map((f) => f.shut)) : 0;
+        const leastShutWhileCrossing = crossing.length ? Math.min(...crossing.map((f) => f.shut)) : 0;
+        const last = frames[frames.length - 1];
+        const pass = (c.wantBlink ? peak >= 0.95 && mostShutOnTheMove >= HALF && leastShutWhileCrossing >= HALF : peak === 0)
+            && dart24 <= SLOW24 && last.shut === 0 && frames[0].shut === 0 && turn > 1;
+        ok = ok && pass;
+        rows.push({
+            case: c.name, turnDeg: r4(turn, 2), big: turn >= LOOK_BLINK, blinkWanted: c.wantBlink, blinkPeak: r4(peak, 3),
+            bare: turn >= LOOK_BLINK && mostShutOnTheMove < HALF, mostShutOnTheMove: r4(mostShutOnTheMove, 3), leastShutWhileCrossing: r4(leastShutWhileCrossing, 3),
+            eyesWait_s: r4(order.wait, 4), blinkStarts_s: order.blink === null ? null : r4(order.blink - t0, 4), dartFramesAt24: r4(dart24, 2), pass
+        });
+    }
+    g.rest(); g.lookAt(null, { at: Tc - 2, blink: false }); g.update(Tc);
+    return item('lookBlink', 'eyes that move: a big change of look takes a blink with it (the lids are at least half shut while the eyes cross), a small one does not, and the eyes dart', ok,
+        { bigFromDeg: LOOK_BLINK, halfShut: HALF, slowAboveFramesAt24: SLOW24, dart_s: DART, stepsPerSecond: 120, rows });
 }
 
 function checkMarkers(g) {
@@ -1040,7 +1187,8 @@ async function partChecks({ spoil = false } = {}) {
     }
     const items = [
         checkNodes(g), checkRest(g), checkMeshes(g), checkClips(g), checkEyeChannels(), checkLoops(), checkHold(),
-        checkFold(g, Tc), checkUnfold(), checkEyes(g, Tc), checkLids(g, Tc), checkBlink(g, Tc), checkMarkers(g),
+        checkFold(g, Tc), checkUnfold(), checkEyes(g, Tc), checkLids(g, Tc), checkBlink(g, Tc), checkAutoBlink(g, Tc), checkWink(g, Tc),
+        checkLookBlink(g, Tc), checkMarkers(g),
         ...(await checkCulling(g))
     ];
     stage({ count: 1 });

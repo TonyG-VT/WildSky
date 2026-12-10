@@ -42,6 +42,7 @@ import finish_uv as FU  # noqa: E402
 import propkit as K  # noqa: E402
 
 SCHEMA = 'aetherwild-gearling-rig/1'
+GLASS = {'opacity': 0.03, 'roughness': 0.05}     # the see-through mesh's own material in the game file
 ERR_MM = 0.05                 # the worst point error allowed between the file and crew.stage(), in millimetres
 NRM_DEG = 1.0                 # the worst normal error allowed (where the two can be compared), in degrees
 DATA_READ = ('note', 'eyes', 'clips', 'look')       # crew.data keys the finish reads and checks
@@ -50,7 +51,7 @@ OWN_KEYS = ('schema', 'id', 'slug', 'skill', 'colour', 'note', 'root', 'forward'
             'expect_nodes', 'look')
 # how each ao_group's masks are traced: (block weight, which ao_groups are present to cast shade; None = all)
 MASK_RULES = {'body': (0.0, None), 'shell': (0.0, ('shell',)), 'cap': (1.0, ('shell', 'cap')),
-              'trim': (0.0, ('shell', 'trim')), 'lid': (0.0, ('lid',))}
+              'trim': (0.0, ('shell', 'trim')), 'lid': (0.0, ('lid',)), 'eye': (0.0, ('eye',))}
 KEY_CHECK = os.path.expanduser('~/.claude/skills/tripo-blender/scripts/blend_key_check.py')
 
 
@@ -154,24 +155,27 @@ def template_mesh(crew, t, warns):
 
 
 def build_meshes(crew, warns, errors):
-    """The body (every copy of every part that is not the shell, at its rest place, weight 1 on its joint) and the
-    shell (every shell part, on crew.shell_joints by its `grp`, with the block morph), in the game file's axes."""
+    """The body (every copy of every part that is not the shell, at its rest place, weight 1 on its joint), the
+    shell (every shell part, on crew.shell_joints by its `grp`, with the block morph) and, when the body has
+    see-through parts (crew.glass), the glass (placed like the body; its src_inst counts along crew.glass), in the
+    game file's axes."""
     jix = {n: i for i, n in enumerate(crew.joints)}
     tm = {}
-    for inst in crew.instances:
+    for inst in crew.instances + crew.glass:
         if inst.template.name not in tm:
             tm[inst.template.name] = template_mesh(crew, inst.template, warns)
     parts = {'body': [], 'shell': []}
     for ii, inst in enumerate(crew.instances):
-        parts['shell' if inst.template.shell else 'body'].append(ii)
+        parts['shell' if inst.template.shell else 'body'].append((ii, inst))
+    if crew.glass:
+        parts['glass'] = list(enumerate(crew.glass))
     meshes = {}
     for kind, which in parts.items():
         if not which:
             raise FU.FinishError('the body has no %s parts: a Gearling needs both a body and a shell' % kind)
         P, N, UV, J, I, SI, SV, SL, DP, DN, TM = [], [], [], [], [], [], [], [], [], [], []
         base = 0
-        for ii in which:
-            inst = crew.instances[ii]
+        for ii, inst in which:
             t = tm[inst.template.name]
             M = np.array(inst.matrix, np.float64)
             L, tr = M[:3, :3], M[:3, 3]
@@ -512,7 +516,7 @@ def bake_masks(crew, lay, at, margin, samples, clock, log):
         sel = at.of(idx)
         for k, b in enumerate(shapes):
             with clock('bake masks %s%s' % (g, ' (block edge)' if k else '')):
-                objs = crew.stage(None, b, tag='mask')
+                objs = crew.stage(None, b, tag='mask', glass=False)
                 for o, inst in zip(objs, crew.instances):
                     o.hide_render = not (present is None or inst.template.ao_group in present)
                 traced = [objs[smart[i].trace] for i in idx]
@@ -587,7 +591,7 @@ def bake_maps(crew, lay, at, masks, normal, margin, samples, clock, tg, log):
         if not idx:
             continue
         sel = at.of(idx)
-        objs = crew.stage(None, block, tag='map')
+        objs = crew.stage(None, block, tag='map', glass=False)
         keep = {smart[i].trace for i in idx}
         for i, o in enumerate(objs):
             o.hide_render = i not in keep
@@ -696,9 +700,27 @@ def readback(crew, glb_path, meshes, cases, log):
                 row[kind + '_deg_worst_part'] = crew.instances[int(m.src_inst[wi])].name
                 row[kind + '_deg_over_1'] = int((ang > 1.0).sum())
                 row[kind + '_deg_worst_at'] = [round(float(x), 5) for x in s['pos'][wi]]
+        if 'glass' in meshes:
+            m = meshes['glass']
+            s = FG.skinned(g, slug + '-glass', pose)
+            want, wn = np.empty_like(s['pos']), np.empty_like(s['nrm'])
+            for ii in np.unique(m.src_inst):
+                inst = crew.glass[ii]
+                sel = m.src_inst == ii
+                M = np.array(delta[inst.joint] @ inst.matrix, np.float64)
+                me = inst.template.obj.data
+                want[sel] = gl(K.coords(inst.template.obj) @ M[:3, :3].T + M[:3, 3])[m.src_vert[sel]]
+                cn = np.empty(len(me.loops) * 3, np.float32)
+                me.corner_normals.foreach_get('vector', cn)
+                wn[sel] = gl(unit(cn.reshape(-1, 3).astype(np.float64)[m.src_loop[sel]] @ np.linalg.inv(M[:3, :3])))
+            row['glass_mm'] = round(float((np.linalg.norm(s['pos'] - want, axis=1) * 1000.0).max()), 6)
+            row['glass_deg'] = round(float(np.degrees(np.arccos(np.clip((unit(s['nrm']) * unit(wn)).sum(1),
+                                                                         -1.0, 1.0))).max()), 4)
         out.append(row)
-        log('   read-back %-8s body %.5f mm, shell %.5f mm, normals %s / %s deg%s%s'
-            % (label, row['body_mm'], row['shell_mm'], row.get('body_deg', '-'), row.get('shell_deg', '-'),
+        log('   read-back %-8s body %.5f mm, shell %.5f mm%s, normals %s / %s deg%s%s'
+            % (label, row['body_mm'], row['shell_mm'],
+               ', glass %.5f mm %s deg' % (row['glass_mm'], row['glass_deg']) if 'glass_mm' in row else '',
+               row.get('body_deg', '-'), row.get('shell_deg', '-'),
                ''.join('  (%s normals: worst in %s at %s, %d over 1 deg)' % (k, row[k + '_deg_worst_part'],
                                                                            row[k + '_deg_worst_at'], row[k + '_deg_over_1'])
                        for k in ('body', 'shell') if row.get(k + '_deg', 0) and row[k + '_deg'] >= 1.0),
@@ -747,6 +769,9 @@ def rig_map(crew, meshes, warns, errors):
         'expect_nodes': [crew.gid] + list(crew.joints) + [slug + '-body', slug + '-shell'],
         'look': look,
     }
+    if 'glass' in meshes:
+        rig['meshes']['glass'] = slug + '-glass'
+        rig['expect_nodes'].append(slug + '-glass')
     passed = []
     for k, v in data.items():
         if k in DATA_READ:
@@ -1099,15 +1124,18 @@ def finish(crew, out_dir, check_poses=(), normal=False, raw_dir=None, pictures=T
     with clock('meshes'):
         meshes, tms = build_meshes(crew, warns, errors)
         nb, ns = len(meshes['body'].idx), len(meshes['shell'].idx)
+        ng = len(meshes['glass'].idx) if 'glass' in meshes else 0
         report['counts'] = {
-            'triangles': {'body': nb, 'shell': ns, 'total': nb + ns},
-            'vertices': {'body': len(meshes['body'].pos), 'shell': len(meshes['shell'].pos)},
+            'triangles': dict({'body': nb, 'shell': ns, 'total': nb + ns + ng}, **({'glass': ng} if ng else {})),
+            'vertices': dict({'body': len(meshes['body'].pos), 'shell': len(meshes['shell'].pos)},
+                             **({'glass': len(meshes['glass'].pos)} if ng else {})),
             'joints': len(crew.joints), 'markers': len(crew.markers), 'templates': len(tms),
             'instances': len(crew.instances),
             'dropped_triangles': {k: v.dropped for k, v in tms.items() if v.dropped},
             'tiny_triangles_under_0.0001mm2': {k: v.tiny for k, v in tms.items() if v.tiny}}
-        log('   body %d tris %d verts, shell %d tris %d verts' % (nb, len(meshes['body'].pos), ns,
-                                                                   len(meshes['shell'].pos)))
+        log('   body %d tris %d verts, shell %d tris %d verts%s' % (nb, len(meshes['body'].pos), ns,
+                                                                     len(meshes['shell'].pos),
+                                                                     ', glass %d tris' % ng if ng else ''))
 
     # ---- 3 the maps
     maps8, painted, bake_info = {}, {}, {}
@@ -1192,6 +1220,9 @@ def finish(crew, out_dir, check_poses=(), normal=False, raw_dir=None, pictures=T
         }
         spec['body']['idx'] = meshes['body'].idx
         spec['shell']['idx'] = meshes['shell'].idx
+        if 'glass' in meshes:
+            spec['glass'] = {k: getattr(meshes['glass'], k) for k in ('pos', 'nrm', 'uv', 'joint', 'idx')}
+            spec['glass'].update(GLASS)
         if crew.coll is not None:
             mn, mx = (np.array(v, np.float64) for v in crew.coll)
             spec['collision'] = ([mn[0], mn[2], -mx[1]], [mx[0], mx[2], -mn[1]])
@@ -1236,9 +1267,9 @@ def finish(crew, out_dir, check_poses=(), normal=False, raw_dir=None, pictures=T
             warns.append('crew.stage() could not hold a sheared placement (an uneven scale over a turned joint) in %s: '
                          'its pictures are off there by up to %.2f mm; the file is right'
                          % (', '.join(lost), max(r['stage_lost_mm'] for r in rb)))
-        worst = max(max(r['body_mm'], r['shell_mm']) for r in rb)
+        worst = max(max(r['body_mm'], r['shell_mm'], r.get('glass_mm', 0.0)) for r in rb)
         check('read-back points', worst < ERR_MM, 'worst %.6f mm over %d cases (limit %.3f mm)' % (worst, len(rb), ERR_MM))
-        degs = [r[k] for r in rb for k in ('body_deg', 'shell_deg') if k in r]
+        degs = [r[k] for r in rb for k in ('body_deg', 'shell_deg', 'glass_deg') if k in r]
         check('read-back normals', max(degs) < NRM_DEG, 'worst %.4f deg (limit %.1f)' % (max(degs), NRM_DEG))
         g = FG.Glb(glb_path)
         st = FG.structure(g.json)
@@ -1277,7 +1308,7 @@ def finish(crew, out_dir, check_poses=(), normal=False, raw_dir=None, pictures=T
         big = report['counts']['vertices']
         report['counts']['index_type'] = written['index_type']
         check('16-bit indices where they fit', all((big[k] <= 65535) == (written['index_type'][k] == 'uint16')
-                                                  for k in ('body', 'shell')), written['index_type'])
+                                                  for k in written['index_type']), written['index_type'])
 
     # ---- 7 files beside it: maps, the raw scene
     raw = {}

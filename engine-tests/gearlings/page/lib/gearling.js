@@ -30,11 +30,14 @@ export const AUTO = Object.freeze({
 });
 /** Seconds an eye takes to dart to a new point. */
 export const DART = 0.08;
+/** A change of look of this many degrees or more takes a blink with it (lookAt). */
+export const LOOK_BLINK = 20;
 
 const DEG = 180 / Math.PI;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const easeOut = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) ** 3);
+const HALF_WAY = 1 - 0.5 ** (1 / 3);     // the share of a dart's time in which the eye covers half its turn (easeOut)
 
 function fmix(h) {
     h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
@@ -51,12 +54,19 @@ export function hash01(k, salt, seed) {
     return h / 4294967296;
 }
 
-/** How shut a blink is (0 open, 1 shut) `s` seconds after it starts. */
-export function blinkShape(s) {
-    if (s < 0 || s > BLINK_LEN) return 0;
+/** How shut a blink is (0 open, 1 shut) `s` seconds after it starts; `hold` is the time it stays shut. */
+export function blinkShape(s, hold = BLINK.hold) {
+    if (s < 0 || s > BLINK.shut + hold + BLINK.open) return 0;
     if (s < BLINK.shut) return smooth(s / BLINK.shut);
-    if (s < BLINK.shut + BLINK.hold) return 1;
-    return 1 - smooth((s - BLINK.shut - BLINK.hold) / BLINK.open);
+    if (s < BLINK.shut + hold) return 1;
+    return 1 - smooth((s - BLINK.shut - hold) / BLINK.open);
+}
+
+/** The angle in degrees between two looks, each [yaw, pitch] in degrees. */
+export function turnDeg(a, b) {
+    const d = ([yaw, pitch]) => [Math.cos(pitch / DEG) * Math.cos(yaw / DEG), Math.cos(pitch / DEG) * Math.sin(yaw / DEG), Math.sin(pitch / DEG)];
+    const p = d(a), q = d(b);
+    return Math.acos(clamp(p[0] * q[0] + p[1] * q[1] + p[2] * q[2], -1, 1)) * DEG;
 }
 
 /**
@@ -257,6 +267,16 @@ export class Gearling {
         this.root = this.nodes.get(rig.root) ?? null;
         const collision = rig.collision && this.nodes.get(rig.collision);
         if (collision?.render) collision.render.enabled = false;
+        // A see-through mesh (the eyes' clear corneas): it throws no shadow, and its shine keeps its full strength
+        // while its colour fades away, which is what makes clear glass read as glass.
+        const glass = rig.meshes?.glass && this.nodes.get(rig.meshes.glass);
+        if (glass?.render) {
+            glass.render.castShadows = false;
+            for (const mi of glass.render.meshInstances) {
+                mi.material.opacityFadesSpecular = false;
+                mi.material.update();
+            }
+        }
 
         this.restPose = new Map();   // (named so it does not hide the rest() method)
         const keep = (n) => {
@@ -274,6 +294,7 @@ export class Gearling {
         this.looks = [];
         this.stills = [];
         this.blinkTimes = [];
+        this.eyeBlinks = [];
         this.autoBlinks = true;
         this.autoGlances = true;
         this.T = 0;
@@ -451,17 +472,40 @@ export class Gearling {
     /**
      * Both eyes dart to a world point ([x, y, z] or a Vec3; null looks straight ahead) at game time `at`.
      * Later orders are dropped. `dart` is the seconds the move takes.
+     *
+     * A big change of look takes a blink with it (LOOK_BLINK degrees or more, measured as the order is given;
+     * `blink` true or false says so outright). The lids come down first and the eyes cross behind them, half
+     * way in the middle of the lids' shut hold, so the eyes are never seen sweeping all that way wide open. A
+     * short dart waits for the lids (`wait`, under a tenth of a second); a long one starts at once and the
+     * blink comes when it is half way.
      */
-    lookAt(point, { at = this.T, dart = DART } = {}) {
+    lookAt(point, { at = this.T, dart = DART, blink = null } = {}) {
         this.looks = this.looks.filter((e) => e.t <= at);
-        this.looks.push({ t: at, point: point ? v3(point) : null, dart: Math.max(1e-3, dart) });
+        const last = this.looks[this.looks.length - 1];
+        const order = { t: at, point: point ? v3(point) : null, dart: Math.max(1e-3, dart), turn: 0, wait: 0, blink: null, blinksEnd: last ? last.blinksEnd : -Infinity };
+        for (const eye of this.eyes) order.turn = Math.max(order.turn, turnDeg(this.lookAngles(eye, at), this.anglesTo(eye, order.point)));
+        if (blink ?? order.turn >= LOOK_BLINK) {
+            const mid = BLINK.shut + BLINK.hold / 2, half = HALF_WAY * order.dart;
+            order.wait = Math.max(0, mid - half);
+            order.blink = at + Math.max(0, half - mid);
+            order.blinksEnd = Math.max(order.blinksEnd, order.blink + BLINK_LEN);
+        }
+        this.looks.push(order);
         return this;
     }
 
-    /** One blink starting at game time t (not while still). */
-    blinkAt(t = this.T) {
-        this.blinkTimes.push(t);
-        this.blinkTimes.sort((a, b) => a - b);
+    /**
+     * One blink starting at game time t (not while still). `eye` names one eye (its side in the rig map) to
+     * shut that eye alone while the other stays open: a wink. `hold` is the seconds it stays shut.
+     */
+    blinkAt(t = this.T, { eye = null, hold = BLINK.hold } = {}) {
+        if (eye === null && hold === BLINK.hold) {
+            this.blinkTimes.push(t);
+            this.blinkTimes.sort((a, b) => a - b);
+        } else {
+            this.eyeBlinks.push({ t, eye, hold: Math.max(0, hold) });
+            this.eyeBlinks.sort((a, b) => a.t - b.t);
+        }
         return this;
     }
 
@@ -523,7 +567,7 @@ export class Gearling {
         return starts.filter((t) => !this.isStill(t));
     }
 
-    /** How shut the eyes are at T from blinks (0 open, 1 shut). */
+    /** How shut both eyes are at T from blinks (0 open, 1 shut): the automatic ones, the ordered ones and the ones that go with a big change of look. */
     blinkValue(T) {
         let b = 0;
         const A = AUTO;
@@ -532,6 +576,21 @@ export class Gearling {
         for (const t of this.blinkTimes) {
             if (t > T) break;
             if (T - t <= BLINK_LEN && !this.isStill(t)) b = Math.max(b, blinkShape(T - t));
+        }
+        for (let i = this.looks.length - 1; i >= 0; i--) {
+            const e = this.looks[i];
+            if (e.blinksEnd < T) break;         // every blink of this order and the ones before it is over
+            if (e.blink !== null && e.blink <= T && !this.isStill(e.blink)) b = Math.max(b, blinkShape(T - e.blink));
+        }
+        return Math.max(b, this.eyeBlinkValue(T, null));
+    }
+
+    /** How shut the blinks ordered for one eye alone make it at T (`side` null: the ones for both eyes that have their own hold). */
+    eyeBlinkValue(T, side) {
+        let b = 0;
+        for (const w of this.eyeBlinks) {
+            if (w.t > T) break;
+            if (w.eye === side && !this.isStill(w.t)) b = Math.max(b, blinkShape(T - w.t, w.hold));
         }
         return b;
     }
@@ -554,10 +613,12 @@ export class Gearling {
         for (let i = Math.min(upTo, this.looks.length - 1); i >= 0; i--) if (this.looks[i].t <= T) { k = i; break; }
         if (k < 0) return [0, 0];
         const e = this.looks[k];
+        const start = e.t + e.wait;             // a dart that takes a blink with it waits for the lids
+        if (T < start) return this.lookAngles(eye, T, k - 1, depth);
         const to = this.anglesTo(eye, e.point);
-        const w = easeOut((T - e.t) / e.dart);
+        const w = easeOut((T - start) / e.dart);
         if (w >= 1) return to;
-        const from = depth < 4 ? this.lookAngles(eye, e.t, k - 1, depth + 1) : [0, 0];
+        const from = depth < 4 ? this.lookAngles(eye, start, k - 1, depth + 1) : [0, 0];
         return [from[0] + (to[0] - from[0]) * w, from[1] + (to[1] - from[1]) * w];
     }
 
@@ -574,17 +635,18 @@ export class Gearling {
             tmpQ2.setFromAxisAngle(eye.l, -pitch);
             tmpQ3.mul2(tmpQ1, tmpQ2).mul(eye.restR);
             eye.node.setLocalRotation(tmpQ3);
+            const shut = Math.max(blink, this.eyeBlinkValue(T, eye.side));     // both eyes' blinks, or this eye's own
             const lids = {};
             for (const lid of eye.lids) {
                 const qClip = lid.node.getLocalRotation().clone();
                 const aClip = twistDeg(tmpQ1.copy(lid.restR).invert().mul(qClip), lid.axis);
                 const a = aClip - eye.follow * pitch * lid.s;
-                const final = a + blink * (lid.shut - a);
+                const final = a + shut * (lid.shut - a);
                 tmpQ2.setFromAxisAngle(lid.axis, final - aClip);
                 lid.node.setLocalRotation(qClip.mul(tmpQ2));
                 lids[lid.which] = { clip: aClip, angle: final };
             }
-            this.now.eyes[eye.side] = { yaw, pitch, lids };
+            this.now.eyes[eye.side] = { yaw, pitch, blink: shut, lids };
         }
     }
 
@@ -612,7 +674,7 @@ export class Gearling {
             T: r(this.T), still: this.isStill(this.T), autoBlinks: this.autoBlinks, autoGlances: this.autoGlances,
             layers: (this.now.layers || []).map((l) => ({ name: l.name, t: r(l.t), weight: r(l.weight) })),
             blink: r(this.now.blink), glance: this.now.glance && { yaw: r(this.now.glance.yaw), pitch: r(this.now.glance.pitch) },
-            eyes: Object.fromEntries(Object.entries(this.now.eyes).map(([k, e]) => [k, { yaw: r(e.yaw), pitch: r(e.pitch), lids: Object.fromEntries(Object.entries(e.lids).map(([w, v]) => [w, { clip: r(v.clip), angle: r(v.angle) }])) }]))
+            eyes: Object.fromEntries(Object.entries(this.now.eyes).map(([k, e]) => [k, { yaw: r(e.yaw), pitch: r(e.pitch), blink: r(e.blink), lids: Object.fromEntries(Object.entries(e.lids).map(([w, v]) => [w, { clip: r(v.clip), angle: r(v.angle) }])) }]))
         };
     }
 

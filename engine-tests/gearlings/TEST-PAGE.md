@@ -47,7 +47,7 @@ exit 2 means the run couldn't start. A failed check doesn't change the exit code
 | Part | Command | Writes | What the result means |
 |---|---|---|---|
 | load | `run.mjs load --model SLUG --copy plain` (and web, lite) | `load.json` | The file in the engine on WebGPU: bytes, nodes, skins, joints, meshes, primitives, vertices, triangles, morph targets, textures, clips and extensions; rig-map nodes missing from the file (`missingNodes`) or the engine (`engineMissing`), duplicate names, clip channels the engine couldn't bind (`unbound`), the culling boxes and the game camera used. |
-| checks | `run.mjs checks --model SLUG` | `checks.json` | 15 checks (below), each PASS, FAIL or SKIP with its numbers; `tolerances` lists the bars, `summary` gives one line each. |
+| checks | `run.mjs checks --model SLUG` | `checks.json` | 18 checks (below), each PASS, FAIL or SKIP with its numbers; `tolerances` lists the bars, `summary` gives one line each. |
 | checks, spoiled | `run.mjs checks '{"spoil":true}' --model SLUG --tag spoil` | `checks-spoil.json` | The checks' own negative test: every custom culling box shrunk to 60% and a cube 10 mm smaller asked for. `fold` and `culling` must both fail; `ok: true` says they did. |
 | pose | `run.mjs pose '{"clip":"idle","t":1.5,"camera":"close"}' --model SLUG` | `pose/<clip>-<t>s-<camera>.png` | One still. Arguments: `clip` and `t`, or `fold` (0 working body to 1 the block, on the clip that ends in the block); `camera` (game, close, front, side, back, top, face); `look` ([x,y,z] or "camera"); `still` (default true: no automatic blinks or glances); `box` ("rest" or "block", for the framing). |
 | sheet | `run.mjs sheet '{"clip":"fold","camera":"close","n":8}' --model SLUG` | `sheet/<clip>-<camera>/`, `sheets/sheet-01.jpg` | n stills across a clip on one contact sheet: a loop at k/n of its length, a one-shot from its first frame to its last. |
@@ -55,7 +55,7 @@ exit 2 means the run couldn't start. A failed check doesn't change the exit code
 | light | `run.mjs light --model SLUG` | `light.json`, `light/matte-sphere.png` | The page's sky, sun and tone curve against aw-env-sky's matte-sphere table: 7 points, pass when every 8-bit channel is within 3. It leaves the Gearling out: it proves the page lights like the game. |
 | cost | `run.mjs cost --model SLUG` (`--quick`: 1920x1080 and the iPad size for the selected copy, e.g. `--quick --copy lite`) | `cost.json` | Uncapped frame, CPU and GPU times (p50, p95), GPU time per pass (`gpuPassMsP50`), draw calls, triangles and joints for 1 and 10 Gearlings at 1920x1080 and 1280x720 (web, lite) and 2160x1620 (selected copy, web by default); three readings each, the quickest frame kept, the load average beside each. `ipad` is an [estimate] for a 2020 iPad: Mac GPU ms at 2160x1620 x 30 (range x 25 to x 40), CPU ms x 3.3, and / 0.83 after heat. |
 
-### The 15 checks
+### The 18 checks
 
 - nodes: every `expect_nodes` node is in the file and in the engine.
 - rest: every skin joint rests with no turn and scale 1 (file and engine).
@@ -68,8 +68,17 @@ exit 2 means the run couldn't start. A failed check doesn't change the exit code
   on the floor (file and engine).
 - unfold: the clip that starts in the block ends at rest.
 - eyes: the eyes turn to targets inside the rig limits and stop at the limits outside them.
-- lids: both lids of each eye shut to the rig-map angle and open again.
+- lids: both lids of each eye shut to the rig-map angle and open again, and follow the eye's pitch by the rig
+  map's `lid_follow`.
 - blink: a blink plays at 30 fps on the game clock: the lids reach shut and are open again by its end.
+- autoBlink: the automatic blinks fire on the game clock (25.6 s at 60 steps a second, glances on): every lid
+  reaches shut and is open again after each one.
+- wink: one eye shuts while the other stays open, each eye in turn (`blinkAt(t, { eye })`): the lid joints
+  against the rig-map angles, and drawn vertices move at the shut eye only.
+- lookBlink: eyes that move. A change of look of 20 degrees or more takes a blink with it (the lids are at
+  least half shut while the eyes cross), a small one does not, `lookAt(point, { blink: false })` turns it off,
+  and the eyes dart (2.5 frames at 24 a second at most). The rules are character-motion's
+  `look_blink_check.py` and `eye_dart_check.py`.
 - markers: every marker and the collision node are there; the collision node is not drawn.
 - culling: every drawn vertex stays inside its mesh instance's culling box at every sampled pose.
 - nan: no NaN or infinity in any node's world matrix or any skinned vertex at any sampled pose.
@@ -84,6 +93,7 @@ exit 2 means the run couldn't start. A failed check doesn't change the exit code
 | moves | Every clip in the rig map from the game camera, its name on screen, cross-faded as the runtime does (drive played in place). |
 | fold | Fold and unfold, once close and once from the game distance, with an eased dolly between. |
 | face | The eyes follow a moving target, dart, blink, and the lids half-close (three-quarter camera). |
+| blink | Close on the eyes, camera still: two blinks, each eye shut alone, a big glance with its blink, a slow look up and down with the lids following. |
 | idle | Two idle loops with the runtime's eye darts and blinks, filmed with a stationary camera. |
 | clasp | Two blocks spaced as the rig map's `clasp` block says (or the fallback) play clasp, then unclasp. |
 | stills | PNGs from the game distance and close: front three-quarter, side, back, the block (`stills/`). |
@@ -109,7 +119,7 @@ node engine-tests/gearlings/run.mjs film moves --model digger --studio --view "$
 ```
 
 Use the same `--view` for the opening angle of the turntable. The orbit includes extra room around the moving boom and tracks. In the moves film, `clipDistances` gives a longer stroke its own framing distance; the lens eases back before the stroke. The face film takes its close-up distance and target
-from the two eyeballs in the rig. Stills use the web copy. The 15 engine checks use the normal game lighting.
+from the two eyeballs in the rig. Stills use the web copy. The 18 engine checks use the normal game lighting.
 Each film report records the shake verdict in `result.shakePass`.
 
 ## What the page reads from the rig map

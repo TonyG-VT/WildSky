@@ -432,6 +432,8 @@ class Crew:
         self.joints = {}            # name -> (name, parent, pos, extras); parents always come first
         self.templates = {}         # name -> (name, obj, importance, uv, ao_group, shell)
         self.instances = []         # (template, joint, matrix, name)
+        self.glass = []             # the same for see-through parts: kept apart, so no map or bake ever meets them
+        self.glass_objs = []        # their objects in the last stage()
         self.markers = {}           # name -> (name, joint, pos, out, what)
         self.coll = None            # (min corner, max corner) in root space
         self.shell_joints = ['cowl', 'lid']
@@ -469,7 +471,7 @@ class Crew:
         return name
 
     def template(self, name, obj, importance=1.0, uv='smart', smooth_angle=35.0, ao_group='body', shell=False,
-                 final=True):
+                 final=True, glass=False):
         """Register a piece of geometry that one or more copies are placed from. The object is used up.
 
         importance  texture detail it gets, 1 = the same as everything else, 4 = twice as fine
@@ -487,6 +489,9 @@ class Crew:
                              shell (in the block it hides just under the skin)
                     'lid'    a part that swings out of hiding (an eyelid tucked into its housing at rest): traced
                              at rest, shaded only by the other lids
+                    'eye'    a part of a built eye, which turns under its lids: shaded only by the eye's own parts
+        glass       a see-through part (a cornea): it takes no room on the texture and is never baked; the game
+                    file carries it as a see-through mesh of its own
         """
         if not NAME_RE.match(name):
             raise ValueError('template names are small letters, digits, dots and dashes: %r' % name)
@@ -494,6 +499,8 @@ class Crew:
             raise ValueError('template %r already exists' % name)
         if uv not in ('smart', 'keep', 'swatch'):
             raise ValueError(uv)
+        if glass and shell:
+            raise ValueError('template %r: a see-through part cannot be a shell part' % name)
         if obj.parent is not None or obj.modifiers:
             raise ValueError('template %r: apply modifiers and clear the parent first' % name)
         me = obj.data
@@ -516,7 +523,8 @@ class Crew:
         obj.name = me.name = 'tpl-' + name
         obj.hide_render = True
         K.link(obj, self._tcol)
-        t = SimpleNamespace(name=name, obj=obj, importance=float(importance), uv=uv, ao_group=ao_group, shell=shell)
+        t = SimpleNamespace(name=name, obj=obj, importance=float(importance), uv=uv, ao_group=ao_group, shell=shell,
+                            glass=bool(glass))
         self.templates[name] = t
         return t
 
@@ -530,7 +538,7 @@ class Crew:
             raise ValueError('no joint %r' % joint)
         inst = SimpleNamespace(template=t, joint=joint, name=name or template,
                                matrix=matrix.copy() if matrix is not None else Matrix.Identity(4))
-        self.instances.append(inst)
+        (self.glass if t.glass else self.instances).append(inst)
         return inst
 
     def part(self, name, obj, joint, **kw):
@@ -620,10 +628,13 @@ class Crew:
         for ob in self._staged:
             K.remove(ob)
         self._staged = []
+        self.glass_objs = []
 
-    def stage(self, pose=None, block=0.0, root=None, tag='stage', clear=True):
+    def stage(self, pose=None, block=0.0, root=None, tag='stage', clear=True, glass=True):
         """Stand the body up as real objects in a pose, to look at or render. `block` is how far the cowl has
-        changed into the block (0 to 1). `root` moves the whole Gearling; clear=False adds a second one."""
+        changed into the block (0 to 1). `root` moves the whole Gearling; clear=False adds a second one.
+        Returns one object per crew.instances entry, in that order. The see-through parts stand too (in
+        crew.glass_objs, not in the list returned) unless glass=False, which is what a bake wants."""
         if clear:
             self.unstage()
         if isinstance(pose, dict):
@@ -648,15 +659,24 @@ class Crew:
             ob.hide_render = False
             objs.append(ob)
         self._staged += objs
+        if glass:
+            for i, inst in enumerate(self.glass):
+                ob = bpy.data.objects.new('%s-g%02d-%s' % (tag, i, inst.name), inst.template.obj.data)
+                ob.matrix_world = R0 @ delta[inst.joint] @ inst.matrix
+                self._scol.objects.link(ob)
+                ob.hide_render = False
+                self.glass_objs.append(ob)
+                self._staged.append(ob)
         bpy.context.view_layer.update()
         return objs
 
     def triangles(self):
-        return sum(tri_count(i.template.obj.data) for i in self.instances)
+        return sum(tri_count(i.template.obj.data) for i in self.instances + self.glass)
 
     def report(self):
         return {'slug': self.slug, 'id': self.gid, 'lite': self.lite, 'joints': len(self.joints),
-                'templates': len(self.templates), 'instances': len(self.instances), 'triangles': self.triangles(),
+                'templates': len(self.templates), 'instances': len(self.instances), 'glass': len(self.glass),
+                'triangles': self.triangles(),
                 'markers': sorted(self.markers)}
 
     # ------------------------------------------------------------------ preview renders

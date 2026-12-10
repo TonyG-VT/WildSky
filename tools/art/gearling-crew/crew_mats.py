@@ -31,12 +31,20 @@ NOMINAL = {
     'rubber': ((0.035, 0.035, 0.035), 0.70, 0.0),
     'dark': ((0.022, 0.019, 0.017), 0.80, 0.0),
     'eye': ((0.96, 0.95, 0.92), 0.06, 0.0),
+    # the built eye (crew_parts.add_bezel_eyes): the white, the set-in iris (the crew member's own eye colour), the
+    # pupil, the clear cornea over them, and the dark strip under the upper lid's edge
+    'eye-white': ((0.745, 0.715, 0.66), 0.30, 0.0),
+    'eye-iris': (None, 0.35, 0.0),
+    'eye-pupil': ((0.002, 0.002, 0.002), 1.0, 0.0),
+    'eye-glass': ((1.0, 1.0, 1.0), 0.04, 0.0),
+    'lid-shade': ((0.10, 0.05, 0.035), 1.0, 0.0),
     'worn-enamel': ((0.70, 0.36, 0.21), 0.53, 0.0),
     'scoured-steel': ((0.60, 0.59, 0.56), 0.39, 0.78),
     'cast-iron': ((0.31, 0.30, 0.285), 0.59, 0.68),
     'antique-brass': ((0.63, 0.53, 0.385), 0.5, 0.76),
     # the procedural-shading lesson's recipes (paint_kit.py) and two darker worked metals, so far only the digger's
     'lesson-paint': (None, 0.46, 0.0),
+    'lesson-lid': (None, 0.46, 0.0),
     'lesson-brass': ((0.62, 0.50, 0.31), 0.42, 0.9),
     'dark-iron': ((0.23, 0.215, 0.20), 0.60, 0.68),
     'worn-steel': ((0.46, 0.45, 0.43), 0.50, 0.70),
@@ -50,6 +58,7 @@ WORKED = {
 }
 BARE_METAL = (0.62, 0.60, 0.57)     # what shows where paint has chipped (sRGB)
 GRIME = (0.16, 0.12, 0.10)          # what gathers in hollows (sRGB)
+GLASS_SHINE = 1.3                   # the clear cornea's shine, as a multiple of plain glass's (the highlight reads)
 
 
 def lin(c):
@@ -274,7 +283,10 @@ class Materials:
         self.eye_rgb = tuple(eye_rgb)
         self.seed = seed
         self.alias = {'lid': lid}
+        self.lid_tone = 1.0      # the lesson recipe's eyelid paint, as a multiple of the body's (sRGB values)
         self.eye_deg = None      # (iris, pupil) edges in degrees from straight ahead; None keeps the crew's 40 and 19
+        self.eye_span = None     # the built eye: (the pupil's edge, the iris's rim) in metres from the look axis
+        self.eye_lid_deg = None  # the built eye: where the upper lid's edge rests, degrees above straight ahead
         self.height_z = (0.0, 0.4)   # the lesson recipes' Height: 0 to 1 over this range of tpos z (darker low down)
         self.lesson = {}         # extra settings for the lesson recipes' groups, by key (paint_kit's arguments)
         self.mats = {}
@@ -292,7 +304,7 @@ class Materials:
                 m = self._enamel(key)
             elif key in WORKED:
                 m = self._worked_steel(key)
-            elif key in ('lesson-paint', 'lesson-brass'):
+            elif key in ('lesson-paint', 'lesson-brass', 'lesson-lid'):
                 m = self._lesson(key)
             elif key == 'antique-brass':
                 m = self._antique_brass(key)
@@ -300,8 +312,12 @@ class Materials:
                 m = self._metal(key, NOMINAL[key][0], NOMINAL[key][1], tarnish=0.4)
             elif key in ('steel', 'gunmetal'):
                 m = self._metal(key, NOMINAL[key][0], NOMINAL[key][1], tarnish=0.15)
-            elif key in ('rubber', 'dark'):
+            elif key in ('rubber', 'dark', 'lid-shade'):
                 m = self._plain(key, NOMINAL[key][0], NOMINAL[key][1], NOMINAL[key][2])
+            elif key in ('eye-white', 'eye-iris', 'eye-pupil'):
+                m = self._eye_part(key)
+            elif key == 'eye-glass':
+                m = self._glass(key)
             elif key == 'eye':
                 m = self._eye(key, self.eye_rgb)
             else:
@@ -320,7 +336,9 @@ class Materials:
             key = self.alias.get(key, key)
         rgb, rough, metal = NOMINAL[key]
         if rgb is None:
-            rgb = self.paint_rgb
+            rgb = self.eye_rgb if key == 'eye-iris' else self.paint_rgb
+        if key == 'lesson-lid':
+            rgb = tuple(c * self.lid_tone for c in rgb)
         if key == 'dark':
             return lin(rgb), rough, metal
         return lin(rgb), rough, metal
@@ -453,12 +471,18 @@ class Materials:
         """Blender Studio's Procedural Shading lessons 015-017 as paint_kit's groups, fed the crew's masks (Edge, AOs,
         AOb), tpos as the noise position and a Height from tpos z: 'lesson-paint' is the body's paint over bare metal,
         worn on edges that stick out, dirty in seams and darker low down; 'lesson-brass' is old brass, dark in
-        creases, bright on edges, in tarnish patches. Bump as the lesson wires it (distance 1.5 mm, strength 0.6)."""
+        creases, bright on edges, in tarnish patches. Bump as the lesson wires it (distance 1.5 mm, strength 0.6).
+        'lesson-lid' is the body's paint for an eyelid, with the lid's own settings on top of the paint's. A lid's
+        tpos is measured from its eye's centre, which the Height range would read as the very bottom of the body
+        (dark and sooty), so a lid takes the top of the range."""
         import paint_kit as PK
         m, nk, bsdf, out, masks = self._new(key)
         kw = dict(self.lesson.get(key, {}))
-        if key == 'lesson-paint':
-            kw.setdefault('paint', _rgba(lin(self.paint_rgb)))
+        if key == 'lesson-lid':
+            kw = dict(self.lesson.get('lesson-paint', {}), **kw)
+        if key in ('lesson-paint', 'lesson-lid'):
+            tone = self.lid_tone if key == 'lesson-lid' else 1.0
+            kw.setdefault('paint', _rgba(lin(tuple(c * tone for c in self.paint_rgb))))
             group = PK.worn_paint_group('crew-' + key, **kw)
         else:
             group = PK.aged_brass_group('crew-' + key, **kw)
@@ -469,7 +493,7 @@ class Materials:
         nk.link(self._pos(nk), gn.inputs['Pos'])
         hr = nk.new('ShaderNodeMapRange')
         hr.clamp = True
-        nk.link(nk.xyz(nk.attr_vec('tpos'))[2], hr.inputs['Value'])
+        nk.put(hr.inputs['Value'], self.height_z[1] if key == 'lesson-lid' else nk.xyz(nk.attr_vec('tpos'))[2])
         hr.inputs['From Min'].default_value, hr.inputs['From Max'].default_value = self.height_z
         nk.link(hr.outputs['Result'], gn.inputs['Height'])
         normal = nk.bump(gn.outputs['Bump Height'], 0.0015, 0.6, nk.bevel(0.0013))
@@ -512,6 +536,53 @@ class Materials:
         rgb = lin(rgb_srgb)
         col = nk.mixc(nk.noise(self._pos(nk), 40.0, 2.0, 0.5), _rgba(rgb * 0.85), _rgba(rgb * 1.15))
         return self._finish(m, nk, bsdf, out, col, nk.val(rough0), nk.val(metal0))
+
+    def _eye_part(self, key):
+        """A part of the built eye: the white and the set-in iris as eye_kit shades them (streaks, rings and veins,
+        all from the part's own place), and the pupil, matte and near black: only the cornea over it shines. The
+        lesson's shade under the upper lid is not baked (eye_lid_deg is not passed on): on the ball it turns with the
+        eye and stains the white when the eye looks down."""
+        import eye_kit as EK
+        m, nk, bsdf, out, g = self._new(key)
+        rgb, rough, metal = self.nominal(key)
+        normal = None
+        if key == 'eye-white':
+            col = EK.white(nk, rgb, self.eye_deg[0], ring=EK.ring_rgb(self.nominal('eye-iris')[0]))
+        elif key == 'eye-iris':
+            col, height = EK.iris(nk, rgb, self.eye_span)
+            normal = nk.bump(height, 0.0004, 0.6)
+        else:
+            col = nk.mixc(nk.val(0.0), _rgba(rgb), _rgba(rgb))
+            spec = bsdf.inputs.get('Specular IOR Level')
+            if spec is not None:
+                spec.default_value = 0.0
+        return self._finish(m, nk, bsdf, out, col, nk.val(rough), nk.val(metal), normal)
+
+    def _glass(self, key):
+        """The clear cornea: see-through, with only its own shine (stronger at a glancing angle), casting no shadow.
+        It is never baked: the game file carries it as a see-through mesh of its own."""
+        m, nk, bsdf, out, g = self._new(key)
+        nt = m.node_tree
+        rgb, rough, metal = self.nominal(key)
+        self._finish(m, nk, bsdf, out, nk.mixc(nk.val(0.0), _rgba(rgb), _rgba(rgb)), nk.val(rough), nk.val(metal))
+        clear = nt.nodes.new('ShaderNodeBsdfTransparent')
+        try:
+            shine = nt.nodes.new('ShaderNodeBsdfGlossy')
+        except RuntimeError:
+            shine = nt.nodes.new('ShaderNodeBsdfAnisotropic')
+        shine.inputs['Roughness'].default_value = rough
+        fres = nt.nodes.new('ShaderNodeFresnel')
+        fres.inputs['IOR'].default_value = 1.5
+        path = nt.nodes.new('ShaderNodeLightPath')
+        fac = nk.mul(nk.math('MULTIPLY_ADD', fres.outputs[0], GLASS_SHINE, 0.0, clamp=True),
+                     nk.inv(path.outputs['Is Shadow Ray']))
+        mix = nt.nodes.new('ShaderNodeMixShader')
+        nt.links.new(fac, mix.inputs[0])
+        nt.links.new(clear.outputs[0], mix.inputs[1])
+        nt.links.new(shine.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out.inputs['Surface'])
+        self.socks[m.name]['surface'] = mix.outputs[0]
+        return m
 
     def _eye(self, key, iris_srgb):
         """An eyeball whose template looks along -Y from its own origin: white, a dark ring, a streaked iris that is

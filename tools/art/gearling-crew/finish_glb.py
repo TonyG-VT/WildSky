@@ -118,6 +118,8 @@ def write_glb(path, spec):
         markers  [{name, joint, translation, extras, rotation (optional [x, y, z, w])}]
         body     {pos, nrm, uv, joint, idx}                      float arrays per point, idx (n, 3)
         shell    {pos, nrm, uv, joint, idx, dpos, dnrm}          dpos, dnrm: the 'block' morph's differences
+        glass    {pos, nrm, uv, joint, idx, opacity, roughness}  optional: the see-through parts, as a mesh of their
+                                                                 own (slug-glass) with a clear material of its own
         collision (lo, hi)
         images   {'colour': png, 'orm': png, 'normal': png or None, 'emissive': png or None}
         occlusion  bool: the orm picture's red channel is used as occlusion
@@ -129,7 +131,7 @@ def write_glb(path, spec):
     jix = {j['name']: i for i, j in enumerate(joints)}
     wide_joints = nj > 255
 
-    # ---- nodes: root, joints, markers, body, shell, collision
+    # ---- nodes: root, joints, markers, body, shell, collision, then the glass when there is any
     nodes = [{'name': spec['root']}]
     if spec.get('root_extras'):
         nodes[0]['extras'] = spec['root_extras']
@@ -154,6 +156,10 @@ def write_glb(path, spec):
     for i, m in enumerate(markers):
         kids[1 + jix[m['joint']]].append(1 + nj + i)
     kids[0] += [i_body, i_shell, i_coll]
+    glass = spec.get('glass')
+    if glass:
+        nodes.append({'name': slug + '-glass', 'mesh': 3, 'skin': 0})
+        kids[0].append(i_coll + 1)
     for i, c in kids.items():
         if c:
             nodes[i]['children'] = c
@@ -228,6 +234,12 @@ def write_glb(path, spec):
     for i, k in enumerate(names):
         png = spec['images'][k]
         views[i] = {'buffer': 0, 'byteOffset': add(png), 'byteLength': len(png)}
+    if glass:                                    # after everything else, so nothing above changes its number
+        vg = vertices(glass)
+        ig, ig_t, ig_n = index_bytes(glass['idx'], len(vg))
+        views += [{'buffer': 0, 'byteOffset': add(vg.tobytes()), 'byteLength': vg.nbytes,
+                   'byteStride': vert.itemsize, 'target': ARRAY_BUFFER},
+                  {'buffer': 0, 'byteOffset': add(ig), 'byteLength': len(ig), 'target': ELEMENT_ARRAY_BUFFER}]
 
     def bounds(a):
         a = np.asarray(a, np.float32).reshape(-1, 3)
@@ -252,10 +264,13 @@ def write_glb(path, spec):
                  **bounds(morph['p'])),
             {'type': 'VEC3', 'componentType': F32, 'count': len(vs), 'bufferView': V_MORPH, 'byteOffset': 12},
             dict({'type': 'VEC3', 'componentType': F32, 'count': len(cpts), 'bufferView': V_COLL}, **bounds(cpts))]
+    if glass:
+        acc += attributes(ni + 6, len(vg), 17, vg['p'])                                              # 17..21
+        acc += [{'type': 'SCALAR', 'componentType': ig_t, 'count': ig_n, 'bufferView': ni + 7}]      # 22
 
-    def prim(first, indices, targets=None):
+    def prim(first, indices, targets=None, material=0):
         p = {'attributes': {'POSITION': first, 'NORMAL': first + 1, 'TEXCOORD_0': first + 2, 'JOINTS_0': first + 3,
-                            'WEIGHTS_0': first + 4}, 'mode': 4, 'material': 0, 'indices': indices}
+                            'WEIGHTS_0': first + 4}, 'mode': 4, 'material': material, 'indices': indices}
         if targets:
             p['targets'] = targets
         return p
@@ -297,6 +312,11 @@ def write_glb(path, spec):
         'bufferViews': views,
         'buffers': [{'name': slug, 'byteLength': size}],
     }
+    if glass:
+        g['meshes'].append({'name': slug + '-glass', 'primitives': [prim(17, 22, material=1)]})
+        g['materials'].append({'name': slug + '-glass', 'alphaMode': 'BLEND', 'pbrMetallicRoughness': {
+            'baseColorFactor': [1, 1, 1, float(glass.get('opacity', 0.03))], 'metallicFactor': 0,
+            'roughnessFactor': float(glass.get('roughness', 0.05))}})
     if used:
         g['extensionsUsed'] = used
     text = json.dumps(_clean(g), separators=(',', ':'), allow_nan=False).encode('utf-8')
@@ -310,9 +330,11 @@ def write_glb(path, spec):
         f.write(text)
         f.write(struct.pack('<II', len(blob), CHUNK_BIN))
         f.write(blob)
-    return {'bytes': total, 'index_type': {'body': 'uint16' if ib_t == U16 else 'uint32',
-                                           'shell': 'uint16' if ish_t == U16 else 'uint32'},
-            'joint_type': 'uint16' if wide_joints else 'uint8', 'images': names}
+    index_type = {'body': 'uint16' if ib_t == U16 else 'uint32', 'shell': 'uint16' if ish_t == U16 else 'uint32'}
+    if glass:
+        index_type['glass'] = 'uint16' if ig_t == U16 else 'uint32'
+    return {'bytes': total, 'index_type': index_type, 'joint_type': 'uint16' if wide_joints else 'uint8',
+            'images': names}
 
 
 # ---------------------------------------------------------------------------------------------- the reader

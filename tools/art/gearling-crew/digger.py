@@ -37,7 +37,7 @@ SLUG, GID = 'digger', 'gearling.02'
 # Burnt orange and amber brown, set by measuring Look C beside the matched render under its solved camera and light
 # (the lessons' scripts/colours.py: the shell paint's and the brass band's p10, p50 and p90 against Look C's).
 PAINT = (0.51, 0.31, 0.185)
-IRIS = (0.55, 0.32, 0.15)
+IRIS = (0.46, 0.296, 0.155)
 # The procedural-shading lesson's paint and old-brass recipes (paint_kit.py), set the same way: an even satin paint
 # whose tone patches are broad and gentle (stronger, smaller ones read as hammered metal in the soft highlight on the
 # roof), darker low down without turning red, and a matte, tarnished olive brass with soft highlights (lighter
@@ -51,6 +51,13 @@ LESSON_PAINT = dict(variation=0.2, var_scale=30.0, paint_rough=(0.46, 0.58), low
                     metal=PK.srgb(68, 60, 52), metal_metallic=0.6, metal_rough=0.5, scratch_rough=0.5,
                     scratch_amount=0.6, dirt_small=1.7, flat_margin=0.06, chip_scale=40.0, wear=1.1,
                     chip_strength=2.4)
+# The eyelids wear the body's paint, kept clean: a lid wipes itself with every blink, and dirt or a chip on it reads
+# as a stain across the eye when it shuts (the paint's chip noise put a dark iron cloud across each shut lid).
+LESSON_LID = dict(dirt_amount=0.0, scratch_amount=0.2, wear=0.0, chip_strength=0.0,
+                  # the body's 3.5 cm tone patches leave a 7 cm lid one flat tone, which reads as plastic beside the
+                  # brass: a lid's are about 8 mm and gentler, with more play in the roughness
+                  variation=0.13, var_scale=120.0, paint_rough=(0.44, 0.60))
+LID_TONE = 0.92     # the lids' paint as a multiple of the body's: a little deeper, as Look C's lids are
 LESSON_BRASS = dict(brass=PK.srgb(172, 148, 112), tarnish=PK.srgb(116, 106, 84), brass_rough=(0.48, 0.64),
                     tarnish_rough=0.72, edge_bright=0.18, edge_rough=0.42, crease_amount=0.25,
                     tarnish_amount=1.0, tarnish_base=0.62, tarnish_metallic=0.40, grime_metallic=0.30)
@@ -78,12 +85,19 @@ EYE_X, EYE_Z = 0.0965, 0.243
 EYE_PROUD = 0.002
 EYE_TILT = 8.0
 EYE_GAZE_UP = -5.0
-# The lids: a fat rounded bead along each edge (tapering faster toward the sides, so it stays inside the bezel), the
-# upper lid over about 9% of the opening and the lower over about 4.5% at rest (measured on the built mesh by the
-# lessons' measure_lids.py), both closing past each other to blink. The bezel is a heavy cast ring, as Look C's: 10 mm
-# across on the face, its crown 3.8 mm proud of the lip, so the eye sits down inside it.
-EYE_GEO = dict(screws=0, up_bead=0.0042, low_bead=0.0028, bead_deg=10.0, bead_taper=1.5, upper_open=30.0,
-               lower_open=-34.0, upper_shut=38.0, lower_shut=-30.0, out_r=0.0355, crest_above_lip=0.0038)
+# The lids: visors with a rolled edge (thinning toward the sides and back), both rolls the same height (39.9 mm from
+# the ball's centre, 1.9 mm over the ball: higher and a blink puffs the eye forward) so that shut they make one
+# closed surface; the upper one has a thin dark strip lying on the ball under its edge. At rest the lower
+# lid is tucked out of sight behind the bezel's lip (Look C shows none), so rest_cover is how much of the opening
+# the upper lid covers at rest, seen along the bezel's axis: the one number to change (0.128 now; Look C's upper lid
+# comes down over about a third, 0.333). The upper lid's rest edge and both blink turns follow from it
+# (crew_parts.bezel_geometry): the lower lid does 0.3 of the travelling, so the upper lid does most of the blink.
+# The eye is built: a white, a set-in iris 0.6 of the opening across with the pupil (half the iris) as its own part,
+# and a clear cornea over them. The bezel is a heavy cast ring, as Look C's: 10 mm across on the face, its crown
+# 3.8 mm proud of the lip, so the eye sits down inside it.
+EYE_GEO = dict(screws=0, low_bead=0.00169, bead_deg=8.0, bead_taper=1.5, rest_cover=0.128,
+               lower_open=-42.5, lower_share=0.30, out_r=0.0355, crest_above_lip=0.0038, iris_deg=24.5,
+               pupil_deg=12.2, iris_depth=0.0034)
 DRIVE_AXLE = (0.068, -0.141, 0.073)
 
 # The broad, linked shoes wrap around the end wheels. Their raised ribs rest on the floor.
@@ -289,9 +303,10 @@ def build(lite=False, tex=None):
     crew = CK.Crew(SLUG, GID, skill='digs', colour='burnt orange', paint_rgb=PAINT, eye_rgb=IRIS, lite=lite, tex=atlas_size,
                    seed=2)
     # Paint, lids and brass are the procedural-shading lesson's recipes (paint_kit.py); the tracks are dark iron.
-    crew.mats.alias.update(paint='lesson-paint', lid='lesson-paint', steel='scoured-steel', gunmetal='dark-iron')
+    crew.mats.alias.update(paint='lesson-paint', lid='lesson-lid', steel='scoured-steel', gunmetal='dark-iron')
     crew.mats.height_z = (COWL_C[2] - COWL_H[2], COWL_C[2] + COWL_H[2] + 0.006)   # darker low down on the cover
-    crew.mats.lesson.update({'lesson-paint': LESSON_PAINT, 'lesson-brass': LESSON_BRASS})
+    crew.mats.lesson.update({'lesson-paint': LESSON_PAINT, 'lesson-brass': LESSON_BRASS, 'lesson-lid': LESSON_LID})
+    crew.mats.lid_tone = LID_TONE
     eye_g = CP.bezel_geometry(EYE_GEO)
     crew.mats.eye_deg = (eye_g['iris_deg'], eye_g['pupil_deg'])     # before anything makes the eye material
     crew.shell_joints = ['cowl']

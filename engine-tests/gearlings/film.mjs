@@ -5,6 +5,7 @@
 //   moves      every clip in the rig map from the game camera, its name on screen, cross-faded as the runtime does
 //   fold       fold and unfold, once close and once from the game distance (an eased dolly between)
 //   face       the eyes follow a moving target, dart, blink, and the lids half-close
+//   blink      close on the eyes, camera still: blinks, each eye shut alone, a big glance with its blink, lids following
 //   idle       two working idle loops, with the runtime's eye darts and blinks
 //   clasp      two blocks spaced as the rig map says play clasp, then unclasp
 //   stills     PNGs from the game distance and close up: front three-quarter, side, back, the block
@@ -283,6 +284,51 @@ async function face(s, o, info, P) {
     return f.finish();
 }
 
+/** Close on the eyes from a camera that never moves: blinks, each eye shut alone, a big glance with its blink, and
+ *  the lids following a slow look up and down. */
+async function blink(s, o, info, P) {
+    const f = new Film(s, 'blink', o);
+    const e = P.eyesMid;                                   // the eyes' middle, world
+    const reach = P.eyeSpread * 1.1;                       // the plane the eyes look at, this far in front of them
+    const at = (x, y) => [e[0] + x, e[1] + y, e[2] + reach];
+    const view = { target: e, yaw: -18, pitch: 5, distance: P.eyeSpread * 3.5, fov: 22, label: 'film' };
+    const sx = Math.tan(Math.min(...P.eyeLimits.map((l) => l.yaw)) * 0.85 * Math.PI / 180) * reach;
+    const sy = Math.tan(Math.min(...P.eyeLimits.map((l) => l.pitch)) * 0.8 * Math.PI / 180) * reach;
+    const wait = (seconds) => f.shot(seconds, () => ({ cam: view }));
+    await runPart(s.page, 'act', { autoBlinks: false, autoGlances: false, still: false });
+    f.mark('eyes open, looking ahead');
+    await f.step({ cam: view, acts: [{ look: at(0, 0), lookBlink: false, marker: null }], label: 'eyes  ·  open', note: '' });
+    await wait(0.8);
+    f.mark('two blinks');
+    for (let k = 0; k < 2; k++) {
+        await f.step({ cam: view, acts: [{ blink: true }], label: 'eyes  ·  blink' });
+        await wait(0.9);
+    }
+    for (const side of P.eyeLimits.map((l) => l.side)) {
+        f.mark(`eye ${side} shuts alone`);
+        await f.step({ cam: view, acts: [{ blink: { eye: side, hold: 0.5 } }], label: `eyes  ·  one shuts alone (${side})` });
+        await wait(1.3);
+    }
+    f.mark('a big change of look, with its blink');
+    await f.step({ cam: view, acts: [{ look: at(-sx, 0) }], label: 'eyes  ·  big glance, the lids shut as the eyes cross' });
+    await wait(1.0);
+    await f.step({ cam: view, acts: [{ look: at(sx, 0) }] });
+    await wait(1.0);
+    await f.step({ cam: view, acts: [{ look: at(0, 0) }] });
+    await wait(0.7);
+    f.mark('a slow look up, then down: the lids follow the eyes');
+    await f.step({ cam: view, acts: [{ look: at(0, sy), dart: 0.4, lookBlink: false }], label: 'eyes  ·  up and down, the lids follow' });
+    await wait(1.0);
+    await f.step({ cam: view, acts: [{ look: at(0, -sy), dart: 0.5, lookBlink: false }] });
+    await wait(1.1);
+    f.mark('ahead again and a last blink');
+    await f.step({ cam: view, acts: [{ look: at(0, 0), dart: 0.4, lookBlink: false }], label: 'eyes  ·  blink' });
+    await wait(0.7);
+    await f.step({ cam: view, acts: [{ blink: true }] });
+    await wait(0.9);
+    return f.finish();
+}
+
 async function clasp(s, o, info, P) {
     const f = new Film(s, 'clasp', o);
     const C = P.clasp;
@@ -337,7 +383,7 @@ async function stills(s, o, info, P) {
     return { pictures: shots };
 }
 
-const FILMS = { turntable, moves, fold, face, idle, clasp, stills };
+const FILMS = { turntable, moves, fold, face, blink, idle, clasp, stills };
 
 /** What the films need from the page, from the rig map: clip order and lengths, fold and unfold, boxes, eyes. */
 async function plan(s, info) {

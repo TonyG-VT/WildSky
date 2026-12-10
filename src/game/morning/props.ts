@@ -150,12 +150,12 @@ export async function loadModel(app: AppBase, url: string): Promise<Entity> {
     return root;
 }
 
-// Index just the two work areas. Interpolate the rendered low-tier ground under each foot.
+// Whole-island terrain height for placing scenery and feet. Capsule support comes from swept collision.
 export function floorOf(island: Entity) {
     const p: number[] = [],
         indices: number[] = [];
     const v = new Vec3();
-    for (const name of ['island.ground.collision', 'island.rock.collision', 'island.steps.collision']) {
+    for (const name of ['island.ground.collision', 'island.rock.collision', 'island.steps.collision', 'island.pier-crowns.collision']) {
         const surface = island.findByName(name) as Entity;
         for (const instance of surface.render!.meshInstances) {
             if (!instance.mesh) continue;
@@ -182,7 +182,6 @@ export function floorOf(island: Entity) {
             xmax = Math.floor(Math.max(p[a], p[b], p[c]));
         const zmin = Math.floor(Math.min(p[a + 2], p[b + 2], p[c + 2])),
             zmax = Math.floor(Math.max(p[a + 2], p[b + 2], p[c + 2]));
-        if (xmin > -49 || xmax < -102 || zmin > 19 || zmax < -82) continue;
         for (let x = xmin; x <= xmax; x++)
             for (let z = zmin; z <= zmax; z++) {
                 const k = x + ',' + z,

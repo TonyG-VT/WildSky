@@ -105,7 +105,10 @@ export class ViewCamera {
             const direction = add(back, [0, Math.sin(pitch * DEG), 0]);
             const end = add(source, mul(direction, full));
             const hit = this.w.sweepSphere(source, end, this.o.radius + 0.14, CAM_MASK);
-            if (hit.hit) clearance = Math.min(clearance, Math.max(0.8, hit.fraction * full - this.o.margin));
+            if (hit.hit) {
+                clearance = Math.min(clearance, Math.max(0.8, hit.fraction * full - this.o.margin));
+                if (clearance === 0.8) break; // No subsequent forecast can shorten the soft boom further.
+            }
         }
         return clearance;
     }
@@ -201,7 +204,7 @@ export class ViewCamera {
             let best = null;
             for (const add2 of [0, 12, 24, 36, 48]) {
                 const pp = Math.min(78, pitch0 + add2);
-                const b2 = boomAt(pp);
+                const b2 = pp === checkedPitch ? pick : boomAt(pp);
                 if (!best || Math.min(b2.soft, b2.hard) > Math.min(best.b.soft, best.b.hard) + 0.05) best = { add2: pp - pitch0, b: b2 };
                 if (Math.min(b2.soft, b2.hard) >= need) { best = { add2: pp - pitch0, b: b2 }; break; }
             }

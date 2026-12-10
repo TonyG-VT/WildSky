@@ -285,9 +285,17 @@ export class ViewCamera {
         // camera ball 3.56 cm into a wall. Retain its spring until the last centimetre.
         const hardStop = hardLen + o.margin - 0.01;
         if (this.dist > hardStop) { this.dist = hardStop; this.distVel = Math.min(0, this.distVel); }
-        // never inside the child: closer than 0.6 m to the look point, the camera lifts above its head instead
-        const camL = add(add(lookL, mul(dirL, this.dist)), [0, Math.max(0, 0.6 - this.dist), 0]);
-        const pos = toWorld(lv, camL);
+        // On a short boom, lift above the head only as far as both the eye's
+        // upward path and the raised boom clear the world (including low beams).
+        const pos = toWorld(lv, add(lookL, mul(dirL, this.dist)));
+        if (this.dist < 0.6) {
+            const lift = 0.6 - this.dist;
+            const raised = [pos[0], pos[1] + lift, pos[2]];
+            const ceiling = this.w.sweepSphere(pos, raised, o.radius, CAM_MASK);
+            if (ceiling.hit) raised[1] = pos[1] + Math.max(0, lift * ceiling.fraction - 0.01);
+            if (raised[1] > pos[1] && !this.w.sweepSphere(lookW, raised, o.radius, CAM_MASK).hit)
+                pos[1] = raised[1];
+        }
         const manual = input.held || Math.abs(this.tilt) >= 0.5 || Math.abs(this.lookYaw) >= 0.5;
         const tightFall = this.fallLedge && target.fallSpeed > 1.25 && Math.min(this.dist, forecast) < 0.97 * full;
         const aim = this.fallLook(dt, pos, lookW, target.pos[1] + o.look, tightFall, manual);

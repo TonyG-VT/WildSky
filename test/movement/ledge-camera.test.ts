@@ -3,6 +3,22 @@ import { AmmoWorld } from '../../engine-tests/movement/src/ammo-world.mjs';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { IslandWalk } from '../../src/game/morning/island-walk.mjs';
 import { ViewCamera } from '../../engine-tests/movement/src/view-camera.mjs';
+import { CAM_MASK, visibleShare } from '../../engine-tests/movement/src/camera.mjs';
+
+it('keeps the camera sphere and sight to the child clear below an overhead beam', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([2, 1, 0.1]), { pos: [0, 1, 0.84], tag: 'wall' });
+    world.add(world.box([2, 0.15, 0.25]), { pos: [0, 1.39, 0.55], tag: 'beam' });
+    const camera = new ViewCamera(world), eye = world.sphereShape(0.18);
+    const target = { pos: [0, 0, 0], yaw: 180, moving: false, turning: false };
+    for (let i = 0; i < 180; i++) {
+        const view = camera.update(1 / 60, target);
+        const contacts = world.contactsOf(eye, view.pos, CAM_MASK, 'view');
+        expect(contacts.some((hit: { depth: number }) => hit.depth > 0)).toBe(false);
+        expect(world.sweepSphere(view.look, view.pos, 0.18, CAM_MASK).hit).toBe(false);
+        expect(visibleShare(world, view, target.pos, { aspect: 4 / 3 })).toBeGreaterThanOrEqual(0.3);
+    }
+});
 
 it('hands an active ledge view straight back to a held mouse at its pitch limit', () => {
     const camera = new ViewCamera({ sweepSphere: () => ({ hit: false }) });

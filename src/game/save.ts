@@ -2,6 +2,7 @@
 // migration reads the roost checkpoint before the shell decides whether that section needs a backup.
 import { openKeeper } from '../core/keeper.ts';
 import { memoryStore, type SaveStore, type SectionReaders } from '../core/save.ts';
+import { migrateRunSave, RUN_SAVE_SECTION } from '../core/story-run.ts';
 import { openSaveStore, PLAYER_DATABASE_VERSION } from '../page/save-store.ts';
 
 export { PLAYER_DATABASE_VERSION };
@@ -10,7 +11,10 @@ const lessons = import.meta.glob<(raw: unknown) => unknown>('../../packages/roos
     eager: true, import: 'migrate'
 });
 const [readRoost] = Object.values(lessons);
-const sectionReaders: SectionReaders = readRoost ? { roost: readRoost } : {};
+const sectionReaders: SectionReaders = {
+    [RUN_SAVE_SECTION]: migrateRunSave,
+    ...(readRoost ? { roost: readRoost } : {})
+};
 
 export function openPlayerSave(store: SaveStore, onError: (message: string) => void) {
     return openKeeper(store, { onError, sectionReaders });

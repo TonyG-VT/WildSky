@@ -77,6 +77,39 @@ export class ViewCamera {
         return { step, vel };
     }
 
+    // The wide sweep gives the existing distance spring time to pull in before a
+    // corner or a projecting sign crosses the narrow safety sweep. Forecast the
+    // current arc for half a second, without steering the player or the camera.
+    clearanceAhead(look, yaw, pitch, full, dt) {
+        const previous = this.previousMotion;
+        const spin = previous ? clamp(angleBetween(previous.yaw, yaw) / dt, -this.o.vmax, this.o.vmax) : 0;
+        this.previousMotion = { look, yaw, spin };
+        if (!previous) return full;
+        const velocity = look.map((value, i) => (value - previous.look[i]) / dt);
+        if (Math.hypot(...velocity) <= 0.05 && Math.abs(spin) <= 1) return full;
+
+        const acceleration = clamp((spin - previous.spin) / dt, -720, 720);
+        const limit = Math.max(120, Math.abs(spin));
+        const interval = 1 / 12;
+        const source = [...look];
+        let angle = 0, omega = spin, clearance = full;
+        for (let i = 0; i < 6; i++) {
+            const next = clamp(omega + acceleration * interval, -limit, limit);
+            angle += (omega + next) * interval / 2;
+            omega = next;
+            const c = Math.cos(angle * DEG), s = Math.sin(angle * DEG);
+            source[0] += (c * velocity[0] + s * velocity[2]) * interval;
+            source[1] += velocity[1] * interval;
+            source[2] += (c * velocity[2] - s * velocity[0]) * interval;
+            const back = mul(dirOf(yaw + angle), -Math.cos(pitch * DEG));
+            const direction = add(back, [0, Math.sin(pitch * DEG), 0]);
+            const end = add(source, mul(direction, full));
+            const hit = this.w.sweepSphere(source, end, this.o.radius + 0.14, CAM_MASK);
+            if (hit.hit) clearance = Math.min(clearance, Math.max(0.8, hit.fraction * full - this.o.margin));
+        }
+        return clearance;
+    }
+
     /** One drawn frame. target: { pos (drawn feet, world), yaw (world), moving, turning, frame, framePose };
      * input: { lookYaw, lookPitch } in degrees since the last frame, held (a mouse button is down on the picture). */
     update(dt, target, input = {}) {
@@ -183,7 +216,8 @@ export class ViewCamera {
         pick = boomAt(pitch);
         const dirL = pick.d;
         const hardLen = pick.hard, softLen = pick.soft;
-        const boomTo = Math.min(Math.max(softLen, Math.min(0.8, full)), hardLen, full);
+        const ahead = this.clearanceAhead(lookW, wrapDeg(yaw + this.lastHeading), pitch, full, dt);
+        const boomTo = Math.min(Math.max(softLen, Math.min(0.8, full)), hardLen, ahead);
         const wk = 7;   // rad/s: settles in about half a second (also eases a new distance in)
         this.distVel = this.distVel ?? 0;
         this.distVel += (-2 * wk * this.distVel - wk * wk * (this.dist - boomTo)) * dt;

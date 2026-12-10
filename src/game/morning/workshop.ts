@@ -825,6 +825,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
                     make(guideTarget, 'chalk mark', 'box', cream, 0, 0.08, 0.012, 0.25, 0.025, 0.035);
             }
         }
+        world.refreshWork(dynamic);
     }
     function pose(dt: number, frame: WalkFrame) {
         const ch = frame.child;
@@ -977,7 +978,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         frame(dt, time, game, movement);
         const companionStart = tracing ? performance.now() : 0;
         companions.update(dt, movement.child, {
-            floor, time, help: helplevel,
+            physics: world, floor, time, help: helplevel,
             target: guideTarget && positionOf(guideTarget),
             secondTarget: secondTarget && positionOf(secondTarget),
             fetchedTool: fetchTool && positionOf(fetchTool),

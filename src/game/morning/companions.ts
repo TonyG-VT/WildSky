@@ -1,8 +1,10 @@
 import type { Entity } from 'playcanvas';
 import type { ChildPose, Point3 } from '../../core/child-pose.ts';
+import type { MorningWorld } from './island-world.mjs';
 import type { Tassel } from '../../actors/tassel/index.ts';
 
 export interface CompanionWorld {
+    physics: MorningWorld;
     floor(x: number, z: number): number;
     time: number;
     help: string;

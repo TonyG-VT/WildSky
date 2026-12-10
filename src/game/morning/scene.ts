@@ -1,5 +1,7 @@
 import type { Sky } from '../../world/sky/sky.ts';
 import type { Shell } from '../shell.ts';
+import { getNextPlace, hasArrived, setNextPlace, type NextPlace } from '../../core/next-place.ts';
+import { destinationOf } from './destination.ts';
 import { route, stops, weightPlaces, type Stop } from './route.ts';
 import { playMorning, type Morning, type Checkpoint, type Action } from './play.ts';
 import type { Ledger, VisitId } from './adapter.ts';
@@ -16,7 +18,9 @@ import './scene.css';
 const files = { lift, place, step: place, catch: catchSound, bell, help, chime };
 const levels = ['world', 'attention', 'strategy', 'scaffold', 'steps', 'together'];
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
+export interface MorningEntry { position: [number, number, number]; facing: number }
+
+export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry?: MorningEntry) {
     const view = await workshop(shell, visit, sky),
         mill = visit === 'mill-morning';
     const ui = document.createElement('section');
@@ -39,14 +43,17 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
     helpButton.textContent = words.actions.help;
     helpButton.dataset.act = 'help';
     pad.setAttribute('aria-label', 'Walk or run');
-    jumpButton.textContent = '↑';
+    jumpButton.type = 'button';
+    jumpButton.textContent = 'Jump';
     jumpButton.setAttribute('aria-label', 'Jump');
+    const mapMount = element('div', 'morning-map-mount');
+    mapMount.id = 'morning-small-map';
     const map = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     map.setAttribute('class', 'morning-map');
     map.setAttribute('aria-label', mill ? 'Windmill paths' : 'Market square');
     const bounds = mill ? [-100, -79, 29, 42] : [-69, 0, 19, 22];
     map.setAttribute('viewBox', bounds.join(' '));
-    ui.append(map);
+    mapMount.append(map);
     function dot(name: string, xx: number, zz: number, r: number, color: string) {
         const e = document.createElementNS(map.namespaceURI, 'circle') as SVGCircleElement;
         for (const [k, v] of Object.entries({ cx: xx, cy: zz, r, fill: color })) e.setAttribute(k, String(v));
@@ -96,20 +103,22 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
         bellTime = 0,
         bellCount = 0;
     const [sx, sz] = stops[saved?.hands.at ?? (mill ? 'rack' : 'scale')];
-    let [x, y, z] = saved?.position ?? [sx - 0.5, view.floor(sx, sz), sz + 0.75];
-    let yaw = 160,
-        velocity = 0,
-        grounded = true,
-        climbing = false,
-        ledge = false,
-        footfall = 0,
-        stepTime = 0;
-    let px = 0,
-        pz = 0,
-        padFinger: number | null = null;
-    const keys = new Set<string>(),
-        events = new AbortController(),
-        opts = { signal: events.signal };
+    // The viewing copy starts a fresh island walk at roost.plaza, facing west.
+    const start = mill && !saved
+        ? [-2.5, view.floor(-2.5, 3.4), 3.4]
+        : [sx - 0.5, saved?.hands.at === 'brake' ? 15 : view.floor(sx, sz), sz + 0.75];
+    let [x, y, z] = entry?.position ?? saved?.position ?? start;
+    let yaw = entry?.facing ?? saved?.facing ?? (mill && !saved ? -90 : 160);
+    let grounded = true, footfall = 0;
+    const events = new AbortController(), opts = { signal: events.signal };
+    const places = new Map<Stop, NextPlace>();
+    for (const id of Object.keys(stops) as Stop[]) {
+        const [xx, zz] = stops[id];
+        places.set(id, {
+            id, label: words.stops[id], pos: [xx, id === 'brake' ? 15 : view.floor(xx, zz), zz],
+            radius: id === 'brake' ? 1.65 : 2.65,
+        });
+    }
     const soundLog: { at: number; url: string; gain: number }[] = [];
     function cue(k: keyof typeof files) {
         const gain = k === 'step' ? 0.095 : k === 'bell' ? 0.62 : 0.5;
@@ -117,7 +126,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
         void shell.sound.clip(files[k], 'sound', { gain });
     }
     function checkpoint() {
-        const snapshot = JSON.parse(JSON.stringify({ ...game.checkpoint(), position: [x, y, z] }));
+        const snapshot = JSON.parse(JSON.stringify({ ...game.checkpoint(), position: [x, y, z], facing: yaw }));
         void shell.save
             .write((prev) => ({
                 ...prev,
@@ -128,16 +137,16 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
     function mark() {
         shell.save.markSafeSpot({ place: visit, x, y, z, yaw });
     }
+    function placePlayer(position: [number, number, number], facing: number) {
+        view.place(position, facing);
+        const pose = view.step(0, seconds, game);
+        [x, y, z] = pose.position;
+        yaw = pose.facing;
+        grounded = pose.grounded;
+        sync();
+    }
     const offReturn = shell.safeSpots.onReturn((s) => {
-        if (s.place === visit) {
-            x = s.x;
-            y = s.y;
-            z = s.z;
-            yaw = s.yaw;
-            velocity = 0;
-            grounded = true;
-            climbing = false;
-        }
+        if (s.place === visit) placePlayer([s.x, s.y, s.z], s.yaw);
     });
     const offSettings = shell.settings.onChange(() => {
         caption.hidden = !shell.settings.current().captions;
@@ -147,6 +156,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
         const s = game.hands(),
             r = game.state().round,
             p = r?.problem;
+        if (r && !s.introduced) return '';
         if (s.phase === 'done') return mill ? words.feedback.mill : words.feedback.market;
         const level = levels.indexOf(game.state().help);
         if (level > 0 && p && s.hint) {
@@ -202,6 +212,8 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
                 : phaseTime < 2.1
                   ? words.steps.demoDown
                   : words.steps.demoCompare;
+        if (s.hand?.kind === 'stick' && !s.mounted && !s.measured && getNextPlace())
+            return words.rounds[r.template as keyof typeof words.rounds];
         if (s.hand?.kind === 'stick')
             return s.mounted
                 ? s.start !== pSpanStart()
@@ -235,6 +247,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
     };
     function invoke(action: Action) {
         if (!active || shell.clock.paused || !reach(action.target)) return;
+        if (game.state().round && !game.hands().introduced) return;
         idle = 0;
         phaseTime = 0;
         action.act();
@@ -251,7 +264,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
         moved: boolean;
     } | null = null;
     function startHit(e: PointerEvent, h: Hit) {
-        if (shell.clock.paused) return;
+        if (shell.clock.paused || e.button !== 0) return;
         const nearest =
             hits
                 .filter(
@@ -296,8 +309,10 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
         'pointermove',
         (e) => {
             if (!drag || e.pointerId !== drag.pointer || shell.clock.paused) return;
-            const d = drag,
-                dist = (e.clientX - d.px) * d.dx + (e.clientY - d.py) * d.dy;
+            const d = drag;
+            const target = d.id === 'dial' ? 'dial' : d.id === 'start' ? 'stick-foot' : 'ring';
+            if (!reach(target)) { drag = null; return; }
+            const dist = (e.clientX - d.px) * d.dx + (e.clientY - d.py) * d.dy;
             const n = d.origin + Math.round(dist / (d.dx * d.dx + d.dy * d.dy));
             d.moved ||= Math.abs(e.clientX - d.px) + Math.abs(e.clientY - d.py) > 4;
             if (d.id === 'dial') {
@@ -310,7 +325,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
         'pointerup',
         (e) => {
             if (drag?.pointer === e.pointerId) {
-                if (drag.id === 'dial' && !drag.moved) game.dial((drag.origin + 1) % 11);
+                if (drag.id === 'dial' && !drag.moved && reach('dial')) game.dial((drag.origin + 1) % 11);
                 drag = null;
             }
         },
@@ -374,6 +389,18 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
         sync();
     }
     function sync() {
+        const s = game.hands(), round = game.state().round;
+        let goal = places.get(destinationOf(game))!;
+        if (round && !s.introduced && hasArrived(goal, x, y, z)) {
+            s.introduced = true;
+            s.at = goal.id as Stop;
+            phaseTime = idle = 0;
+            checkpoint();
+            goal = places.get(destinationOf(game))!;
+        }
+        const arrived = hasArrived(goal, x, y, z);
+        if (arrived) s.at = goal.id as Stop;
+        setNextPlace(arrived ? null : goal);
         for (const { key, el } of marks) {
             const node = view.anchors.get(key)!;
             const pt = view.screen(node);
@@ -383,7 +410,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
         }
         for (const h of hits) {
             const node = view.anchors.get(h.action.target);
-            if (!node || !reach(h.action.target)) {
+            if (!node || (round && !s.introduced) || !reach(h.action.target)) {
                 h.el.hidden = true;
                 continue;
             }
@@ -394,16 +421,17 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
             h.el.style.left = p.x + 'px';
             h.el.style.top = p.y + 'px';
         }
-        const s = game.hands(),
-            near = mapStops.find((k) => Math.hypot(x - stops[k][0], z - stops[k][1]) < 2.65);
+        const near = mapStops.find((k) => Math.hypot(x - stops[k][0], z - stops[k][1]) < 2.65);
         title.hidden =
             !near || s.phase === 'done' || (!!s.last?.correct && game.state().round?.template === 'brake');
         if (near) title.textContent = words.stops[near];
+        playerPin.dataset.facing = String(yaw);
         playerPin.setAttribute('cx', String(x));
         playerPin.setAttribute('cy', String(z));
         const busy = s.phase === 'plan' && (!!s.hand || !!drag);
         helpButton.hidden =
             busy ||
+            !s.introduced ||
             s.phase === 'show' ||
             s.phase === 'done' ||
             s.phase === 'return' ||
@@ -411,6 +439,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
             game.state().help === 'together';
         helpButton.classList.toggle('offered', !busy && (idle > 12 || (s.misses ?? 0) > 1));
         const speechLine =
+            !helpButton.hidden &&
             helpButton.classList.contains('offered') &&
             s.phase === 'plan' &&
             game.state().help === 'world' &&
@@ -419,35 +448,10 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
                 ? words.steps.idle
                 : speech();
         if (caption.textContent !== speechLine) caption.textContent = speechLine;
-        const a = game.state().round?.problem,
-            station = game.site();
-        const goal =
-            s.phase === 'return'
-                ? a?.kind === 'balance'
-                    ? 'weights'
-                    : a?.mode === 'gauge'
-                      ? 'pier'
-                      : 'rack'
-                : s.phase === 'answer'
-                  ? a?.mode === 'order'
-                      ? 'rail'
-                      : station
-                  : a?.mode === 'order' && s.hand
-                    ? 'rail'
-                    : s.hand?.kind === 'stick'
-                      ? s.measured
-                          ? 'rack'
-                          : station
-                      : s.hand?.kind === 'spare'
-                        ? station
-                        : a?.kind === 'balance'
-                          ? s.hand
-                              ? 'scale'
-                              : 'weights'
-                          : a?.mode === 'gauge'
-                            ? 'brake'
-                            : 'rack';
-        for (const [key, pin] of pins) pin.setAttribute('stroke', key === goal ? '#fff5cf' : 'none');
+        for (const [key, pin] of pins) pin.setAttribute('stroke', !arrived && key === goal.id ? '#fff5cf' : 'none');
+        // The older local path sketch stays useful near its visit while the map lane mounts its island view here.
+        const inSketch = x > bounds[0] && x < bounds[0] + bounds[2] && z > bounds[1] && z < bounds[1] + bounds[3];
+        map.setAttribute('viewBox', inSketch ? bounds.join(' ') : '-118 -100 162 160');
     }
     function change() {
         if (!active) return;
@@ -484,98 +488,6 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
             game.assist();
         }
     };
-    function jump() {
-        if (!shell.clock.paused && (grounded || climbing)) {
-            velocity = 6.5;
-            grounded = false;
-            climbing = false;
-            airborneAtFlume = y >= 18.2 && Math.abs(z + 61.35) < 1;
-            launchX = x;
-            airPeak = y;
-            cue('lift');
-            idle = 0;
-        }
-    }
-    jumpButton.onpointerdown = (e) => {
-        e.preventDefault();
-        jump();
-    };
-    document.addEventListener(
-        'keydown',
-        (e) => {
-            if (shell.clock.paused || e.altKey || e.metaKey || e.ctrlKey) return;
-            if (
-                [
-                    'KeyW',
-                    'KeyA',
-                    'KeyS',
-                    'KeyD',
-                    'ArrowUp',
-                    'ArrowDown',
-                    'ArrowRight',
-                    'ArrowLeft',
-                    'ShiftLeft',
-                    'ShiftRight',
-                    'Space',
-                ].includes(e.code)
-            ) {
-                e.preventDefault();
-                keys.add(e.code);
-                if (e.code === 'Space' && !e.repeat) jump();
-            }
-        },
-        opts,
-    );
-    window.addEventListener('keyup', (e) => keys.delete(e.code), opts);
-    const resetPad = () => {
-        padFinger = null;
-        px = pz = 0;
-        thumb.style.transform = 'translate(-50%,-50%)';
-    };
-    window.addEventListener(
-        'blur',
-        () => {
-            keys.clear();
-            resetPad();
-        },
-        opts,
-    );
-    function steer(e: PointerEvent) {
-        const b = pad.getBoundingClientRect(),
-            dx = e.clientX - b.x - b.width / 2,
-            dz = e.clientY - b.y - b.height / 2;
-        const d = Math.max(b.width * 0.34, Math.hypot(dx, dz));
-        px = dx / d;
-        pz = dz / d;
-        thumb.style.transform = 'translate(calc(-50% + ' + px * 27 + 'px),calc(-50% + ' + pz * 27 + 'px))';
-    }
-    pad.onpointerdown = (e) => {
-        padFinger = e.pointerId;
-        pad.setPointerCapture(e.pointerId);
-        steer(e);
-    };
-    pad.onpointermove = (e) => {
-        if (e.pointerId === padFinger) steer(e);
-    };
-    pad.onlostpointercapture = resetPad;
-    const ladders = [
-        [-94.9, -46.75, 15],
-        [-82.6, -61.85, 18.45],
-        [-78.75, -61.85, 18.45],
-    ];
-    function floorAt(xx: number, zz: number) {
-        let f = view.floor(xx, zz);
-        if (mill && y >= 14.78 && xx >= -95.35 && xx <= -90.65 && zz >= -47.42 && zz <= -45.37)
-            f = Math.max(f, 15);
-        if (
-            mill &&
-            y >= 18.22 &&
-            [-82.6, -78.75].some((l) => Math.abs(xx - l) < 0.58) &&
-            Math.abs(zz + 61.53) < 0.82
-        )
-            f = Math.max(f, 18.45);
-        return f;
-    }
     let crossed = 0,
         launchX = 0,
         airPeak = 0,
@@ -590,64 +502,18 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
             phaseTime = 0;
             lastPhase = phase;
         }
-        let dx =
-            px +
-            Number(keys.has('KeyD') || keys.has('ArrowRight')) -
-            Number(keys.has('KeyA') || keys.has('ArrowLeft'));
-        let dz =
-            pz +
-            Number(keys.has('KeyS') || keys.has('ArrowDown')) -
-            Number(keys.has('KeyW') || keys.has('ArrowUp'));
-        const n = Math.hypot(dx, dz),
-            run = keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(px, pz) > 0.78;
-        const speed = run ? 5.3 : 2.8;
-        if (n > 1) {
-            dx /= n;
-            dz /= n;
-        }
-        const ladder = mill ? ladders.find(([lx, lz]) => Math.hypot(x - lx, z - lz) < 0.57) : undefined;
-        if (dz >= -0.3 || Math.abs(dx) > 0.2) ledge = false;
-        if (
-            ladder &&
-            dz < -0.3 &&
-            Math.abs(dx) < 0.2 &&
-            (grounded || climbing || ledge) &&
-            Math.hypot(x - ladder[0], z - ladder[1]) < 0.24
-        ) {
-            x = ladder[0];
-            z = ladder[1];
-            climbing = true;
-            grounded = false;
-            y = Math.min(ladder[2], y + dt * 3.2);
-            velocity = 0;
-            if (y === ladder[2]) {
-                climbing = false;
-                grounded = true;
-                ledge = true;
-            }
-        } else {
-            climbing = false;
-            const wall = mill ? [-86, -48, 3.1] : [-56, 17, 0.86];
-            const qx = x + dx * speed * dt - wall[0],
-                qz = z + dz * speed * dt - wall[1],
-                dist = Math.hypot(qx, qz);
-            if (dist < wall[2] && dist > 0.001) {
-                const inward = (dx * qx + dz * qz) / dist;
-                if (inward < 0) {
-                    dx -= (inward * qx) / dist;
-                    dz -= (inward * qz) / dist;
-                }
-            }
-            x = clamp(x + dx * speed * dt, bounds[0] + 0.4, bounds[0] + bounds[2] - 0.4);
-            z = clamp(z + dz * speed * dt, bounds[1] + 0.4, bounds[1] + bounds[3] - 0.4);
-            const f = floorAt(x, z);
-            velocity -= 14 * dt;
-            y += velocity * dt;
-            if (y <= f + 0.015) {
-                y = f;
-                velocity = 0;
-                grounded = true;
-            } else grounded = false;
+        const previousYaw = yaw, wasGrounded = grounded;
+        const pose = view.step(dt, seconds, game);
+        [x, y, z] = pose.position;
+        yaw = pose.facing;
+        grounded = pose.grounded;
+        const speed = Math.hypot(pose.velocity[0], pose.velocity[2]);
+        if (wasGrounded && pose.jumping) {
+            airborneAtFlume = y >= 18.2 && Math.abs(z + 61.35) < 1;
+            launchX = x;
+            airPeak = y;
+            cue('lift');
+            idle = 0;
         }
         if (airborneAtFlume) {
             airPeak = Math.max(airPeak, y);
@@ -656,12 +522,10 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
                 airborneAtFlume = false;
             }
         }
-        if (n > 0.05) {
-            yaw = (Math.atan2(dx, dz) * 180) / Math.PI;
-            idle = 0;
-            stepTime += dt;
+        if (speed > 0.05 || previousYaw !== yaw) idle = 0;
+        if (speed > 0.05 && grounded) {
             footfall += dt;
-            if (footfall > (run ? 0.38 : 0.51) && grounded) {
+            if (footfall > (speed > 2 ? 0.38 : 0.51)) {
                 footfall = 0;
                 cue('step');
             }
@@ -671,33 +535,36 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
             bellCount++;
             bellTime += 0.65;
         }
-        view.pose(
-            x,
-            y,
-            z,
-            yaw,
-            stepTime * 8,
-            n > 0.05 || !grounded,
-            climbing ? 'climb_up' : !grounded ? 'jump' : run ? 'run' : 'walk',
-        );
-        view.frame(dt, seconds, game, n > 0.05);
         sync();
     }
     view.draw(game);
-    view.pose(x, y, z, yaw, 0, false);
-    view.frame(0, 0, game, false, true);
+    view.startMovement([x, y, z], yaw, { stick: pad, knob: thumb, jump: jumpButton });
+    const initial = view.step(0, 0, game);
+    [x, y, z] = initial.position;
+    yaw = initial.facing;
+    grounded = initial.grounded;
     refresh();
     mark();
     checkpoint();
     if (game.hands().last?.correct && game.site() === 'brake') bellTime = 0.18;
+    let remainder = 0;
+    const fixedStep = 1 / 60;
     const off = shell.clock.on('tick', ({ dt }) => {
-        const steps = Math.ceil(dt / 32);
-        for (let i = 0; i < steps; i++) tick(dt / steps / 1000);
+        remainder += dt / 1000;
+        while (remainder + 1e-10 >= fixedStep) {
+            remainder -= fixedStep;
+            tick(fixedStep);
+        }
     });
     return {
+        place: placePlayer,
+        frames: (after?: number) => view.movementLog(after),
+        standing: (): MorningEntry => ({ position: [x, y, z], facing: yaw }),
         read: () => ({
             visit,
             position: [x, y, z],
+            nextPlace: getNextPlace(),
+            movement: view.movementState(),
             picture: view.picture(),
             crossed,
             bellCount,
@@ -707,6 +574,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky) {
         close() {
             checkpoint();
             active = false;
+            setNextPlace(null);
             off();
             offReturn();
             offSettings();

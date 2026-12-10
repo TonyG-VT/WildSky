@@ -1,0 +1,203 @@
+// Assemble the query world from exactly the low-tier ground shown in the morning, the locked
+// Haven structural collision package, and the fixtures created by this visit's scene.
+import { Entity, Vec3, type RenderComponent } from 'playcanvas';
+import { buildIslandWorld, type Ladder, type MorningWorld, type Rotation, type Surface } from './island-world.mjs';
+import { shapes, brass, wood } from './props.ts';
+import structureIndex from '../../../engine-tests/greybox/data/built-pieces.json';
+import structureUrl from '../../../art/3d/greybox/haven-collision.bin?url';
+import ammoScript from '../../../engine-tests/movement/vendor/ammo/ammo.wasm.js?url';
+import ammoWasm from '../../../engine-tests/movement/vendor/ammo/ammo.wasm.wasm?url';
+
+type AmmoFactory = (opts: { locateFile: () => string }) => Promise<unknown>;
+let boot: Promise<AmmoFactory> | undefined;
+function loadFactory() {
+    return (boot ??= new Promise<AmmoFactory>((ok, bad) => {
+        const script = document.createElement('script');
+        script.src = ammoScript;
+        script.onload = () => ok((window as unknown as { Ammo: AmmoFactory }).Ammo);
+        script.onerror = () => bad(new Error('The movement physics library could not load'));
+        document.head.append(script);
+    }).catch((error) => {
+        boot = undefined;
+        throw error;
+    }));
+}
+
+function surfaces(render: RenderComponent, name = render.entity.name): Surface[] {
+    const result: Surface[] = [];
+    for (const mi of render.meshInstances) {
+        if (!mi.mesh) continue;
+        const points: number[] = [],
+            ix: number[] = [];
+        mi.mesh.getPositions(points);
+        mi.mesh.getIndices(ix);
+        const matrix = mi.node.getWorldTransform().data;
+        for (let i = 0; i < points.length; i += 3) {
+            const x = points[i],
+                y = points[i + 1],
+                z = points[i + 2];
+            for (let k = 0; k < 3; k++)
+                points[i + k] = matrix[k] * x + matrix[k + 4] * y + matrix[k + 8] * z + matrix[k + 12];
+        }
+        if (!ix.length) for (let i = 0; i < points.length / 3; i++) ix.push(i);
+        result.push({
+            name,
+            positions: Float32Array.from(points),
+            indices: Uint32Array.from(ix),
+            col: 'trimesh',
+            tag: 'wall',
+        });
+    }
+    return result;
+}
+
+function registerLadder(
+    world: MorningWorld,
+    name: string,
+    x: number,
+    base: number,
+    z: number,
+    top: number,
+    yaw: number,
+) {
+    const a = (yaw * Math.PI) / 180;
+    const rotation: Rotation = [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
+    const trellis: Ladder = {
+        name,
+        pose: { pos: [x, base, z], rot: rotation },
+        face: [Math.sin(a), 0, Math.cos(a)],
+        top: top - base,
+        climbEnd: Math.max(0.1, top - base - 0.65),
+        width: 0.5,
+    };
+    // A continuous contact strip through the wooden rungs lets the capsule catch a rung at
+    // every height, even where its round foot fits in the gap between two of them.
+    const id = world.add(world.box([0.235, (top - base) / 2, 0.033]), {
+        tag: 'trellis',
+        pos: [x, (base + top) / 2, z],
+        rot: rotation,
+        info: { trellis, part: name },
+    });
+    world.ids.set(name, id);
+    return trellis;
+}
+
+function makeLadders(root: Entity, world: MorningWorld) {
+    const floorAt = (x: number, z: number, y: number) => world.ray([x, y, z], [x, -30, z]).point[1];
+    const make = shapes();
+    const deck = root.findByName('Deck board');
+    const ladders: Ladder[] = [];
+    if (deck) {
+        // The old brake input lifted the child at this end of the deck. It needs a real
+        // visible ladder on its exposed west face, with the rungs level with the deck's lip.
+        const x = -95.38,
+            z = -46.75,
+            top = 15,
+            base = floorAt(x - 0.3, z, top - 0.3) + 0.035;
+        for (const side of [-1, 1])
+            make(root, 'Brake ladder side', 'box', wood, x, (base + top) / 2, z + side * 0.285, 0.09, top - base, 0.08);
+        for (let h = 0.22; h < top - base; h += 0.28)
+            make(root, 'Brake rung', 'box', brass, x, base + h, z, 0.065, 0.065, 0.57);
+        ladders.push(registerLadder(world, 'Brake ladder', x, base, z, top, -90));
+    }
+    for (const r of root.findComponents('render') as RenderComponent[]) {
+        if (r.entity.name !== 'Landing' || !r.enabled || !r.entity.enabled) continue;
+        const p = r.entity.getPosition(),
+            z = p.z - 0.58,
+            top = p.y + 0.07;
+        // The two ladders face uphill on a 35–43 degree bank. Seat a visible
+        // bottom board at the uphill lip so someone can approach and stand on it.
+        const base = floorAt(p.x, z - 1.15, top - 0.25) + 0.04;
+        make(root, 'Ladder footboard', 'box', wood, p.x, base - 0.06, z - 0.64, 1.08, 0.12, 1.25);
+        ladders.push(registerLadder(world, 'Flume ladder ' + p.x, p.x, base + 0.005, z, top, 180));
+    }
+    return ladders;
+}
+
+const fixedFixtures = new Set([
+    'plank',
+    'trestle',
+    'edge',
+    'cutting fence',
+    'bench dial',
+    'Deck board',
+    'Deck upright',
+    'Landing',
+    'Ladder footboard',
+    'Ladder side',
+    'Landing post',
+    'Brake ladder side',
+]);
+function fixtures(root: Entity, world: MorningWorld) {
+    const ladders = makeLadders(root, world);
+    for (const r of root.findComponents('render') as RenderComponent[]) {
+        const e = r.entity;
+        if (!r.enabled || !e.enabled || !fixedFixtures.has(e.name)) continue;
+        const p = e.getPosition(),
+            q = e.getRotation(),
+            scale = e.getWorldTransform().getScale(new Vec3());
+        const ladder =
+            (e.name === 'Deck board' || e.name === 'Landing') &&
+            ladders.find(
+                (tr) => Math.hypot(p.x - tr.pose.pos[0], p.z - tr.pose.pos[2]) < (e.name === 'Deck board' ? 1.2 : 0.8),
+            );
+        world.add(world.box([scale.x / 2, scale.y / 2, scale.z / 2]), {
+            tag: ladder ? 'roof' : 'fixture',
+            pos: [p.x, p.y, p.z],
+            rot: [q.x, q.y, q.z, q.w],
+            info: { part: e.name, ...(ladder ? { roofOf: ladder } : {}) },
+        });
+    }
+}
+
+export async function createMorningWorld(root: Entity, installed: Entity[], town: Entity, people: Entity[]) {
+    const [factory, response] = await Promise.all([loadFactory(), fetch(structureUrl)]);
+    if (!response.ok) throw new Error('The island buildings could not load');
+    const [ammo, bytes] = await Promise.all([factory.call({}, { locateFile: () => ammoWasm }), response.arrayBuffer()]);
+    const island = installed[0].findComponents('render') as RenderComponent[];
+    const terrain = island.filter((r) => r.entity.name.endsWith('.collision')).flatMap((r) => surfaces(r));
+    const trees = (town.findComponents('render') as RenderComponent[])
+        .filter((r) => /^(?:tree|orchard)\..+\.(?:trunk\.collision|crown)$/.test(r.entity.name))
+        .flatMap((r) => surfaces(r));
+    const spring = root.findByName('AWST_Trunk') as Entity | null;
+    if (spring?.render) trees.push(...surfaces(spring.render));
+    const lanes = ['windmill', 'clock-tower', 'houses', 'square', 'water', 'bakery', 'way-in'];
+    const world = buildIslandWorld(ammo, structureIndex.collision, new Uint8Array(bytes), terrain, trees, lanes);
+    fixtures(root, world);
+    const peopleBodies = people.map((person) => {
+        const stature = person.getLocalScale().y,
+            height = 1.52 * stature,
+            radius = 0.34 * stature;
+        const id = world.add(world.capsuleShape(radius, height), {
+            tag: 'person',
+            kinematic: true,
+            info: { part: person.name },
+        });
+        return { person, id, height };
+    });
+    const wheel = root.findByName('windmill_wheel') as Entity | null,
+        wheelId = world.ids.get('windmill_wheel');
+    function syncPeople() {
+        for (const { person, id, height } of peopleBodies) {
+            const p = person.getPosition(),
+                body = world.bodies[id];
+            world.setEnabled(id, person.enabled);
+            if (person.enabled && (p.x !== body.pos[0] || p.y + height / 2 !== body.pos[1] || p.z !== body.pos[2]))
+                world.setPose(id, [p.x, p.y + height / 2, p.z], [0, 0, 0, 1]);
+        }
+        if (wheel && wheelId !== undefined) {
+            const q = wheel.getLocalRotation(),
+                body = world.bodies[wheelId];
+            if (body.rot[0] !== q.x || body.rot[3] !== q.w) world.setPose(wheelId, body.pos, [q.x, q.y, q.z, q.w]);
+        }
+    }
+    syncPeople();
+    // Each visit owns its heap. Releasing its root and last controller lets the entire Wasm
+    // heap be collected at once, including Bullet's per-shape scratch objects.
+    return Object.assign(world, {
+        syncPeople,
+        dispose() {
+            peopleBodies.length = 0;
+        },
+    });
+}

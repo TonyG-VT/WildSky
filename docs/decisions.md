@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-10
 
+- About 6:17 PM (to the world thread, after Claude said Codex was smoothing a bump on Plum's plain-body belly): "I think plum looks good, most of him is going to be covered in clothes". Then, asked whether to stop that running fix, picked "Stop only the body part".
+  - Claude's note: Plum's fix was stopped at 6:18 PM (its folder kept as `~/ai-runs/char-plum/sheets/fix2-stopped-1818/`) and restarted as fix2b with only his face: on the bald-head sheet, the side view's eye and ear lined up with the front view and the head a little wider (head_v4.png). His body sheets stay as they are.
 - About 6:05 PM (to the world thread, answering Claude's question "How much shorter should his arms be?", with a picture of two choices marked on Orin's design picture): picked "A: about 10% shorter (Recommended)": his fingertips end at the bottom of his vest pockets, and his fingers get about a fifth shorter. The pick also said yes to the words for Codex shown with it.
   - Claude's note: Orin's fix3 (Codex) has those words and starts by itself when his fix2 ends (`~/ai-runs/char-orin/sheets/fix3/`), making look_v6.png and base_v6.png. His design picture stays as it is; from now on his arms on every sheet are about 10% shorter than it shows, and his fingers about a fifth shorter.
 - About 6:03 PM (to the demo thread, in its question box), answering "Send the Gearling skills job as written? Gemini and Grok each draft, for all ten Gearlings, where its own skill helps in the demo's scenes and in the lessons after the demo. I pick the best and bring them to you as notes in the script's margin.": "Yes, send it (Recommended)"

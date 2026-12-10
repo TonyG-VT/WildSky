@@ -6,7 +6,7 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-10
 
-- About 6:35 PM (to the world thread, asked "Do Bea's five drawing sheets pass (her outfit, her body without clothes, her bald head, her faces and her mouth shapes, in the picture I just sent beside her design)? A pass means her 3D build uses these drawings."): "Pass".
+- About 6:28 PM (to the world thread, asked "Do Bea's five drawing sheets pass (her outfit, her body without clothes, her bald head, her faces and her mouth shapes, in the picture I just sent beside her design)? A pass means her 3D build uses these drawings."): "Pass".
   - Claude's note: the passed sheets are listed in `~/ai-runs/char-bea/sheets/PASSED.md` (look_v4, base_v4, head_v4, expressions_v2, mouths_v2); the picture judged is `pieces/_for-you/characters-2026-12-10/bea-all-sheets.jpg`.
 - About 6:17 PM (to the world thread, after Claude said Codex was smoothing a bump on Plum's plain-body belly): "I think plum looks good, most of him is going to be covered in clothes". Then, asked whether to stop that running fix, picked "Stop only the body part".
   - Claude's note: Plum's fix was stopped at 6:18 PM (its folder kept as `~/ai-runs/char-plum/sheets/fix2-stopped-1818/`) and restarted as fix2b with only his face: on the bald-head sheet, the side view's eye and ear lined up with the front view and the head a little wider (head_v4.png). His body sheets stay as they are.

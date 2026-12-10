@@ -848,7 +848,12 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             ch.mode === 'mantle' ? 'mantle' : ch.jumping ? 'jump' :
             speed > 0.04 ? gait + (backward ? '_back' : '') : 'idle';
         if (clip !== playing) {
-            body.anim!.baseLayer!.transition(clip, clip === 'idle' ? 0.28 : 0.14);
+            // Backward playback enters at the other end of the stride. Give the
+            // idle pose time to blend into it without snapping the visible hip.
+            let blend = 0.14;
+            if (clip === 'idle') blend = 0.28;
+            else if (playing === 'idle' && clip.endsWith('_back')) blend = 0.35;
+            body.anim!.baseLayer!.transition(clip, blend);
             playing = clip;
         }
         body.anim!.speed = clip.includes('walk') ? speed / 0.8 : 1;

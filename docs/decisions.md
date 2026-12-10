@@ -4,6 +4,11 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
+## 2026-12-10
+
+- About 2:33 AM (to the demo thread), about the world viewing copy the world lead set up at 2:25 AM (`.helpers/world-view-1210`, served at http://127.0.0.1:5420): "In the version I have open and useing to look around the camera is too close its hard to see where you're going / Also you can't look up / You can't turn unless you are walking forwards"
+  - Claude's note: that copy's camera (engine-tests/movement/src/camera.mjs) sits 3.0 m behind and 2.0 m above the feet, aimed 0.9 m up, with a 57° lens. Dragging tilts it from level down to about 45° down, never above level. No key turns the view: A and D walk sideways without turning it, and it swings round only while the child walks away from it. A drag turns the view while standing, but it swings back within about half a second of walking. The team's camera research (camera-standard.md parts 8.1 to 8.4) proposes 3.55 m back, tilting from 30° up to 60° down, Q and E to turn the view, and swinging behind the child whichever way they walk. Nothing changed yet.
+
 ## 2026-12-09
 
 - "Almost $14 to send me four fucking links. / Jesus christ / Is the AI team currently working on it? Remember what we already fucking established: you are not to issue anything to the key. It goes through world lead, if anything at all. In this case, it was a conversation, and I didn't say issue something on the key."

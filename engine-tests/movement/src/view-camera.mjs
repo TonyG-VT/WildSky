@@ -47,10 +47,48 @@ export class ViewCamera {
         this.o.height = this.o.look + d * Math.tan(TILT * DEG);
     }
 
+    // During an unassisted drop, distinguish a high surface behind the eye from
+    // the ground the child is falling toward. Cache the result for this fall.
+    leavingLedge(target) {
+        if (!(target.fallSpeed > 0.1)) return false;
+        if (this.fallLedge) return true;
+        if (target.fallSpeed < 0.15) return false;
+        const [x, y, z] = target.pos;
+        const bottom = y - 6 - target.fallSpeed * 0.5;
+        const floor = this.w.ray([x, y + 0.1, z], [x, bottom, z], CAM_MASK);
+        const floorY = floor.hit ? floor.point[1] : bottom;
+        const back = mul(dirOf(target.yaw), -Math.min(1.4, this.o.distance * 0.4));
+        const bx = x + back[0], bz = z + back[2];
+        const edge = this.w.ray([bx, y + 1.8, bz], [bx, floorY + 0.55, bz], CAM_MASK);
+        return edge.hit && edge.point[1] > floorY + 0.55;
+    }
+
+    // The spring still positions the eye. At a ledge the shortened boom can
+    // put a rapidly falling child below the picture. Aim down just enough to
+    // keep the chest in frame, then ease this adjustment back to zero.
+    fallLook(dt, eye, look, chestY, tightFall, manual) {
+        if (manual) {
+            this.fallAim = 0;
+            return look;
+        }
+        if (!this.fallAim && !tightFall) return look;
+        const horizontal = Math.hypot(eye[0] - look[0], eye[2] - look[2]);
+        const pitch = Math.atan2(eye[1] - look[1], horizontal) / DEG;
+        const chestPitch = Math.atan2(eye[1] - chestY, horizontal) / DEG;
+        const wanted = clamp(chestPitch - pitch - 12, 0, 64);
+        this.fallAim += clamp((wanted - this.fallAim) * (1 - Math.exp(-15 * dt)), -90 * dt, 90 * dt);
+        this.fallAim = Math.min(this.fallAim, Math.max(0, 85 - pitch));
+        if (!tightFall && wanted < 0.02 && this.fallAim < 0.03) this.fallAim = 0;
+        if (!this.fallAim) return look;
+        return [look[0], eye[1] - horizontal * Math.tan((pitch + this.fallAim) * DEG), look[2]];
+    }
+
     levelAt(F, framePose) { return !F || F.id === 'world' ? IDENTITY : { pos: framePose.pos, rot: qYaw(headingOfQ(framePose.rot)) }; }
 
     /** Starts behind the child. */
     reset(target) {
+        this.fallLedge = false;
+        this.fallAim = 0;
         this.frameId = target.frame?.id ?? 'world';
         const lv = this.levelAt(target.frame, target.framePose);
         const l = toLocal(lv, target.pos);
@@ -100,6 +138,7 @@ export class ViewCamera {
             const c = Math.cos(angle * DEG), s = Math.sin(angle * DEG);
             source[0] += (c * velocity[0] + s * velocity[2]) * interval;
             source[1] += velocity[1] * interval;
+            if (this.fallLedge) source[1] -= 9.81 * (i + 0.5) * interval * interval;
             source[2] += (c * velocity[2] - s * velocity[0]) * interval;
             const back = mul(dirOf(yaw + angle), -Math.cos(pitch * DEG));
             const direction = add(back, [0, Math.sin(pitch * DEG), 0]);
@@ -221,6 +260,7 @@ export class ViewCamera {
         if (pitch !== checkedPitch) pick = boomAt(pitch);
         const dirL = pick.d;
         const hardLen = pick.hard, softLen = pick.soft;
+        this.fallLedge = this.leavingLedge(target);
         const rawAhead = this.clearanceAhead(lookW, wrapDeg(yaw + this.lastHeading), pitch, full, dt);
         // A grazing wide sweep can briefly lose the wall at a triangle joint.
         // Confirm that it is clear for a second sample before releasing the spring.
@@ -234,7 +274,7 @@ export class ViewCamera {
         // With the boom extended, turning around a wall can swing the eye
         // several metres into its path. Pull into a forecast obstruction faster
         // than the usual half-second extension, keeping the hard sweep authoritative.
-        const closing = Math.abs(this.previousMotion.spin) > 25 && forecast < soft - 0.1 &&
+        const closing = (Math.abs(this.previousMotion.spin) > 25 || this.fallLedge) && forecast < soft - 0.1 &&
             this.dist > 0.6 * full && this.dist > boomTo + 0.1;
         const wk = closing ? 14 : 7;
         this.distVel = this.distVel ?? 0;
@@ -248,7 +288,10 @@ export class ViewCamera {
         // never inside the child: closer than 0.6 m to the look point, the camera lifts above its head instead
         const camL = add(add(lookL, mul(dirL, this.dist)), [0, Math.max(0, 0.6 - this.dist), 0]);
         const pos = toWorld(lv, camL);
-        this.pose = { pos, look: lookW, up: [0, 1, 0], fov: o.fov, yaw: wrapDeg(yaw + this.lastHeading), pitch: -pitch,
+        const manual = input.held || Math.abs(this.tilt) >= 0.5 || Math.abs(this.lookYaw) >= 0.5;
+        const tightFall = this.fallLedge && target.fallSpeed > 1.25 && Math.min(this.dist, forecast) < 0.97 * full;
+        const aim = this.fallLook(dt, pos, lookW, target.pos[1] + o.look, tightFall, manual);
+        this.pose = { pos, look: aim, up: [0, 1, 0], fov: o.fov, yaw: wrapDeg(yaw + this.lastHeading), pitch: -(pitch + this.fallAim),
             dist: this.dist, full, tilt: this.tilt, lookYaw: this.lookYaw, settling: this.settling, baseVel: this.baseVel,
             behind: wrapDeg(this.baseYaw + this.lastHeading), dt, frame: this.frames };
         return this.pose;

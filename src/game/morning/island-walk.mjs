@@ -91,6 +91,7 @@ export class IslandWalk {
         const target = [ch.pos[0], ch.pos[1] + ch.camOff - floorSkin, ch.pos[2]];
         this.camera.setDistance(DISTANCES[sample.distanceIndex]);
         const camera = this.camera.update(dt || 1 / 60, {pos: target, yaw: ch.yaw,
+            fallSpeed: ch.mode === 'air' && !this.jumping ? Math.max(0, -this.velocity[1]) : 0,
             moving: Math.hypot(ch.vel[0], ch.vel[2]) > 0.15, turning: Math.abs(this.turnRate) > 0.5,
             frame: ch.frame, framePose: ch.frame.pose }, sample);
         return {

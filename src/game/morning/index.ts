@@ -54,6 +54,7 @@ export function registerMornings(shell: Shell, sky: Sky) {
     shell.hook('morning', {
         read: () => scene?.read() ?? null,
         frames: (after?: number) => scene?.frames(after) ?? [],
+        testGearlings: (count: 1 | 10) => scene?.testGearlings(count),
         place: (position: [number, number, number], facing: number) => scene?.place(position, facing),
     });
 }

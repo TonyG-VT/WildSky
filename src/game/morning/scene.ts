@@ -559,6 +559,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
     return {
         place: placePlayer,
         frames: (after?: number) => view.movementLog(after),
+        testGearlings: (count: 1 | 10) => view.testGearlings(count),
         standing: (): MorningEntry => ({ position: [x, y, z], facing: yaw }),
         read: () => ({
             visit,

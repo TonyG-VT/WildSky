@@ -289,7 +289,7 @@ async function face(s, o, info, P) {
 async function blink(s, o, info, P) {
     const f = new Film(s, 'blink', o);
     const e = P.eyesMid;                                   // the eyes' middle, world
-    const reach = P.eyeSpread * 1.1;                       // the plane the eyes look at, this far in front of them
+    const reach = P.eyeSpread * 6;                         // the plane the eyes look at: far enough in front that they don't cross
     const at = (x, y) => [e[0] + x, e[1] + y, e[2] + reach];
     const view = { target: e, yaw: -18, pitch: 5, distance: P.eyeSpread * 3.5, fov: 22, label: 'film' };
     const sx = Math.tan(Math.min(...P.eyeLimits.map((l) => l.yaw)) * 0.85 * Math.PI / 180) * reach;
@@ -309,10 +309,12 @@ async function blink(s, o, info, P) {
         await f.step({ cam: view, acts: [{ blink: { eye: side, hold: 0.5 } }], label: `eyes  ·  one shuts alone (${side})` });
         await wait(1.3);
     }
-    f.mark('a big change of look, with its blink');
-    await f.step({ cam: view, acts: [{ look: at(-sx, 0) }], label: 'eyes  ·  big glance, the lids shut as the eyes cross' });
+    // To one side first, slowly and with no blink: from there the glance to the other side is a big change of
+    // look (LOOK_BLINK degrees or more), and the runtime gives it its blink by itself.
+    await f.step({ cam: view, acts: [{ look: at(-sx, 0), dart: 0.4, lookBlink: false }], label: 'eyes  ·  to one side' });
     await wait(1.0);
-    await f.step({ cam: view, acts: [{ look: at(sx, 0) }] });
+    f.mark('a big change of look, with its blink');
+    await f.step({ cam: view, acts: [{ look: at(sx, 0) }], label: 'eyes  ·  big glance, the lids shut as the eyes cross' });
     await wait(1.0);
     await f.step({ cam: view, acts: [{ look: at(0, 0) }] });
     await wait(0.7);

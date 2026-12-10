@@ -268,12 +268,16 @@ export class Gearling {
         const collision = rig.collision && this.nodes.get(rig.collision);
         if (collision?.render) collision.render.enabled = false;
         // A see-through mesh (the eyes' clear corneas): it throws no shadow, and its shine keeps its full strength
-        // while its colour fades away, which is what makes clear glass read as glass.
+        // while its colour fades away, which is what makes clear glass read as glass. It has no colour of its own
+        // (any lies over a black pupil as a grey veil) and mirrors a quarter of the sky; the lights' own
+        // highlights stay whole.
         const glass = rig.meshes?.glass && this.nodes.get(rig.meshes.glass);
         if (glass?.render) {
             glass.render.castShadows = false;
             for (const mi of glass.render.meshInstances) {
                 mi.material.opacityFadesSpecular = false;
+                mi.material.diffuse.set(0, 0, 0);
+                mi.material.reflectivity = 0.25;
                 mi.material.update();
             }
         }

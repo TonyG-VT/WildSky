@@ -248,3 +248,21 @@ export class Player {
         return inp;
     }
 }
+
+// Manual steering for the playable island. The navigation player's click routes above remain
+// available to proof bots. Gameplay consumes the viewing copy's turn and forward/back axes.
+export function turnAndWalk(dt, child, sample, previousRate) {
+    const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+    const want = clamp(sample.turn, -1, 1) * 120;
+    let turnRate = previousRate + clamp(want - previousRate, -720 * dt, 720 * dt);
+    if (Math.abs(turnRate) < 1e-6) turnRate = 0;
+    const walk = clamp(sample.walk, -1, 1);
+    const speed = (sample.run ? 3.5 : 1.8) * walk;
+    const yaw = wrapDeg(child.yaw - turnRate * dt);
+    const d = dirOf(yaw);
+    return {
+        turnRate,
+        input: { wish: [d[0] * speed, d[2] * speed], yaw, jump: sample.jump,
+            climb: Math.sign(walk), release: sample.jump && (child.mode === 'climb' || child.mode === 'push') },
+    };
+}

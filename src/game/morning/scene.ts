@@ -138,6 +138,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
         shell.save.markSafeSpot({ place: visit, x, y, z, yaw });
     }
     function placePlayer(position: [number, number, number], facing: number) {
+        jumpFromLanding = null;
         view.place(position, facing);
         const pose = view.step(0, seconds, game);
         [x, y, z] = pose.position;
@@ -488,10 +489,11 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
             game.assist();
         }
     };
-    let crossed = 0,
-        launchX = 0,
-        airPeak = 0,
-        airborneAtFlume = false;
+    let crossed = 0, jumpFromLanding: number | null = null;
+    function flumeLanding() {
+        if (Math.abs(z + 61.35) > 0.85 || Math.abs(y - 18.45) > 0.22) return null;
+        return [-82.6, -78.75].find(cx => Math.abs(x - cx) < 0.59) ?? null;
+    }
     function tick(dt: number) {
         if (!active || dt <= 0) return;
         seconds += dt;
@@ -509,17 +511,19 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
         grounded = pose.grounded;
         const speed = Math.hypot(pose.velocity[0], pose.velocity[2]);
         if (wasGrounded && pose.jumping) {
-            airborneAtFlume = y >= 18.2 && Math.abs(z + 61.35) < 1;
-            launchX = x;
-            airPeak = y;
+            jumpFromLanding ??= flumeLanding();
             cue('lift');
             idle = 0;
         }
-        if (airborneAtFlume) {
-            airPeak = Math.max(airPeak, y);
-            if (grounded) {
-                if (Math.abs(x - launchX) > 2.4 && y >= 18.3 && airPeak > 19) crossed++;
-                airborneAtFlume = false;
+        if (jumpFromLanding !== null) {
+            // The middle of the trough is solid. A crossing may use it between two jumps.
+            if (y < 18.2 || Math.abs(z + 61.35) > 1 || x < -83.4 || x > -78.0) jumpFromLanding = null;
+            else if (grounded && pose.mode === 'ground') {
+                const landing = flumeLanding();
+                if (landing !== null && landing !== jumpFromLanding) {
+                    crossed++;
+                    jumpFromLanding = null;
+                }
             }
         }
         if (speed > 0.05 || previousYaw !== yaw) idle = 0;

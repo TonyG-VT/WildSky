@@ -471,6 +471,62 @@ def sampling_misses(unbaked, at, need=3):
     return miss
 
 
+def sliver_texels(unbaked, at, most=2, run=3, share=0.9):
+    """Unbaked texels where their island is thinner than a texel: at most `most` of a texel's 8 neighbours belong to
+    the same island (a lone texel, a spur's tip or a one-texel-wide line), in a run of at most `run` such texels, on
+    an island that is otherwise baked (at least `share` of its texels, or every texel but this one) or owns no more
+    than `run` texels in all.
+    finish_uv gives a texel to an island when its
+    centre is inside a face; Blender's bake does not hit a face that narrow, so the centre stays empty (the light
+    digger's boom had one at 1024: a hair-thin spur of a 68-texel island, 67 of them baked, once the hull's islands
+    moved it; the full digger's boom had a spur two texels long at 2048, 130 of 132 baked, once the eyes' share of
+    the picture grew; and the light digger's boom one lone texel of an 8-texel island, the other 7 baked, once the
+    band and the eyes kept maps of their own). finish_uv already lets a sliver too small to own any texel take its neighbours' colour; this
+    is the same sliver a texel or two over, so it is treated the same: left to the bleed, and counted in the report.
+    A wider unbaked patch (three or more neighbours of its own island), a longer run and an island that mostly did
+    not bake are still real holes, and so are slivers beyond a few in ten thousand island texels."""
+    out = np.zeros_like(unbaked)
+    if not unbaked.any():
+        return out
+    T = unbaked.shape[0]
+    same = np.zeros(unbaked.shape, np.int32)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dy == 0 and dx == 0:
+                continue
+            si = np.full_like(at.isl, -9)
+            ys, yd = slice(max(0, -dy), T - max(0, dy)), slice(max(0, dy), T - max(0, -dy))
+            xs, xd = slice(max(0, -dx), T - max(0, dx)), slice(max(0, dx), T - max(0, -dx))
+            si[ys, xs] = at.isl[yd, xd]
+            same += (si == at.isl).astype(np.int32)
+    thin = unbaked & (same <= most)
+    if not thin.any() or thin.sum() > max(8, 0.0005 * at.island.sum()):
+        return out
+    cells = {(int(y), int(x)) for y, x in zip(*np.nonzero(thin))}
+    seen = set()
+    for c in sorted(cells):
+        if c in seen:
+            continue
+        seen.add(c)
+        stack, group, isl = [c], [], at.isl[c]
+        while stack:                            # the run: thin unbaked texels of this island that touch
+            y, x = stack.pop()
+            group.append((y, x))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    n = (y + dy, x + dx)
+                    if n in cells and n not in seen and at.isl[n] == isl:
+                        seen.add(n)
+                        stack.append(n)
+        mine = at.isl == isl
+        # (an island of no more than `run` texels in all is the sliver finish_uv nearly left without a texel)
+        if len(group) <= run and (mine.sum() <= run or (mine & ~unbaked).sum() >= share * mine.sum()
+                                  or (mine & unbaked).sum() == 1):
+            for y, x in group:
+                out[y, x] = True
+    return out
+
+
 class Atlas:
     """Who owns each texel: rec (index into lay.smart) for island texels, -2 for a swatch patch, -1 for nobody."""
 
@@ -484,6 +540,7 @@ class Atlas:
         rec[self.island] = lay.isl_rec[o[self.island]]
         rec[self.patch] = -2
         self.rec = rec
+        self.isl = np.where(self.island, o, -1).astype(np.int64)        # the island that owns each texel, or -1
         self.patch_key = {}
         for k, pid in lay.patch_id.items():
             self.patch_key[k] = o == pid
@@ -543,7 +600,8 @@ def bake_masks(crew, lay, at, margin, samples, clock, log):
     masks[at.patch] = (0.0, 1.0, 1.0, 1.0)
     unbaked = at.island & ~got
     miss = sampling_misses(unbaked, at)
-    hole = unbaked & ~miss
+    sliver = sliver_texels(unbaked, at)
+    hole = unbaked & ~miss & ~sliver
     if miss.any():                               # a missed texel takes the mean of its baked neighbours
         for c in range(3):
             ch = masks[..., c]
@@ -557,12 +615,13 @@ def bake_masks(crew, lay, at, margin, samples, clock, log):
                     n += ok
             ch[miss] = (acc / np.maximum(n, 1))[miss]
     masks[..., 3] = 1.0
-    bled = bleed(masks[..., :3], at.owned, 2 * lay.numbers['margin_px'])
+    bled = bleed(masks[..., :3], at.owned & ~sliver, 2 * lay.numbers['margin_px'])
     out = np.concatenate([bled, np.ones((T, T, 1), np.float32)], 2)
     bpy.data.images.remove(img)
     return out, {'passes': passes, 'groups': info, 'unbaked_texels': int(hole.sum()),
                  'filled_from_neighbours': int(miss.sum()), 'unbaked_by_template': _by_template(lay, at, hole),
-                 'filled_by_template': _by_template(lay, at, miss)}, tg
+                 'filled_by_template': _by_template(lay, at, miss), 'sliver_texels': int(sliver.sum()),
+                 'sliver_by_template': _by_template(lay, at, sliver)}, tg
 
 
 def _by_template(lay, at, mask):
@@ -570,6 +629,23 @@ def _by_template(lay, at, mask):
         return {}
     ids, n = np.unique(at.rec[mask & at.island], return_counts=True)
     return {lay.smart[int(i)].name: int(c) for i, c in zip(ids, n)}
+
+
+def _where(lay, at, hole, got, most=12):
+    """Where the unbaked texels are, for the report: [x, y, template, baked 8-neighbours of the same template,
+    island 8-neighbours of the same template, texels its island owns, how many of those are baked], at most `most`
+    of them."""
+    out = []
+    T = at.T
+    ys, xs = np.nonzero(hole)
+    for y, x in list(zip(ys.tolist(), xs.tolist()))[:most]:
+        r = at.rec[y, x]
+        y0, y1, x0, x1 = max(0, y - 1), min(T, y + 2), max(0, x - 1), min(T, x + 2)
+        same = at.rec[y0:y1, x0:x1] == r
+        mine = at.isl == at.isl[y, x]
+        out.append([int(x), int(y), lay.smart[int(r)].name, int((same & got[y0:y1, x0:x1]).sum()),
+                    int(same.sum()) - 1, int(mine.sum()), int((mine & got).sum())])
+    return out
 
 
 def bake_maps(crew, lay, at, masks, normal, margin, samples, clock, tg, log):
@@ -1171,10 +1247,19 @@ def finish(crew, out_dir, check_poses=(), normal=False, raw_dir=None, pictures=T
                 nrm[sel] = (0.5, 0.5, 1.0)
         unb_all = {k: at.island & ~got[k] for k in got}
         miss = {k: sampling_misses(v, at) for k, v in unb_all.items()}
-        unb = {k: v & ~miss[k] for k, v in unb_all.items()}
+        sliver = {k: sliver_texels(v, at) for k, v in unb_all.items()}
+        unb = {k: v & ~miss[k] & ~sliver[k] for k, v in unb_all.items()}
         bake_info['unbaked_texels'] = {k: int(v.sum()) for k, v in unb.items()}
         bake_info['unbaked_by_template'] = {k: _by_template(lay, at, v) for k, v in unb.items() if v.any()}
+        bake_info['unbaked_at'] = {k: _where(lay, at, v, got[k]) for k, v in unb.items() if v.any()}
         bake_info['filled_from_neighbours'] = {k: int(v.sum()) for k, v in miss.items()}
+        bake_info['sliver_texels'] = {k: int(v.sum()) for k, v in sliver.items()}
+        if any(v.any() for v in sliver.values()):
+            bake_info['sliver_by_template'] = {k: _by_template(lay, at, v) for k, v in sliver.items() if v.any()}
+            warns.append('%d texel(s) lie where an island is thinner than a texel, which the bake cannot hit; '
+                         'they take their neighbours\' colour (%s)'
+                         % (max(int(v.sum()) for v in sliver.values()),
+                            ', '.join(sorted({n for d in bake_info['sliver_by_template'].values() for n in d}))))
         # what a face centre never reached takes its neighbours' value before the bleed
         nan = {k: int(np.isnan(a).sum()) for k, a in (('base', base), ('orm', orm), ('emit', emit), ('normal', nrm))
                if a is not None}
@@ -1298,8 +1383,10 @@ def finish(crew, out_dir, check_poses=(), normal=False, raw_dir=None, pictures=T
         report['paint']['ok'] = (report['paint']['pink'] == 0 and report['paint']['black'] == 0 and
                                  sum(report['paint']['unbaked'].values()) == 0 and not any(nan.values()))
         check('every island painted', report['paint']['ok'],
-              'unbaked %s, pink %d, black %d, NaN %s' % (report['paint']['unbaked'], report['paint']['pink'],
-                                                       report['paint']['black'], nan))
+              'unbaked %s, pink %d, black %d, NaN %s%s' % (
+                  report['paint']['unbaked'], report['paint']['pink'], report['paint']['black'], nan,
+                  '; unbaked at [x, y, template, baked neighbours, island neighbours, texels of its island, baked ones] %s' % bake_info['unbaked_at']
+                  if bake_info.get('unbaked_at') else ''))
         if bake:
             check('masks traced', bake_info['masks']['unbaked_texels'] == 0,
                   'unbaked mask texels %d' % bake_info['masks']['unbaked_texels'])

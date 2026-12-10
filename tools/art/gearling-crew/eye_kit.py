@@ -15,7 +15,8 @@ import numpy as np
 YELLOW = (0.93, 0.80, 0.60)         # what the white turns toward round the side (a multiple of its own colour)
 VEIN = (0.50, 0.07, 0.05)           # a vein's colour (linear)
 VEIN_AROUND = 6.0                   # veins: noise cells per radian round the look axis
-VEIN_DEPTH = 0.32                   # how strongly a vein shows at its strongest, well round the side
+VEIN_DEPTH = 0.0                    # how strongly a vein shows at its strongest, well round the side. Off: at 0.32
+                                    # the veins came into view when the eye turned and read as a bloodshot, tired eye
 VEIN_ALONG = 2.0                    #        and per unit of the cosine from straight ahead (they run front to back)
 SHADE = (0.34, 0.26, 0.24)          # the upper lid's shade: what it multiplies the colour by at its darkest
 SHADE_REACH = 20.0                  # degrees below the lid's resting edge where the shade starts

@@ -30,7 +30,7 @@ const MIME = {
     '.png': 'image/png', '.jpg': 'image/jpeg', '.hdr': 'application/octet-stream', '.ktx2': 'image/ktx2'
 };
 export const COPIES = { plain: (s) => `${s}.plain.glb`, web: (s) => `${s}.glb`, lite: (s) => `${s}.lite.glb` };
-const FLAGS = new Set(['uncapped', 'quick', 'studio']);
+const FLAGS = new Set(['uncapped', 'quick', 'studio', 'gl']);
 const UNCAPPED = ['--disable-gpu-vsync', '--disable-frame-rate-limit'];
 
 export function parseArgs(argv) {
@@ -102,7 +102,7 @@ function body(f) {
     return stripped.get(f);
 }
 
-export async function openPage({ model = 'standin', copy = 'web', width = 1920, height = 1080, extraArgs = [], studio = false, modelDir } = {}) {
+export async function openPage({ model = 'standin', copy = 'web', width = 1920, height = 1080, extraArgs = [], studio = false, modelDir, gl = false } = {}) {
     const engine = engineDir();
     const browser = await chromium.launch({ headless: true, channel: 'chromium', args: ['--enable-unsafe-webgpu', ...extraArgs] });
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
@@ -122,7 +122,7 @@ export async function openPage({ model = 'standin', copy = 'web', width = 1920, 
     const consoleErrors = [];
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 400)); });
     page.on('pageerror', (e) => consoleErrors.push('pageerror: ' + String(e.message).slice(0, 400)));
-    await page.goto(`${ORIGIN}/page/index.html?model=${encodeURIComponent(model)}&copy=${copy}&studio=${studio ? 1 : 0}`);
+    await page.goto(`${ORIGIN}/page/index.html?model=${encodeURIComponent(model)}&copy=${copy}&studio=${studio ? 1 : 0}${gl ? '&device=webgl2' : ''}`);
     await page.waitForFunction(() => window.__gt && (window.__gt.ready || window.__gt.failed), null, { timeout: 240000 });
     const state = await page.evaluate(() => ({ ready: window.__gt.ready, failed: !!window.__gt.failed, errors: window.__gt.errors, device: window.__gt.device }));
     return { browser, context, page, engine, outside, missing, consoleErrors, state, model, copy };
@@ -149,7 +149,7 @@ async function shoot(s, file, n = 3) {
 
 async function pose(s, o, args) {
     const r = await runPart(s.page, 'pose', args);
-    const file = path.join(o.out, 'pose', `${tidy(r.clip || 'rest')}-${r.t.toFixed(2)}s-${r.camera}${args.fold !== undefined ? '-fold' + args.fold : ''}.png`);
+    const file = path.join(o.out, 'pose', args.name ? `${tidy(args.name)}.png` : `${tidy(r.clip || 'rest')}-${r.t.toFixed(2)}s-${r.camera}${args.fold !== undefined ? '-fold' + args.fold : ''}.png`);
     return { ...r, picture: await shoot(s, file) };
 }
 
@@ -283,7 +283,7 @@ async function main() {
         device = { isWebGPU: true, note: 'each launch fails on its own if it is not WebGPU' };
     } else {
         const size0 = (o.size || '1920x1080').split('x').map(Number);
-        const s = await openPage({ model: o.model, copy: o.copy, width: size0[0], height: size0[1], studio: o.studio, modelDir: o['model-dir'], extraArgs: o.uncapped ? UNCAPPED : [] });
+        const s = await openPage({ model: o.model, copy: o.copy, width: size0[0], height: size0[1], studio: o.studio, modelDir: o['model-dir'], gl: !!o.gl, extraArgs: o.uncapped ? UNCAPPED : [] });
         try {
             if (!s.state.ready) result = { part, ok: false, error: 'page did not start', state: s.state };
             else if (part === 'film') { const { makeFilm } = await import('./film.mjs'); result = await makeFilm(s, arg, o, info); }
@@ -294,6 +294,7 @@ async function main() {
                 else if (part === 'size') result = await size(s, o, info);
                 else if (part === 'light') result = await light(s, o);
                 else result = await runPart(s.page, part, args);
+                if (part === 'checks') { const { wetEyes } = await import('./wet-check.mjs'); result = await wetEyes(s, o, args, result); }
             }
             const after = await s.page.evaluate(() => ({ errors: window.__gt.errors, warnings: window.__gt.warnings.slice(0, 30), device: window.__gt.device }));
             device = after.device; pageErrors = after.errors; warnings = after.warnings;
@@ -310,7 +311,9 @@ async function main() {
     fs.writeFileSync(path.join(o.out, name + '.json'), JSON.stringify(out, null, 1));
     console.log(JSON.stringify(summary(out), null, 1).slice(0, 8000));
     console.log(`written: ${rel(path.join(o.out, name + '.json'))}`);
-    const bad = pageErrors.length || requestsOutside.length || device?.isWebGPU !== true || device?.deviceType && device.deviceType !== 'webgpu';
+    // --gl asks for the WebGL2 fallback on purpose (a second-language shader proof): there the device must be WebGL2
+    const want = o.gl ? 'webgl2' : 'webgpu';
+    const bad = pageErrors.length || requestsOutside.length || (o.gl ? device?.isWebGPU === true : device?.isWebGPU !== true) || device?.deviceType && device.deviceType !== want;
     process.exitCode = bad ? 1 : 0;
 }
 

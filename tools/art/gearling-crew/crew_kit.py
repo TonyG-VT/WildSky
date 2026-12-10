@@ -133,11 +133,24 @@ def set_mat(ob, mat):
     return ob
 
 
-def lathe(name, profile, segs=24, mat=None, close=False, phase=0.0):
+def lathe(name, profile, segs=24, mat=None, close=False, phase=0.0, turned=None):
     """Turn (r, h) points round the Z axis. Trace the profile counter-clockwise in the (r, h) plane (out along the
     bottom, up the outside, back along the top, down the inside) and the faces look outward. A point with r = 0
-    becomes one pole point. close=True joins the last point back to the first (a ring)."""
-    verts, faces, rings = [], [], []
+    becomes one pole point. close=True joins the last point back to the first (a ring).
+
+    turned=(wide, seam) also gives the part a UV map laid along its turn, in metres: across the map goes once round
+    the axis (the whole turn is `wide` metres wide), up the map goes along the profile. Every ring of the part is
+    then one straight row of the picture, so a painted or shaded ring (a rim line, the shade down a bore) follows the
+    texels and cannot staircase, and the one cut down the part (the column `seam`, 0 to segs - 1) has the same
+    rows on both sides, so a ring crossing it shows no tick. A closed profile is also cut round its first ring: start
+    the profile where that is hidden. Hand the part to Crew.template with uv='keep'."""
+    verts, faces, rings, uvs = [], [], [], []
+    vcum = [0.0]
+    for (r0, h0), (r1, h1) in zip(profile, profile[1:]):
+        vcum.append(vcum[-1] + math.hypot(r1 - r0, h1 - h0))
+    if close:
+        vcum.append(vcum[-1] + math.hypot(profile[0][0] - profile[-1][0], profile[0][1] - profile[-1][1]))
+    wide, seam = turned if turned else (0.0, 0)
     for (r, h) in profile:
         if r <= 1e-9:
             rings.append([len(verts)])
@@ -154,15 +167,33 @@ def lathe(name, profile, segs=24, mat=None, close=False, phase=0.0):
         A, B = rings[ia], rings[ib]
         if len(A) == 1 and len(B) == 1:
             continue
+        va, vb = vcum[ia], vcum[ia + 1]
         for j in range(segs):
             k = (j + 1) % segs
+            c = (j - seam) % segs
+            u0, um, u1 = wide * c / segs, wide * (c + 0.5) / segs, wide * (c + 1) / segs
             if len(A) == 1:
                 faces.append((A[0], B[k], B[j]))
+                uvs += [(um, va), (u1, vb), (u0, vb)]
             elif len(B) == 1:
                 faces.append((A[j], A[k], B[0]))
+                uvs += [(u0, va), (u1, va), (um, vb)]
             else:
                 faces.append((A[j], A[k], B[k], B[j]))
-    return _obj(name, verts, faces, mat)
+                uvs += [(u0, va), (u1, va), (u1, vb), (u0, vb)]
+    ob = _obj(name, verts, faces, mat)
+    if turned:
+        set_loop_uv(ob.data, uvs)
+    return ob
+
+
+def set_loop_uv(me, uvs):
+    """Write a mesh's UV map, one (u, v) per face corner in the order its faces were given."""
+    if len(uvs) != len(me.loops):
+        raise ValueError('%s: %d UVs for %d face corners' % (me.name, len(uvs), len(me.loops)))
+    layer = me.uv_layers.get(UV) or me.uv_layers.new(name=UV)
+    layer.data.foreach_set('uv', np.asarray(uvs, dtype=np.float32).ravel())
+    me.update()
 
 
 def disc(name, r, h0, h1, segs=24, mat=None, edge=0.0):
@@ -319,8 +350,10 @@ def helix_pts(radius, z0, z1, turns, per_turn=14, phase=0.0):
              z0 + (z1 - z0) * i / n) for i in range(n + 1)]
 
 
-def dome(name, r, h, segs=8, rings=2, mat=None):
-    """A low round cap (a rivet head) sitting on z = 0: radius r at its foot, h high, open underneath."""
+def dome(name, r, h, segs=8, rings=2, mat=None, mapped=False):
+    """A low round cap (a rivet head) sitting on z = 0: radius r at its foot, h high, open underneath.
+    mapped=True gives it a UV map in metres (a flat round patch, as far from its middle as along the cap), for a
+    part that keeps its own map (uv='keep')."""
     rs = (r * r + h * h) / (2 * h)
     a0 = math.asin(min(1.0, r / rs))
     prof = []
@@ -328,7 +361,17 @@ def dome(name, r, h, segs=8, rings=2, mat=None):
         a = a0 * (1 - i / rings)
         prof.append((rs * math.sin(a), h - rs + rs * math.cos(a)))
     prof.append((0.0, h))
-    return lathe(name, prof, segs, mat)
+    ob = lathe(name, prof, segs, mat)
+    if mapped:
+        me = ob.data
+        uvs = []
+        for l in me.loops:
+            x, y, z = me.vertices[l.vertex_index].co
+            reach = rs * math.acos(max(-1.0, min(1.0, (z - (h - rs)) / rs)))
+            d = math.hypot(x, y)
+            uvs.append((reach * x / d, reach * y / d) if d > 1e-12 else (0.0, 0.0))
+        set_loop_uv(me, uvs)
+    return ob
 
 
 def finalize(ob, smooth_angle=35.0):

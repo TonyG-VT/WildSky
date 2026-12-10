@@ -20,12 +20,15 @@ const Y = [0, 1, 0];
 const Z = [0, 0, 1];
 const DEG = 180 / Math.PI;
 
-// The game's blink (page/lib/gearling.js BLINK): shut in 0.07 s, held 0.03 s, open in 0.13 s.
+// The game's blink (page/lib/gearling.js BLINK): shut in 0.12 s, held shut 0.14 s, open in 0.24 s (half a second in
+// all: slow enough to see it close, stay shut and open, and it opens slower than it closes).
+const BLINK_SHUT = 0.12, BLINK_HOLD = 0.14, BLINK_OPEN = 0.24;
+const BLINK_LEN = BLINK_SHUT + BLINK_HOLD + BLINK_OPEN;
 function blinkShape(s) {
-  if (s <= 0 || s >= 0.23) return 0;
-  if (s < 0.07) return ease.smooth(s, 0, 0.07);
-  if (s < 0.1) return 1;
-  return 1 - ease.smooth(s, 0.1, 0.23);
+  if (s <= 0 || s >= BLINK_LEN) return 0;
+  if (s < BLINK_SHUT) return ease.smooth(s, 0, BLINK_SHUT);
+  if (s < BLINK_SHUT + BLINK_HOLD) return 1;
+  return 1 - ease.smooth(s, BLINK_SHUT + BLINK_HOLD, BLINK_LEN);
 }
 
 export function makeClips(rig, extra) {
@@ -206,8 +209,8 @@ export function makeClips(rig, extra) {
       pose[m] = { translation: v3.lerp(rest(m), b.translation, w), rotation: quat.slerp(quat.IDENT, b.rotation, w) };
       if (b.scale) pose[m].scale = v3.lerp([1, 1, 1], b.scale, w);
     }
-    // 5. a blink once it has landed
-    lids(pose, blinkShape(t - 3.05), blinkShape(t - 3.05));
+    // 5. a blink as it lands (it starts early enough to be open again before the clip ends)
+    lids(pose, blinkShape(t - 2.86), blinkShape(t - 2.86));
     return finish(pose);
   }
   fold.fn = foldPose;
@@ -226,7 +229,7 @@ export function makeClips(rig, extra) {
     const pose = blockPose();
     const o = ease.outBack(ease.remap(t, 0.15, 0.75), 1.1);
     pose.cowl = { translation: plus('cowl', [0, -0.0015 * ease.bump(t, 0.7, 1.1), 0]) };
-    lids(pose, blinkShape(t - 0.85), blinkShape(t - 0.85));
+    lids(pose, blinkShape(t - 0.66), blinkShape(t - 0.66));
     return finish(hooks(pose, o));
   };
   const unclasp = timing('unclasp');

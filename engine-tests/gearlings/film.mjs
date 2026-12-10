@@ -247,21 +247,24 @@ async function face(s, o, info, P) {
         : { target: mid, yaw: 38, pitch: 8, distance: Math.max(0.35, reach * 2.1), label: 'film' };
     const sx = Math.tan(Math.min(...P.eyeLimits.map((l) => l.yaw)) * 0.85 * Math.PI / 180) * reach;
     const sy = Math.tan(Math.min(...P.eyeLimits.map((l) => l.pitch)) * 0.8 * Math.PI / 180) * reach;
+    // The target's ball is off unless asked for (film args {"dots": true}): a blind grade read it as a fault in the
+    // face, and the film is there to show the eyes, not the test's target.
+    const dot = (p) => (o.dots ? [...p, o.studio ? reach * 0.06 : 0.014] : null);
     await runPart(s.page, 'act', { autoBlinks: false, autoGlances: false, still: false });
     f.mark('looks at the camera');
     await f.step({ cam: view, acts: [{ look: 'camera' }], label: 'eyes  ·  look at the camera', note: o.studio ? '' : `limits from the rig map: ${P.eyeLimits.map((l) => `${l.side} yaw ±${l.yaw}°, pitch ±${l.pitch}°`).join('; ')}` });
     await f.shot(1.0, () => ({ cam: view, acts: [{ look: 'camera' }] }));
-    f.mark('follows a moving target (pink ball)');
+    f.mark(o.dots ? 'follows a moving target (pink ball)' : 'follows a moving target');
     const followT = 6, t0 = f.t;
     await f.shot(followT, (t) => {
         const u = smooth(t / 0.8) * (1 - smooth((t - (followT - 0.8)) / 0.8));
         const p = at(sx * Math.sin((2 * Math.PI * t) / followT) * u, sy * Math.sin((4 * Math.PI * t) / followT) * u);
-        return { cam: view, acts: [{ look: p, dart: 0.12, marker: [...p, o.studio ? reach * 0.06 : 0.014] }], label: 'eyes  ·  follow the target' };
+        return { cam: view, acts: [{ look: p, dart: 0.12, marker: dot(p) }], label: 'eyes  ·  follow the target' };
     });
     f.mark('darts between four points');
     const pts = [at(-sx, sy * 0.6), at(sx, sy * 0.6), at(sx * 0.4, -sy), at(-sx * 0.8, -sy * 0.3)];
     for (const p of pts) {
-        await f.step({ cam: view, acts: [{ look: p, marker: [...p, o.studio ? reach * 0.06 : 0.014] }], label: 'eyes  ·  dart' });
+        await f.step({ cam: view, acts: [{ look: p, marker: dot(p) }], label: 'eyes  ·  dart' });
         await f.shot(0.8 - 1 / FPS, () => ({ cam: view }));
     }
     f.mark('looks back at the camera and blinks');

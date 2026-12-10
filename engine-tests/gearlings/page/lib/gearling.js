@@ -14,8 +14,12 @@ import * as pc from 'playcanvas';
 
 const { AnimBinder, AnimClip, AnimEvaluator, DefaultAnimBinder } = pc;
 
-/** Blink timing in seconds: shut, held shut, open again. */
-export const BLINK = Object.freeze({ shut: 0.07, hold: 0.03, open: 0.13 });
+/**
+ * Blink timing in seconds: shut, held shut, open again. Slow enough for a child to see it close and open: half a
+ * second in all, held shut a moment, opening twice as slowly as it closes (the same timing as the kit's blink clip,
+ * tools/art/gearling-crew/clips/digger.mjs).
+ */
+export const BLINK = Object.freeze({ shut: 0.12, hold: 0.14, open: 0.24 });
 const BLINK_LEN = BLINK.shut + BLINK.hold + BLINK.open;
 
 /**
@@ -24,7 +28,7 @@ const BLINK_LEN = BLINK.shut + BLINK.hold + BLINK.open;
  * kept apart so the game can set its own.
  */
 export const AUTO = Object.freeze({
-    blinkSlot: 3.2, blinkFirst: 0.4, blinkSpread: 2.2, doubleShare: 0.15, doubleGap: 0.45,
+    blinkSlot: 3.2, blinkFirst: 0.4, blinkSpread: 2.2, doubleShare: 0.15, doubleGap: 0.62,
     glanceSlot: 2.2, glanceShare: 0.4, glanceFirst: 0.3, glanceSpread: 0.9, glanceMin: 0.45, glanceMore: 0.45,
     glanceYaw: [8, 18], glancePitch: [3, 8], clear: 0.3
 });
@@ -38,6 +42,32 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const easeOut = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) ** 3);
 const HALF_WAY = 1 - 0.5 ** (1 / 3);     // the share of a dart's time in which the eye covers half its turn (easeOut)
+const FIT_EPS = 1e-6;                    // degrees an eye may read past a limit and still count as inside it
+
+/**
+ * The lids' turns about lid_axis (degrees; positive lowers an edge) that go with an eye pitched `pitch` degrees
+ * up, before any blink: [upper, lower]. `cfg` is the eye's block of the rig map.
+ *
+ * The upper lid keeps its edge on the coloured part of the eye. Looking up, it follows the eye by `upper_follow_up`
+ * of the pitch until its edge would leave the iris's top. Looking down, it comes with the eye all the way and
+ * `iris_cover_deg` further, eased in over the first `settle_deg`, so no white ever shows above the iris (a
+ * white band there reads as a stare, or as fright). The lower lid follows by `lower_follow` of the pitch.
+ * `iris_gap_deg` is the angle from the upper lid's edge to the iris's top at rest. A rig map without those numbers
+ * gets the older rule: both lids follow by `lid_follow` of the pitch.
+ * The same rule poses the kit's pictures (tools/art/gearling-crew: lid_rest).
+ */
+export function lidRest(cfg, pitch) {
+    if (cfg.iris_gap_deg === undefined) {
+        const a = -(cfg.lid_follow ?? 0) * pitch;
+        return [a, a];
+    }
+    const gap0 = cfg.iris_gap_deg;
+    const floor = Math.min(gap0, -(cfg.iris_cover_deg ?? 0));
+    const gap = pitch >= 0
+        ? Math.max(gap0 - (1 - (cfg.upper_follow_up ?? 0)) * pitch, floor)
+        : gap0 + (floor - gap0) * smooth(-pitch / (cfg.settle_deg ?? 1));
+    return [gap0 - pitch - gap, -(cfg.lower_follow ?? 0) * pitch];
+}
 
 function fmix(h) {
     h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
@@ -227,6 +257,123 @@ function twistDeg(q, a) {
 }
 
 const v3 = (a) => (a instanceof pc.Vec3 ? a.clone() : new pc.Vec3(a[0], a[1], a[2]));
+/**
+ * Wet eyes: one soft catchlight on each cornea and a soft shade on the eye just under the upper lid's edge. Both are
+ * drawn by the corneas' own see-through material (the mesh the rig map calls `meshes.glass`), so the white, the
+ * iris and the pupil under it keep their baked colours, and the lids hide both where they cover the eye.
+ * - The catchlight is one soft round spot that belongs to the SOCKET, the way a lamp's reflection does: it sits
+ *   `glint_up_deg` above and `glint_side_deg` to the Gearling's own left of the socket's forward (the viewer's
+ *   right from in front: about half past one on the clock) and stays there while the eyeball turns under it. (A
+ *   blind check read a spot that went along with the pupil as painted on.) It is brightest at its very middle
+ *   and falls away smoothly to nothing at `glint_outer_deg`, with no flat top (half strength at a little over
+ *   half that angle: about 8% of the digger's iris across); `glint_inner_deg` above 0 would give it a flat top.
+ *   `glint_follow` (0 to 1) would take it along with the eyeball's turn and `glint_slide` (0 to 1) toward whoever
+ *   is looking; both are 0.
+ * - The shade is darkest at the upper lid's edge and gone `shade_deg` below it, measured round the lid's own hinge,
+ *   so it stays with the lid when the lid moves. The catchlight goes out with it: none at the lid's edge, whole
+ *   where the shade ends, so a lowered lid never has a bright spot glowing under its edge.
+ * `glint_value` is the spot's brightness before the camera's tone curve (linear light) and `glint_strength` how
+ * much of the eye under it the middle of the spot replaces. A rig map may change any of these for its Gearling
+ * under `wet_eye`.
+ */
+export const WET_EYE = Object.freeze({
+    glint_up_deg: 7, glint_side_deg: 10, glint_inner_deg: 0, glint_outer_deg: 3.9, glint_strength: 0.8, glint_slide: 0,
+    glint_follow: 0, glint_value: 0.76, shade_deg: 9, shade_strength: 0.5
+});
+
+const WET_NAMES = ['wetEyeC0', 'wetEyeC1', 'wetEyeF0', 'wetEyeF1', 'wetEyeU0', 'wetEyeU1', 'wetEyeG0', 'wetEyeG1'];
+const WET_GLSL_DECL = `
+uniform vec3 wetEyeC0;
+uniform vec3 wetEyeC1;
+uniform vec3 wetEyeF0;
+uniform vec3 wetEyeF1;
+uniform vec3 wetEyeU0;
+uniform vec3 wetEyeU1;
+uniform vec3 wetEyeG0;
+uniform vec3 wetEyeG1;
+uniform vec4 wetEyeLid;
+uniform vec4 wetEyeGlint;
+uniform float wetEyeValue;
+`;
+const WET_GLSL_END = `
+#ifndef SHADOW_PASS
+#ifndef PICK_PASS
+#ifndef PREPASS_PASS
+{
+    vec3 wP = vPositionW;
+    bool wB = distance(wP, wetEyeC1) < distance(wP, wetEyeC0);
+    vec3 wN = normalize(wP - (wB ? wetEyeC1 : wetEyeC0));
+    vec3 wF = wB ? wetEyeF1 : wetEyeF0;
+    vec3 wU = wB ? wetEyeU1 : wetEyeU0;
+    vec3 wG = wB ? wetEyeG1 : wetEyeG0;
+    float wLid = wB ? wetEyeLid.y : wetEyeLid.x;
+    float wS0 = 1.0 - smoothstep(0.0, wetEyeLid.z, wLid - atan(dot(wN, wU), dot(wN, wF)));
+    float wS = wetEyeLid.w * wS0;
+    vec3 wD = normalize(mix(wG, normalize(view_position - wP), wetEyeGlint.w));
+    float wT = clamp((dot(wN, wD) - wetEyeGlint.y) / max(wetEyeGlint.x - wetEyeGlint.y, 0.000001), 0.0, 1.0);
+    float wK = wetEyeGlint.z * wT * wT * (1.0 - wS0);
+    vec4 wO = gl_FragColor;
+    float wA1 = wO.a + wS - wO.a * wS;
+    float wA2 = wA1 + wK - wA1 * wK;
+    gl_FragColor = vec4((wO.rgb * wO.a * (1.0 - wS) * (1.0 - wK) + vec3(wetEyeValue * wK)) / max(wA2, 0.0001), wA2);
+}
+#endif
+#endif
+#endif
+`;
+const WET_WGSL_DECL = `
+uniform wetEyeC0: vec3f;
+uniform wetEyeC1: vec3f;
+uniform wetEyeF0: vec3f;
+uniform wetEyeF1: vec3f;
+uniform wetEyeU0: vec3f;
+uniform wetEyeU1: vec3f;
+uniform wetEyeG0: vec3f;
+uniform wetEyeG1: vec3f;
+uniform wetEyeLid: vec4f;
+uniform wetEyeGlint: vec4f;
+uniform wetEyeValue: f32;
+`;
+const WET_WGSL_END = `
+#ifndef SHADOW_PASS
+#ifndef PICK_PASS
+#ifndef PREPASS_PASS
+{
+    let wP: vec3f = vPositionW;
+    let wB: bool = distance(wP, uniform.wetEyeC1) < distance(wP, uniform.wetEyeC0);
+    let wN: vec3f = normalize(wP - select(uniform.wetEyeC0, uniform.wetEyeC1, wB));
+    let wF: vec3f = select(uniform.wetEyeF0, uniform.wetEyeF1, wB);
+    let wU: vec3f = select(uniform.wetEyeU0, uniform.wetEyeU1, wB);
+    let wG: vec3f = select(uniform.wetEyeG0, uniform.wetEyeG1, wB);
+    let wLid: f32 = select(uniform.wetEyeLid.x, uniform.wetEyeLid.y, wB);
+    let wS0: f32 = 1.0 - smoothstep(0.0, uniform.wetEyeLid.z, wLid - atan2(dot(wN, wU), dot(wN, wF)));
+    let wS: f32 = uniform.wetEyeLid.w * wS0;
+    let wD: vec3f = normalize(mix(wG, normalize(uniform.view_position - wP), uniform.wetEyeGlint.w));
+    let wT: f32 = clamp((dot(wN, wD) - uniform.wetEyeGlint.y) / max(uniform.wetEyeGlint.x - uniform.wetEyeGlint.y, 0.000001), 0.0, 1.0);
+    let wK: f32 = uniform.wetEyeGlint.z * wT * wT * (1.0 - wS0);
+    let wO: vec4f = output.color;
+    let wA1: f32 = wO.a + wS - wO.a * wS;
+    let wA2: f32 = wA1 + wK - wA1 * wK;
+    output.color = vec4f((wO.rgb * wO.a * (1.0 - wS) * (1.0 - wK) + vec3f(uniform.wetEyeValue * wK)) / max(wA2, 0.0001), wA2);
+}
+#endif
+#endif
+#endif
+`;
+
+/** Gives a cornea material the wet-eye code, once (both shader languages: WebGPU reads the WGSL, WebGL2 the GLSL). */
+function wetEyeChunks(material) {
+    if (material.wetEye) return;
+    material.wetEye = true;
+    material.shaderChunksVersion = '2.24';
+    const glsl = material.getShaderChunks(pc.SHADERLANGUAGE_GLSL);
+    glsl.set('litUserDeclarationPS', WET_GLSL_DECL);
+    glsl.set('litUserMainEndPS', WET_GLSL_END);
+    const wgsl = material.getShaderChunks(pc.SHADERLANGUAGE_WGSL);
+    wgsl.set('litUserDeclarationPS', WET_WGSL_DECL);
+    wgsl.set('litUserMainEndPS', WET_WGSL_END);
+}
+
 const tmpM = new pc.Mat4();
 const tmpV = new pc.Vec3();
 const tmpQ1 = new pc.Quat();
@@ -269,8 +416,10 @@ export class Gearling {
         if (collision?.render) collision.render.enabled = false;
         // A see-through mesh (the eyes' clear corneas): it throws no shadow, and its shine keeps its full strength
         // while its colour fades away, which is what makes clear glass read as glass. It has no colour of its own
-        // (any lies over a black pupil as a grey veil) and mirrors a quarter of the sky; the lights' own
-        // highlights stay whole.
+        // (any lies over a black pupil as a grey veil) and mirrors a quarter of the sky. The scene's lights put
+        // no highlight of their own on it (useLighting off; the sky's mirror stays): a sun's own highlight is a
+        // second, hard white dot that comes and goes with the sun, the camera and the lid's shadow, and the eye
+        // is to have one catchlight, the soft one drawn below.
         const glass = rig.meshes?.glass && this.nodes.get(rig.meshes.glass);
         if (glass?.render) {
             glass.render.castShadows = false;
@@ -278,9 +427,12 @@ export class Gearling {
                 mi.material.opacityFadesSpecular = false;
                 mi.material.diffuse.set(0, 0, 0);
                 mi.material.reflectivity = 0.25;
+                mi.material.useLighting = false;
+                wetEyeChunks(mi.material);
                 mi.material.update();
             }
         }
+        this.glass = glass?.render ? glass : null;
 
         this.restPose = new Map();   // (named so it does not hide the rest() method)
         const keep = (n) => {
@@ -315,7 +467,9 @@ export class Gearling {
             const eye = {
                 side, cfg: e, node, parent: node.parent, f, l, u,
                 restR: this.restPose.get(node)?.r.clone() ?? node.getLocalRotation().clone(),
-                maxYaw: e.max_yaw_deg ?? 30, maxPitch: e.max_pitch_deg ?? 20, follow: e.lid_follow ?? 0, lids: []
+                maxYaw: e.max_yaw_deg ?? 30, maxPitch: e.max_pitch_deg ?? 20,
+                maxConverge: e.max_converge_deg ?? Infinity,       // no number in the rig map: no limit on turning in
+                lids: []
             };
             const leftWorld = node.parent.getWorldTransform().transformVector(l, new pc.Vec3()).normalize();
             for (const [which, shutKey] of [['upper_lid', 'upper_shut_deg'], ['lower_lid', 'lower_shut_deg']]) {
@@ -327,6 +481,30 @@ export class Gearling {
                 eye.lids.push({ which, node: lid, axis, restR, shut: e[shutKey], s: axisWorld.dot(leftWorld) < 0 ? -1 : 1 });
             }
             this.eyes.push(eye);
+        }
+
+        // the corneas' catchlight and lid shade: their numbers are set just before each picture is drawn, from
+        // where the eyes and lids are then (so a Gearling moved after update(T) is still right)
+        this.wet = null;
+        if (this.glass && this.eyes.length) {
+            // each eyeball's forward in its own node's space (where it points when the node has turned)
+            for (const eye of this.eyes) eye.fNode = eye.restR.clone().invert().transformVector(eye.f, new pc.Vec3());
+            this.wet = {
+                base: { ...WET_EYE, ...(rig.wet_eye || {}) },
+                look: null,
+                vec: Object.fromEntries(WET_NAMES.map((n) => [n, new Float32Array(3)])),
+                lid: new Float32Array([9, 9, 0, 0]),
+                glint: new Float32Array(4),
+                tick: () => this.wetEyes()
+            };
+            for (const mi of this.glass.render.meshInstances) {
+                for (const n of WET_NAMES) mi.setParameter(n, this.wet.vec[n]);
+                mi.setParameter('wetEyeLid', this.wet.lid);
+                mi.setParameter('wetEyeGlint', this.wet.glint);
+            }
+            this.wetLook();
+            this.wetEyes();
+            app.on('prerender', this.wet.tick);
         }
 
         this.cull = this.setCullBoxes(cullBoxes);
@@ -480,8 +658,11 @@ export class Gearling {
      * A big change of look takes a blink with it (LOOK_BLINK degrees or more, measured as the order is given;
      * `blink` true or false says so outright). The lids come down first and the eyes cross behind them, half
      * way in the middle of the lids' shut hold, so the eyes are never seen sweeping all that way wide open. A
-     * short dart waits for the lids (`wait`, under a tenth of a second); a long one starts at once and the
+     * short dart waits for the lids (`wait`, under a fifth of a second); a long one starts at once and the
      * blink comes when it is half way.
+     *
+     * Both eyes always look at ONE point (fitLook): the point asked for, or the nearest one on the same line of
+     * sight that every eye can reach.
      */
     lookAt(point, { at = this.T, dart = DART, blink = null } = {}) {
         this.looks = this.looks.filter((e) => e.t <= at);
@@ -515,8 +696,8 @@ export class Gearling {
 
     /**
      * From game time `at`, no blink or glance starts while `on` ("don't move at all, blinks included").
-     * A blink under way finishes (0.23 s at most) and a glance under way darts back at once, so turn it on
-     * a quarter of a second before the moment that must be still.
+     * A blink under way finishes (half a second at most) and a glance under way darts back at once, so turn
+     * it on half a second before the moment that must be still.
      */
     setStill(on, at = this.T) {
         this.stills = this.stills.filter((e) => e.t <= at);
@@ -599,16 +780,103 @@ export class Gearling {
         return b;
     }
 
-    /** Yaw and pitch (degrees) that point an eye at a world point, from where its parent is now. */
+    /** The eyes' own frame in the world now: the middle of the eyes and their mean forward, left and up. */
+    pairFrame() {
+        const mid = new pc.Vec3(), F = new pc.Vec3(), U = new pc.Vec3(), v = new pc.Vec3();
+        for (const eye of this.eyes) {
+            const m = eye.parent.getWorldTransform();
+            mid.add(eye.node.getPosition());
+            F.add(m.transformVector(eye.f, v).normalize());
+            U.add(m.transformVector(eye.u, v).normalize());
+        }
+        mid.mulScalar(1 / Math.max(1, this.eyes.length));
+        F.normalize();
+        const L = new pc.Vec3().cross(U, F).normalize();
+        U.cross(F, L).normalize();
+        return { mid, F, L, U };
+    }
+
+    /**
+     * One look for all the eyes: the yaw and pitch (degrees) that point every eye at ONE point, from where their
+     * parents are now. That point is `point` when every eye can turn that far. If not, it is the nearest point
+     * the eyes can all reach on the same line of sight from the middle of the eyes: a direction past the limits
+     * is brought back to them first (and the eyes then look far along it, side by side), and a point too near is
+     * pushed away until the eye that turns most is at its limit. Clamping each eye on its own instead leaves one
+     * eye at its limit and the other short of it: two eyes looking at two places, which reads as a broken face.
+     * Two eyes also turn in toward each other by no more than their max_converge_deg each (the angle between their
+     * two gaze lines stays within the sum): nearer than that a face reads as cross-eyed, so the point is pushed out
+     * along the same line until they do. A rig map without that number has no such limit.
+     *
+     * Returns { angles: Map(eye -> [yaw, pitch]), yaw, pitch, asked_m, looks_m (Infinity: far, side by side),
+     * moved (the point was not the one asked for), own (true only if the eyes' rest lines differ so much that
+     * no shared far look fits, and each eye was clamped on its own) }. A null point is the rest look.
+     */
+    fitLook(point) {
+        const angles = new Map();
+        const eyes = this.eyes;
+        if (!point || !eyes.length) {
+            for (const eye of eyes) angles.set(eye, [0, 0]);
+            return { angles, yaw: 0, pitch: 0, asked_m: null, looks_m: null, moved: false, own: false };
+        }
+        const { mid, F, L, U } = this.pairFrame();
+        const d = new pc.Vec3().sub2(point, mid);
+        const dist = d.length();
+        if (dist < 1e-6) {
+            for (const eye of eyes) angles.set(eye, [0, 0]);
+            return { angles, yaw: 0, pitch: 0, asked_m: 0, looks_m: null, moved: true, own: false };
+        }
+        const maxYaw = Math.min(...eyes.map((e) => e.maxYaw)), maxPitch = Math.min(...eyes.map((e) => e.maxPitch));
+        const df = d.dot(F), dl = d.dot(L), du = d.dot(U);
+        const yaw0 = Math.atan2(dl, df) * DEG, pitch0 = Math.atan2(du, Math.hypot(df, dl)) * DEG;
+        const yaw = clamp(yaw0, -maxYaw, maxYaw), pitch = clamp(pitch0, -maxPitch, maxPitch);
+        const cy = Math.cos(yaw / DEG), sy = Math.sin(yaw / DEG), cp = Math.cos(pitch / DEG), sp = Math.sin(pitch / DEG);
+        const D = new pc.Vec3(
+            cp * cy * F.x + cp * sy * L.x + sp * U.x, cp * cy * F.y + cp * sy * L.y + sp * U.y, cp * cy * F.z + cp * sy * L.z + sp * U.z);
+        // each eye's place and the look's line in its parent's own axes, worked out once
+        const local = eyes.map((eye) => {
+            const inv = new pc.Mat4().copy(eye.parent.getWorldTransform()).invert();
+            return { eye, from: inv.transformVector(new pc.Vec3().sub2(mid, eye.node.getPosition()), new pc.Vec3()), dir: inv.transformVector(D, new pc.Vec3()) };
+        });
+        const v = new pc.Vec3();
+        // the eyes' angles to the point 1 / inv metres along the line (inv 0: infinitely far, the eyes side by side)
+        const at = (inv) => local.map(({ eye, from, dir }) => {
+            v.copy(from).mulScalar(inv).add(dir);
+            const f = v.dot(eye.f), l = v.dot(eye.l), u = v.dot(eye.u);
+            return [Math.atan2(l, f) * DEG, Math.atan2(u, Math.hypot(f, l)) * DEG];
+        });
+        const fits = (list) => list.every(([y, p], i) => Math.abs(y) <= eyes[i].maxYaw + FIT_EPS && Math.abs(p) <= eyes[i].maxPitch + FIT_EPS);
+        // how far the eyes turn in toward each other for that point: the angle between each two gaze lines, against
+        // what the two eyes' max_converge_deg allow together (far away the lines run side by side: no turn at all)
+        const off = eyes.map((eye) => new pc.Vec3().sub2(mid, eye.node.getPosition()));
+        const a = new pc.Vec3(), b = new pc.Vec3();
+        const between = (inv, i, j) => {
+            a.copy(off[i]).mulScalar(inv).add(D); b.copy(off[j]).mulScalar(inv).add(D);
+            return Math.acos(clamp(a.dot(b) / (a.length() * b.length()), -1, 1)) * DEG;
+        };
+        const turnsIn = (inv) => {
+            for (let i = 0; i < eyes.length; i++) for (let j = i + 1; j < eyes.length; j++) {
+                const most = eyes[i].maxConverge + eyes[j].maxConverge;
+                if (most < Infinity && between(inv, i, j) > most + FIT_EPS) return false;
+            }
+            return true;
+        };
+        const fitsAt = (k) => fits(at(k)) && turnsIn(k);
+        let inv = 1 / dist, list = at(inv), own = false;
+        if (!fitsAt(inv)) {
+            if (fits(at(0))) {
+                let lo = 0, hi = inv;
+                for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (fitsAt(m)) lo = m; else hi = m; }
+                inv = lo; list = at(lo);
+            } else own = true;      // no shared look fits: each eye stops at its own limits
+        }
+        list.forEach(([y, p], i) => angles.set(eyes[i], [clamp(y, -eyes[i].maxYaw, eyes[i].maxYaw), clamp(p, -eyes[i].maxPitch, eyes[i].maxPitch)]));
+        return { angles, yaw, pitch, asked_m: dist, looks_m: inv > 0 ? 1 / inv : Infinity, moved: own || yaw !== yaw0 || pitch !== pitch0 || inv < (1 / dist) * (1 - 1e-9), own };
+    }
+
+    /** Yaw and pitch (degrees) that point an eye at a world point together with the other eyes (fitLook). */
     anglesTo(eye, point) {
         if (!point) return [0, 0];
-        tmpM.copy(eye.parent.getWorldTransform()).invert();
-        tmpV.sub2(point, eye.node.getPosition());
-        tmpM.transformVector(tmpV, tmpV);
-        if (tmpV.lengthSq() < 1e-12) return [0, 0];
-        tmpV.normalize();
-        const df = tmpV.dot(eye.f), dl = tmpV.dot(eye.l), du = tmpV.dot(eye.u);
-        return [clamp(Math.atan2(dl, df) * DEG, -eye.maxYaw, eye.maxYaw), clamp(Math.atan2(du, Math.hypot(df, dl)) * DEG, -eye.maxPitch, eye.maxPitch)];
+        return this.fitLook(point).angles.get(eye) ?? [0, 0];
     }
 
     /** Where an eye looks at T from the look orders alone (darts eased), as [yaw, pitch]. */
@@ -629,28 +897,91 @@ export class Gearling {
     aimEyes(T, blink) {
         const glance = this.glanceAt(T);
         this.now.glance = glance ? { yaw: glance.yaw * glance.e, pitch: glance.pitch * glance.e } : null;
-        for (const eye of this.eyes) {
-            let [yaw, pitch] = this.lookAngles(eye, T);
-            if (glance) {
-                yaw = clamp(yaw + glance.yaw * glance.e, -eye.maxYaw, eye.maxYaw);
-                pitch = clamp(pitch + glance.pitch * glance.e, -eye.maxPitch, eye.maxPitch);
-            }
+        const looks = this.eyes.map((eye) => this.lookAngles(eye, T));
+        // a glance turns every eye by the same amount, cut short where any eye would pass a limit, so the eyes
+        // go on looking at one place
+        let gy = 0, gp = 0;
+        if (glance) {
+            gy = glance.yaw * glance.e; gp = glance.pitch * glance.e;
+            this.eyes.forEach((eye, i) => {
+                gy = clamp(gy, -eye.maxYaw - looks[i][0], eye.maxYaw - looks[i][0]);
+                gp = clamp(gp, -eye.maxPitch - looks[i][1], eye.maxPitch - looks[i][1]);
+            });
+        }
+        this.eyes.forEach((eye, i) => {
+            const yaw = looks[i][0] + gy, pitch = looks[i][1] + gp;
             tmpQ1.setFromAxisAngle(eye.u, yaw);
             tmpQ2.setFromAxisAngle(eye.l, -pitch);
             tmpQ3.mul2(tmpQ1, tmpQ2).mul(eye.restR);
             eye.node.setLocalRotation(tmpQ3);
             const shut = Math.max(blink, this.eyeBlinkValue(T, eye.side));     // both eyes' blinks, or this eye's own
+            const [restUpper, restLower] = lidRest(eye.cfg, pitch);            // where the eye's pitch puts the lids
             const lids = {};
             for (const lid of eye.lids) {
                 const qClip = lid.node.getLocalRotation().clone();
                 const aClip = twistDeg(tmpQ1.copy(lid.restR).invert().mul(qClip), lid.axis);
-                const a = aClip - eye.follow * pitch * lid.s;
+                const rest = (lid.which === 'upper_lid' ? restUpper : restLower) * lid.s;
+                const a = aClip + rest;
                 const final = a + shut * (lid.shut - a);
                 tmpQ2.setFromAxisAngle(lid.axis, final - aClip);
                 lid.node.setLocalRotation(qClip.mul(tmpQ2));
-                lids[lid.which] = { clip: aClip, angle: final };
+                lids[lid.which] = { clip: aClip, rest, angle: final };
             }
             this.now.eyes[eye.side] = { yaw, pitch, blink: shut, lids };
+        });
+    }
+
+    /**
+     * The catchlight's and the lid shade's numbers: the rig map's `wet_eye` over WET_EYE, with `over` on top (the
+     * wet-eye check draws each pose with and without them). No argument puts the rig map's own back.
+     */
+    wetLook(over = null) {
+        const w = this.wet;
+        if (!w) return null;
+        const look = w.look = { ...w.base, ...(over || {}) };
+        const rad = Math.PI / 180;
+        w.lid[2] = look.shade_deg * rad;
+        w.lid[3] = look.shade_strength;
+        w.glint.set([Math.cos(look.glint_inner_deg * rad), Math.cos(look.glint_outer_deg * rad), look.glint_strength, look.glint_slide]);
+        for (const mi of this.glass.render.meshInstances) mi.setParameter('wetEyeValue', look.glint_value);
+        return look;
+    }
+
+    /**
+     * Sets the corneas' numbers for the picture about to be drawn: each eye's middle, its socket's forward and up
+     * and the catchlight's place (all in world space), and how far up each upper lid's edge is (radians above the
+     * socket's forward, round the lid's hinge). An eye without an upper lid gets no shade. The corneas of the
+     * first two eyes are served (a third eye's cornea would take the nearer one's numbers).
+     */
+    wetEyes() {
+        const w = this.wet;
+        if (!w) return;
+        const rad = Math.PI / 180, follow = w.look.glint_follow;
+        const tu = Math.tan(w.look.glint_up_deg * rad), ts = Math.tan((w.look.glint_side_deg || 0) * rad);
+        for (let i = 0; i < 2; i++) {
+            const eye = this.eyes[i] ?? this.eyes[0];
+            const m = eye.parent.getWorldTransform();
+            const c = eye.node.getPosition();
+            w.vec['wetEyeC' + i].set([c.x, c.y, c.z]);
+            const f = m.transformVector(eye.f, tmpV).normalize();
+            const F = w.vec['wetEyeF' + i];
+            F.set([f.x, f.y, f.z]);
+            const u = m.transformVector(eye.u, tmpV).normalize();
+            const U = w.vec['wetEyeU' + i];
+            U.set([u.x, u.y, u.z]);
+            // the catchlight's place: the socket's forward (taken `follow` of the way to where the eyeball points
+            // now: 0 leaves it with the socket), then up, and across to the socket's own left (up x forward)
+            const n = eye.node.getWorldTransform().transformVector(eye.fNode, tmpV).normalize();
+            const b = [F[0] + (n.x - F[0]) * follow, F[1] + (n.y - F[1]) * follow, F[2] + (n.z - F[2]) * follow];
+            const len = Math.hypot(b[0], b[1], b[2]) || 1;
+            const side = [U[1] * F[2] - U[2] * F[1], U[2] * F[0] - U[0] * F[2], U[0] * F[1] - U[1] * F[0]];
+            const g = w.vec['wetEyeG' + i];
+            for (let k = 0; k < 3; k++) g[k] = b[k] / len + U[k] * tu + side[k] * ts;
+            const gl = Math.hypot(g[0], g[1], g[2]) || 1;
+            for (let k = 0; k < 3; k++) g[k] /= gl;
+            const lid = this.now.eyes[eye.side]?.lids?.upper_lid;
+            const has = eye.lids.some((l) => l.which === 'upper_lid') && eye.cfg.upper_open_deg !== undefined;
+            w.lid[i] = has ? (eye.cfg.upper_open_deg - (lid ? lid.angle : 0)) * rad : 9;
         }
     }
 
@@ -686,6 +1017,7 @@ export class Gearling {
     get unbound() { return [...new Set(this.binder.unbound)]; }
 
     destroy() {
+        if (this.wet) this.app.off('prerender', this.wet.tick);
         this.evaluator.removeClips?.();
         this.pool.clear();
         this.entity.destroy();

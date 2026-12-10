@@ -32,12 +32,13 @@ NOMINAL = {
     'dark': ((0.022, 0.019, 0.017), 0.80, 0.0),
     'eye': ((0.96, 0.95, 0.92), 0.06, 0.0),
     # the built eye (crew_parts.add_bezel_eyes): the white, the set-in iris (the crew member's own eye colour), the
-    # pupil, the clear cornea over them, and the dark strip under the upper lid's edge
+    # pupil, and the clear cornea over them
     'eye-white': ((0.745, 0.715, 0.66), 0.30, 0.0),
     'eye-iris': (None, 0.35, 0.0),
     'eye-pupil': ((0.002, 0.002, 0.002), 1.0, 0.0),
-    'eye-glass': ((1.0, 1.0, 1.0), 0.04, 0.0),
-    'lid-shade': ((0.10, 0.05, 0.035), 1.0, 0.0),
+    'eye-glass': ((1.0, 1.0, 1.0), 0.11, 0.0),
+    # the lining of the hollow a built eye's lids travel in: the white's colour in its own shade
+    'eye-socket': ((0.745, 0.715, 0.66), 0.60, 0.0),
     'worn-enamel': ((0.70, 0.36, 0.21), 0.53, 0.0),
     'scoured-steel': ((0.60, 0.59, 0.56), 0.39, 0.78),
     'cast-iron': ((0.31, 0.30, 0.285), 0.59, 0.68),
@@ -45,7 +46,9 @@ NOMINAL = {
     # the procedural-shading lesson's recipes (paint_kit.py) and two darker worked metals, so far only the digger's
     'lesson-paint': (None, 0.46, 0.0),
     'lesson-lid': (None, 0.46, 0.0),
-    'lesson-brass': ((0.62, 0.50, 0.31), 0.42, 0.9),
+    # what the lesson brass bakes to on average (measured over the digger's atlas: colour, roughness, metal), so a
+    # part painted as one flat patch and a baked part read as the same metal
+    'lesson-brass': ((0.53, 0.46, 0.35), 0.64, 0.63),
     'dark-iron': ((0.23, 0.215, 0.20), 0.60, 0.68),
     'worn-steel': ((0.46, 0.45, 0.43), 0.50, 0.70),
 }
@@ -65,6 +68,11 @@ def lin(c):
     """sRGB (0..1) to linear."""
     c = np.asarray(c, dtype=np.float64)
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def pale(rgb, share):
+    """An sRGB colour `share` of the way to white: the same hue, paler (Look C's eyelids beside its hulls)."""
+    return tuple(float(c) + (1.0 - float(c)) * share for c in rgb)
 
 
 def srgb(c):
@@ -283,7 +291,7 @@ class Materials:
         self.eye_rgb = tuple(eye_rgb)
         self.seed = seed
         self.alias = {'lid': lid}
-        self.lid_tone = 1.0      # the lesson recipe's eyelid paint, as a multiple of the body's (sRGB values)
+        self.lid_rgb = None      # the lesson recipe's eyelid paint (sRGB); None: the body's own (see pale())
         self.eye_deg = None      # (iris, pupil) edges in degrees from straight ahead; None keeps the crew's 40 and 19
         self.eye_span = None     # the built eye: (the pupil's edge, the iris's rim) in metres from the look axis
         self.eye_lid_deg = None  # the built eye: where the upper lid's edge rests, degrees above straight ahead
@@ -312,7 +320,7 @@ class Materials:
                 m = self._metal(key, NOMINAL[key][0], NOMINAL[key][1], tarnish=0.4)
             elif key in ('steel', 'gunmetal'):
                 m = self._metal(key, NOMINAL[key][0], NOMINAL[key][1], tarnish=0.15)
-            elif key in ('rubber', 'dark', 'lid-shade'):
+            elif key in ('rubber', 'dark', 'eye-socket'):
                 m = self._plain(key, NOMINAL[key][0], NOMINAL[key][1], NOMINAL[key][2])
             elif key in ('eye-white', 'eye-iris', 'eye-pupil'):
                 m = self._eye_part(key)
@@ -337,8 +345,8 @@ class Materials:
         rgb, rough, metal = NOMINAL[key]
         if rgb is None:
             rgb = self.eye_rgb if key == 'eye-iris' else self.paint_rgb
-        if key == 'lesson-lid':
-            rgb = tuple(c * self.lid_tone for c in rgb)
+        if key == 'lesson-lid' and self.lid_rgb is not None:
+            rgb = self.lid_rgb
         if key == 'dark':
             return lin(rgb), rough, metal
         return lin(rgb), rough, metal
@@ -481,8 +489,8 @@ class Materials:
         if key == 'lesson-lid':
             kw = dict(self.lesson.get('lesson-paint', {}), **kw)
         if key in ('lesson-paint', 'lesson-lid'):
-            tone = self.lid_tone if key == 'lesson-lid' else 1.0
-            kw.setdefault('paint', _rgba(lin(tuple(c * tone for c in self.paint_rgb))))
+            own = self.lid_rgb if key == 'lesson-lid' and self.lid_rgb is not None else self.paint_rgb
+            kw.setdefault('paint', _rgba(lin(own)))
             group = PK.worn_paint_group('crew-' + key, **kw)
         else:
             group = PK.aged_brass_group('crew-' + key, **kw)

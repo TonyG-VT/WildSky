@@ -69,10 +69,13 @@ const arr = (v, d = 4) => [r4(v.x, d), r4(v.y, d), r4(v.z, d)];
 
 async function boot() {
     const canvas = document.getElementById('c');
+    // WebGPU, the way the games run. `?device=webgl2` (the runner's --gl) starts the fallback instead, to prove the
+    // page's own shader code in its second language (the corneas' catchlight and lid shade are written in both).
+    const gl = q.get('device') === 'webgl2';
     device = await pc.createGraphicsDevice(canvas, {
-        deviceTypes: [pc.DEVICETYPE_WEBGPU], antialias: false, alpha: false, powerPreference: 'high-performance'
+        deviceTypes: [gl ? pc.DEVICETYPE_WEBGL2 : pc.DEVICETYPE_WEBGPU], antialias: false, alpha: false, powerPreference: 'high-performance'
     });
-    if (!device.isWebGPU) { const got = device.deviceType; device.destroy(); throw new Error(`the engine started ${got}, not WebGPU`); }
+    if (gl ? !device.isWebGL2 : !device.isWebGPU) { const got = device.deviceType; device.destroy(); throw new Error(`the engine started ${got}, not ${gl ? 'WebGL2' : 'WebGPU'}`); }
     device.maxPixelRatio = 1;
 
     const opts = new pc.AppOptions();
@@ -421,10 +424,54 @@ function partPose(a) {
     const name = a.camera || 'close';
     const box = a.box ?? ((a.fold ?? 0) >= 0.5 ? 'block' : 'rest');
     setView(viewFor(name, { ...a, box }));
+    // Two pictures that tell a dent from a shadow: `shadows: false` (the sun casts none) and `sun: "mirror"` (the same
+    // sun from the Gearling's other side). A mark that goes with the shadows, or changes sides with the sun, is a
+    // cast shadow; one that stays is in the surface or its baked shade.
+    sun.light.castShadows = a.shadows !== false;
+    sun.setRotation(new pc.Quat().setFromAxisAngle(v3(a.sun === 'mirror' ? [LOOK.sunAxis[0], -LOOK.sunAxis[1], -LOOK.sunAxis[2]] : LOOK.sunAxis).normalize(), LOOK.sunAngle));
+    // `sky: false` draws this picture with no sky at all (no light from it and nothing of it mirrored); `wet: {...}` puts
+    // numbers over the catchlight's and the lid shade's for this picture (the wet-eye check's with-and-without pairs).
+    skyAtlas ??= app.scene.envAtlas;
+    app.scene.envAtlas = a.sky === false ? null : skyAtlas;
     poseOne(gs[0], a);
+    gs[0].wetLook(a.wet ?? null);
+    gs[0].eyeBlinks = [];
+    setLids(gs[0], a.lids ?? null);                 // lids: 0 open .. 1 shut, both eyes held there
+    if (a.wink) gs[0].blinkAt(T - 2, { eye: a.wink, hold: 3600 });      // wink: 'L' or 'R' held shut alone (ordered before the still)
     gs[0].update(T);
+    if (a.gaze) {       // gaze: [yaw to its left, pitch up, metres] in the eyes' own rest axes, from the middle of the eyes
+        const { mid, F, L, U } = gs[0].pairFrame();
+        const y = a.gaze[0] * RAD, q = a.gaze[1] * RAD, d = a.gaze[2] ?? 2;
+        const k = [d * Math.cos(q) * Math.cos(y), d * Math.cos(q) * Math.sin(y), d * Math.sin(q)];
+        gs[0].lookAt(['x', 'y', 'z'].map((i) => mid[i] + k[0] * F[i] + k[1] * L[i] + k[2] * U[i]), { at: T - 1, blink: false });
+        gs[0].update(T);
+    }
     const t = a.fold !== null && a.fold !== undefined ? r4(Math.min(1, Math.max(0, Number(a.fold))) * gs[0].duration(clipEnding('block'))) : a.clip ? Math.min(a.t ?? 0, gs[0].duration(a.clip)) : 0;
-    return { clip: a.fold !== null && a.fold !== undefined ? clipEnding('block') : a.clip ?? null, t, camera: name, fold: a.fold ?? null, still: a.still ?? true, look: a.look ?? null, view: describeView(), state: gs[0].state() };
+    return { clip: a.fold !== null && a.fold !== undefined ? clipEnding('block') : a.clip ?? null, t, camera: name, fold: a.fold ?? null, still: a.still ?? true, look: a.look ?? null, view: describeView(), state: gs[0].state(), eyesAt: eyesInPicture(gs[0]) };
+}
+let skyAtlas;
+
+/**
+ * Where each eye is in the picture, in canvas pixels from the top left: its middle (`c`), the eyeball's radius (`r`)
+ * and its iris's (`iris`), and on the eyeball the tips of its socket's forward (`socket`), of where it points now
+ * (`pupil`) and of the catchlight's own direction (`glint`). `glassLit` says whether the eye glass takes the lights.
+ */
+function eyesInPicture(g) {
+    if (!g.wet) return null;
+    g.wetEyes();
+    const p = new pc.Vec3(), s = new pc.Vec3(), n = new pc.Vec3(), right = camera.right;
+    const at = (x, y, z) => { camera.camera.worldToScreen(p.set(x, y, z), s); return [r4(s.x), r4(s.y)]; };
+    const canvas = app.graphicsDevice.canvas;
+    const out = { canvas: [canvas.clientWidth, canvas.clientHeight], glassLit: g.glass.render.meshInstances.some((mi) => mi.material.useLighting !== false), eyes: {} };
+    g.eyes.slice(0, 2).forEach((eye, i) => {
+        const c = eye.node.getPosition().clone(), R = eye.cfg.radius_m;
+        const tip = (v) => at(c.x + v[0] * R, c.y + v[1] * R, c.z + v[2] * R);
+        eye.node.getWorldTransform().transformVector(eye.fNode, n).normalize();
+        const mid = at(c.x, c.y, c.z), edge = at(c.x + right.x * R, c.y + right.y * R, c.z + right.z * R);
+        const r = Math.hypot(edge[0] - mid[0], edge[1] - mid[1]);
+        out.eyes[eye.side] = { c: mid, r: r4(r), iris: r4(r * Math.sin((eye.cfg.iris_deg ?? 0) * RAD)), socket: tip(g.wet.vec['wetEyeF' + i]), pupil: tip([n.x, n.y, n.z]), glint: tip(g.wet.vec['wetEyeG' + i]) };
+    });
+    return out;
 }
 
 function partSheet({ clip, camera: cam = 'close', n = 8 }) {
@@ -840,43 +887,154 @@ function eyeForward(eye) {
 }
 const yawPitchOf = (eye, d) => [Math.atan2(d.dot(eye.l), d.dot(eye.f)) / RAD, Math.atan2(d.dot(eye.u), Math.hypot(d.dot(eye.f), d.dot(eye.l))) / RAD];
 
+/** The eyes' own frame in the world, worked out by the checks: the middle of the eyes, their mean rest forward, left and up, and each eye's place and rest axes. */
+function eyesFrame(g) {
+    let F = [0, 0, 0], U = [0, 0, 0], E = [0, 0, 0];
+    const each = g.eyes.map((eye) => {
+        const m = eye.parent.getWorldTransform();
+        const axis = (v) => va(m.transformVector(v, new pc.Vec3()).normalize());
+        const fr = { eye, at: va(eye.node.getPosition()), f: axis(eye.f), l: axis(eye.l), u: axis(eye.u) };
+        F = M.add(F, fr.f); U = M.add(U, fr.u); E = M.add(E, fr.at);
+        return fr;
+    });
+    E = M.scale(E, 1 / Math.max(1, each.length));
+    F = M.norm(F);
+    const L = M.norm(M.cross(U, F));
+    return { E, F, L, U: M.norm(M.cross(F, L)), each };
+}
+const anglesIn = (fr, v) => [Math.atan2(M.dot(v, fr.l), M.dot(v, fr.f)) / RAD, Math.atan2(M.dot(v, fr.u), Math.hypot(M.dot(v, fr.f), M.dot(v, fr.l))) / RAD];
+const dirIn = (fr, yaw, pitch) => [0, 1, 2].map((i) => Math.cos(pitch * RAD) * (Math.cos(yaw * RAD) * fr.f[i] + Math.sin(yaw * RAD) * fr.l[i]) + Math.sin(pitch * RAD) * fr.u[i]);
+
+/**
+ * The checks' own answer to "where do the eyes look when told to look at `point`" (kept apart from the runtime's
+ * fitLook so one can catch the other). The look's line runs from the middle of the eyes toward the point, its
+ * direction brought back inside the smallest limits. Along that line the eyes take the first point, at or beyond
+ * the one asked for, that every eye can turn to: found here by stepping outward 0.02% at a time (the runtime
+ * bisects). If none fits within 1 km they look far along the line, side by side; if even that passes a limit,
+ * each eye stops at its own. A point also fits only where no two eyes turn in toward each other by more than the
+ * rig map's max_converge_deg of the one plus the other's: the angle between their two lines to the point, worked
+ * out here from the eyes' places (turnInPast; a rig map without the number has no such limit). Angles are in each
+ * eye's own rest axes, degrees.
+ */
+function lookRule(g, point) {
+    const fr = eyesFrame(g), eyes = g.eyes;
+    const d = M.sub(point, fr.E), asked = M.len(d);
+    const cl = (x, m) => Math.max(-m, Math.min(m, x));
+    const [yaw0, pitch0] = anglesIn({ f: fr.F, l: fr.L, u: fr.U }, d);
+    const yaw = cl(yaw0, Math.min(...eyes.map((e) => e.maxYaw))), pitch = cl(pitch0, Math.min(...eyes.map((e) => e.maxPitch)));
+    const D = dirIn({ f: fr.F, l: fr.L, u: fr.U }, yaw, pitch);
+    const fits = (list, eps) => list.every(([y, p], i) => Math.abs(y) <= eyes[i].maxYaw + eps && Math.abs(p) <= eyes[i].maxPitch + eps);
+    const at = (m) => fr.each.map((e) => anglesIn(e, M.sub(M.add(fr.E, M.scale(D, m)), e.at)));
+    const turnInPast = (m) => {         // degrees the worst two eyes turn in past their limit for the point m along the line (negative: inside it)
+        const P = M.add(fr.E, M.scale(D, m));
+        let worst = -Infinity;
+        for (let i = 0; i < eyes.length; i++) for (let j = i + 1; j < eyes.length; j++) {
+            const most = turnInLimit(eyes[i], eyes[j]);
+            if (most < Infinity) worst = Math.max(worst, M.angleBetween(M.sub(P, fr.each[i].at), M.sub(P, fr.each[j].at)) - most);
+        }
+        return worst;
+    };
+    let looks = null, list = null;
+    for (let m = asked; m <= 1000; m *= 1.0002) { const a = at(m); if (fits(a, 0) && turnInPast(m) <= 0) { looks = m; list = a; break; } }
+    let far = false, own = false;
+    if (!list) {
+        far = true;
+        list = fr.each.map((e) => anglesIn(e, D));
+        own = !fits(list, 1e-4);
+        list = list.map(([y, p], i) => [cl(y, eyes[i].maxYaw), cl(p, eyes[i].maxPitch)]);
+    }
+    return { frame: fr, line: D, asked_m: asked, looks_m: looks, far, own, reachable: !far && looks === asked && yaw === yaw0 && pitch === pitch0, angles: list };
+}
+
+/** The most two eyes may turn in toward each other, degrees between their gaze lines: the rig map's own max_converge_deg of the one plus the other's (Infinity: no limit). */
+const turnInLimit = (a, b) => ((rig.eyes?.[a.side] ?? a.cfg).max_converge_deg ?? Infinity) + ((rig.eyes?.[b.side] ?? b.cfg).max_converge_deg ?? Infinity);
+
+/** Where two gaze lines come nearest each other: how far along each (negative: behind that eye), the miss between them, and the point between. */
+function linesMeet(p1, d1, p2, d2) {
+    const w = M.sub(p1, p2), b = M.dot(d1, d2), d = M.dot(d1, w), e = M.dot(d2, w), den = 1 - b * b;
+    if (den < 1e-10) return null;
+    const s = (b * e - d) / den, t = (e - b * d) / den;
+    const a = M.add(p1, M.scale(d1, s)), c = M.add(p2, M.scale(d2, t));
+    return { s, t, miss: M.dist(a, c), point: M.scale(M.add(a, c), 0.5) };
+}
+
 function checkEyes(g, Tc) {
-    if (!g.eyes.length) return item('eyes', 'the eyes turn to a target within the rig limits', false, { note: 'no eyes in the rig map' });
-    g.rest(); g.autoGlances = false; g.autoBlinks = false; g.blinkTimes = [];
-    g.lookAt(null, { at: Tc - 2 }); g.update(Tc);
+    if (!g.eyes.length) return item('eyes', 'the eyes look at one point within the rig limits', false, { note: 'no eyes in the rig map' });
+    g.rest(); g.autoGlances = false; g.autoBlinks = false; g.blinkTimes = []; g.eyeBlinks = [];
+    g.lookAt(null, { at: Tc - 2, blink: false }); g.update(Tc);
     const E = eyesMid(g);
     const R = g.root.getWorldTransform();
     const fwd = R.transformVector(v3(axisOf(rig.forward, [0, 0, 1])), new pc.Vec3()).normalize();
     const up = R.transformVector(v3(axisOf(rig.up, [0, 1, 0])), new pc.Vec3()).normalize();
     const left = new pc.Vec3().cross(up, fwd).normalize();
     const dir = (yaw, pitch) => { const y = yaw * RAD, p = pitch * RAD; return [0, 1, 2].map((i) => Math.cos(p) * (Math.cos(y) * va(fwd)[i] + Math.sin(y) * va(left)[i]) + Math.sin(p) * va(up)[i]); };
-    const dist = 0.6;
-    const targets = [['ahead', 0, 0], ['left-up', 15, 10], ['right-down', -15, -10], ['far left', 75, 0], ['far right', -75, 0], ['far up', 0, 70], ['far down', 0, -70], ['far corner', 75, 60]]
-        .map(([name, y, p]) => ({ name, point: M.add(E, M.scale(dir(y, p), dist)) }));
-    const rows = [];
+    // [name, degrees to its left, degrees up, metres] from the middle of the eyes, in the Gearling's own axes
+    const targets = [['ahead', 0, 0, 0.6], ['far ahead', 0, 0, 10], ['left-up', 15, 10, 0.6], ['right-down', -15, -10, 0.6], ['left-up, farther', 15, 10, 2],
+        ['too near', 0, 0, 0.12], ['near, ahead', 0, 0, 0.3], ['near, to the left', 12, 0, 0.3], ['far left', 75, 0, 0.6], ['far right', -75, 0, 0.6], ['far up', 0, 70, 0.6], ['far down', 0, -70, 0.6], ['far corner', 75, 60, 0.6]]
+        .map(([name, y, p, m]) => ({ name, asked: [y, p, m], point: M.add(E, M.scale(dir(y, p), m)) }));
+    const rows = [], pairs = [];
     let ok = true;
     for (const tg of targets) {
-        g.lookAt(tg.point, { at: Tc - 1 }); g.update(Tc);
-        for (const eye of g.eyes) {
-            const want = new pc.Vec3(...M.sub(tg.point, va(eye.node.getPosition()))).normalize();
-            const wantParent = new pc.Mat4().copy(eye.parent.getWorldTransform()).invert().transformVector(want, new pc.Vec3()).normalize();
-            const [wy, wp] = yawPitchOf(eye, wantParent);
+        const rule = lookRule(g, tg.point);             // from the eyes at rest, before they turn
+        g.lookAt(tg.point, { at: Tc - 1, blink: false }); g.update(Tc);
+        const seen = [];
+        g.eyes.forEach((eye, i) => {
             const got = eyeForward(eye);
             const [gy, gp] = yawPitchOf(eye, got.parent.clone().normalize());
-            const inside = Math.abs(wy) <= eye.maxYaw && Math.abs(wp) <= eye.maxPitch;
-            const errDeg = Math.acos(Math.max(-1, Math.min(1, got.world.dot(want)))) / RAD;
+            const [ey, ep] = rule.angles[i];
+            const want = M.norm(M.sub(tg.point, rule.frame.each[i].at));
+            const offTarget = M.angleBetween(va(got.world), want);
             const withinLimits = Math.abs(gy) <= eye.maxYaw + TOL.limitDeg && Math.abs(gp) <= eye.maxPitch + TOL.limitDeg;
-            const yawHeld = Math.abs(wy) > eye.maxYaw ? Math.abs(Math.abs(gy) - eye.maxYaw) <= TOL.limitDeg : Math.abs(gy - wy) <= TOL.aimDeg;
-            const pitchHeld = Math.abs(wp) > eye.maxPitch ? Math.abs(Math.abs(gp) - eye.maxPitch) <= TOL.limitDeg : Math.abs(gp - wp) <= TOL.aimDeg;
-            const pass = inside ? errDeg <= TOL.aimDeg : withinLimits && yawHeld && pitchHeld;
+            const asRule = Math.abs(gy - ey) <= TOL.limitDeg && Math.abs(gp - ep) <= TOL.limitDeg;
+            const pass = withinLimits && asRule && (!rule.reachable || offTarget <= TOL.aimDeg);
             ok = ok && pass;
-            rows.push({ target: tg.name, eye: eye.side, wanted: [r4(wy, 2), r4(wp, 2)], got: [r4(gy, 3), r4(gp, 3)], insideLimits: inside, offTargetDeg: inside ? r4(errDeg, 3) : undefined, pass });
+            seen.push({ at: rule.frame.each[i].at, d: va(got.world) });
+            rows.push({ target: tg.name, eye: eye.side, got: [r4(gy, 3), r4(gp, 3)], expected: [r4(ey, 3), r4(ep, 3)], everyEyeCanReachIt: rule.reachable, offTargetDeg: rule.reachable ? r4(offTarget, 3) : undefined, pass });
+        });
+        if (seen.length === 2) {        // two eyes, one point: their gaze lines meet, in front of them, on the look's line
+            const between = M.angleBetween(seen[0].d, seen[1].d);
+            const meet = linesMeet(seen[0].at, seen[0].d, seen[1].at, seen[1].d);
+            const row = { target: tg.name, asked: tg.asked, expected: rule.far ? (rule.own ? 'each eye at its own limit' : 'far along the line, side by side') : `a point ${r4(rule.looks_m, 3)} m along the line`, angleBetweenTheEyesDeg: r4(between, 3) };
+            const most = turnInLimit(g.eyes[0], g.eyes[1]);     // measured from the eye joints, against the rig map's number
+            if (most < Infinity) { row.mostTurnedInDeg = r4(most, 3); row.withinTurnIn = between <= most + TOL.limitDeg || (rule.far && rule.own); }
+            if (row.withinTurnIn === false) {
+                row.pass = false; row.note = 'the eyes turn in toward each other by more than the rig map allows (cross-eyed)';
+            } else if (rule.far) {
+                row.pass = rule.own ? true : between <= TOL.aimDeg && seen.every((e) => M.angleBetween(e.d, rule.line) <= TOL.aimDeg);
+            } else if (!meet || meet.s <= 0 || meet.t <= 0) {
+                row.pass = false; row.note = 'the eyes do not turn in toward a point in front of them';
+            } else {
+                const from = M.sub(meet.point, rule.frame.E), m = M.len(from);
+                row.meetAt_m = r4(m, 4); row.miss_mm = r4(meet.miss * 1000, 3);
+                row.missSeenFromTheEyesDeg = r4(Math.atan2(meet.miss, Math.min(meet.s, meet.t)) / RAD, 3);
+                row.offTheLineDeg = r4(M.angleBetween(from, rule.line), 3);
+                row.pass = row.missSeenFromTheEyesDeg <= TOL.aimDeg && row.offTheLineDeg <= TOL.aimDeg && Math.abs(m - rule.looks_m) <= 0.02 * rule.looks_m;
+            }
+            ok = ok && row.pass;
+            pairs.push(row);
         }
     }
-    g.lookAt(null, { at: Tc - 0.5 }); g.update(Tc);
-    return item('eyes', 'the eyes turn to targets inside the rig limits and stop at the limits outside them (yaw, pitch in degrees, measured from the eye joints)', ok,
-        { limits: Object.fromEntries(g.eyes.map((e) => [e.side, { yaw: e.maxYaw, pitch: e.maxPitch }])), targetDistance_m: dist, rows, tolerance: { aimDeg: TOL.aimDeg, limitDeg: TOL.limitDeg } });
+    g.lookAt(null, { at: Tc - 0.5, blink: false }); g.update(Tc);
+    return item('eyes', 'both eyes look at one point: the target when every eye can turn that far, else the nearest point on the same line of sight that they all can; no eye passes a limit and the two never turn in toward each other by more than the rig map allows (yaw, pitch in degrees, measured from the eye joints)', ok,
+        { limits: Object.fromEntries(g.eyes.map((e) => [e.side, { yaw: e.maxYaw, pitch: e.maxPitch, turnIn: eyeRig(e).max_converge_deg ?? null }])), rows, pairs, tolerance: { aimDeg: TOL.aimDeg, limitDeg: TOL.limitDeg, meetDistance: '2%' } });
 }
+
+/**
+ * The checks' own copy of the lid rule (kept apart from the runtime's lidRest so one can catch the other): the
+ * turns about lid_axis, in degrees, that an eye pitched `pitch` degrees up gives its [upper, lower] lid before any
+ * blink. The upper lid's edge sits `gap` degrees above the iris's top: looking up it lets the iris come up under
+ * it, looking down it comes all the way with the eye and iris_cover_deg more.
+ */
+function lidRule(cfg, pitch) {
+    if (cfg.iris_gap_deg === undefined) return [-(cfg.lid_follow ?? 0) * pitch, -(cfg.lid_follow ?? 0) * pitch];
+    const sm = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+    const lowest = Math.min(cfg.iris_gap_deg, -(cfg.iris_cover_deg ?? 0));
+    const gap = pitch >= 0 ? Math.max(cfg.iris_gap_deg - (1 - (cfg.upper_follow_up ?? 0)) * pitch, lowest)
+        : cfg.iris_gap_deg + (lowest - cfg.iris_gap_deg) * sm(-pitch / (cfg.settle_deg ?? 1));
+    return [cfg.iris_gap_deg - pitch - gap, -(cfg.lower_follow ?? 0) * pitch];
+}
+const eyeRig = (eye) => rig.eyes?.[eye.side] ?? eye.cfg;          // the rig map's own numbers for an eye, not the runtime's copy of them
+const lidRuleFor = (eye, lid, pitch) => lidRule(eyeRig(eye), pitch)[lid.which === 'upper_lid' ? 0 : 1] * lid.s;
 
 /** A lid's turn about its lid_axis from its rest, measured from the lid joint's own rotation. */
 const lidAngle = (lid) => M.qTwistDeg(M.qMul(M.qConj(qa(lid.restR)), qa(lid.node.getLocalRotation())), va(lid.axis));
@@ -890,18 +1048,32 @@ function checkLids(g, Tc) {
     g.blinkAt(Tc - (BLINK.shut + BLINK.hold / 2)); g.update(Tc);          // the middle of a blink's shut hold
     for (const eye of g.eyes) for (const lid of eye.lids) shut.set(lid, lidAngle(lid));
     const move = moveMm(openList, skinEngine(g, parts, 'root'));
-    // lids follow the eyes' pitch (lid_follow): eyes up to their limit, no blink
+    // the lids follow the eyes' pitch (no blink): looks up and down in the eyes' own axes, 2 m away, each lid against
+    // the checks' own copy of the rule at the pitch measured from the eye joint
     g.blinkTimes = []; g.update(Tc);
     const follow = [];
-    for (const eye of g.eyes) {
-        const d = eye.parent.getWorldTransform().transformVector(new pc.Vec3().copy(eye.f).mulScalar(Math.cos(eye.maxPitch * 0.5 * RAD)).add(new pc.Vec3().copy(eye.u).mulScalar(Math.sin(eye.maxPitch * 0.5 * RAD))), new pc.Vec3());
-        g.lookAt(M.add(va(eye.node.getPosition()), M.scale(va(d.normalize()), 0.6)), { at: Tc - 1 }); g.update(Tc);
-        for (const lid of eye.lids) {
-            const angle = lidAngle(lid), expected = -eye.follow * g.now.eyes[eye.side].pitch * lid.s;
-            follow.push({ eye: eye.side, lid: lid.which, pitch: r4(g.now.eyes[eye.side].pitch, 3), angle: r4(angle, 3), expected: r4(expected, 3), pass: Math.abs(angle - expected) <= TOL.lidDeg });
+    const fr0 = eyesFrame(g);
+    const pmax = Math.min(...g.eyes.map((e) => e.maxPitch));
+    const settle = Math.max(...g.eyes.map((e) => eyeRig(e).settle_deg ?? 0));
+    const pitches = [...new Set([pmax / 2, pmax, -settle / 2, -settle, -pmax / 2, -pmax].filter((x) => x !== 0 && Math.abs(x) <= pmax))];
+    for (const ask of pitches) {
+        g.lookAt(M.add(fr0.E, M.scale(dirIn({ f: fr0.F, l: fr0.L, u: fr0.U }, 0, ask), 2)), { at: Tc - 1, blink: false }); g.update(Tc);
+        for (const eye of g.eyes) {
+            const pitch = yawPitchOf(eye, eyeForward(eye).parent.clone().normalize())[1];
+            for (const lid of eye.lids) {
+                const angle = lidAngle(lid), expected = lidRuleFor(eye, lid, pitch);
+                const row = { asked: r4(ask, 2), eye: eye.side, lid: lid.which, pitch: r4(pitch, 3), angle: r4(angle, 3), expected: r4(expected, 3), pass: Math.abs(angle - expected) <= TOL.lidDeg };
+                // the white above the iris: the rig map's iris_gap_deg at rest, plus what the eye has gone down, less what the lid has come down
+                const cfg = eyeRig(eye);
+                if (lid.which === 'upper_lid' && cfg.iris_gap_deg !== undefined) {
+                    row.whiteAboveTheIrisDeg = r4(cfg.iris_gap_deg - pitch - angle * lid.s, 3);
+                    if (pitch <= -(cfg.settle_deg ?? 0) + TOL.limitDeg) { row.lookingDown = true; row.pass = row.pass && row.whiteAboveTheIrisDeg <= TOL.limitDeg; }
+                }
+                follow.push(row);
+            }
         }
     }
-    g.lookAt(null, { at: Tc - 0.5 }); g.update(Tc);
+    g.lookAt(null, { at: Tc - 0.5, blink: false }); g.update(Tc);
     const rows = [];
     let ok = move.mm > TOL.lidMoveMm && g.eyes.every((e) => e.lids.length === 2) && follow.every((f) => f.pass);
     for (const eye of g.eyes) for (const lid of eye.lids) {
@@ -910,8 +1082,8 @@ function checkLids(g, Tc) {
         ok = ok && pass;
         rows.push({ eye: eye.side, lid: lid.which, joint: lid.node.name, openDeg: r4(o, 3), shutDeg: r4(sh, 3), rigShutDeg: lid.shut, pass });
     }
-    return item('lids', 'both lids of each eye shut to the rig-map angle and open again, and follow the eye\'s pitch by the rig map\'s lid_follow (degrees about lid_axis, measured from the lid joints)', ok,
-        { rows, drawnMove_mm: move.mm, verticesMoved: move.moved, follow, toleranceDeg: TOL.lidDeg });
+    return item('lids', 'both lids of each eye shut to the rig-map angle and open again, and follow the eye up and down by the rig map\'s lid rule; looking down, no white is left above the iris (degrees about lid_axis, measured from the lid and eye joints)', ok,
+        { rows, drawnMove_mm: move.mm, verticesMoved: move.moved, follow, lookingDownFromDeg: settle, toleranceDeg: TOL.lidDeg });
 }
 
 function checkBlink(g, Tc) {
@@ -984,7 +1156,7 @@ function checkAutoBlink(g, Tc) {
             lids.forEach(({ l }, i) => { cur.share[i] = Math.max(cur.share[i], lidAngle(l) / l.shut); });
         } else {
             if (cur) {          // the first frame after a blink: every lid is back where the eye's pitch puts it
-                cur.openAgainDeg = lids.map(({ e, l }) => r4(lidAngle(l) + e.follow * g.now.eyes[e.side].pitch * l.s, 3));
+                cur.openAgainDeg = lids.map(({ e, l }) => r4(lidAngle(l) - lidRuleFor(e, l, g.now.eyes[e.side].pitch), 3));
                 afterOk = afterOk && cur.openAgainDeg.every((d) => Math.abs(d) <= TOL.lidDeg);
                 cur.peak = r4(cur.peak, 3); cur.share = cur.share.map((x) => r4(x, 3));
             }
@@ -1072,7 +1244,7 @@ function checkLookBlink(g, Tc) {
         g.lookAt(lookTarget(g, ...c.to), { at: t0, ...(c.blink !== undefined ? { blink: c.blink } : {}) });
         const order = g.looks[g.looks.length - 1];
         const frames = [];
-        for (let k = -2; k * STEP <= 0.5; k++) {
+        for (let k = -2; k * STEP <= BLINK.shut + BLINK.hold + BLINK.open + 0.1; k++) {
             g.update(t0 + k * STEP);
             frames.push({ t: k * STEP, shut: Math.min(...g.eyes.map((e) => g.now.eyes[e.side].blink)), look: Object.fromEntries(g.eyes.map((e) => [e.side, [g.now.eyes[e.side].yaw, g.now.eyes[e.side].pitch]])) });
         }
@@ -1166,8 +1338,11 @@ async function checkCulling(g) {
     ];
 }
 
-/** checks '{"spoil":true}' is the checks' own negative test: it shrinks every custom culling box to 60% and
- *  asks for a cube 10 mm smaller than the rig map's, and both the culling and the fold checks must fail. */
+/** checks '{"spoil":true}' is the checks' own negative test: it shrinks every custom culling box to 60%, asks
+ *  for a cube 10 mm smaller than the rig map's, and brings back the old eye faults (each eye stopped at its
+ *  own limit instead of both looking at one point; lids that follow the eye by a quarter, which leaves white
+ *  above the iris looking down; and, by itself, eyes free to turn in until they cross). The culling, fold, eyes
+ *  and lids checks must all fail, and the eyes check must fail again on the turn-in limit alone. */
 async function partChecks({ spoil = false } = {}) {
     stage({ count: 1 });
     setPanel(false);
@@ -1181,9 +1356,42 @@ async function partChecks({ spoil = false } = {}) {
         }
         const fold = checkFold(g, Tc, (rig.block_edge_m ?? 0.2) - 0.01);
         const [cull] = await checkCulling(g);
+        // the old aim: each eye turns to the point by itself and stops at its own limit
+        const fit = g.fitLook;
+        g.fitLook = (point) => {
+            const angles = new Map();
+            for (const eye of g.eyes) {
+                if (!point) { angles.set(eye, [0, 0]); continue; }
+                const d = new pc.Mat4().copy(eye.parent.getWorldTransform()).invert().transformVector(new pc.Vec3().sub2(v3(Array.isArray(point) ? point : va(point)), eye.node.getPosition()), new pc.Vec3());
+                const [y, q] = yawPitchOf(eye, d);
+                angles.set(eye, [Math.max(-eye.maxYaw, Math.min(eye.maxYaw, y)), Math.max(-eye.maxPitch, Math.min(eye.maxPitch, q))]);
+            }
+            return { angles, own: true };
+        };
+        const eyes = checkEyes(g, Tc);
+        g.fitLook = fit;
+        // the old near look: nothing stops the eyes turning in (the rig map's number is left alone; the checks read that)
+        const keptIn = g.eyes.map((e) => e.maxConverge);
+        for (const e of g.eyes) e.maxConverge = Infinity;
+        const crossed = checkEyes(g, Tc);
+        g.eyes.forEach((e, i) => { e.maxConverge = keptIn[i]; });
+        const hasTurnIn = g.eyes.length === 2 && turnInLimit(g.eyes[0], g.eyes[1]) < Infinity;
+        // the old lids: they follow the eye's pitch by a quarter (the rig map's numbers are left alone; only the runtime's copy changes)
+        const kept = g.eyes.map((e) => e.cfg);
+        for (const e of g.eyes) e.cfg = { ...e.cfg, iris_gap_deg: undefined, lid_follow: 0.25 };
+        const lids = checkLids(g, Tc);
+        g.eyes.forEach((e, i) => { e.cfg = kept[i]; });
         stage({ count: 1 });
         await frame();
-        return { spoil: true, expect: 'both fail', fold: { pass: fold.pass, file: fold.file.sizeOff_mm, outside: fold.file.outsideCube.count }, culling: { pass: cull.pass, meshes: cull.meshes }, ok: fold.pass === false && cull.pass === false };
+        const hasRule = g.eyes.some((e) => eyeRig(e).iris_gap_deg !== undefined);
+        return {
+            spoil: true, expect: [hasRule ? 'all four fail' : 'fold, culling and eyes fail (this rig map has no lid rule to spoil)', hasTurnIn ? 'and the eyes fail again with only the turn-in limit taken away' : '(this rig map has no turn-in limit to spoil)'].join(' '),
+            fold: { pass: fold.pass, file: fold.file.sizeOff_mm, outside: fold.file.outsideCube.count }, culling: { pass: cull.pass, meshes: cull.meshes },
+            eyes: { pass: eyes.pass, failedRows: (eyes.rows || []).filter((r) => !r.pass).length, failedPairs: (eyes.pairs || []).filter((r) => !r.pass) },
+            lids: { pass: lids.pass, failedRows: (lids.follow || []).filter((r) => !r.pass) },
+            turnIn: { pass: crossed.pass, failedRows: (crossed.rows || []).filter((r) => !r.pass).length, failedPairs: (crossed.pairs || []).filter((r) => !r.pass) },
+            ok: fold.pass === false && cull.pass === false && eyes.pass === false && (!hasRule || lids.pass === false) && (!hasTurnIn || crossed.pass === false)
+        };
     }
     const items = [
         checkNodes(g), checkRest(g), checkMeshes(g), checkClips(g), checkEyeChannels(), checkLoops(), checkHold(),

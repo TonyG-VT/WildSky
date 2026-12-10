@@ -74,14 +74,17 @@ class DiggerCowl(CP.Loaf):
         return self.c + dirn * ((lo + hi) / 2)[..., None]
 
 
-# The joints' painted dome rivets: radius, height, distance each side of the joint, spacing (full, light copy). Look C's
-# are about half again as big and twice as far apart as a fine row would be (measured beside it, solved camera).
-LAP_RIVET = (0.0031, 0.0021, 0.0050, 0.030, 0.036)
+# The joints' painted dome rivets: radius, height, distance each side of the joint, spacing. Look C's are about half
+# again as big and twice as far apart as a fine row would be (measured beside it, solved camera). The light copy
+# keeps the same rivets at the same spacing (six-sided with one ring they read as pyramids beside the eyes).
+LAP_RIVET = (0.0031, 0.0021, 0.0050, 0.030)
 
 
-def cover_panels(crew, skin, centre, clasp_r=0.037):
+def cover_panels(crew, skin, centre, clasp_r=0.037, floor_z=None):
     """The riveted lap joints over the cover (a painted dome rivet each side of each joint, as Look C's), the short
-    side seams from each clasp plate (radius clasp_r) to the joints, and the service hatch on the crown."""
+    side seams from each clasp plate (radius clasp_r) to the joints, and the service hatch on the crown. With
+    floor_z (the top of a raised band round the foot) a side rivet the band would cut through moves up the joint
+    until it stands clear, as Look C's lowest rivets do."""
     brass, paint, gun, dark = (crew.mat(k) for k in ('brass', 'paint', 'gunmetal', 'dark'))
     fasteners, seams = [], []
 
@@ -91,7 +94,7 @@ def cover_panels(crew, skin, centre, clasp_r=0.037):
         CK.set_attr(obj.data, 'grp', 'INT', np.zeros(len(points), dtype=np.int32))
         crew.shell_part(name, obj, uv=uv, ao_group='trim')
 
-    steps = crew.seg(28, 18)
+    steps = 28          # the same on the light copy: with 18 the roof's seam showed a kink
     for station in (-0.060, 0.060):
         # A rolled lap joint travels from one side of the foot over the curved roof to the other.
         for face in ('right', 'top', 'left'):
@@ -113,16 +116,30 @@ def cover_panels(crew, skin, centre, clasp_r=0.037):
                     ra += delta if face == 'left' else -delta
                 p, tx, ty, normal = skin.work_frame(face, ra, rb)
                 length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
-                for d in np.arange(0.014, length[-1] - 0.004, LAP_RIVET[4] if crew.lite else LAP_RIVET[3]):
-                    i = np.searchsorted(length, d)
-                    rv = CK.dome('panel-rivet', LAP_RIVET[0], LAP_RIVET[1], segs=crew.seg(10, 6),
-                                 rings=crew.seg(2, 1), mat=paint)
-                    fasteners.append(CK.xform(rv, CP.mat_from_frame(p[i], tx[i], ty[i], normal[i])))
+                for d in np.arange(0.014, length[-1] - 0.004, LAP_RIVET[3]):
+                    i = int(np.searchsorted(length, d))
+                    frame = (p[i], tx[i], ty[i], normal[i])
+                    r = LAP_RIVET[0]
+                    if floor_z is not None and face != 'top' and p[i][2] + r >= floor_z - 0.0005 \
+                            and p[i][2] - r <= floor_z + 0.0025:
+                        # The band stands off the foot and hides what sits just above its top edge too.
+                        bb = rb[i] + np.arange(-0.012, 0.01201, 0.00025)
+                        q, qx, qy, qn = skin.work_frame(face, np.full_like(bb, ra[i]), bb)
+                        clear = np.nonzero(q[:, 2] - r > floor_z + 0.0025)[0]
+                        if not len(clear):
+                            print('cover: a %s joint rivet is left out (the band covers it)' % face)
+                            continue
+                        j = clear[np.argmin(np.abs(bb[clear] - rb[i]))]
+                        print('cover: a %s joint rivet moves %.1f mm clear of the band' % (
+                            face, 1000.0 * abs(bb[j] - rb[i])))
+                        frame = (q[j], qx[j], qy[j], qn[j])
+                    rv = CK.dome('panel-rivet', LAP_RIVET[0], LAP_RIVET[1], segs=10, rings=2, mat=paint)
+                    fasteners.append(CK.xform(rv, CP.mat_from_frame(*frame)))
 
     # Look C's side panels meet in a short seam level with the clasp: a fine dark line from the plate to each joint.
     for face in ('left', 'right'):
         for sgn in (-1.0, 1.0):
-            a = sgn * np.linspace(clasp_r, 0.060 - 0.0016, crew.seg(10, 6))
+            a = sgn * np.linspace(clasp_r, 0.060 - 0.0016, 10)
             p, _, _, normal = skin.work_frame(face, a, np.zeros_like(a))
             seams.append(CK.sweep('side-seam', p + normal * 0.0001, 0.00055, segs=4, mat=dark))
 

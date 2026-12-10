@@ -27,6 +27,7 @@ import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import crew_kit as CK  # noqa: E402
+import crew_mats as CM  # noqa: E402
 import crew_parts as CP  # noqa: E402
 from digger_cover import DiggerCowl, cover_panels  # noqa: E402
 from crew_kit import MIRROR_X, R, S, T  # noqa: E402
@@ -57,7 +58,9 @@ LESSON_LID = dict(dirt_amount=0.0, scratch_amount=0.2, wear=0.0, chip_strength=0
                   # the body's 3.5 cm tone patches leave a 7 cm lid one flat tone, which reads as plastic beside the
                   # brass: a lid's are about 8 mm and gentler, with more play in the roughness
                   variation=0.13, var_scale=120.0, paint_rough=(0.44, 0.60))
-LID_TONE = 0.92     # the lids' paint as a multiple of the body's: a little deeper, as Look C's lids are
+# The lids' paint: the body's, this share of the way to white (sRGB values), as Look C's lids are a pale tint of
+# the hull (the hull's hue kept, paler; 0.14 is what read as Look C's lid beside its hull in the same light)
+LID_PALE = 0.14
 LESSON_BRASS = dict(brass=PK.srgb(172, 148, 112), tarnish=PK.srgb(116, 106, 84), brass_rough=(0.48, 0.64),
                     tarnish_rough=0.72, edge_bright=0.18, edge_rough=0.42, crease_amount=0.25,
                     tarnish_amount=1.0, tarnish_base=0.62, tarnish_metallic=0.40, grime_metallic=0.30)
@@ -74,10 +77,11 @@ COWL_FRONT = dict(front_h0=0.7, front_zs=0.1, front_k=0.65, front_top=0.3, front
 # cannot crease above or below it (padcheck with key clasp.L: no fold, nothing turned inside out).
 COWL_SIDE_K = 0.7
 CLASP_PAD = (0.0365, 0.050)
-# the brass skirt band: its height, its dome rivets' radius and height, and their spacing (full, light copy)
+# the brass skirt band: its height, its dome rivets' radius and height, and their spacing (the same on both copies)
 SKIRT_H = 0.026
+SKIRT_FACE = 0.0046            # how far the band's face stands off the cover's foot
 SKIRT_RIVET = (0.0036, 0.0024)
-SKIRT_RIVET_STEP = (0.032, 0.040)
+SKIRT_RIVET_STEP = 0.032
 SWING_Y = 0.040
 # The eyes, from Look C's solved camera: each bezel's painted-face centre on the cover's front at (+-EYE_X, EYE_Z),
 # EYE_PROUD in front of the cover there, looking straight ahead and EYE_TILT up; the ball looks EYE_GAZE_UP from that.
@@ -85,19 +89,17 @@ EYE_X, EYE_Z = 0.0965, 0.243
 EYE_PROUD = 0.002
 EYE_TILT = 8.0
 EYE_GAZE_UP = -5.0
-# The lids: visors with a rolled edge (thinning toward the sides and back), both rolls the same height (39.9 mm from
-# the ball's centre, 1.9 mm over the ball: higher and a blink puffs the eye forward) so that shut they make one
-# closed surface; the upper one has a thin dark strip lying on the ball under its edge. At rest the lower
-# lid is tucked out of sight behind the bezel's lip (Look C shows none), so rest_cover is how much of the opening
-# the upper lid covers at rest, seen along the bezel's axis: the one number to change (0.128 now; Look C's upper lid
-# comes down over about a third, 0.333). The upper lid's rest edge and both blink turns follow from it
-# (crew_parts.bezel_geometry): the lower lid does 0.3 of the travelling, so the upper lid does most of the blink.
+# The lids, as Look C's: two slices of one thick shell round the ball (2.4 mm), in a pale tint of the body's paint,
+# each ending in a flat edge with a rounded lip. Shut they butt edge to edge and make one dome. rest_cover is how
+# much of the opening the upper lid covers at rest, seen along the bezel's axis: the one number to change (0.128
+# now; Look C's upper lid comes down over about a third, 0.333). The upper lid's rest edge and both blink turns
+# follow from it (crew_parts.bezel_geometry): the lower lid does 0.3 of the travelling, so the upper lid does most
+# of the blink. The lower lid rests with its rim just showing in the bottom of the opening (lower_open).
 # The eye is built: a white, a set-in iris 0.6 of the opening across with the pupil (half the iris) as its own part,
-# and a clear cornea over them. The bezel is a heavy cast ring, as Look C's: 10 mm across on the face, its crown
-# 3.8 mm proud of the lip, so the eye sits down inside it.
-EYE_GEO = dict(screws=0, low_bead=0.00169, bead_deg=8.0, bead_taper=1.5, rest_cover=0.128,
-               lower_open=-42.5, lower_share=0.30, out_r=0.0355, crest_above_lip=0.0038, iris_deg=24.5,
-               pupil_deg=12.2, iris_depth=0.0034)
+# and a clear cornea over them. The bezel is one smooth cast collar, as Look C's: 7 mm across (an eighth of the
+# 55 mm opening), standing 9 mm off the face with a rounded top, the ball seated in its bore.
+EYE_GEO = dict(screws=0, rest_cover=0.128, lower_open=-39.3, lower_share=0.30, open_r=0.0275, out_r=0.0345,
+               crest_above_lip=0.0056, iris_deg=26.6, pupil_deg=13.2, iris_depth=0.0037)
 DRIVE_AXLE = (0.068, -0.141, 0.073)
 
 # The broad, linked shoes wrap around the end wheels. Their raised ribs rest on the floor.
@@ -108,6 +110,9 @@ TR_D = 0.282                                   # sprocket to idler
 TR_LOOP = 2 * TR_D + 2 * math.pi * TR_R
 TR_N = 30
 TR_PITCH = TR_LOOP / TR_N
+# The shade and edge wear every shoe wears are traced at one shoe: this one, half way round the front wheel, out
+# in the open. (The first shoe sits on top of the loop under the body, and its shadow went onto all thirty.)
+TRACE = {'shoe': 'shoe-l-%02d' % (int((TR_D + math.pi * TR_R / 2) / TR_PITCH) + 1)}
 TR_K = round(TR_LOOP / (2 * math.pi * (TR_R - 0.004)))
 ROLLER_R = 0.022
 ROLLER_Z = TR_ZC - TR_R + 0.0034 + ROLLER_R
@@ -169,7 +174,7 @@ def clip_table():
                                                        'a little dance on its tracks, smiling eyes'},
         'dig': {'length': 5.0, 'loop': True, 'what': 'its skill: digs a scoop of earth in front, swings and '
                                                     'tips it out to its right, swings back'},
-        'blink': {'length': 0.3, 'loop': False, 'what': 'both eyes blink (the game also blinks them itself)'},
+        'blink': {'length': 16 / 30.0, 'loop': False, 'what': 'both eyes blink (the game also blinks them itself)'},
     }
     return t
 
@@ -236,7 +241,8 @@ def outline_along(pts, half, cap_segs=8):
 
 def pin(crew, name, at, r, half, mat='steel', segs=14):
     """A pin or boss along X at a (y, z) point."""
-    ob = CK.disc(name, r, -half, half, segs=crew.seg(segs, 8), mat=crew.mat(mat), edge=min(r * 0.25, 0.0012))
+    # as round on the light copy: with eight sides the boom's pins showed their corners
+    ob = CK.disc(name, r, -half, half, segs=segs, mat=crew.mat(mat), edge=min(r * 0.25, 0.0012))
     return CK.xform(ob, T(0.0, at[0], at[1]) @ R('Y', 90.0))
 
 
@@ -306,7 +312,7 @@ def build(lite=False, tex=None):
     crew.mats.alias.update(paint='lesson-paint', lid='lesson-lid', steel='scoured-steel', gunmetal='dark-iron')
     crew.mats.height_z = (COWL_C[2] - COWL_H[2], COWL_C[2] + COWL_H[2] + 0.006)   # darker low down on the cover
     crew.mats.lesson.update({'lesson-paint': LESSON_PAINT, 'lesson-brass': LESSON_BRASS, 'lesson-lid': LESSON_LID})
-    crew.mats.lid_tone = LID_TONE
+    crew.mats.lid_rgb = CM.pale(PAINT, LID_PALE)
     eye_g = CP.bezel_geometry(EYE_GEO)
     crew.mats.eye_deg = (eye_g['iris_deg'], eye_g['pupil_deg'])     # before anything makes the eye material
     crew.shell_joints = ['cowl']
@@ -363,7 +369,29 @@ def build(lite=False, tex=None):
     CP.bezel_fit(skin, EYE_GEO)
     for side in ('L', 'R'):
         skin.fit['clasp.' + side].pad0, skin.fit['clasp.' + side].pad1 = CLASP_PAD
+    # The skirt band stands 4.6 mm off the cover's foot, so it also hides what sits just above its top edge (the
+    # design's camera looks down on it). A skin rivet the band would cut through moves clear of it, or goes.
+    band_top = COWL_C[2] - COWL_H[2] + SKIRT_H
+    moved = {'moved': 0, 'left out': 0}
+
+    def clear_of_band(spot, r=CP.RIVET['r']):
+        face, a, b = spot
+
+        def height(a, b):
+            return float(skin.work_pos(face, np.array([a]), np.array([b]))[0][2])
+        z = height(a, b)
+        if z + r < band_top - 0.0005 or z - r > band_top + 0.0025:
+            return spot                     # wholly behind the band, or clear above it
+        for move in np.arange(0.0005, 0.0085, 0.0005):
+            for da, db in ((0.0, move), (0.0, -move), (move, 0.0), (-move, 0.0)):
+                if height(a + da, b + db) - r > band_top + 0.0025:
+                    moved['moved'] += 1
+                    return face, a + da, b + db
+        moved['left out'] += 1
+        return None
+    skin.rivet_fix = clear_of_band
     skin.build()
+    print('skin rivets at the band:', moved)
     # The kit's skin rivets are painted over here, as Look C's are on the cover (only the skirt band's rivets show
     # brass); left in the kit's polished brass they read as loose gold dots on the paint.
     rivets = crew.templates['rivets'].obj.data
@@ -375,7 +403,7 @@ def build(lite=False, tex=None):
     crew.mats.alias['brass'] = 'lesson-brass'
     eyes = CP.add_bezel_eyes(crew, skin, 'cowl', EYE_GEO, gaze_up=EYE_GAZE_UP)
     clasp = CP.add_clasps(crew, skin, 'cowl')
-    cover_panels(crew, skin, COWL_C)
+    cover_panels(crew, skin, COWL_C, floor_z=band_top)
 
     # the dark tunnel behind the slot: its lip turns in from the slot's edge, its walls run back into the body
     sl = skin.slit_loops[0]
@@ -403,7 +431,7 @@ def build(lite=False, tex=None):
     tun = K.mesh_obj('tunnel', [tuple(p) for p in Vw], Fc, [dark])
     tun.data.update()
     axis_pt = Vector((0.0, -0.08, float(wk[:, 2].mean())))
-    pol = tun.data.polygons[n + n // 4]
+    pol = tun.data.polygons[3 * (n // 4) + 1]   # a side wall on the slot's straight part (faces go lip, wall, back)
     if Vector(pol.normal).dot(axis_pt - Vector(pol.center)) < 0:   # the walls look in, at the slot's middle
         tun.data.flip_normals()
     CK.set_attr(tun.data, 'block', 'FLOAT_VECTOR', Vb)
@@ -417,40 +445,58 @@ def build(lite=False, tex=None):
     hx, hy = COWL_H[0], COWL_H[1]
     rf, rb = COWL_CORNER
     path = []
-    nseg = seg(14, 6)
+    nseg = 14           # the same on the light copy: with 6 the band's rear corner showed its facets
     for cx, cy, a0, rc in ((hx - rb, hy - rb, 0, rb), (-(hx - rb), hy - rb, 90, rb), (-(hx - rf), -(hy - rf), 180, rf),
                            (hx - rf, -(hy - rf), 270, rf)):
         for k in range(nseg + 1):
             a = math.radians(a0 + 90.0 * k / nseg)
             path.append((COWL_C[0] + cx + rc * math.cos(a), COWL_C[1] + cy + rc * math.sin(a), math.cos(a),
                          math.sin(a)))
-    prof = [(-0.003, z0), (0.0028, z0), (0.0042, z0 + 0.0014), (0.0035, z0 + 0.003),
-            (0.0035, z1 - 0.002), (0.0041, z1 - 0.0013), (0.0030, z1), (-0.001, z1)]
-    Vt, Ft = [], []
+    # The band's face stands 4.6 mm off the cover's foot and its top edge a little further: under each clasp the
+    # cover's flat pad carries the foot out by up to 4.2 mm, and with the face at 3.5 mm an orange lip of the cover
+    # poked through onto the band there.
+    face = SKIRT_FACE
+    prof = [(-0.003, z0), (face - 0.0007, z0), (face + 0.0007, z0 + 0.0014), (face, z0 + 0.003),
+            (face, z1 - 0.002), (face + 0.0006, z1 - 0.0013), (face + 0.0002, z1), (-0.001, z1)]
+    Vt, Ft, Ut = [], [], []
     m = len(path)
     for (px, py, nx, ny) in path:
         for off, z in prof:
             Vt.append((px + nx * off, py + ny * off, z))
     pn = len(prof)
+    # The band keeps one map of its own: along the picture goes round the cover, up the picture goes up the band's
+    # profile (metres). Its ledges and bevels are a millimetre or two wide; unwrapped in patches each was a strip of
+    # its own, thinner than a texel on the light copy, and took its colour from whatever lay beside it in the
+    # picture (a pale and pink stripe along the band's top edge).
+    run = [0.0]
+    for i in range(m):
+        j = (i + 1) % m
+        run.append(run[-1] + math.hypot(path[j][0] - path[i][0], path[j][1] - path[i][1]))
+    rise = [0.0]
+    for (o0, h0), (o1, h1) in zip(prof, prof[1:]):
+        rise.append(rise[-1] + math.hypot(o1 - o0, h1 - h0))
     for i in range(m):
         j = (i + 1) % m
         for k in range(pn - 1):
             Ft.append((i * pn + k, j * pn + k, j * pn + k + 1, i * pn + k + 1))
+            Ut += [(run[i], rise[k]), (run[i + 1], rise[k]), (run[i + 1], rise[k + 1]), (run[i], rise[k + 1])]
     band = K.mesh_obj('skirt', Vt, Ft, [brass])
+    CK.set_loop_uv(band.data, Ut)
     band.data.update()
     if Vector(band.data.polygons[2].normal).dot(Vector(band.data.polygons[2].center) - Vector((0, COWL_C[1], 0.173))) < 0:
         band.data.flip_normals()
     rivs = []
     distance, next_rivet = 0.0, 0.012
-    step = SKIRT_RIVET_STEP[1] if lite else SKIRT_RIVET_STEP[0]
+    step = SKIRT_RIVET_STEP
     for i in range(m):
         j = (i + 1) % m
         d = math.hypot(path[j][0] - path[i][0], path[j][1] - path[i][1])
         while next_rivet < distance + d:
             t = (next_rivet - distance) / d
             px, py, nx, ny = np.asarray(path[i]) * (1 - t) + np.asarray(path[j]) * t
-            rv = CK.dome('sr', SKIRT_RIVET[0], SKIRT_RIVET[1], segs=seg(10, 6), rings=2, mat=brass)
-            fr = CP.mat_from_frame((px + nx * 0.0033, py + ny * 0.0033, (z0 + z1) / 2), (-ny, nx, 0.0), (0, 0, 1.0),
+            rv = CK.dome('sr', SKIRT_RIVET[0], SKIRT_RIVET[1], segs=10, rings=2, mat=brass, mapped=True)
+            sit = face - 0.0002
+            fr = CP.mat_from_frame((px + nx * sit, py + ny * sit, (z0 + z1) / 2), (-ny, nx, 0.0), (0, 0, 1.0),
                                    (nx, ny, 0.0))
             rivs.append(CK.xform(rv, fr))
             next_rivet += step
@@ -460,18 +506,19 @@ def build(lite=False, tex=None):
     tb = CP.CB + (tw - np.array([0.0, COWL_C[1], (z0 + z1) / 2])) * 0.5
     CK.set_attr(band.data, 'block', 'FLOAT_VECTOR', tb)
     CK.set_attr(band.data, 'grp', 'INT', np.zeros(len(tw), dtype=np.int32))
-    # the light copy's 512 atlas leaves this thin band a texel the bake can miss: a flat brass patch there
-    crew.shell_part('skirt', band, uv='swatch' if lite else 'smart', ao_group='trim')
+    # Baked on both copies: as a flat patch the light copy's band came out a shinier, yellower metal than the rest
+    # of the brass (a patch holds no tarnish, wear or shade).
+    crew.shell_part('skirt', band, uv='keep', importance=2.0, ao_group='trim')
 
     # ------------------------------------------------------------------ the house's base and the turntable
     base = CK.join([
-        CK.disc('ring-bottom', 0.091, 0.1345, 0.142, segs=seg(48, 24), mat=gun, edge=0.0015),
+        CK.disc('ring-bottom', 0.091, 0.1345, 0.142, segs=48, mat=gun, edge=0.0015),
         CK.rbox('bearing-plate', (-0.135, -0.133, 0.142), (0.135, 0.119, 0.148),
                 r=0.0025, segs=seg(2, 1), mat=brass),
         CK.lathe('slew-bearing', [(0, 0.148), (0.103, 0.148), (0.105, 0.151), (0.105, 0.158),
                                  (0.097, 0.160), (0.097, 0.171), (0.105, 0.173), (0.105, 0.183),
-                                 (0.102, 0.185), (0, 0.185)], segs=seg(52, 30), mat=brass),
-        CK.disc('bearing-seal', 0.0985, 0.164, 0.169, segs=seg(48, 24), mat=gun),
+                                 (0.102, 0.185), (0, 0.185)], segs=52, mat=brass),
+        CK.disc('bearing-seal', 0.0985, 0.164, 0.169, segs=48, mat=gun),
         CK.rbox('upper-plate', (-0.133, -0.140, 0.1845), (0.133, 0.131, 0.189),
                 r=0.002, segs=seg(2, 1), mat=gun)],
         'house-base')
@@ -480,7 +527,7 @@ def build(lite=False, tex=None):
     bearing_bottom = 0.1345
     crew.part('house-base', CK.xform(base, T(0, SWING_Y, bearing_bottom) @
               S(1, 1, (z0 + 0.002 - bearing_bottom) / (0.189 - bearing_bottom)) @ T(0, 0, -bearing_bottom)), 'deck')
-    ring = CK.extrude('turntable', CK.gear_outline(seg(60, 30), 0.0805, 0.0855, 0.5, 0.35), 0.1235, 0.1345, mat=brass)
+    ring = CK.extrude('turntable', CK.gear_outline(60, 0.0805, 0.0855, 0.5, 0.35), 0.1235, 0.1345, mat=brass)
     crew.part('turntable', CK.xform(ring, T(0, SWING_Y, 0)), 'frame', smooth_angle=30.0)
     # Paired cast rails carry the slewing ring; their upswept ends leave clear space around
     # the visible spring shaft and its front bearing, as on the reference machine.
@@ -493,23 +540,23 @@ def build(lite=False, tex=None):
                    r=0.003, segs=seg(2, 1), mat=gun)
     nose = CK.xform(CK.lathe('drive-bearing', [(0.009, -0.024), (0.020, -0.024), (0.024, -0.021),
                     (0.024, 0.012), (0.019, 0.016), (0.019, 0.024), (0.009, 0.024)],
-                    segs=seg(24, 12), mat=brass, close=True), T(-0.046, DRIVE_AXLE[1], DRIVE_AXLE[2]) @ R('Y', 90))
+                    segs=24, mat=brass, close=True), T(-0.046, DRIVE_AXLE[1], DRIVE_AXLE[2]) @ R('Y', 90))
     crew.part('frame', CK.join([seat, nose, *rails], 'frame'), 'frame')
     crew.part('shafts', CK.join([
-        CK.xform(CK.disc('shaft', 0.007, -0.111, 0.111, segs=seg(16, 8), mat=steel),
+        CK.xform(CK.disc('shaft', 0.007, -0.111, 0.111, segs=16, mat=steel),
                  T(0, DRIVE_AXLE[1], DRIVE_AXLE[2]) @ R('Y', 90)),
-        CK.xform(CK.disc('bogie-axle', 0.010, -TR_X, TR_X, segs=seg(16, 8), mat=steel),
+        CK.xform(CK.disc('bogie-axle', 0.010, -TR_X, TR_X, segs=16, mat=steel),
                  T(0, TR_Y, TR_ZC) @ R('Y', 90))],
         'shafts'), 'frame', uv='swatch')
     crew.part('spring', CK.join([
         CK.sweep('spring', [(x, DRIVE_AXLE[1] + 0.011 * math.cos(t), DRIVE_AXLE[2] + 0.011 * math.sin(t))
-                            for (x, t) in [(0.001 + 0.057 * k / seg(84, 42), 2 * math.pi * 8 * k / seg(84, 42))
-                                          for k in range(seg(84, 42) + 1)]], 0.0019, segs=6, mat=brass)],
+                            for (x, t) in [(0.001 + 0.057 * k / 84, 2 * math.pi * 8 * k / 84)
+                                          for k in range(84 + 1)]], 0.0019, segs=6, mat=brass)],
         'spring'), 'frame', uv='swatch')
     gear = CK.join([
-        CK.xform(CK.extrude('gear', CK.gear_outline(seg(32, 20), 0.034, 0.038, 0.5, 0.3), -0.005, 0.005, mat=brass),
+        CK.xform(CK.extrude('gear', CK.gear_outline(32, 0.034, 0.038, 0.5, 0.3), -0.005, 0.005, mat=brass),
                  R('Y', 90.0)),
-        CK.xform(CK.disc('hub', 0.015, -0.008, 0.008, segs=seg(16, 8), mat=brass, edge=0.0015), R('Y', 90.0))], 'gear')
+        CK.xform(CK.disc('hub', 0.015, -0.008, 0.008, segs=16, mat=brass, edge=0.0015), R('Y', 90.0))], 'gear')
     CK.xform(gear, T(*DRIVE_AXLE))
     crew.part('gear', gear, 'gear', smooth_angle=30.0)
 
@@ -535,14 +582,14 @@ def build(lite=False, tex=None):
 
     # Brass drive casting: seven windows, full-depth teeth, a turned lip and a serviceable hub.
     gear_disc = CK.extrude('spro', CK.gear_outline(12, 0.052, 0.0604, 0.42, 0.28), -0.022, 0.022, mat=brass)
-    cutter = CK.join([CK.xform(CK.disc('win', 0.0098, -0.032, 0.032, segs=seg(14, 8), mat=brass),
+    cutter = CK.join([CK.xform(CK.disc('win', 0.0098, -0.032, 0.032, segs=14, mat=brass),
                                 T(0.035 * math.cos(2 * math.pi * k / 7), 0.035 * math.sin(2 * math.pi * k / 7), 0))
                       for k in range(7)], 'windows')
     K.cut(gear_disc, cutter)
     spro = [CK.xform(gear_disc, R('Y', 90.0)),
-            CK.xform(CK.ring('cast-lip', 0.0465, 0.049, 0.0218, 0.0234, segs=seg(36, 20), mat=brass), R('Y', 90)),
-            CK.xform(CK.disc('hub', 0.020, -0.023, 0.028, segs=seg(24, 12), mat=brass, edge=0.0015), R('Y', 90.0)),
-            CK.xform(CK.disc('bearing', 0.012, 0.0278, 0.032, segs=seg(20, 10), mat=steel, edge=0.001), R('Y', 90))]
+            CK.xform(CK.ring('cast-lip', 0.0465, 0.049, 0.0218, 0.0234, segs=36, mat=brass), R('Y', 90)),
+            CK.xform(CK.disc('hub', 0.020, -0.023, 0.028, segs=24, mat=brass, edge=0.0015), R('Y', 90.0)),
+            CK.xform(CK.disc('bearing', 0.012, 0.0278, 0.032, segs=20, mat=steel, edge=0.001), R('Y', 90))]
     for k in range(6):
         a = 2 * math.pi * k / 6
         b = CK.disc('bolt', 0.0022, 0.0, 0.0014, segs=6, mat=steel)
@@ -551,28 +598,28 @@ def build(lite=False, tex=None):
     # the idler: a grooved brass rim on six spokes
     idl = [CK.xform(CK.lathe('idl', [(0.043, -0.023), (0.0575, -0.023), (0.0595, -0.0205), (0.0595, -0.005),
                                      (0.056, -0.002), (0.056, 0.002), (0.0595, 0.005), (0.0595, 0.0205),
-                                     (0.0575, 0.023), (0.043, 0.023)], segs=seg(40, 20), mat=brass, close=True),
+                                     (0.0575, 0.023), (0.043, 0.023)], segs=40, mat=brass, close=True),
                     R('Y', 90.0)),
-           CK.xform(CK.disc('hub', 0.017, -0.023, 0.0265, segs=seg(24, 12), mat=steel, edge=0.0015), R('Y', 90.0))]
+           CK.xform(CK.disc('hub', 0.017, -0.023, 0.0265, segs=24, mat=steel, edge=0.0015), R('Y', 90.0))]
     idl += spokes(6, 0.013, 0.045, 0.0085, 0.011)
     crew.template('idler', CK.join(idl, 'idler'), smooth_angle=30.0)
     # the road wheels: small brass rims on four spokes
     rol = CK.join([CK.xform(CK.lathe('rol', [(ROLLER_R - 0.005, -0.021), (ROLLER_R - 0.0015, -0.021), (ROLLER_R, -0.019),
                                              (ROLLER_R, 0.019), (ROLLER_R - 0.0015, 0.021), (ROLLER_R - 0.005, 0.021)],
-                                     segs=seg(20, 10), mat=brass, close=True), R('Y', 90.0)),
-                   CK.xform(CK.disc('hub', 0.007, -0.022, 0.024, segs=seg(12, 8), mat=steel), R('Y', 90.0))]
+                                     segs=20, mat=brass, close=True), R('Y', 90.0)),
+                   CK.xform(CK.disc('hub', 0.007, -0.022, 0.024, segs=12, mat=steel), R('Y', 90.0))]
                   + spokes(4, 0.005, ROLLER_R - 0.004, 0.0045, 0.011), 'roller')
     crew.template('roller', rol, smooth_angle=30.0)
-    upper = [CK.xform(CK.disc('return-drum', RETURN_R, -0.022, 0.022, segs=seg(20, 12), mat=gun, edge=0.001),
+    upper = [CK.xform(CK.disc('return-drum', RETURN_R, -0.022, 0.022, segs=20, mat=gun, edge=0.001),
                       R('Y', 90)),
-             CK.xform(CK.disc('return-rim', RETURN_R - 0.002, 0.0219, 0.024, segs=seg(20, 12), mat=brass), R('Y', 90)),
+             CK.xform(CK.disc('return-rim', RETURN_R - 0.002, 0.0219, 0.024, segs=20, mat=brass), R('Y', 90)),
              CK.xform(CK.disc('bearing', 0.0065, 0.0239, 0.026, segs=8, mat=steel), R('Y', 90))]
     crew.template('return-wheel', CK.join(upper, 'return-wheel'), uv='swatch')
     front, back = TR_Y - TR_D / 2, TR_Y + TR_D / 2 - 0.058
     side_plate = CK.extrude('bogie', outline_along([(front, TR_ZC), (back, TR_ZC)], [0.018, 0.017], seg(10, 6)),
                             -0.003, 0.002, mat=brass, axis='X')
     CK.bevel(side_plate, 0.0014, segments=1)
-    bolts = [CK.xform(CK.disc('end-cap', 0.0125, 0.0019, 0.006, segs=seg(20, 10), mat=brass, edge=0.001),
+    bolts = [CK.xform(CK.disc('end-cap', 0.0125, 0.0019, 0.006, segs=20, mat=brass, edge=0.001),
                       T(0, front, TR_ZC) @ R('Y', 90))]
     for y in (front, TR_Y - 0.050, TR_Y + 0.018, back):
         b = CK.disc('bolt', 0.0028, 0.0, 0.0018, segs=6, mat=steel)
@@ -757,20 +804,24 @@ def build(lite=False, tex=None):
         barrel = CK.join([
             CK.lathe('tube', [(0.0, 0.006), (rb - 0.0008, 0.006), (rb + 0.0015, 0.0075),
                               (rb + 0.0015, 0.0115), (rb, 0.013), (rb, lb - 0.008), (rb + 0.0016, lb - 0.0065),
-                              (rb + 0.0016, lb - 0.0014), (rb - 0.0005, lb), (0.0, lb)], segs=seg(18, 10), mat=brass),
-            CK.ring('rod seal', rr * 0.95, rr + 0.0019, lb - 0.0002, lb + 0.0011, segs=seg(14, 8), mat=gun),
+                              (rb + 0.0016, lb - 0.0014), (rb - 0.0005, lb), (0.0, lb)], segs=18, mat=brass),
+            CK.ring('rod seal', rr * 0.95, rr + 0.0019, lb - 0.0002, lb + 0.0011, segs=14, mat=gun),
             CK.rbox('clevis', (-0.0045, -0.0055, -0.002), (0.0045, 0.0055, 0.0075), r=0.0015, segs=1, mat=brass),
-            CK.xform(CK.disc('eye', 0.0045, -0.0045, 0.0045, segs=seg(12, 8), mat=steel), R('Y', 90.0))], 'barrel')
+            CK.xform(CK.disc('eye', 0.0045, -0.0045, 0.0045, segs=12, mat=steel), R('Y', 90.0))], 'barrel')
         rod = CK.join([
-            CK.lathe('rod', [(0.0, 0.004), (rr, 0.004), (rr, lr), (0.0, lr)], segs=seg(12, 8), mat=steel),
-            CK.xform(CK.disc('eye', 0.0045, -0.004, 0.004, segs=seg(12, 8), mat=steel), R('Y', 90.0)),
+            CK.lathe('rod', [(0.0, 0.004), (rr, 0.004), (rr, lr), (0.0, lr)], segs=12, mat=steel),
+            CK.xform(CK.disc('eye', 0.0045, -0.004, 0.004, segs=12, mat=steel), R('Y', 90.0)),
             CK.rbox('end', (-0.0035, -0.0035, -0.001), (0.0035, 0.0035, 0.0055), r=0.0012, segs=1, mat=steel)], 'rod')
         # the parts are built up +Z from their own pin with their pin axis along X: place them on the line
         up = (b - a).normalized()
         Mb = CP.mat_from_frame(a, (1.0, 0.0, 0.0), np.cross(up, (1.0, 0.0, 0.0)), up)
         Mr = CP.mat_from_frame(b, (1.0, 0.0, 0.0), np.cross(-up, (1.0, 0.0, 0.0)), -up)
-        crew.template('cyl-%s-barrel' % c, barrel, smooth_angle=30.0)
-        crew.template('cyl-%s-rod' % c, rod, smooth_angle=30.0)
+        # The light copy's picture is half the size: at the same share a rod's sides were each under half a texel
+        # wide and its baked shade came out as three flat strips. Four times the share there gives the full copy's
+        # detail. (A 12-sided rod's sides meet at exactly 30 degrees, so its smoothing angle is set clear of that.)
+        fine = 4.0 if crew.lite else 1.0
+        crew.template('cyl-%s-barrel' % c, barrel, smooth_angle=30.0, importance=fine)
+        crew.template('cyl-%s-rod' % c, rod, smooth_angle=40.0, importance=fine)
         crew.place('cyl-%s-barrel' % c, 'cyl.%s.barrel' % c, Mb)
         crew.place('cyl-%s-rod' % c, 'cyl.%s.rod' % c, Mr)
 
@@ -908,7 +959,7 @@ def main(argv):
         return
     import crew_finish
     res = crew_finish.finish(crew, out_dir, check_poses=(), normal='--normal' in flags, raw_dir=raw,
-                             pictures='--no-pictures' not in flags, bake='--flat' not in flags)
+                             pictures='--no-pictures' not in flags, bake='--flat' not in flags, trace=TRACE)
     print('finish:', 'ok' if res['ok'] else 'FAILED', res['glb'])
     if not res['ok']:
         raise SystemExit(1)

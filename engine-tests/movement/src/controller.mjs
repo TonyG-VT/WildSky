@@ -368,10 +368,20 @@ export class Controller {
         const ground0 = this.upOf(before0) - o.skin;   // the feet float a skin above the ground
         // 1. up by a step
         const up = this.sweep(c0, along(c0, o.stepUp));
-        const lift = up.hit ? Math.max(0, up.fraction * o.stepUp - o.skin) : o.stepUp;
-        const c1 = along(c0, lift);
+        let lift = up.hit ? Math.max(0, up.fraction * o.stepUp - o.skin) : o.stepUp;
+        let c1 = along(c0, lift);
         // 2. forward, sliding along walls
-        const fwd = this.slide(c1, disp, true, this.mask, this.r, U);
+        let fwd = this.slide(c1, disp, true, this.mask, this.r, U);
+        // The speculative step-up can clip a shop sign while the child's head clears it.
+        // Take the full, unraised path only when the entire real capsule clears that sweep.
+        if (lift > 0 && fwd.hits.some(hit => hit.point[1] >= before0[1] + this.h - o.skin)) {
+            const end = add(c0, disp);
+            if (!this.sweep(c0, end).hit) {
+                fwd = { pos: end, hits: [] };
+                c1 = c0;
+                lift = 0;
+            }
+        }
         // things met on the way: a ledge to climb, the trellis, the barrel
         if (this.trigger(fwd.hits, wish, dt)) return;
         // 3. down onto the ground

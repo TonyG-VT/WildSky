@@ -868,9 +868,15 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     }
     const screenMatrix = new Mat4(),
         viewMatrix = new Mat4();
+    let projectionRect = app.graphicsDevice.canvas.getBoundingClientRect();
+    function updateProjection() {
+        screenMatrix.mul2(cam.camera!.projectionMatrix, viewMatrix.copy(cam.getWorldTransform()).invert());
+        // All anchors, bones and touch targets share the current displayed viewport.
+        // Reading layout between each target's CSS writes forced a reflow per target.
+        projectionRect = app.graphicsDevice.canvas.getBoundingClientRect();
+    }
     function project(pos: Vec3) {
-        const m = screenMatrix.data,
-            rect = app.graphicsDevice.canvas.getBoundingClientRect();
+        const m = screenMatrix.data, rect = projectionRect;
         const w = m[3] * pos.x + m[7] * pos.y + m[11] * pos.z + m[15];
         if (w <= 0) return { x: -rect.width, y: -rect.height };
         return {
@@ -934,8 +940,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             for (const bell of clockBells) bell.setLocalEulerAngles(0, 0, Math.sin(showTime * 9.67) * 19);
         }
         // Touch hit testing and framing use this tick's pose, even between GPU frames.
-        screenMatrix.mul2(cam.camera!.projectionMatrix, viewMatrix.copy(cam.getWorldTransform()).invert());
-        const rect = app.graphicsDevice.canvas.getBoundingClientRect();
+        updateProjection();
+        const rect = projectionRect;
         const feetY = project(pos).y,
             headY = project(crown.getPosition()).y;
         minHeight = Math.min(minHeight, (feetY - headY) / rect.height);
@@ -1019,7 +1025,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         cameraAt.set(...(display?.eye ?? last.camera.pos));
         cam.setPosition(cameraAt);
         cam.lookAt(...(display?.look ?? last.camera.look));
-        screenMatrix.mul2(cam.camera!.projectionMatrix, viewMatrix.copy(cam.getWorldTransform()).invert());
+        updateProjection();
         return true;
     }
     function screen(e: Entity) {

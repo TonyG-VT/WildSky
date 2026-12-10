@@ -35,6 +35,18 @@ NOMINAL = {
     'scoured-steel': ((0.60, 0.59, 0.56), 0.39, 0.78),
     'cast-iron': ((0.31, 0.30, 0.285), 0.59, 0.68),
     'antique-brass': ((0.63, 0.53, 0.385), 0.5, 0.76),
+    # the procedural-shading lesson's recipes (paint_kit.py) and two darker worked metals, so far only the digger's
+    'lesson-paint': (None, 0.46, 0.0),
+    'lesson-brass': ((0.62, 0.50, 0.31), 0.42, 0.9),
+    'dark-iron': ((0.23, 0.215, 0.20), 0.60, 0.68),
+    'worn-steel': ((0.46, 0.45, 0.43), 0.50, 0.70),
+}
+# worked metals: broad colour, oxide colour, broad roughness, colour worn bright on edges that stick out (sRGB)
+WORKED = {
+    'scoured-steel': ((0.64, 0.63, 0.61), (0.365, 0.337, 0.296), 0.38, (0.74, 0.72, 0.68)),
+    'cast-iron': ((0.385, 0.368, 0.34), (0.22, 0.19, 0.165), 0.49, (0.74, 0.72, 0.68)),
+    'dark-iron': ((0.23, 0.215, 0.20), (0.15, 0.125, 0.10), 0.60, (0.52, 0.50, 0.46)),
+    'worn-steel': ((0.46, 0.45, 0.43), (0.30, 0.27, 0.23), 0.50, (0.70, 0.68, 0.64)),
 }
 BARE_METAL = (0.62, 0.60, 0.57)     # what shows where paint has chipped (sRGB)
 GRIME = (0.16, 0.12, 0.10)          # what gathers in hollows (sRGB)
@@ -262,6 +274,9 @@ class Materials:
         self.eye_rgb = tuple(eye_rgb)
         self.seed = seed
         self.alias = {'lid': lid}
+        self.eye_deg = None      # (iris, pupil) edges in degrees from straight ahead; None keeps the crew's 40 and 19
+        self.height_z = (0.0, 0.4)   # the lesson recipes' Height: 0 to 1 over this range of tpos z (darker low down)
+        self.lesson = {}         # extra settings for the lesson recipes' groups, by key (paint_kit's arguments)
         self.mats = {}
         self.socks = {}          # material name -> dict(base, rough, metal, bsdf, out) sockets and nodes
         self.live = masks_live()
@@ -275,8 +290,10 @@ class Materials:
                 m = self._paint(key, self.paint_rgb)
             elif key == 'worn-enamel':
                 m = self._enamel(key)
-            elif key in ('scoured-steel', 'cast-iron'):
+            elif key in WORKED:
                 m = self._worked_steel(key)
+            elif key in ('lesson-paint', 'lesson-brass'):
+                m = self._lesson(key)
             elif key == 'antique-brass':
                 m = self._antique_brass(key)
             elif key == 'brass':
@@ -302,7 +319,7 @@ class Materials:
         if key not in self.mats:
             key = self.alias.get(key, key)
         rgb, rough, metal = NOMINAL[key]
-        if key == 'paint':
+        if rgb is None:
             rgb = self.paint_rgb
         if key == 'dark':
             return lin(rgb), rough, metal
@@ -419,20 +436,45 @@ class Materials:
         """Abrasive contact polishes the ridges; dull oxide remains on the broad steel surfaces."""
         m, nk, bsdf, out, masks = self._new(key)
         p = self._pos(nk)
-        scoured = key == 'scoured-steel'
+        base, patina, rough0, bright = WORKED[key]
         grain = nk.noise(p, 100, 3, 0.65)
         oxide = nk.smooth(nk.noise(p, 29, 2, 0.55), 0.49, 0.704)
         edge = self._convex(nk, masks)
-        base = (0.64, 0.63, 0.61) if scoured else (0.385, 0.368, 0.34)
-        patina = (0.365, 0.337, 0.296) if scoured else (0.22, 0.19, 0.165)
         col = nk.mixc(grain, _rgba(lin(base) * 0.70), _rgba(lin(base) * 1.1))
         col = nk.mixc(oxide, col, _rgba(lin(patina)))
-        col = nk.mixc(edge, col, _rgba(lin((0.74, 0.72, 0.68))))
+        col = nk.mixc(edge, col, _rgba(lin(bright)))
         dirt = nk.mul(nk.inv(masks.outputs['AOb']), 0.7)
         col = nk.mixc(dirt, col, _rgba(lin((0.19, 0.158, 0.122))))
-        rough = nk.mixf(oxide, 0.38 if scoured else 0.49, 0.70)
+        rough = nk.mixf(oxide, rough0, 0.70)
         return self._finish(m, nk, bsdf, out, col, nk.mixf(edge, rough, 0.33),
                             nk.mixf(oxide, 0.78, 0.43), nk.bevel(0.001))
+
+    def _lesson(self, key):
+        """Blender Studio's Procedural Shading lessons 015-017 as paint_kit's groups, fed the crew's masks (Edge, AOs,
+        AOb), tpos as the noise position and a Height from tpos z: 'lesson-paint' is the body's paint over bare metal,
+        worn on edges that stick out, dirty in seams and darker low down; 'lesson-brass' is old brass, dark in
+        creases, bright on edges, in tarnish patches. Bump as the lesson wires it (distance 1.5 mm, strength 0.6)."""
+        import paint_kit as PK
+        m, nk, bsdf, out, masks = self._new(key)
+        kw = dict(self.lesson.get(key, {}))
+        if key == 'lesson-paint':
+            kw.setdefault('paint', _rgba(lin(self.paint_rgb)))
+            group = PK.worn_paint_group('crew-' + key, **kw)
+        else:
+            group = PK.aged_brass_group('crew-' + key, **kw)
+        gn = nk.new('ShaderNodeGroup')
+        gn.node_tree = group
+        for s in ('Edge', 'AOs', 'AOb'):
+            nk.link(masks.outputs[s], gn.inputs[s])
+        nk.link(self._pos(nk), gn.inputs['Pos'])
+        hr = nk.new('ShaderNodeMapRange')
+        hr.clamp = True
+        nk.link(nk.xyz(nk.attr_vec('tpos'))[2], hr.inputs['Value'])
+        hr.inputs['From Min'].default_value, hr.inputs['From Max'].default_value = self.height_z
+        nk.link(hr.outputs['Result'], gn.inputs['Height'])
+        normal = nk.bump(gn.outputs['Bump Height'], 0.0015, 0.6, nk.bevel(0.0013))
+        return self._finish(m, nk, bsdf, out, gn.outputs['Base Color'], gn.outputs['Roughness'], gn.outputs['Metallic'],
+                            normal)
 
     def _antique_brass(self, key):
         m, nk, bsdf, out, masks = self._new(key)
@@ -479,12 +521,22 @@ class Materials:
         Pn = nk.vnorm(nk.attr_vec('tpos'))
         x, y, z = nk.xyz(Pn)
         c = nk.mul(y, -1.0)
-        iris = nk.smooth(c, 0.760, 0.772)        # 40 degrees: big, bright irises (the user: big, round, curious)
-        pupil = nk.smooth(c, 0.942, 0.950)       # 19 degrees
-        ring = nk.mul(nk.smooth(c, 0.745, 0.768), nk.inv(nk.smooth(c, 0.774, 0.81)))
+        if self.eye_deg is None:
+            iris = nk.smooth(c, 0.760, 0.772)        # 40 degrees: big, bright irises (the user: big, round, curious)
+            pupil = nk.smooth(c, 0.942, 0.950)       # 19 degrees
+            ring = nk.mul(nk.smooth(c, 0.745, 0.768), nk.inv(nk.smooth(c, 0.774, 0.81)))
+            glow = (0.84, 0.945)
+        else:
+            # a bigger ball draws the same iris at a smaller angle: every edge scales with the iris angle
+            ia, pa = self.eye_deg
+            cd = lambda deg: math.cos(math.radians(deg))
+            iris = nk.smooth(c, cd(ia + 0.5), cd(ia - 0.5))
+            pupil = nk.smooth(c, cd(pa + 0.7), cd(pa - 0.7))
+            ring = nk.mul(nk.smooth(c, cd(1.045 * ia), cd(0.995 * ia)), nk.inv(nk.smooth(c, cd(0.982 * ia), cd(0.897 * ia))))
+            glow = (cd(0.8215 * ia), cd(pa))
         spokes = nk.noise(nk.vmul(nk.vnorm(nk.combine(x, 0.0, z)), (9.0, 9.0, 9.0)), 1.0, 2.0, 0.6)
         icol = nk.mixc(spokes, _rgba(rgb * 0.55), _rgba(np.minimum(rgb * 1.5, 1.0)))
-        icol = nk.mixc(nk.mul(nk.smooth(c, 0.84, 0.945), 0.55), icol, _rgba(np.minimum(rgb * 2.1 + 0.03, 1.0)))
+        icol = nk.mixc(nk.mul(nk.smooth(c, glow[0], glow[1]), 0.55), icol, _rgba(np.minimum(rgb * 2.1 + 0.03, 1.0)))
         white = lin(NOMINAL['eye'][0])
         wcol = nk.mixc(nk.mul(nk.inv(nk.smooth(c, -0.2, 0.5)), 0.35), _rgba(white), _rgba(lin((0.82, 0.66, 0.58))))
         col = nk.mixc(iris, wcol, icol)

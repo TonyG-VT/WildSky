@@ -485,6 +485,8 @@ class Crew:
                     'trim'   a shell part seen only on the working body (the skirt band, the hinges): traced in
                              the working shape, shaded by the shell and the other trims, and never shading the
                              shell (in the block it hides just under the skin)
+                    'lid'    a part that swings out of hiding (an eyelid tucked into its housing at rest): traced
+                             at rest, shaded only by the other lids
         """
         if not NAME_RE.match(name):
             raise ValueError('template names are small letters, digits, dots and dashes: %r' % name)

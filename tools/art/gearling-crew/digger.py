@@ -31,17 +31,59 @@ import crew_parts as CP  # noqa: E402
 from digger_cover import DiggerCowl, cover_panels  # noqa: E402
 from crew_kit import MIRROR_X, R, S, T  # noqa: E402
 import propkit as K  # noqa: E402
+import paint_kit as PK  # noqa: E402
 
 SLUG, GID = 'digger', 'gearling.02'
-PAINT = (0.72, 0.32, 0.14)      # burnt orange, from Look C's digger and block close up
-IRIS = (0.62, 0.31, 0.09)       # amber brown, as Look C draws the digger's eyes
+# Burnt orange and amber brown, set by measuring Look C beside the matched render under its solved camera and light
+# (the lessons' scripts/colours.py: the shell paint's and the brass band's p10, p50 and p90 against Look C's).
+PAINT = (0.51, 0.31, 0.185)
+IRIS = (0.55, 0.32, 0.15)
+# The procedural-shading lesson's paint and old-brass recipes (paint_kit.py), set the same way: an even satin paint
+# whose tone patches are broad and gentle (stronger, smaller ones read as hammered metal in the soft highlight on the
+# roof), darker low down without turning red, and a matte, tarnished olive brass with soft highlights (lighter
+# creases and rougher edges than a new casting: Look C's band is low in contrast). The paint wears through to dark,
+# old iron, as Look C's chips and scratches are dark: the kit's bright bare metal read as pale smears on the lit roof.
+# The chips are fine specks gathered on the edges and seams, as Look C's (the kit's chip size read as blotches on the
+# flat back, and with no flat margin they spread over the middle of the panels), with more scratches and fine dirt
+# in the creases than the lesson's settings.
+LESSON_PAINT = dict(variation=0.2, var_scale=30.0, paint_rough=(0.46, 0.58), low_tint=(0.78, 0.64, 0.50, 1.0),
+                    low_amount=0.7, dirt_amount=1.3, dirt_low=0.35,
+                    metal=PK.srgb(68, 60, 52), metal_metallic=0.6, metal_rough=0.5, scratch_rough=0.5,
+                    scratch_amount=0.6, dirt_small=1.7, flat_margin=0.06, chip_scale=40.0, wear=1.1,
+                    chip_strength=2.4)
+LESSON_BRASS = dict(brass=PK.srgb(172, 148, 112), tarnish=PK.srgb(116, 106, 84), brass_rough=(0.48, 0.64),
+                    tarnish_rough=0.72, edge_bright=0.18, edge_rough=0.42, crease_amount=0.25,
+                    tarnish_amount=1.0, tarnish_base=0.62, tarnish_metallic=0.40, grime_metallic=0.30)
 
 # the cover (work shape)
 COWL_C = (0.0, 0.065, 0.2375)
 COWL_H = (0.155, 0.169, 0.065)
-COWL_CORNER = 0.073
+COWL_CORNER = (0.04, 0.065)    # the plan's corner radii, front and back: the front stays broad round the eyes
+# The front stands upright round the eyes and rolls back above them, and the block's front face is spread up it so
+# each bezel's pad meets a cover that matches it: the skin cannot fold back and show the housing (scripts/padcheck.py
+# measures it: the eye's plain-warp point within 2 mm of its place, no fold, the housing covered all round).
+COWL_FRONT = dict(front_h0=0.7, front_zs=0.1, front_k=0.65, front_top=0.3, front_from=0.45)
+# The same on the sides, with each clasp's flat pad kept small enough to fit the cover's height: the skin round it
+# cannot crease above or below it (padcheck with key clasp.L: no fold, nothing turned inside out).
+COWL_SIDE_K = 0.7
+CLASP_PAD = (0.0365, 0.050)
+# the brass skirt band: its height, its dome rivets' radius and height, and their spacing (full, light copy)
+SKIRT_H = 0.026
+SKIRT_RIVET = (0.0036, 0.0024)
+SKIRT_RIVET_STEP = (0.032, 0.040)
 SWING_Y = 0.040
-EYE_YAW = 6.0
+# The eyes, from Look C's solved camera: each bezel's painted-face centre on the cover's front at (+-EYE_X, EYE_Z),
+# EYE_PROUD in front of the cover there, looking straight ahead and EYE_TILT up; the ball looks EYE_GAZE_UP from that.
+EYE_X, EYE_Z = 0.0965, 0.243
+EYE_PROUD = 0.002
+EYE_TILT = 8.0
+EYE_GAZE_UP = -5.0
+# The lids: a fat rounded bead along each edge (tapering faster toward the sides, so it stays inside the bezel), the
+# upper lid over about 9% of the opening and the lower over about 4.5% at rest (measured on the built mesh by the
+# lessons' measure_lids.py), both closing past each other to blink. The bezel is a heavy cast ring, as Look C's: 10 mm
+# across on the face, its crown 3.8 mm proud of the lip, so the eye sits down inside it.
+EYE_GEO = dict(screws=0, up_bead=0.0042, low_bead=0.0028, bead_deg=10.0, bead_taper=1.5, upper_open=30.0,
+               lower_open=-34.0, upper_shut=38.0, lower_shut=-30.0, out_r=0.0355, crest_above_lip=0.0038)
 DRIVE_AXLE = (0.068, -0.141, 0.073)
 
 # The broad, linked shoes wrap around the end wheels. Their raised ribs rest on the floor.
@@ -214,17 +256,49 @@ def pressed_link(name, path, widths, half_thickness, material, cap_segs):
     return CK.bevel(K.mesh_obj(name, verts, faces, [material]), 0.0011, 1, 35.0)
 
 
+def cowl_warp(**over):
+    """The cover's work shape (the skin's warp); `over` changes its settings, for checks."""
+    kw = dict(r_side=COWL_CORNER[1], r_front=COWL_CORNER[0], r_back=COWL_CORNER[1], r_top=0.118, r_bottom=0,
+              dome=0.006, spread=0.27, z_shift=-0.004, side_k=COWL_SIDE_K, **COWL_FRONT)
+    kw.update(over)
+    return DiggerCowl(COWL_C, COWL_H, **kw)
+
+
+def eye_frames(warp):
+    """Each bezel eye's place and axes on the cover (for the Skin's place and axes): its painted-face centre where
+    the cover's front crosses (+-EYE_X, EYE_Z), brought EYE_PROUD forward, z out of the eye (straight ahead, tilted
+    EYE_TILT up), y up, x to the Gearling's left."""
+    t = math.radians(EYE_TILT)
+    x, y, z = (1.0, 0.0, 0.0), (0.0, math.sin(t), math.cos(t)), (0.0, -math.cos(t), math.sin(t))
+    places, axes = {}, {}
+    for side, sx in (('L', 1.0), ('R', -1.0)):
+        lo, hi = 0.0, 0.4
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            if warp.sdf(np.array([sx * EYE_X, COWL_C[1] - mid, EYE_Z])) < 0:
+                lo = mid
+            else:
+                hi = mid
+        o = np.array([sx * EYE_X, COWL_C[1] - (lo + hi) / 2, EYE_Z]) + np.array(z) * EYE_PROUD
+        places['eye.' + side], axes['eye.' + side] = tuple(o), (x, y, z)
+    return places, axes
+
+
 def build(lite=False, tex=None):
     atlas_size = 1024 if lite and tex is None else tex
     crew = CK.Crew(SLUG, GID, skill='digs', colour='burnt orange', paint_rgb=PAINT, eye_rgb=IRIS, lite=lite, tex=atlas_size,
                    seed=2)
-    # The original 'lid' alias still resolves to Devin's eye paint.
-    crew.mats.alias.update(paint='worn-enamel', steel='scoured-steel', gunmetal='cast-iron')
+    # Paint, lids and brass are the procedural-shading lesson's recipes (paint_kit.py); the tracks are dark iron.
+    crew.mats.alias.update(paint='lesson-paint', lid='lesson-paint', steel='scoured-steel', gunmetal='dark-iron')
+    crew.mats.height_z = (COWL_C[2] - COWL_H[2], COWL_C[2] + COWL_H[2] + 0.006)   # darker low down on the cover
+    crew.mats.lesson.update({'lesson-paint': LESSON_PAINT, 'lesson-brass': LESSON_BRASS})
+    eye_g = CP.bezel_geometry(EYE_GEO)
+    crew.mats.eye_deg = (eye_g['iris_deg'], eye_g['pupil_deg'])     # before anything makes the eye material
     crew.shell_joints = ['cowl']
     crew.extras = {'gearling': 2, 'look': 'Look C body 2, the mini digger', 'skill': 'digs', 'colour': 'burnt orange',
                    'made_by': 'tools/art/gearling-crew/digger.py'}
     seg = crew.seg
-    paint, brass, steel, gun, rubber, dark = (crew.mat(k) for k in ('paint', 'antique-brass', 'steel', 'gunmetal', 'rubber',
+    paint, brass, steel, gun, rubber, dark = (crew.mat(k) for k in ('paint', 'lesson-brass', 'steel', 'gunmetal', 'rubber',
                                                                    'dark'))
 
     # ------------------------------------------------------------------ joints
@@ -264,22 +338,27 @@ def build(lite=False, tex=None):
 
     # ------------------------------------------------------------------ the cover: the shared skin, warped
     # a rounded dome, as Look C draws it: the top fully rounded across and along, narrower than the middle
-    warp = DiggerCowl(COWL_C, COWL_H, r_side=COWL_CORNER, r_top=0.118, r_bottom=0, dome=0.006,
-                      spread=0.27, z_shift=-0.009)
-    turn = {'eye.L': Matrix.Rotation(math.radians(EYE_YAW), 3, 'Z'),
-            'eye.R': Matrix.Rotation(math.radians(-EYE_YAW), 3, 'Z')}
-    # The working sockets lie on the raised cheeks; the block keeps its standard socket centres.
-    eye_places = {'eye.' + side: warp(CP.cube_pt(face, 1.055 * a, 0.022)) for side, (face, a, _) in CP.EYE_AT.items()}
-    skin = CP.Skin(crew, warp, turn=turn, place=eye_places, slits=[('front', 0.0, -0.078, 0.08, 0.0185)],
-                   cap_hide=(COWL_C, 0.2)).build()
+    warp = cowl_warp()
+    # The bezel eyes look straight ahead from the curved front; the block keeps its standard socket centres.
+    eye_places, eye_axes = eye_frames(warp)
+    # The cover has none of the block's centre-line grooves (Look C's seams are the riveted lap joints and the short
+    # side seams cover_panels adds); the block keeps all its seams.
+    skin = CP.Skin(crew, warp, place=eye_places, axes=eye_axes, slits=[('front', 0.0, -0.078, 0.08, 0.0185)],
+                   cap_hide=(COWL_C, 0.2), work_grooves=[])
+    CP.bezel_fit(skin, EYE_GEO)
+    for side in ('L', 'R'):
+        skin.fit['clasp.' + side].pad0, skin.fit['clasp.' + side].pad1 = CLASP_PAD
+    skin.build()
+    # The kit's skin rivets are painted over here, as Look C's are on the cover (only the skirt band's rivets show
+    # brass); left in the kit's polished brass they read as loose gold dots on the paint.
+    rivets = crew.templates['rivets'].obj.data
+    for i in range(len(rivets.materials)):
+        rivets.materials[i] = crew.mat('paint')
     if lite:
         # The block's thin brass corner caps and rivets share one polished patch in the light atlas.
         crew.templates['caps'].uv = 'swatch'
-    eyes = CP.add_eyes(crew, skin, 'cowl', work_scale=1.025, cup_extension=0.021, gaze_up=3.0)
-    # The larger cup exposes the seam at the light copy's lid tips until its upper lip overlaps by a degree.
-    for eye in eyes.values():
-        eye['upper_shut_deg'] += 1.0
-    crew.mats.alias['brass'] = 'antique-brass'
+    crew.mats.alias['brass'] = 'lesson-brass'
+    eyes = CP.add_bezel_eyes(crew, skin, 'cowl', EYE_GEO, gaze_up=EYE_GAZE_UP)
     clasp = CP.add_clasps(crew, skin, 'cowl')
     cover_panels(crew, skin, COWL_C)
 
@@ -316,14 +395,16 @@ def build(lite=False, tex=None):
     CK.set_attr(tun.data, 'grp', 'INT', np.zeros(len(Vb), dtype=np.int32))
     crew.shell_part('tunnel', tun, uv='swatch', smooth_angle=1.0)   # flat: on the block its two halves meet
 
-    # the brass skirt band round the cover's foot, riveted; on the block it tucks inside
+    # the brass skirt band round the cover's foot, riveted; on the block it tucks inside. Look C's band is about a
+    # fifth of the cover's height, with big dome rivets far apart (measured beside it under the solved camera)
     z0 = COWL_C[2] - COWL_H[2]
-    z1 = z0 + 0.016
-    hx, hy, rc = COWL_H[0], COWL_H[1], COWL_CORNER
+    z1 = z0 + SKIRT_H
+    hx, hy = COWL_H[0], COWL_H[1]
+    rf, rb = COWL_CORNER
     path = []
     nseg = seg(14, 6)
-    for cx, cy, a0 in ((hx - rc, hy - rc, 0), (-(hx - rc), hy - rc, 90), (-(hx - rc), -(hy - rc), 180),
-                       (hx - rc, -(hy - rc), 270)):
+    for cx, cy, a0, rc in ((hx - rb, hy - rb, 0, rb), (-(hx - rb), hy - rb, 90, rb), (-(hx - rf), -(hy - rf), 180, rf),
+                           (hx - rf, -(hy - rf), 270, rf)):
         for k in range(nseg + 1):
             a = math.radians(a0 + 90.0 * k / nseg)
             path.append((COWL_C[0] + cx + rc * math.cos(a), COWL_C[1] + cy + rc * math.sin(a), math.cos(a),
@@ -345,15 +426,15 @@ def build(lite=False, tex=None):
     if Vector(band.data.polygons[2].normal).dot(Vector(band.data.polygons[2].center) - Vector((0, COWL_C[1], 0.173))) < 0:
         band.data.flip_normals()
     rivs = []
-    distance, next_rivet = 0.0, 0.009
-    step = 0.027 if lite else 0.021
+    distance, next_rivet = 0.0, 0.012
+    step = SKIRT_RIVET_STEP[1] if lite else SKIRT_RIVET_STEP[0]
     for i in range(m):
         j = (i + 1) % m
         d = math.hypot(path[j][0] - path[i][0], path[j][1] - path[i][1])
         while next_rivet < distance + d:
             t = (next_rivet - distance) / d
             px, py, nx, ny = np.asarray(path[i]) * (1 - t) + np.asarray(path[j]) * t
-            rv = CK.dome('sr', 0.0027, 0.00185, segs=seg(8, 6), rings=2, mat=brass)
+            rv = CK.dome('sr', SKIRT_RIVET[0], SKIRT_RIVET[1], segs=seg(10, 6), rings=2, mat=brass)
             fr = CP.mat_from_frame((px + nx * 0.0033, py + ny * 0.0033, (z0 + z1) / 2), (-ny, nx, 0.0), (0, 0, 1.0),
                                    (nx, ny, 0.0))
             rivs.append(CK.xform(rv, fr))
@@ -423,8 +504,8 @@ def build(lite=False, tex=None):
     shoe = CK.join([
         CK.rbox('plate', (-TR_W, -hp, -0.0033), (TR_W, hp, 0.0028), r=0.0013, segs=1, mat=gun),
         CK.extrude('worn-cleat', [(-0.005, 0.0026), (0.005, 0.0026), (0.003, 0.0075), (-0.001, 0.0075)],
-                   -TR_W + 0.0008, TR_W - 0.0008, mat=steel, axis='X'),
-        CK.xform(CK.disc('link-pin', 0.0037, -TR_W, TR_W, segs=seg(8, 6), mat=steel),
+                   -TR_W + 0.0008, TR_W - 0.0008, mat=gun, axis='X'),
+        CK.xform(CK.disc('link-pin', 0.0037, -TR_W, TR_W, segs=seg(8, 6), mat=gun),
                  T(0, hp - 0.0008, -0.0015) @ R('Y', 90)),
         CK.rbox('lug', (guide_x - 0.002, -0.007, -0.011), (guide_x + 0.002, 0.007, -0.0032), mat=gun),
         CK.rbox('lug', (-guide_x - 0.002, -0.007, -0.011), (-guide_x + 0.002, 0.007, -0.0032), mat=gun)], 'shoe')
@@ -586,15 +667,16 @@ def build(lite=False, tex=None):
         tangent = curve[min(i + 1, len(curve) - 1)] - curve[max(0, i - 1)]
         outward.append(np.array((tangent[1], -tangent[0])) / np.linalg.norm(tangent))
 
+    bsteel = crew.mat('worn-steel')        # the bucket: weathered, darker than the polished rods
     # Constant wall thickness, including the curved heel. Each cheek flares toward the mouth.
     bw = 0.055
     inner = [p - n * 0.0038 for p, n in zip(curve, outward)]
-    back = CK.extrude('rolled scoop', curve + inner[::-1], -bw, bw, mat=steel, axis='X')
+    back = CK.extrude('rolled scoop', curve + inner[::-1], -bw, bw, mat=bsteel, axis='X')
     cheek = curve + [np.array((py + 0.045, pz - 0.090)), np.array((py + 0.018, pz - 0.038))]
     bucket_shell = [back]
     for side in (-1, 1):
         plate = CK.extrude('scoop cheek', cheek, side * (bw - 0.001), side * (bw + 0.0035),
-                           mat=steel, axis='X')
+                           mat=bsteel, axis='X')
         bucket_shell.append(CK.bevel(plate, 0.0012, 1, 32.0))
     for part in bucket_shell:
         for vertex in part.data.vertices:
@@ -609,7 +691,7 @@ def build(lite=False, tex=None):
         outside = [p + n * min(0.0045, 0.001 + i * 0.002, 0.001 + (len(section) - i - 1) * 0.002)
                    for i, (p, n) in enumerate(zip(section, normals))]
         inside = [p - n * 0.0007 for p, n in zip(section, normals)]
-        runner = CK.extrude('heel runner', outside + inside[::-1], x - 0.0045, x + 0.0045, mat=steel, axis='X')
+        runner = CK.extrude('heel runner', outside + inside[::-1], x - 0.0045, x + 0.0045, mat=bsteel, axis='X')
         bucket_shell.append(CK.bevel(runner, 0.0008, 1, 35.0))
     # The narrower tool tips up four degrees on its ears in the working pose. Keep the
     # cutting tooth and scoop markers on the transformed steel throughout the dig stroke.
@@ -622,14 +704,14 @@ def build(lite=False, tex=None):
     lip = curve[-1]
     cutter = [(py + 0.037, pz - 0.097), (py + 0.060, pz - 0.102),
               (py + 0.063, pz - 0.107), (py + 0.036, pz - 0.106)]
-    bucket_parts = [CK.bevel(CK.extrude('cutting edge', cutter, -0.063, 0.063, mat=steel, axis='X'),
+    bucket_parts = [CK.bevel(CK.extrude('cutting edge', cutter, -0.063, 0.063, mat=bsteel, axis='X'),
                              0.0010, 1, 30.0)]
     tooth_y, tooth_z = lip[0] + 0.038, lip[1] - 0.006
     for x in (-0.051, -0.017, 0.017, 0.051):
         outline = [(lip[0] - 0.005, lip[1] + 0.007), (lip[0] + 0.011, lip[1] + 0.007),
                    (tooth_y, tooth_z + 0.0016), (tooth_y, tooth_z - 0.001),
                    (lip[0] + 0.009, lip[1] - 0.004), (lip[0] - 0.005, lip[1] - 0.003)]
-        tooth = CK.extrude('tooth', outline, x - 0.0090, x + 0.0090, mat=steel, axis='X')
+        tooth = CK.extrude('tooth', outline, x - 0.0090, x + 0.0090, mat=bsteel, axis='X')
         for vertex in tooth.data.vertices:
             if vertex.co.y > tooth_y - 0.001:
                 vertex.co.x = x + (vertex.co.x - x) * 0.50
@@ -640,14 +722,14 @@ def build(lite=False, tex=None):
     lug = [(py + 0.014, pz - 0.020), (py + 0.007, pz + 0.006), (py, pz + 0.009),
            (py - 0.025, pz + 0.003), (py - 0.031, pz - 0.005), (py - 0.032, pz - 0.024)]
     for side in (-1, 1):
-        plate = CK.extrude('welded top lug', lug, side * 0.0154, side * 0.0197, mat=steel, axis='X')
+        plate = CK.extrude('welded top lug', lug, side * 0.0154, side * 0.0197, mat=bsteel, axis='X')
         bucket_parts.append(CK.bevel(plate, 0.0010, 1, 35.0))
         cheek = outline_along([CYL['bucket'][1], pin2], [0.009, 0.0085], seg(7, 5))
         bucket_parts.append(CK.extrude('orange curl lever', cheek, side * 0.008, side * 0.012, mat=paint, axis='X'))
     bucket_parts.extend([pin(crew, 'hinge pin', BUCKET, 0.0051, 0.0218), pin(crew, 'lever pin', pin2, 0.0048, 0.0215),
                          pin(crew, 'ram pin', CYL['bucket'][1], 0.006, 0.014, 'brass')])
     # The narrow bolt, tooth and lug bevels are smaller than an atlas texel. Give each metal a
-    # solid swatch here; the broad scoop cheeks and runners keep their full scoured-steel bake.
+    # solid swatch here; the broad scoop cheeks and runners keep their full worn-steel bake.
     crew.part('bucket-fittings', CK.join(bucket_parts, 'bucket fittings'), 'bucket', smooth_angle=32, uv='swatch')
     # the cylinders: a brass barrel from one pin toward the other, a steel rod back from the other
     for c, (p0, p1, rb, rr) in CYL.items():
@@ -697,8 +779,9 @@ def build(lite=False, tex=None):
         'eyes': eyes,
         'clasp': clasp,
         'fold': {'mounts': mounts,
-                 'block_box_m': {'note': 'the folded block as drawn: the cube to its caps, the eyes proud of the front',
-                                 'min': [-0.1, 0.0, -0.1], 'max': [0.1, 0.2, 0.114]},
+                 'block_box_m': {'note': ('the folded block as drawn: the cube to its caps, the bezel eyes 11.8 mm '
+                                          'proud of the front (the engine checks measure it)'),
+                                 'min': [-0.1, 0.0, -0.1], 'max': [0.1, 0.2, 0.1118]},
                  'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]}},
         'track': {'shoes': TR_N, 'pitch_m': round(TR_PITCH, 6), 'loop_m': round(TR_LOOP, 6), 'radius_m': TR_R,
                   'centres_m': round(TR_D, 6), 'axle_y_m': TR_ZC, 'x_m': TR_X, 'roller_radius_m': round(ROLLER_R, 6),

@@ -15,7 +15,7 @@
   "size_working_m": {
     "width": 0.35,
     "height": 0.5688,
-    "depth": 0.7052
+    "depth": 0.7057
   },
   "meshes": {
     "body": "digger-body",
@@ -32,55 +32,55 @@
       "joint": "eye.L",
       "mount": "eye-mount.L",
       "forward": [
-        0.243026,
-        0.25913,
-        0.934767
+        -0.0,
+        0.052336,
+        0.99863
       ],
       "up": [
-        -0.073269,
-        0.965809,
-        -0.248686
+        0.0,
+        0.99863,
+        -0.052336
       ],
-      "max_yaw_deg": 28,
-      "max_pitch_deg": 20,
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
       "upper_lid": "eyelid.L",
       "lower_lid": "eyelid.low.L",
       "lid_axis": [
-        0.967249,
-        0.008052,
-        -0.253703
+        1.0,
+        0.0,
+        -0.0
       ],
-      "upper_shut_deg": 65.0,
-      "lower_shut_deg": -54.0,
+      "upper_shut_deg": 38.0,
+      "lower_shut_deg": -30.0,
       "lid_follow": 0.25,
-      "radius_m": 0.022037499999999995
+      "radius_m": 0.038
     },
     "R": {
       "joint": "eye.R",
       "mount": "eye-mount.R",
       "forward": [
-        -0.243026,
-        0.25913,
-        0.934767
+        -0.0,
+        0.052336,
+        0.99863
       ],
       "up": [
-        0.073269,
-        0.965809,
-        -0.248686
+        0.0,
+        0.99863,
+        -0.052336
       ],
-      "max_yaw_deg": 28,
-      "max_pitch_deg": 20,
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
       "upper_lid": "eyelid.R",
       "lower_lid": "eyelid.low.R",
       "lid_axis": [
-        0.967249,
-        -0.008052,
-        0.253703
+        1.0,
+        0.0,
+        -0.0
       ],
-      "upper_shut_deg": 65.0,
-      "lower_shut_deg": -54.0,
+      "upper_shut_deg": 38.0,
+      "lower_shut_deg": -30.0,
       "lid_follow": 0.25,
-      "radius_m": 0.022037499999999995
+      "radius_m": 0.038
     }
   },
   "clips": {
@@ -301,13 +301,13 @@
     },
     "hook_axis": {
       "L": [
-        0.0,
-        0.0,
+        -0.000217,
+        6e-06,
         -1.0
       ],
       "R": [
-        0.0,
-        0.0,
+        -0.000217,
+        -6e-06,
         1.0
       ]
     },
@@ -322,36 +322,26 @@
         "translation": [
           0.05,
           -0.1375,
-          0.1575
+          0.139399
         ],
         "rotation": [
-          0.10332,
-          -0.1267842,
-          -0.017362,
-          0.9863819
-        ],
-        "scale": [
-          0.9756097560975611,
-          0.9756097560975611,
-          0.9756097560975611
+          0.0697565,
+          0.0,
+          -0.0,
+          0.9975641
         ]
       },
       "eye-mount.R": {
         "translation": [
           -0.05,
           -0.1375,
-          0.1575
+          0.139399
         ],
         "rotation": [
-          0.10332,
-          0.1267842,
-          0.017362,
-          0.9863819
-        ],
-        "scale": [
-          0.9756097560975611,
-          0.9756097560975611,
-          0.9756097560975611
+          0.0697565,
+          0.0,
+          -0.0,
+          0.9975641
         ]
       },
       "clasp.L": {
@@ -361,10 +351,10 @@
           0.065
         ],
         "rotation": [
-          0.0,
-          0.0,
-          -0.104155,
-          0.9945611
+          -1.62e-05,
+          -0.0001072,
+          -0.123764,
+          0.9923117
         ]
       },
       "clasp.R": {
@@ -374,15 +364,15 @@
           0.065
         ],
         "rotation": [
-          0.0,
-          0.0,
-          0.104155,
-          0.9945611
+          -1.62e-05,
+          0.0001072,
+          0.123764,
+          0.9923117
         ]
       }
     },
     "block_box_m": {
-      "note": "the folded block as drawn: the cube to its caps, the eyes proud of the front",
+      "note": "the folded block as drawn: the cube to its caps, the bezel eyes 11.8 mm proud of the front (the engine checks measure it)",
       "min": [
         -0.1,
         0.0,
@@ -391,7 +381,7 @@
       "max": [
         0.1,
         0.2,
-        0.114
+        0.1118
       ]
     },
     "sockets": {

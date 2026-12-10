@@ -207,15 +207,20 @@ class Skin:
               little); keys 'eye.L', 'eye.R', 'clasp.L', 'clasp.R', 'socket.top', 'socket.bottom'
     place     {fitting key: (x, y, z)} put a fitting's centre at this point on the work shape instead of where the
               warp carries it (its pad follows)
+    axes      {fitting key: (x, y, z)} give a fitting's frame on the work shape these axes instead of the surface's
+              (z out of the fitting, y up): an eye that looks straight ahead from a curved front; `turn` still applies
     slits     [(face, a, b0, b1, w)]: a cut along a seam (at a, from b to b, in block coordinates) that the work shape
               opens to a slot 2w wide in face units with round ends; it closes into the seam on the block
     cap_hide  (point, scale): where the corner caps sit, shrunk, inside the cover while the body works
     grp       which of crew.shell_joints the skin follows (index)
     """
 
-    def __init__(self, crew, warp, turn=None, place=None, slits=(), cap_hide=((0.0, 0.05, 0.3), 0.2), grp=0):
+    def __init__(self, crew, warp, turn=None, place=None, slits=(), cap_hide=((0.0, 0.05, 0.3), 0.2), grp=0,
+                 axes=None, work_grooves=None):
         self.crew, self.warp = crew, warp
-        self.turn, self.place = dict(turn or {}), dict(place or {})
+        # the faces whose seam grooves the work shape keeps (None: all); the block always keeps every groove
+        self.work_grooves = None if work_grooves is None else set(work_grooves)
+        self.turn, self.place, self.axes = dict(turn or {}), dict(place or {}), dict(axes or {})
         self.slits = [SimpleNamespace(face=s[0], a=s[1], b0=s[2], b1=s[3], w=s[4], R=max(0.018, 2.0 * s[4]))
                       for s in slits]
         self.cap_hide = (np.array(cap_hide[0], dtype=np.float64), float(cap_hide[1]))
@@ -255,6 +260,8 @@ class Skin:
             y = np.cross(z, x)
             if key in self.place:
                 ow = np.array(self.place[key], dtype=np.float64)
+            if key in self.axes:
+                x, y, z = (unit(np.array(v, dtype=np.float64)) for v in self.axes[key])
             if key in self.turn:
                 Rm = np.array(self.turn[key])
                 x, y, z = Rm @ x, Rm @ y, Rm @ z
@@ -519,8 +526,11 @@ class Skin:
             # a slit's two copies don't move with a (they sit on the slot's edge): take their normal just beside
             nw[idx] = self.work_frame(face, a + sd * 1e-4, b, 0)[3]
         g = np.array([v['groove'] for v in V], dtype=np.float64)[:, None]
+        gw = g
+        if self.work_grooves is not None:
+            gw = g * np.array([v['face'] in self.work_grooves for v in V], dtype=np.float64)[:, None]
         self.blk = blk - nb * g * SEAM_D
-        self.wrk = wrk - nw * g * SEAM_D
+        self.wrk = wrk - nw * gw * SEAM_D
         self.nb, self.nw = nb, nw
 
     def _skin_object(self):
@@ -892,6 +902,250 @@ def add_eyes(crew, skin, parent, iris_deg=40.0, *, work_scale=1.0, cup_extension
             'upper_lid': 'eyelid.' + side, 'lower_lid': 'eyelid.low.' + side,
             'lid_axis': side_axis, 'upper_shut_deg': EYE['upper_shut'], 'lower_shut_deg': EYE['lower_shut'],
             'lid_follow': 0.25, 'radius_m': r * work_scale,
+        }
+    return table
+
+
+# ---------------------------------------------------------------------------------------------- bezel eyes
+
+# The bezel eye (the digger first, from Look C): a big ball that fills a heavy cast bezel to its lip, an upper and a
+# lower lid in the thin space between them, each lid's edge thickened into a rounded bead so it reads as a lid.
+# Metres and degrees. r: the ball; open_r: the bezel's lip (the opening); out_r: the bezel's outside; the lids sit
+# outside the ball in this order: gap, lower lid, gap, upper lid, gap, then the sphere the lip sits on. Lid angles
+# are their edges' heights above the look (negative: below); a lid's shut angle is its turn about lid_axis at a
+# full blink (rest - shut = where its edge ends). Behind the painted face the bezel goes on as a cast housing, a
+# shell on the sphere through its outside edge, back to house_back (in front of the ball's centre; negative:
+# behind it), so the ball and the lids' backs stay inside brass wherever the cover curves away from the eye.
+BEZEL_EYE = dict(r=0.038, open_r=0.0255, out_r=0.0335, lip_above_face=0.0065, crest_above_lip=0.0026,
+                 low_gap=0.00015, low_t=0.0004, up_gap=0.00015, up_t=0.0005, lip_gap=0.00025,
+                 up_bead=0.0030, low_bead=0.0016, bead_deg=7.0, span_deg=75.0, cap_deg=85.0,
+                 upper_open=26.0, lower_open=-34.0, upper_shut=35.0, lower_shut=-27.0,
+                 iris_deg=23.0, pupil_deg=10.5, dish=0.0006, max_yaw_deg=22, max_pitch_deg=16, screws=6,
+                 house_back=-0.010, bead_taper=0.5)
+
+
+def bezel_geometry(geo=None):
+    """The bezel eye's sizes with the derived ones: the lid radii, lip_sphere (the sphere through the bezel's lip),
+    h_lip and h_face (how far in front of the ball's centre the lip and the painted face are) and hole (the skin's
+    hole round the eye, so the ball and lids clear it as they turn)."""
+    g = dict(BEZEL_EYE, **(geo or {}))
+    g['low_in'] = g['r'] + g['low_gap']
+    g['low_out'] = g['low_in'] + g['low_t']
+    g['up_in'] = g['low_out'] + g['up_gap']
+    g['up_out'] = g['up_in'] + g['up_t']
+    g['lip_sphere'] = g['up_out'] + g['lip_gap']
+    g['h_lip'] = math.sqrt(g['lip_sphere'] ** 2 - g['open_r'] ** 2)
+    g['h_face'] = g['h_lip'] - g['lip_above_face']
+    g['hole'] = math.sqrt(g['lip_sphere'] ** 2 - g['h_face'] ** 2) + 0.0004
+    if g['hole'] > g['out_r'] - 0.001:
+        raise ValueError('bezel eye: the skin hole (%.4f) is not covered by the bezel (%.4f)' % (g['hole'], g['out_r']))
+    return g
+
+
+def bezel_fit(skin, geo):
+    """Size the skin's eye holes and pads for bezel eyes. Call before skin.build()."""
+    g = bezel_geometry(geo)
+    for k in EYE_AT:
+        ft = skin.fit['eye.' + k]
+        # the pad stays inside its own face: a pad reaching over the edge bends that face's rim but not the next
+        edge = min(F - abs(ft.a), F - abs(ft.b)) - 0.002
+        pad1 = min(g['out_r'] + 0.0185, edge)
+        pad0 = min(g['out_r'] + 0.0015, pad1 - 0.006)
+        if pad0 < g['out_r']:
+            raise ValueError('bezel eye: no room for the flat pad round the bezel (%.4f)' % pad0)
+        ft.hole, ft.pad0, ft.pad1, ft.rivet_clear = g['hole'], pad0, pad1, g['out_r'] + 0.004
+    return g
+
+
+def _lid_band(name, r_in, r_out, span_deg, bead_h, bead_deg, nphi, nbody, mat, upper=True, lite=False, taper=0.5):
+    """A lid round the eye's centre (looking along -Y): the band of a spherical shell between two planes through
+    the side (X) axis, its edge on the plane through the look, reaching span_deg back over the top (upper) or under
+    the bottom. Along the edge the outer skin swells into a rounded bead bead_h proud and bead_deg wide, thinning
+    to nothing at the two side poles (as cos(side angle) ** taper), so the edge reads as the thick lip of a real lid."""
+    sgn = 1.0 if upper else -1.0
+    T = r_out + bead_h - r_in
+    # the nose: (angle from the edge as a share of bead_deg, outer radius as a share of the full thickness T)
+    nose = [(0.0, 0.30), (0.05, 0.62), (0.13, 0.86), (0.25, 0.98), (0.40, 1.0), (0.60, None), (0.80, None)]
+    if lite:
+        nose = [(0.0, 0.35), (0.12, 0.82), (0.35, 1.0), (0.70, None)]
+    al, fr = [], []
+    for u, f in nose:
+        al.append(u * bead_deg)
+        fr.append(f)
+    for k in range(nbody + 1):
+        al.append(bead_deg + (span_deg - bead_deg) * k / nbody)
+        fr.append(None)
+
+    def outer(j, ph):
+        bh = bead_h * max(math.cos(ph), 0.0) ** taper
+        u = al[j] / bead_deg
+        if fr[j] is not None:
+            return r_in + (r_out + bh - r_in) * fr[j]
+        if u < 1.0:
+            return r_out + bh * 0.5 * (1.0 + math.cos(math.pi * (u - 0.4) / 0.6))
+        return r_out
+
+    V, Fc = [], []
+
+    def grid(radius_of):
+        rows = []
+        for i in range(nphi + 1):
+            ph = -math.pi / 2 + math.pi * i / nphi
+            row = []
+            for j in range(len(al)):
+                a = math.radians(al[j])
+                rr = radius_of(j, ph)
+                row.append(len(V))
+                V.append((rr * math.sin(ph), -rr * math.cos(ph) * math.cos(a), sgn * rr * math.cos(ph) * math.sin(a)))
+            rows.append(row)
+        return rows
+
+    go = grid(outer)
+    gi = grid(lambda j, ph: r_in)
+    nj = len(al)
+    for i in range(nphi):
+        for j in range(nj - 1):
+            q = (go[i][j], go[i][j + 1], go[i + 1][j + 1], go[i + 1][j])
+            Fc.append(q if upper else q[::-1])
+            q = (gi[i][j], gi[i + 1][j], gi[i + 1][j + 1], gi[i][j + 1])
+            Fc.append(q if upper else q[::-1])
+    for j, flip in ((0, False), (nj - 1, True)):
+        for i in range(nphi):
+            q = (go[i][j], go[i + 1][j], gi[i + 1][j], gi[i][j])
+            Fc.append(q[::-1] if (flip != (not upper)) else q)
+    ob = K.mesh_obj(name, V, Fc, [mat])
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-7)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-7)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(ob.data)
+    bm.free()
+    return ob
+
+
+def _bezel_profile(g):
+    """The cast bezel's turned section, (radius, distance in front of the ball's centre), from the back of its
+    housing over the rounded crown to the lip, then back along the lip sphere to the housing's back (a closed
+    ring)."""
+    hf, ro, ri, hl = g['h_face'], g['out_r'], g['open_r'], g['h_lip']
+    hc = hl + g['crest_above_lip']
+    rs = g['lip_sphere'] + 0.00005
+    rh = math.hypot(ro, hf)             # the housing's outside: the sphere through the bezel's back edge
+    hb = g['house_back']
+    if rh - rs < 0.0012:
+        raise ValueError('bezel eye: the housing wall is too thin (%.4f)' % (rh - rs))
+    if hb >= hf - 0.001:
+        raise ValueError('bezel eye: the housing must reach behind the painted face')
+    nh = 6
+    prof = [(math.sqrt(rh * rh - h * h), h) for h in (hb + (hf - hb) * k / nh for k in range(nh))]
+    # the crown: a round cast bead (half a torus) as wide as the ring, its outer side rising straight off the
+    # painted face, its top crest hc, its inner side rolling down into the lip
+    w = (ro - ri) / 2
+    rc, zc = ri + w, hc - w
+    if zc < hf + 0.001:
+        raise ValueError('bezel eye: the crown is lower than half its width')
+    s_end = (hl + 0.0003 - zc) / w
+    if not -1.0 < s_end < 1.0:
+        raise ValueError('bezel eye: the lip is outside the crown')
+    ph_end = math.pi - math.asin(s_end)
+    prof += [(ro, hf), (ro, zc - 0.25 * (zc - hf))]
+    na = 16
+    prof += [(rc + w * math.cos(ph_end * k / na), zc + w * math.sin(ph_end * k / na)) for k in range(na + 1)]
+    prof += [(ri + 0.00012, hl + 0.0001), (ri, hl)]
+    for k in range(1, 9):
+        h = hl - (hl - hb) * k / 8
+        prof.append((math.sqrt(rs * rs - h * h), h))
+    return prof
+
+
+def _bezel_screws(crew, g, n):
+    """Slotted cheese-head screws round the bezel's crown, each slot at its own angle."""
+    out = []
+    hc = g['h_lip'] + g['crest_above_lip']
+    rr = (g['out_r'] - 0.0036 + g['open_r'] + 0.0030) / 2
+    sr, sh = 0.0016, 0.0007
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.5) / n + 0.3
+        head = CK.lathe('screw', [(0.0, sh), (sr * 0.62, sh), (sr * 0.92, sh * 0.82), (sr, sh * 0.45), (sr, -0.0004),
+                                  (0.0, -0.0004)], segs=crew.seg(14, 8), mat=crew.mat('brass'))
+        slot = CK.rbox('slot', (-sr * 1.05, -0.00022, sh * 0.35), (sr * 1.05, 0.00022, sh + 0.0002), r=0.00005, segs=1,
+                       mat=crew.mat('dark'))
+        CK.xform(slot, R('Z', 37.0 * k + 15.0))
+        sc = CK.join([head, slot], 'screw')
+        CK.xform(sc, T(rr * math.cos(a), rr * math.sin(a), hc - 0.0002))
+        out.append(sc)
+    return out
+
+
+def add_bezel_eyes(crew, skin, parent, geo=None, *, gaze_up=0.0):
+    """Bezel eyes on their pads (bezel_fit must have sized the skin first). Returns the rig map's 'eyes' table.
+    Each eye is built round its ball's centre, h_face behind the painted face, looking along -Y; the fold carries
+    it rigidly with its pad."""
+    g = bezel_geometry(geo)
+    r = g['r']
+    crew.mats.eye_deg = (g['iris_deg'], g['pupil_deg'])
+    # the ball: a cap reaching cap_deg back from the front pole (the rest never shows); the iris sits in a shallow
+    # dish so the highlight moves across it as the eye turns
+    nr = crew.seg(30, 16)
+    prof = []
+    for i in range(nr + 1):
+        tf = g['cap_deg'] * (1.0 - i / nr)          # degrees from the front pole
+        th = math.radians(tf)
+        rr, hh = r * math.sin(th), r * math.cos(th)
+        if tf < g['iris_deg']:
+            hh -= g['dish'] * (1.0 - (tf / g['iris_deg']) ** 2)
+        prof.append((0.0 if i == nr else rr, hh))
+    ball = CK.xform(CK.lathe('eyeball', prof, segs=crew.seg(48, 24), mat=crew.mat('eye')), R('X', 90.0))
+    me = ball.data
+    me.update()
+    c0 = me.polygons[len(me.polygons) // 2]
+    if Vector(c0.normal).dot(Vector(c0.center)) < 0:   # the ball's faces look out
+        me.flip_normals()
+    crew.template('eye', ball, importance=4.0, smooth_angle=80.0)
+    # the bezel, with its screws
+    bez = CK.lathe('bezel', _bezel_profile(g), segs=crew.seg(72, 40), mat=crew.mat('brass'), close=True)
+    parts = [bez] + (_bezel_screws(crew, g, g['screws']) if g['screws'] else [])
+    bez = CK.join(parts, 'bezel')
+    CK.xform(bez, R('X', 90.0))
+    crew.template('eye-rim', bez, importance=2.0, smooth_angle=40.0)
+    # the lids
+    nphi = crew.seg(36, 18)
+    up = _lid_band('lid-upper', g['up_in'], g['up_out'], g['span_deg'], g['up_bead'], g['bead_deg'], nphi,
+                   crew.seg(8, 5), crew.mat('lid'), upper=True, lite=crew.lite, taper=g['bead_taper'])
+    lo = _lid_band('lid-lower', g['low_in'], g['low_out'], g['span_deg'], g['low_bead'], g['bead_deg'], nphi,
+                   crew.seg(8, 5), crew.mat('lid'), upper=False, lite=crew.lite, taper=g['bead_taper'])
+    CK.xform(up, R('X', -g['upper_open']))
+    CK.xform(lo, R('X', -g['lower_open']))
+    # the light copy's small atlas can leave a texel of a thin lid unbaked: there they take a flat paint patch
+    lid_uv = 'swatch' if crew.lite else 'smart'
+    # at rest most of each lid hides inside the housing; traced as 'body' it bakes black and shows so when it shuts
+    crew.template('lid-upper', up, importance=1.5, smooth_angle=70.0, uv=lid_uv, ao_group='lid')
+    crew.template('lid-lower', lo, importance=1.0, smooth_angle=70.0, uv=lid_uv, ao_group='lid')
+    table = {}
+    for side in ('L', 'R'):
+        M = skin.frame('eye.' + side)
+        o, x, y, z = (np.array(M.col[i][:3]) for i in (3, 0, 1, 2))
+        centre = o - z * g['h_face']
+        rot = mat_from_frame(centre, x, -z, y)          # eye frame: x side, -y = out (the look), z up
+        mount = crew.joint('eye-mount.' + side, parent, tuple(centre),
+                           extras={'what': 'the eye mount: moves only in the fold'})
+        crew.joint('eye.' + side, mount, tuple(centre), extras={'what': 'eyeball: the game aims it', 'turns': 'yaw, pitch'})
+        crew.joint('eyelid.' + side, mount, tuple(centre), extras={'what': 'upper lid', 'turns_about': 'lid_axis'})
+        crew.joint('eyelid.low.' + side, mount, tuple(centre), extras={'what': 'lower lid', 'turns_about': 'lid_axis'})
+        optical = rot @ R('X', -gaze_up)
+        crew.place('eye', 'eye.' + side, optical, name='eye-' + side.lower())
+        crew.place('eye-rim', 'eye-mount.' + side, rot, name='eye-rim-' + side.lower())
+        crew.place('lid-upper', 'eyelid.' + side, rot, name='lid-upper-' + side.lower())
+        crew.place('lid-lower', 'eyelid.low.' + side, rot, name='lid-lower-' + side.lower())
+        table[side] = {
+            'joint': 'eye.' + side, 'mount': 'eye-mount.' + side,
+            'forward': CK.gltf_vec(-optical.col[1].xyz), 'up': CK.gltf_vec(optical.col[2].xyz),
+            'max_yaw_deg': g['max_yaw_deg'], 'max_pitch_deg': g['max_pitch_deg'],
+            'upper_lid': 'eyelid.' + side, 'lower_lid': 'eyelid.low.' + side,
+            'lid_axis': CK.gltf_vec(x), 'upper_shut_deg': g['upper_shut'], 'lower_shut_deg': g['lower_shut'],
+            'lid_follow': 0.25, 'radius_m': r,
         }
     return table
 

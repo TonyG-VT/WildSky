@@ -50,7 +50,7 @@ OWN_KEYS = ('schema', 'id', 'slug', 'skill', 'colour', 'note', 'root', 'forward'
             'expect_nodes', 'look')
 # how each ao_group's masks are traced: (block weight, which ao_groups are present to cast shade; None = all)
 MASK_RULES = {'body': (0.0, None), 'shell': (0.0, ('shell',)), 'cap': (1.0, ('shell', 'cap')),
-              'trim': (0.0, ('shell', 'trim'))}
+              'trim': (0.0, ('shell', 'trim')), 'lid': (0.0, ('lid',))}
 KEY_CHECK = os.path.expanduser('~/.claude/skills/tripo-blender/scripts/blend_key_check.py')
 
 

@@ -393,6 +393,10 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         demoLift = 0,
         demoX = 0,
         lampRow: Entity[] = [];
+    // This sign is part of the deck or market stall. Completing the work enables its handle.
+    const exitStand = mill ? gauge : board('scale');
+    make(exitStand, 'Road sign', 'box', wood, 1.16, 0.55, 0, 0.11, 1.1, 0.11);
+    const exitArrow = make(exitStand, 'Road arrow', 'box', sea, 1.16, 1.08, 0, 0.62, 0.22, 0.09);
     const cameraAt = new Vec3();
     const world = await createMorningWorld(root, installed, town, [guide.root, orin.root]);
     const walk = new IslandWalk(world);
@@ -472,11 +476,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         const basketBin = make(baskets, 'Return tray', 'box', sea, 0, 0.56, 0, 0.55, 0.12, 0.36);
         basketBin.enabled = !mill;
         dot(board('pier', dynamic), 'count-post', 0, 1.03, -0.6);
-        const exitStand = board(mill ? 'brake' : 'scale', dynamic);
-        if (s.phase === 'done') {
-            make(exitStand, 'Road sign', 'box', wood, 1.16, 0.55, 0, 0.11, 1.1, 0.11);
-            node('exit', make(exitStand, 'Road arrow', 'box', sea, 1.16, 1.08, 0, 0.62, 0.22, 0.09));
-        }
+        if (s.phase === 'done') node('exit', exitArrow);
         if (p?.kind === 'length' && (p.mode === 'order' || p.mode === 'stick' || p.mode === 'fit')) {
             const rack = board('rack', dynamic),
                 laid = board('rail', dynamic);

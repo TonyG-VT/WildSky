@@ -126,6 +126,8 @@ const fixedFixtures = new Set([
     'Ladder side',
     'Landing post',
     'Brake ladder side',
+    'Road sign',
+    'Road arrow',
 ]);
 function fixtures(root: Entity, world: MorningWorld) {
     const ladders = makeLadders(root, world);
@@ -198,8 +200,6 @@ export async function createMorningWorld(root: Entity, installed: Entity[], town
         'pier stone',
         'timber',
         'stone',
-        'Road sign',
-        'Road arrow',
         'brace socket',
         'installed brace',
         'weight-unit',

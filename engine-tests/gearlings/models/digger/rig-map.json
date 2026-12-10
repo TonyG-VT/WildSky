@@ -15,11 +15,12 @@
   "size_working_m": {
     "width": 0.35,
     "height": 0.5688,
-    "depth": 0.7057
+    "depth": 0.7068
   },
   "meshes": {
     "body": "digger-body",
-    "shell": "digger-shell"
+    "shell": "digger-shell",
+    "glass": "digger-glass"
   },
   "morphs": {
     "block": {
@@ -43,6 +44,7 @@
       ],
       "max_yaw_deg": 22,
       "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
       "upper_lid": "eyelid.L",
       "lower_lid": "eyelid.low.L",
       "lid_axis": [
@@ -50,10 +52,36 @@
         0.0,
         -0.0
       ],
-      "upper_shut_deg": 38.0,
-      "lower_shut_deg": -30.0,
-      "lid_follow": 0.25,
-      "radius_m": 0.038
+      "upper_shut_deg": 48.233,
+      "lower_shut_deg": -20.671,
+      "radius_m": 0.038,
+      "lid_in_m": 0.038079999999999996,
+      "lid_out_m": 0.039779999999999996,
+      "opening_m": 0.0275,
+      "lip_m": 0.028882,
+      "mount_forward": [
+        0.0,
+        0.139173,
+        0.990268
+      ],
+      "mount_up": [
+        0.0,
+        0.990268,
+        -0.139173
+      ],
+      "upper_open_deg": 28.904,
+      "lower_open_deg": -39.3,
+      "seam_deg": -18.979,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0335,
+      "gaze_up_deg": -5.0,
+      "iris_deg": 26.6,
+      "pupil_deg": 13.2,
+      "iris_gap_deg": 7.304,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
     },
     "R": {
       "joint": "eye.R",
@@ -70,6 +98,7 @@
       ],
       "max_yaw_deg": 22,
       "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
       "upper_lid": "eyelid.R",
       "lower_lid": "eyelid.low.R",
       "lid_axis": [
@@ -77,10 +106,36 @@
         0.0,
         -0.0
       ],
-      "upper_shut_deg": 38.0,
-      "lower_shut_deg": -30.0,
-      "lid_follow": 0.25,
-      "radius_m": 0.038
+      "upper_shut_deg": 48.233,
+      "lower_shut_deg": -20.671,
+      "radius_m": 0.038,
+      "lid_in_m": 0.038079999999999996,
+      "lid_out_m": 0.039779999999999996,
+      "opening_m": 0.0275,
+      "lip_m": 0.028882,
+      "mount_forward": [
+        0.0,
+        0.139173,
+        0.990268
+      ],
+      "mount_up": [
+        0.0,
+        0.990268,
+        -0.139173
+      ],
+      "upper_open_deg": 28.904,
+      "lower_open_deg": -39.3,
+      "seam_deg": -18.979,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0335,
+      "gaze_up_deg": -5.0,
+      "iris_deg": 26.6,
+      "pupil_deg": 13.2,
+      "iris_gap_deg": 7.304,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
     }
   },
   "clips": {
@@ -163,7 +218,7 @@
       "what": "its skill: digs a scoop of earth in front, swings and tips it out to its right, swings back"
     },
     "blink": {
-      "length": 0.3,
+      "length": 0.5333333333333333,
       "loop": false,
       "what": "both eyes blink (the game also blinks them itself)"
     }
@@ -284,7 +339,8 @@
     "clasp.R",
     "hook.R",
     "digger-body",
-    "digger-shell"
+    "digger-shell",
+    "digger-glass"
   ],
   "look": {
     "reference": "reference.png",
@@ -322,7 +378,7 @@
         "translation": [
           0.05,
           -0.1375,
-          0.139399
+          0.137518
         ],
         "rotation": [
           0.0697565,
@@ -335,7 +391,7 @@
         "translation": [
           -0.05,
           -0.1375,
-          0.139399
+          0.137518
         ],
         "rotation": [
           0.0697565,

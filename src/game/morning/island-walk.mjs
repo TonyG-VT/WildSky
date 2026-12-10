@@ -31,7 +31,7 @@ export class IslandWalk {
     bodyY(height, dt, onStairs) {
         const last = this.drawSpring;
         if (!last || dt <= 0) {
-            this.drawSpring = { height, speed: 0, offset: 0, relativeSpeed: 0 };
+            this.drawSpring = { height, speed: 0, offset: 0, relativeSpeed: 0, stairsTime: onStairs ? 0 : -1, entryOffset: 0, drawn: height };
             return height;
         }
         const speed = (height - last.height) / dt;
@@ -42,8 +42,22 @@ export class IslandWalk {
         const decay = Math.exp(-w * dt);
         const b = relative + w * last.offset;
         const offset = (last.offset + b * dt) * decay;
-        this.drawSpring = { height, speed, offset, relativeSpeed: (relative - w * b * dt) * decay };
-        return height + offset;
+        // When the capsule first meets a ramp it can rise a little faster than its
+        // horizontal travel up the steepest walkable slope. Ease that initial step
+        // under the drawn body. The ordinary spring handles the rest of the flight.
+        const stairsTime = onStairs ? Math.max(0, last.stairsTime + dt) : -1;
+        const target = height + offset;
+        let drawn = target + last.entryOffset * Math.exp(-12 * dt);
+        if (onStairs && stairsTime < 0.2) {
+            const travel = Math.hypot(this.velocity[0], this.velocity[2]) * dt;
+            if (travel > this.child.o.skin) {
+                const rise = travel * Math.tan(this.child.o.maxSlope * Math.PI / 180);
+                drawn = Math.max(last.drawn - rise, Math.min(last.drawn + rise, drawn));
+            }
+        }
+        this.drawSpring = { height, speed, offset, relativeSpeed: (relative - w * b * dt) * decay,
+            stairsTime, entryOffset: drawn - target, drawn };
+        return drawn;
     }
 
     step(dt, sample, carried) {

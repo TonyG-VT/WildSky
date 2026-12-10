@@ -156,7 +156,7 @@ export class ViewCamera {
             const hard = this.w.sweepSphere(lookW, wantA, o.radius, CAM_MASK);
             const soft = this.w.sweepSphere(lookW, wantA, o.radius + 0.14, CAM_MASK);
             const softLen = soft.hit ? soft.fraction * full - o.margin : full;
-            return { d, hard: hard.hit ? Math.max(0.3, hard.fraction * full - o.margin) : Infinity, soft: Math.max(0.3, softLen) };
+            return { d, hard: hard.hit ? Math.max(0, hard.fraction * full - o.margin) : Infinity, soft: Math.max(0.3, softLen) };
         };
         // a wall or a hill at the child's back: crane up rather than come close, unless the player is looking up
         const lookingUp = this.tilt < -0.5;
@@ -188,7 +188,10 @@ export class ViewCamera {
         this.distVel = this.distVel ?? 0;
         this.distVel += (-2 * wk * this.distVel - wk * wk * (this.dist - boomTo)) * dt;
         this.dist += this.distVel * dt;
-        if (this.dist > hardLen + 0.12) { this.dist = hardLen + 0.12; this.distVel = Math.min(0, this.distVel); }
+        // The reference allowed 12 cm beyond an 8 cm margin. On Haven that put the
+        // camera ball 3.56 cm into a wall. Retain its spring until the last centimetre.
+        const hardStop = hardLen + o.margin - 0.01;
+        if (this.dist > hardStop) { this.dist = hardStop; this.distVel = Math.min(0, this.distVel); }
         // never inside the child: closer than 0.6 m to the look point, the camera lifts above its head instead
         const camL = add(add(lookL, mul(dirL, this.dist)), [0, Math.max(0, 0.6 - this.dist), 0]);
         const pos = toWorld(lv, camL);

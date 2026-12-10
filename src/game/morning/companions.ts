@@ -16,7 +16,7 @@ export interface MorningCompanions {
     poses(): { id: string; position: Point3; heading: number }[];
 }
 
-export function morningCompanions(friend: Entity, tassel: Tassel): MorningCompanions {
+export function morningCompanions(friends: Entity[], tassel: Tassel): MorningCompanions {
     function point(at: Point3, offset: Point3) {
         tassel.place([at[0] + offset[0], at[1] + offset[1], at[2] + offset[2]]);
         tassel.pointTail(at);
@@ -25,7 +25,10 @@ export function morningCompanions(friend: Entity, tassel: Tassel): MorningCompan
         update(dt, child, world) {
             const [x, y, z] = child.position;
             const {time, help, target, secondTarget, fetchedTool} = world;
-            friend.setPosition(x + 0.5, world.floor(x + 0.5, z + 0.15) + 0.012, z + 0.15);
+            for (let i = 0; i < friends.length; i++) {
+                const fx = x + 0.5 + (i % 3) * 0.62, fz = z + 0.15 + Math.floor(i / 3) * 0.7;
+                friends[i].setPosition(fx, world.floor(fx, fz) + 0.012, fz);
+            }
             const indicating = help !== 'world';
             const indicated = help === 'together' && Math.floor(time * 1.4) % 2 ? secondTarget ?? target : target;
             if (indicating && indicated && Math.hypot(child.velocity[0], child.velocity[2]) < 0.05) {
@@ -43,9 +46,9 @@ export function morningCompanions(friend: Entity, tassel: Tassel): MorningCompan
             tassel.update(dt);
         },
         poses() {
-            return [friend, tassel.parts.root].map((entity, i) => {
+            return [...friends, tassel.parts.root].map((entity, i) => {
                 const p = entity.getPosition(), d = entity.forward;
-                return { id: i ? 'tassel' : 'gearling', position: [p.x,p.y,p.z], heading: Math.atan2(-d.x,-d.z)*180/Math.PI };
+                return { id: i === friends.length ? 'tassel' : i === 0 ? 'gearling' : 'gearling-' + (i + 1), position: [p.x,p.y,p.z], heading: Math.atan2(-d.x,-d.z)*180/Math.PI };
             });
         },
     };

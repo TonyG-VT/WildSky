@@ -153,6 +153,12 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         if (!(await loc.count())) {
             await wait(260);
         }
+        if (!(await loc.count()) && id === 'exit' && await page.locator('[aria-label="Windmill paths"]').count()) {
+            // The road arrow is at the east end of the panel. Step across to look at it.
+            await walkLeg(-91.59, -45.78);
+            await face(180);
+            await wait(400);
+        }
         if (!(await loc.count()) && await page.locator('[data-act="' + id + '"]').count()) {
             // A reached object can still be outside the child's view. Look around for its handle.
             for (let i = 0; i < 18 && !(await loc.count()); i++) await hold(1, 0, 220);
@@ -186,7 +192,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         const [x, z] = await pin(name);
         await walk(x + ox, z + oz);
         if (name === 'Mara’s rack' || name === 'Sorting rail') await face(180);
-        if (name === 'Mill brake') await face(-150);
+        if (name === 'Mill brake') await face(-75);
         await wait(240);
     }
     async function trail(dest, back = false, upper = false) {
@@ -422,11 +428,12 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 // Count from a view of the whole panel. A close camera can put the driver's shoulder
                 // between the mill and the screen, or leave some of the sockets outside the picture.
                 let braces = 0;
-                for (const yaw of [-150, -135, -120, -105, -75, -60, 120]) {
+                for (const yaw of [-75, -60, -120, -165, -150, -135, -105, 120]) {
                     await face(yaw);
                     await wait(550);
                     if (await page.locator('.morning-notch[data-on="installed"][hidden]').count()) continue;
                     if (!(await visible('dial')) || !(await visible('brake'))) continue;
+                    if (!(await page.evaluate(() => window.__game.morning.read().picture.clear))) continue;
                     braces = (await marks('installed')).length;
                     if (braces) break;
                 }

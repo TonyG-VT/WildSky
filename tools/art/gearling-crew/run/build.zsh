@@ -3,7 +3,7 @@
 # the films' camera, the web export and the clips read back from the web copies. This is the digger's build of
 # 10 December with the body's name and its work folder as arguments.
 #
-#   zsh tools/art/gearling-crew/run/build.zsh SLUG WORK        (one build at a time; four to seven minutes for the digger)
+#   zsh tools/art/gearling-crew/run/build.zsh SLUG WORK        (one build at a time; three to seven minutes for the digger)
 #
 # Needs  tools/art/gearling-crew/SLUG.py and clips/SLUG.mjs    the body script and its clips
 #        WORK/web/export.yaml                                  copy run/examples/digger/export.yaml and change the names

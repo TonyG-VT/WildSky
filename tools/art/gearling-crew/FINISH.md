@@ -11,6 +11,11 @@ game and the web export read. It runs inside the studio's Blender. Two helpers d
 `test_body.py` is a made-up machine that uses every feature the finish supports. It is a test object and never
 ships.
 
+The first real body through the finish is the digger (`digger.py`, 10 December 2026). How a whole Gearling is
+built, checked and filmed, in order, is in the studio skill `gearling-crew-kit`
+(`~/.claude/skills/gearling-crew-kit/SKILL.md`); for a real body the run script `run/build.zsh SLUG WORK` runs
+the finish for both copies and everything in section 9, and stops if a finish log lacks its `ok` lines.
+
 ## 1. Calling it
 
 From a body's script, after it has built the crew:
@@ -166,6 +171,16 @@ the masks texel for texel:
 The ORM picture is linear: R is the wide shade (masks B), G roughness, B metal. With `bake=False`, R is 1 and the
 file has no occlusion.
 
+**Surface texture goes through the same bakes.** Grain, soft patches and chips set in the materials (`README.md`,
+section 5) reach the game files only as far as the base colour and the ORM picture can hold them:
+
+- The bake's texel is the limit. The digger's full copy has 1.5 mm texels at 2048, and grain finer than about two
+  texels bakes to nothing (its specks are about 4 mm for that reason). The light copy's map is coarser still: its
+  512 colour map keeps the soft patches and chips, not the fine grain.
+- Texture that needs a normal map is not in the digger's recipe: it was built with `normal=False`.
+- The texture costs bytes. With the grain the web export kept the digger's whole 2048 colour map (it shipped 1024
+  before), and the web copy grew from 4,226,516 to 6,288,132 bytes.
+
 ## 5. The texture layout numbers (`report['uv']`)
 
 - `coverage`: the share of the atlas islands own. The test body's full copy is 0.604, the lite 0.537, the heavy
@@ -287,12 +302,18 @@ costs:
 - lite: 197,786 B (a third of the file) and 0.35 MB, at 512².
 
 Leave `normal=False` unless the pictures show what it adds. The two sheets for the test are in
-`~/ai-runs/aetherwild-demo/look/gearlings-3d/work/finish-test/full/pictures/`.
+`~/ai-runs/aetherwild-demo/look/gearlings-3d/work/finish-test/full/pictures/` (a job's work folder, not part of
+the kit: it was still there on 10 December 2026).
 
 ## 9. After the finish: clips, the web copy and its checks
 
 Run these from the worktree, with Node from fnm (`PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"`). The
 lite copy uses the full copy's `rig-map.json`.
+
+For a real body, `run/build.zsh SLUG WORK` runs this whole section with the body's own clips
+(`clips/SLUG.mjs`) and its config `WORK/web/export.yaml` (the digger's is `run/examples/digger/export.yaml`), and
+`run/gate.zsh SLUG WORK checks` then runs the engine's 19 checks (`engine-tests/gearlings/TEST-PAGE.md`). The
+commands below are the test body's, to show what each step is.
 
 **Clips** (the test's are in `clips/finish-test.mjs`: `spin` turns the wheels 360° in a 1.0 s loop; `fold` takes
 the block from 0 to 1 over 0.8 s):
@@ -312,7 +333,8 @@ node tools/art/gearling-crew/write_clips.mjs --check OUT/testbody.clips.glb tool
 node tools/art/export_web.mjs CONFIG.yaml --cache CACHE_DIR
 ```
 
-The test's config is `~/ai-runs/aetherwild-demo/look/gearlings-3d/work/finish-test/web/export.yaml`. It uses the
+The test's config is `~/ai-runs/aetherwild-demo/look/gearlings-3d/work/finish-test/web/export.yaml` (a job's work
+folder; a config kept in the kit is the digger's, `run/examples/digger/export.yaml`). It uses the
 stand-in's `gearling` preset unchanged, except `detail_views: [eye.l]`. Each model entry lists `source`,
 `preset`, `before_first_play`, `manifest_extras: all`, `expect_markers` and `expect_nodes`.
 

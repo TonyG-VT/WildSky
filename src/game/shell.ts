@@ -34,6 +34,19 @@ export interface ShellStage {
     warmStates(states: Iterable<Rehearsal>): void;
 }
 
+export interface StartActions {
+    /** True when the story run has playable parts in this copy (shows New game / Keep playing on the title). */
+    readonly active: boolean;
+    /** True when a saved part can be resumed with Keep playing. */
+    canContinue(): boolean;
+    /** Starts a fresh run from the first playable part. */
+    newGame(): Promise<void>;
+    /** Opens the part the child was in. */
+    keepPlaying(): Promise<void>;
+    /** Opens a part requested via ?part=<id> on boot. Returns true if it opened a part. */
+    openInitialPart?(): Promise<boolean>;
+}
+
 export interface Shell {
     readonly params: Params;
     readonly build: BuildInfo;
@@ -46,6 +59,8 @@ export interface Shell {
     readonly places: Places;
     /** Where a new player starts when Start is pressed (a place the game added). */
     firstPlace(id: string): void;
+    /** Connects the story run's New game / Keep playing actions to the title screen. */
+    startActions(actions: StartActions): void;
     readonly safeSpots: SafeSpots;
     /** What this copy leaves out, under the Start button (the direction, section 1). */
     startNote(text: string): void;

@@ -14,6 +14,9 @@
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 6px 18px rgba(40, 24, 8, 0.45));
 }
+.aw-start-actions {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px;
+}
 .aw-start-go {
     min-width: 4cm; min-height: 2.4cm; padding: 0.3em 1.4em; box-sizing: border-box;
     display: flex; align-items: center; gap: 0.5em;
@@ -23,6 +26,15 @@
 }
 .aw-start-go:focus-visible { outline: 5px solid #8FC3FF; outline-offset: 4px; }
 .aw-start-go .aw-button-picture { width: 0.9em; height: 0.9em; }
+.aw-start-new {
+    min-width: 3.6cm; min-height: 2cm; padding: 0.3em 1.2em; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; gap: 0.4em;
+    font: inherit; font-size: clamp(24px, 2.4vw, 38px); font-weight: 700; color: #FFF8EA;
+    background: rgba(24, 30, 42, 0.85); border: 3px solid #C98E34; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.aw-start-new[hidden] { display: none; }
+.aw-start-new:focus-visible { outline: 5px solid #8FC3FF; outline-offset: 4px; }
 .aw-start-note { margin: 0; max-width: min(80vw, 900px); text-align: center; font-size: clamp(18px, 1.6vw, 24px); opacity: 0.9; }
 .aw-start-note:empty { display: none; }
 

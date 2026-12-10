@@ -105,7 +105,7 @@ export interface GameHooks {
         readonly keys: typeof PRESENTER_KEYS;
         press(which: PresenterKeyId): Promise<void>;
     };
-    readonly start: { state(): StartState; press(): Promise<void> };
+    readonly start: { state(): StartState; press(): Promise<void>; pressNew(): Promise<void> };
     readonly safeSpot: {
         last(): SafeSpot | null;
         mark(spot: SafeSpot): boolean;
@@ -195,7 +195,7 @@ export function installHooks(p: HookParts): GameHooks {
             openPage: () => p.menu.openGrownUpPage()
         },
         presenter: { keys: PRESENTER_KEYS, press: p.presenter },
-        start: { state: () => p.start.state(), press: () => p.start.press() },
+        start: { state: () => p.start.state(), press: () => p.start.press(), pressNew: () => p.start.pressNew() },
         safeSpot: {
             last: () => p.save.safeSpot(),
             mark: (spot) => p.save.markSafeSpot(spot),

@@ -20,7 +20,7 @@ import { createSettings } from './core/settings.ts';
 import { createRecoveryPlan, LOOP_GUARD_MS } from './core/device-plan.ts';
 import { mountGame } from './game/index.ts';
 import { openPlayerSave, openPlayerStore } from './game/save.ts';
-import type { Shell } from './game/shell.ts';
+import type { Shell, StartActions } from './game/shell.ts';
 import { captureErrors } from './page/errors.ts';
 import { pageFullScreen } from './page/full-screen.ts';
 import { installHooks, type GameHooks } from './page/hooks.ts';
@@ -167,6 +167,7 @@ async function start(): Promise<void> {
     const factSources: Array<() => readonly string[]> = [saveNotice.grownUpFacts];
     const laneHooks: Record<string, unknown> = {};
     let first: string | null = null;
+    let runStart: StartActions | null = null;
     let pendingNote = '';
     let startView: ReturnType<typeof mountStart> | null = null;
     let hooks: GameHooks | null = null;
@@ -174,6 +175,7 @@ async function start(): Promise<void> {
     const shell: Shell = {
         params, build: BUILD, clock, stage, save, settings, sound, captions, places, safeSpots, events, onError,
         firstPlace(id) { first = id; },
+        startActions(actions) { runStart = actions; startView?.update(); },
         startNote(note) { startView?.setNote(note); pendingNote = note; },
         grownUpFacts(provider) { factSources.push(provider); },
         hook(name, value) { laneHooks[name] = value; if (hooks) (hooks as unknown as Record<string, unknown>)[name] = value; }
@@ -204,6 +206,16 @@ async function start(): Promise<void> {
         }
     }
 
+    /** Runs a start/resume/jump action; when it fails to open, shows the plain message with Try again. */
+    async function runOrSay(label: string, fn: () => Promise<void>): Promise<void> {
+        try {
+            await fn();
+        } catch (err) {
+            onError(`${label} didn't open: ${text(err)}`);
+            showProblem('load', () => runOrSay(label, fn));
+        }
+    }
+
     // ---------- the grown-up actions ----------
     async function newPlayer(): Promise<void> {
         await save.startOver();
@@ -224,9 +236,22 @@ async function start(): Promise<void> {
         onStart: async () => {
             sound.wake();
             await enterOrSay(resumePlace());
+        },
+        run: {
+            active: () => runStart?.active ?? false,
+            canContinue: () => runStart?.canContinue() ?? false,
+            onNewGame: async () => {
+                sound.wake();
+                if (runStart) await runOrSay('story-run', () => runStart!.newGame());
+            },
+            onKeepPlaying: async () => {
+                sound.wake();
+                if (runStart) await runOrSay('story-run', () => runStart!.keepPlaying());
+            }
         }
     });
     startView.setNote(pendingNote);
+    save.onChange(() => { if (places.current() === START_PLACE) startView?.update(); });
     const menu = mountMenu({
         clock, settings, places, safeSpots, fullScreen,
         say: (id, said) => sound.sayWord(id, said),
@@ -280,10 +305,22 @@ async function start(): Promise<void> {
     await warmPage(() => stage.frames.nextFrame(), [startView.element, menu.element, captions.card.element]);
     // opened again after a lost device: straight back to where the save says, not the title (engine proof 4)
     const savedPlace = save.current().place;
-    const at = reopened > 0 && savedPlace && savedPlace !== START_PLACE && places.has(savedPlace) ? savedPlace
-        : params.place && params.place !== START_PLACE && places.has(params.place) ? params.place : START_PLACE;
-    // a ?place= that doesn't open leaves play at the title, with the plain message and Try again
-    await enterOrSay(at);
+    const initialRun = runStart as StartActions | null;
+    let openedInitial = false;
+    if (reopened > 0 && initialRun?.active && initialRun.canContinue()) {
+        await runOrSay('story-run', () => initialRun.keepPlaying());
+        openedInitial = true;
+    } else if (reopened === 0 && params.part && initialRun?.openInitialPart) {
+        const openPart = initialRun.openInitialPart;
+        await runOrSay(`part ${params.part}`, async () => { openedInitial = await openPart(); });
+    }
+    if (!openedInitial) {
+        const at = reopened > 0 && savedPlace && savedPlace !== START_PLACE && places.has(savedPlace) ? savedPlace
+            : params.place && params.place !== START_PLACE && places.has(params.place) ? params.place : START_PLACE;
+        // a ?place= that doesn't open leaves play at the title, with the plain message and Try again
+        await enterOrSay(at);
+    }
+    startView.update();
     menu.update();
     stage.cover.lift();
     await stage.frames.waitFrames(2);

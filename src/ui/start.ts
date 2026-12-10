@@ -19,6 +19,13 @@ export interface StartDeps {
     readonly fullScreen: FullScreen;
     /** Start was pressed: wake the sound and move play on. */
     readonly onStart: () => Promise<void>;
+    /** Story run actions, when the run has playable parts (shows New game / Keep playing). */
+    readonly run?: {
+        readonly active: () => boolean;
+        readonly canContinue: () => boolean;
+        readonly onNewGame: () => Promise<void>;
+        readonly onKeepPlaying: () => Promise<void>;
+    };
     readonly root?: HTMLElement;
 }
 
@@ -26,17 +33,21 @@ export interface StartState {
     readonly shown: boolean;
     readonly pressed: boolean;
     readonly note: string;
+    readonly mode: 'start' | 'new' | 'continue';
 }
 
 export interface StartView {
     readonly element: HTMLElement;
     readonly button: HTMLButtonElement;
+    readonly newButton: HTMLButtonElement;
     /** What this copy leaves out, under the button (empty: nothing shows). */
     setNote(text: string): void;
     update(): void;
     state(): StartState;
-    /** Presses Start, as a tap would. */
+    /** Presses the primary button (Start, New game, or Keep playing), as a tap would. */
     press(): Promise<void>;
+    /** Presses New game when Keep playing is primary (or primary when New game is primary). */
+    pressNew(): Promise<void>;
 }
 
 export function mountStart(deps: StartDeps): StartView {
@@ -44,22 +55,53 @@ export function mountStart(deps: StartDeps): StartView {
     const screen = el('div', 'aw-start');
     setShown(screen, false);
     const name = el('h1', 'aw-start-name', words('title.name'));
+    const actions = el('div', 'aw-start-actions');
     const go = el('button', 'aw-start-go');
     go.type = 'button';
-    go.append(picture(PICTURES.resume, 'aw-button-picture'), el('span', 'aw-start-word', words('title.start')));
+    const goWord = el('span', 'aw-start-word', words('title.start'));
+    go.append(picture(PICTURES.resume, 'aw-button-picture'), goWord);
+    const fresh = el('button', 'aw-start-new');
+    fresh.type = 'button';
+    fresh.hidden = true;
+    fresh.append(el('span', 'aw-start-word', words('title.new')));
+    actions.append(go, fresh);
     const note = el('p', 'aw-start-note');
-    screen.append(name, go, note);
+    screen.append(name, actions, note);
     root.appendChild(screen);
 
+    function currentMode(): 'start' | 'new' | 'continue' {
+        if (!deps.run?.active()) return 'start';
+        return deps.run.canContinue() ? 'continue' : 'new';
+    }
+
+    function syncButtons(): void {
+        const mode = currentMode();
+        screen.dataset['mode'] = mode;
+        if (mode === 'continue') {
+            goWord.textContent = words('title.continue');
+            go.dataset['action'] = 'continue';
+            fresh.hidden = false;
+            fresh.dataset['action'] = 'new';
+        } else if (mode === 'new') {
+            goWord.textContent = words('title.new');
+            go.dataset['action'] = 'new';
+            fresh.hidden = true;
+        } else {
+            goWord.textContent = words('title.start');
+            go.dataset['action'] = 'start';
+            fresh.hidden = true;
+        }
+    }
+
     let pressed = false;
-    async function press(): Promise<void> {
+    async function invoke(run: () => Promise<void>): Promise<void> {
         if (pressed || screen.dataset['shown'] !== 'true') return;
         pressed = true;
         screen.dataset['pressed'] = 'true';
         // full screen first: the browser allows it only inside the tap itself
         void deps.fullScreen.request();
         try {
-            await deps.onStart();
+            await run();
         } finally {
             // a Start whose move didn't go through leaves play at the title: Start works again
             if (deps.places.current() === START_PLACE) {
@@ -69,10 +111,26 @@ export function mountStart(deps: StartDeps): StartView {
             update();
         }
     }
+
+    function press(): Promise<void> {
+        const mode = currentMode();
+        if (mode === 'continue' && deps.run) return invoke(deps.run.onKeepPlaying);
+        if (mode === 'new' && deps.run) return invoke(deps.run.onNewGame);
+        return invoke(deps.onStart);
+    }
+
+    function pressNew(): Promise<void> {
+        if (deps.run?.active()) return invoke(deps.run.onNewGame);
+        return invoke(deps.onStart);
+    }
+
     go.addEventListener('click', (e) => { e.stopPropagation(); void press(); });
     go.addEventListener('pointerdown', (e) => e.stopPropagation());
+    fresh.addEventListener('click', (e) => { e.stopPropagation(); void pressNew(); });
+    fresh.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     function update(): void {
+        syncButtons();
         const here = deps.places.current() === START_PLACE && deps.places.going() === null;
         if (here && screen.dataset['shown'] !== 'true') {
             pressed = false;
@@ -89,9 +147,11 @@ export function mountStart(deps: StartDeps): StartView {
     return {
         element: screen,
         button: go,
+        newButton: fresh,
         setNote(text) { note.textContent = text; },
         update,
-        state: () => ({ shown: screen.dataset['shown'] === 'true', pressed, note: note.textContent ?? '' }),
-        press
+        state: () => ({ shown: screen.dataset['shown'] === 'true', pressed, note: note.textContent ?? '', mode: currentMode() }),
+        press,
+        pressNew
     };
 }

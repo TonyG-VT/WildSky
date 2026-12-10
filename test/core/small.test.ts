@@ -12,13 +12,15 @@ import { STAND_IN_WORDS, WORD_IDS, numberWord, wordsFor } from '../../src/core/w
 
 describe('the test switches', () => {
     it('read every switch, and ignore what they can\'t use', () => {
-        expect(readParams('')).toEqual({ fresh: false, memorySave: false, bot: false, seed: 1, speed: 1, still: false, place: null, tier: 'high' });
-        expect(readParams('?fresh=1&save=memory&bot=1&seed=42&speed=16&still=1&place=roost&tier=low'))
-            .toEqual({ fresh: true, memorySave: true, bot: true, seed: 42, speed: 16, still: true, place: 'roost', tier: 'low' });
+        expect(readParams('')).toEqual({ fresh: false, memorySave: false, bot: false, seed: 1, speed: 1, still: false, place: null, part: null, standins: false, tier: 'high' });
+        expect(readParams('?fresh=1&save=memory&bot=1&seed=42&speed=16&still=1&place=roost&part=mill-1&standins=1&tier=low'))
+            .toEqual({ fresh: true, memorySave: true, bot: true, seed: 42, speed: 16, still: true, place: 'roost', part: 'mill-1', standins: true, tier: 'low' });
         expect(readParams('?speed=0').speed).toBe(1);
         expect(readParams('?speed=65').speed).toBe(1);
         expect(readParams('?speed=nope').speed).toBe(1);
         expect(readParams('?place=../etc').place).toBeNull();
+        expect(readParams('?part=../etc').part).toBeNull();
+        expect(readParams('?standins=0').standins).toBe(false);
         expect(readParams('?seed=1.5').seed).toBe(1);
         expect(queryOf('?a=1&a=2&b=x%20y&c').get('a')).toBe('1');
         expect(queryOf('?b=x%20y+z').get('b')).toBe('x y z');

@@ -32,9 +32,18 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         let x = cx, y = cy;
         const move = async (turn, walk) => {
             const norm = Math.max(1, Math.hypot(turn, walk));
-            x = cx + radius * turn / norm;
-            y = cy - radius * walk / norm;
+            const ax = radius * turn / norm, ay = -radius * walk / norm;
+            if (Math.hypot(cx + ax - x, cy + ay - y) < 0.25) return;
+            x = cx + ax;
+            y = cy + ay;
             await finger('touchMove', x, y);
+            // Chromium can acknowledge the touch before delivering the coalesced pointer move.
+            // Let the game receive this direction before advancing hundreds of simulated ms.
+            await page.waitForFunction(([dx, dy]) => {
+                const knob = document.querySelector('.morning-thumb');
+                const shift = new DOMMatrixReadOnly(knob.style.transform || undefined);
+                return Math.hypot(shift.m41 - dx, shift.m42 - dy) < 1;
+            }, [ax, ay], { timeout: 2500 });
         };
         const jump = async () => {
             const [jx, jy] = await center(page.locator('.morning-jump'));
@@ -206,9 +215,12 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 ...besideBench, [-85, -56.5], [-86.56, -59.04], [-87.76, -60],
                 [-89.36, -61.92], [-89.92, -63.36], [-90.64, -65.28], [-91.04, -67.2], [-90.48, -69.12],
                 [-89.92, -71.04], [-89.28, -72.96], [-88, -72.6], [-87.2, -73.2], [-83.2, -69.2],
-                [-83, -67.2], [-82.7, -66.5], [-82.6, -62.98],
+                [-83, -67.2], [-82.25, -66.3], [-82.25, -65],
             ];
             for (const [x, z] of approach) await walkLeg(x, z);
+            // Square up on the upper bank before stepping off it onto the narrow footboard.
+            await face(-10);
+            await walkLeg(-82.6, -62.98);
             await climb(0, 18.45);
             await walkLeg(-82.18, -61.35);
             await face(90);

@@ -216,11 +216,25 @@ export class ViewCamera {
         pick = boomAt(pitch);
         const dirL = pick.d;
         const hardLen = pick.hard, softLen = pick.soft;
-        const ahead = this.clearanceAhead(lookW, wrapDeg(yaw + this.lastHeading), pitch, full, dt);
-        const boomTo = Math.min(Math.max(softLen, Math.min(0.8, full)), hardLen, ahead);
-        const wk = 7;   // rad/s: settles in about half a second (also eases a new distance in)
+        const rawAhead = this.clearanceAhead(lookW, wrapDeg(yaw + this.lastHeading), pitch, full, dt);
+        // A grazing wide sweep can briefly lose the wall at a triangle joint.
+        // Confirm that it is clear for a second sample before releasing the spring.
+        const soft = softLen >= full - 1e-4 ? Math.min(softLen, this.prevSoft ?? softLen) : softLen;
+        const forecast = !target.moving && rawAhead >= full - 1e-4
+            ? (rawAhead + (this.prevAhead ?? rawAhead)) / 2 : rawAhead;
+        this.prevSoft = softLen;
+        this.prevAhead = rawAhead;
+        const boomTo = Math.min(Math.max(soft, Math.min(0.8, full)), hardLen, forecast);
+
+        // With the boom extended, turning around a wall can swing the eye
+        // several metres into its path. Pull into a forecast obstruction faster
+        // than the usual half-second extension, keeping the hard sweep authoritative.
+        const closing = Math.abs(this.previousMotion.spin) > 25 && forecast < soft - 0.1 &&
+            this.dist > 0.6 * full && this.dist > boomTo + 0.1;
+        const wk = closing ? 14 : 7;
         this.distVel = this.distVel ?? 0;
-        this.distVel += (-2 * wk * this.distVel - wk * wk * (this.dist - boomTo)) * dt;
+        const acceleration = -2 * wk * this.distVel - wk * wk * (this.dist - boomTo);
+        this.distVel += (closing ? Math.max(-95, acceleration) : acceleration) * dt;
         this.dist += this.distVel * dt;
         // The reference allowed 12 cm beyond an 8 cm margin. On Haven that put the
         // camera ball 3.56 cm into a wall. Retain its spring until the last centimetre.

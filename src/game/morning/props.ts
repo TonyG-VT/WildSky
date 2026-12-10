@@ -8,6 +8,7 @@ import {
     type ContainerResource,
     type RenderComponent,
 } from 'playcanvas';
+import { meshPositions } from './mesh-positions.ts';
 
 export function group(parent: Entity, name: string, x = 0, y = 0, z = 0) {
     const e = new Entity(name);
@@ -159,9 +160,8 @@ export function floorOf(island: Entity) {
         const surface = island.findByName(name) as Entity;
         for (const instance of surface.render!.meshInstances) {
             if (!instance.mesh) continue;
-            const positions: number[] = [],
+            const positions = meshPositions(instance.mesh),
                 triangles: number[] = [];
-            instance.mesh.getPositions(positions);
             instance.mesh.getIndices(triangles);
             const base = p.length / 3,
                 world = instance.node.getWorldTransform();

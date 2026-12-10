@@ -3,6 +3,7 @@
 import { Entity, Vec3, type RenderComponent } from 'playcanvas';
 import { buildIslandWorld, type Ladder, type MorningWorld, type Rotation, type Surface } from './island-world.mjs';
 import { shapes, brass, wood } from './props.ts';
+import { meshPositions } from './mesh-positions.ts';
 import structureIndex from '../../../engine-tests/greybox/data/built-pieces.json';
 import structureUrl from '../../../art/3d/greybox/haven-collision.bin?url';
 import ammoScript from '../../../engine-tests/movement/vendor/ammo/ammo.wasm.js?url';
@@ -27,9 +28,8 @@ function surfaces(render: RenderComponent, name = render.entity.name): Surface[]
     const result: Surface[] = [];
     for (const mi of render.meshInstances) {
         if (!mi.mesh) continue;
-        const points: number[] = [],
+        const points = meshPositions(mi.mesh),
             ix: number[] = [];
-        mi.mesh.getPositions(points);
         mi.mesh.getIndices(ix);
         const matrix = mi.node.getWorldTransform().data;
         for (let i = 0; i < points.length; i += 3) {

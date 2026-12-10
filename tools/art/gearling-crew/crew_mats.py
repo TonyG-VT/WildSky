@@ -157,6 +157,16 @@ class NK:
         self.put(n.inputs[7], b)
         return n.outputs[2]
 
+    def tint(self, col, k):
+        """The colour times k (a socket: 1 leaves it, more is lighter)."""
+        n = self.new('ShaderNodeMix')
+        n.data_type = 'RGBA'
+        n.blend_type = 'MULTIPLY'
+        n.inputs[0].default_value = 1.0
+        self.put(n.inputs[6], col)
+        self.put(n.inputs[7], k)
+        return n.outputs[2]
+
     def smooth(self, x, a, b):
         """smoothstep(a, b, x), a < b."""
         n = self.new('ShaderNodeMapRange')
@@ -297,6 +307,7 @@ class Materials:
         self.eye_lid_deg = None  # the built eye: where the upper lid's edge rests, degrees above straight ahead
         self.height_z = (0.0, 0.4)   # the lesson recipes' Height: 0 to 1 over this range of tpos z (darker low down)
         self.lesson = {}         # extra settings for the lesson recipes' groups, by key (paint_kit's arguments)
+        self.grain = {}          # fine grain for a worked metal, by key: (share lighter and darker, noise scale per m)
         self.mats = {}
         self.socks = {}          # material name -> dict(base, rough, metal, bsdf, out) sockets and nodes
         self.live = masks_live()
@@ -468,10 +479,16 @@ class Materials:
         edge = self._convex(nk, masks)
         col = nk.mixc(grain, _rgba(lin(base) * 0.70), _rgba(lin(base) * 1.1))
         col = nk.mixc(oxide, col, _rgba(lin(patina)))
+        rough = nk.mixf(oxide, rough0, 0.70)
+        if key in self.grain:
+            # fine grain, as paint_kit's _texture: the tone as much lighter as darker, the roughness half as much
+            share, scale = self.grain[key]
+            fine = nk.sub(nk.mul(nk.smooth(nk.noise(nk.vadd(p, (3.655, 1.585, 2.765)), scale, 2, 0.6), 0.32, 0.68), 2.0), 1.0)
+            col = nk.tint(col, nk.add(1.0, nk.mul(fine, share)))
+            rough = nk.add(rough, nk.mul(fine, 0.5 * share), clamp=True)
         col = nk.mixc(edge, col, _rgba(lin(bright)))
         dirt = nk.mul(nk.inv(masks.outputs['AOb']), 0.7)
         col = nk.mixc(dirt, col, _rgba(lin((0.19, 0.158, 0.122))))
-        rough = nk.mixf(oxide, rough0, 0.70)
         return self._finish(m, nk, bsdf, out, col, nk.mixf(edge, rough, 0.33),
                             nk.mixf(oxide, 0.78, 0.43), nk.bevel(0.001))
 

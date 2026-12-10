@@ -334,6 +334,26 @@ def _seeded(nb, pos, seed):
     return nb.vadd(pos, (0.731 * seed, 0.317 * seed, 0.553 * seed))
 
 
+def _texture(nb, pos, col, rough, grain, grain_scale, mottle, mottle_scale):
+    """Fine grain and soft patches for a layer (ours, not a lesson's): the colour times 1 +- grain in specks about
+    1 / grain_scale m across, and times 1 +- mottle in patches about 1 / mottle_scale m across. Each is as much
+    lighter as darker (a noise about its middle, 0.32..0.68 and 0.30..0.70 -> -1..1), so the layer's average colour
+    stays where it was. The grain also moves the roughness by half as much (paler specks are duller). A speck must
+    be two texels or more to reach the baked map: at 6.5 texels a centimetre nothing finer than 3 mm (scale 330).
+    Returns (colour, roughness)."""
+    if grain <= 0 and mottle <= 0:
+        return col, rough
+    k = 1.0
+    if grain > 0:
+        gn = nb.maprange(nb.noise(_seeded(nb, pos, 5.0), grain_scale, 2.0, 0.6).outputs[0], 0.32, 0.68, -1.0, 1.0)
+        k = nb.math('ADD', k, nb.math('MULTIPLY', gn, grain))
+        rough = nb.math('ADD', rough, nb.math('MULTIPLY', gn, 0.5 * grain), clamp=True)
+    if mottle > 0:
+        mn = nb.maprange(nb.noise(_seeded(nb, pos, 3.0), mottle_scale, 2.0, 0.5).outputs[0], 0.30, 0.70, -1.0, 1.0)
+        k = nb.math('ADD', k, nb.math('MULTIPLY', mn, mottle))
+    return nb.mix('MULTIPLY', 1.0, col, k), rough
+
+
 def worn_paint_group(name='PK Worn Paint',
                      paint=PAINT, metal=BARE_METAL, dirt=DIRT, low_tint=PAINT_LOW_TINT,
                      part_size=0.338, seed=0.0,
@@ -344,7 +364,9 @@ def worn_paint_group(name='PK Worn Paint',
                      dirt_scale=None, scratch_amount=0.35, scratch_scale=15.0,
                      paint_rough=(0.38, 0.55), metal_rough=0.32, metal_metallic=1.0, dirt_rough=0.85,
                      scratch_rough=0.30, metal_height=0.46, scratch_depth=0.03,
-                     wide_lo=0.25, wide_hi=0.55, wide_amount=0.9):
+                     wide_lo=0.25, wide_hi=0.55, wide_amount=0.9,
+                     grain=0.0, grain_scale=250.0, mottle=0.0, mottle_scale=75.0,
+                     speck_amount=0.0, speck_scale=130.0, speck_cut=0.70, speck_patch=11.0):
     """Paint layered over bare metal, worn at convex edges, dirty in creases, darker low down.
 
     Lesson steps (teacher numbers -> ours):
@@ -367,6 +389,13 @@ def worn_paint_group(name='PK Worn Paint',
                      metal by scratch_amount and cutting the bump by scratch_depth.
       PBR channels   LP2 113 / 016: each layer has its own roughness and metallic, blended as maps
                      (not Mix Shader: the lead bakes maps).
+      grain, mottle  ours, not a lesson's, and off until asked for (see _texture): the paint's tone times 1 +- grain
+                     in specks about 1 / grain_scale m across and 1 +- mottle in soft patches about
+                     1 / mottle_scale m across.
+      specks         ours, off until asked for: small chips scattered over the flats, where the lesson's wear
+                     leaves the paint whole. A noise of scale speck_scale above speck_cut (higher: fewer and
+                     smaller), kept to broad patches (a noise of scale speck_patch) so they gather in places as
+                     knocks do. They cut the paint to the metal like any chip.
     """
     g, gi, go = _new_group(name, extra_inputs=(('Wide Edge', 0.0),), extra_outputs=('Bare Metal', 'Dirt', 'Low'))
     nb = NB(g)
@@ -383,6 +412,13 @@ def worn_paint_group(name='PK Worn Paint',
     convex = nb.math('MAXIMUM', convex, nb.math('MULTIPLY', wide, wide_amount))
     base = nb.math('SUBTRACT', 1.0 + flat_margin, nb.math('MULTIPLY', convex, wear + flat_margin))
     _m, cover, cover_bool = guided_transition_017(nb, base, P, scale=chip_scale, strength=chip_strength)
+    if speck_amount > 0:
+        sp = nb.maprange(nb.noise(_seeded(nb, P, 7.0), speck_scale, 1.0, 0.5).outputs[0], speck_cut, speck_cut + 0.03,
+                         0.0, 1.0, 'SMOOTHSTEP')
+        patch = nb.maprange(nb.noise(_seeded(nb, P, 11.0), speck_patch, 2.0, 0.5).outputs[0], 0.45, 0.60, 0.0, 1.0,
+                            'SMOOTHSTEP')
+        sp = nb.math('MULTIPLY', nb.math('MULTIPLY', sp, patch), speck_amount, clamp=True)
+        cover = nb.math('MULTIPLY', cover, nb.math('SUBTRACT', 1.0, sp))
 
     # paint tones (016)
     vn = nb.noise(P, var_scale, 3.0, 0.5)
@@ -396,6 +432,7 @@ def worn_paint_group(name='PK Worn Paint',
     ramp_b = [(0.147541, tone(1.0 - 0.5 * v)), (0.365574, tone(1.0)), (0.731148, tone(1.0 + v))]
     pcol, prough, _s = pbr_from_rgb_016(nb, vn.outputs[1], ramp_r, ramp_g, ramp_b,
                                         rough_from=(0.2, 0.8), rough_to=paint_rough)
+    pcol, prough = _texture(nb, P, pcol, prough, grain, grain_scale, mottle, mottle_scale)
 
     # darker low down (015 band as the factor of a 017-style multiply)
     lowf = from_bottom_015(nb, hgt, low_full, low_none)
@@ -448,7 +485,8 @@ def aged_brass_group(name='PK Aged Brass',
                      tarnish_amount=0.85, tarnish_base=0.42, tarnish_scale=None,
                      crease_amount=0.85, edge_bright=0.45,
                      brass_rough=(0.34, 0.50), tarnish_rough=0.62, edge_rough=0.24, grime_rough=0.78,
-                     tarnish_metallic=0.80, grime_metallic=0.55):
+                     tarnish_metallic=0.80, grime_metallic=0.55,
+                     grain=0.0, grain_scale=250.0, mottle=0.0, mottle_scale=75.0):
     """Old brass: dark in creases, worn bright on edges, tarnish patches, varied roughness.
 
     Lesson steps (teacher numbers -> ours):
@@ -461,6 +499,9 @@ def aged_brass_group(name='PK Aged Brass',
                      (017 wet-darkening move) with the grime colour.
       bright edges   015 edge emphasis: Mix DODGE (teacher factor 1 on mapped pointiness); ours factor
                      edge_bright on the convex edge, plus lower roughness there (113 independent ranges).
+      grain, mottle  ours, off until asked for (see _texture): the brass's tone up and down in fine specks and in
+                     soft patches. The lesson's tarnish noise (scale 20 / part_size: 2 mm on a 40 mm part) is
+                     finer than a baked texel, so on its own it bakes to one flat tone.
     """
     g, gi, go = _new_group(name, extra_outputs=('Edge Wear', 'Crease', 'Tarnish'))
     nb = NB(g)
@@ -481,6 +522,7 @@ def aged_brass_group(name='PK Aged Brass',
     ramp_b = [(0.147541, tone(bc, 1.0 - 0.5 * v)), (0.365574, tone(bc, 1.0)), (0.731148, tone(bc, 1.0 + 0.5 * v))]
     col, rough, _s = pbr_from_rgb_016(nb, vn.outputs[1], ramp_r, ramp_g, ramp_b, rough_from=(0.2, 0.8),
                                       rough_to=brass_rough)
+    col, rough = _texture(nb, P, col, rough, grain, grain_scale, mottle, mottle_scale)
     metal_f = 1.0
 
     # tarnish patches (015 context + guided threshold), not on convex edges

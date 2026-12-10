@@ -52,18 +52,33 @@ LESSON_PAINT = dict(variation=0.2, var_scale=30.0, paint_rough=(0.46, 0.58), low
                     metal=PK.srgb(68, 60, 52), metal_metallic=0.6, metal_rough=0.5, scratch_rough=0.5,
                     scratch_amount=0.6, dirt_small=1.7, flat_margin=0.06, chip_scale=40.0, wear=1.1,
                     chip_strength=2.4)
+# A little more surface texture, as Look C's digger has (10 December): fine grain (specks about 4 mm, the finest the
+# 2048 bake's 1.5 mm texels hold) and soft patches (about 13 mm) in the paint's tone, each as much lighter as darker so
+# the colour stays, and a few small chips scattered over the flats. Set by measuring the engine picture at Look C's
+# camera against Look C (the grain, patch and speck numbers in the kit's README, "A little texture"). With this grain
+# the web export keeps the whole 2048 colour map (it shipped 1024 before), and the light copy's 512 map holds only the
+# soft patches and the chips.
+LESSON_PAINT.update(grain=0.08, grain_scale=250.0, mottle=0.09, mottle_scale=75.0,
+                    speck_amount=1.0, speck_scale=130.0, speck_cut=0.68)
 # The eyelids wear the body's paint, kept clean: a lid wipes itself with every blink, and dirt or a chip on it reads
 # as a stain across the eye when it shuts (the paint's chip noise put a dark iron cloud across each shut lid).
 LESSON_LID = dict(dirt_amount=0.0, scratch_amount=0.2, wear=0.0, chip_strength=0.0,
                   # the body's 3.5 cm tone patches leave a 7 cm lid one flat tone, which reads as plastic beside the
                   # brass: a lid's are about 8 mm and gentler, with more play in the roughness
-                  variation=0.13, var_scale=120.0, paint_rough=(0.44, 0.60))
+                  variation=0.13, var_scale=120.0, paint_rough=(0.44, 0.60),
+                  # and none of the body's grain, patches or scattered chips: a lid is 7 cm of clean paint over an eye
+                  grain=0.0, mottle=0.0, speck_amount=0.0)
 # The lids' paint: the body's, this share of the way to white (sRGB values), as Look C's lids are a pale tint of
 # the hull (the hull's hue kept, paler; 0.14 is what read as Look C's lid beside its hull in the same light)
 LID_PALE = 0.14
 LESSON_BRASS = dict(brass=PK.srgb(172, 148, 112), tarnish=PK.srgb(116, 106, 84), brass_rough=(0.48, 0.64),
                     tarnish_rough=0.72, edge_bright=0.18, edge_rough=0.42, crease_amount=0.25,
-                    tarnish_amount=1.0, tarnish_base=0.62, tarnish_metallic=0.40, grime_metallic=0.30)
+                    tarnish_amount=1.0, tarnish_base=0.62, tarnish_metallic=0.40, grime_metallic=0.30,
+                    # the same little texture as the paint's: the lesson's own tarnish noise is finer than a texel
+                    grain=0.20, grain_scale=250.0, mottle=0.10, mottle_scale=75.0)
+# and on the worked metals: (share, noise scale per metre). The bucket's weathered steel and the tracks' iron (dark, so
+# its share is larger to show at all); the polished rods and pins ('scoured-steel') stay smooth, as Look C's are.
+METAL_GRAIN = {'worn-steel': (0.16, 220.0), 'dark-iron': (0.30, 220.0)}
 
 # the cover (work shape)
 COWL_C = (0.0, 0.065, 0.2375)
@@ -313,6 +328,7 @@ def build(lite=False, tex=None):
     crew.mats.height_z = (COWL_C[2] - COWL_H[2], COWL_C[2] + COWL_H[2] + 0.006)   # darker low down on the cover
     crew.mats.lesson.update({'lesson-paint': LESSON_PAINT, 'lesson-brass': LESSON_BRASS, 'lesson-lid': LESSON_LID})
     crew.mats.lid_rgb = CM.pale(PAINT, LID_PALE)
+    crew.mats.grain.update(METAL_GRAIN)
     eye_g = CP.bezel_geometry(EYE_GEO)
     crew.mats.eye_deg = (eye_g['iris_deg'], eye_g['pupil_deg'])     # before anything makes the eye material
     crew.shell_joints = ['cowl']

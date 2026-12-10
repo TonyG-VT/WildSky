@@ -39,12 +39,14 @@ export interface Hands {
     inspected?: boolean;
     hint?: string | null;
     fetched?: boolean;
+    introduced?: boolean;
     misses?: number;
 }
 export interface Checkpoint {
     rules: JobSave;
     hands: Hands;
     position?: number[];
+    facing?: number;
 }
 export interface Action {
     id: string;
@@ -71,6 +73,7 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
         const start = p?.mode === 'stick' ? p.bolt : 0;
         return {
             at: site(),
+            introduced: false,
             hand: null,
             phase: 'plan',
             order: [],
@@ -90,6 +93,8 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
         };
     }
     let s = saved?.hands ?? fresh();
+    // Earlier saves started every round at its bench and had already shown its introduction.
+    if (saved && s.introduced === undefined) s.introduced = true;
     if (saved?.rules.attempt.first?.plan.move === 'stick') s.committed = true;
     const update = () => {
         state = job.snapshot();
@@ -156,6 +161,7 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
         s.committed = old.committed;
         s.hint = old.hint;
         s.fetched = old.fetched;
+        s.introduced = true;
         update();
     }
     function actions(): Action[] {

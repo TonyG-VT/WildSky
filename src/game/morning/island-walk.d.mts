@@ -1,0 +1,21 @@
+import type { ChildPose, Point3 } from '../../core/child-pose.ts';
+import type { walkInput } from './walk-input.ts';
+
+export interface WalkFrame {
+    child: ChildPose;
+    drawn: Point3;
+    turnRate: number;
+    held: boolean;
+    capsuleDepth: number;
+    camera: {
+        pos: Point3; look: Point3; fov: number; yaw: number; pitch: number;
+        dist: number; full: number; tilt: number; lookYaw: number;
+        settling: boolean; behind: number; distance: number;
+    };
+}
+export class IslandWalk {
+    constructor(world: object);
+    place(position: Point3, yaw: number): void;
+    step(dt: number, sample: ReturnType<ReturnType<typeof walkInput>['read']>, carried: ChildPose['carried']): WalkFrame;
+    sight(frame: WalkFrame, aspect: number): { cameraDepth: number; visibleShare: number; headBlocked: boolean };
+}

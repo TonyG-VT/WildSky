@@ -368,10 +368,20 @@ export class Controller {
         const ground0 = this.upOf(before0) - o.skin;   // the feet float a skin above the ground
         // 1. up by a step
         const up = this.sweep(c0, along(c0, o.stepUp));
-        const lift = up.hit ? Math.max(0, up.fraction * o.stepUp - o.skin) : o.stepUp;
-        const c1 = along(c0, lift);
+        let lift = up.hit ? Math.max(0, up.fraction * o.stepUp - o.skin) : o.stepUp;
+        let c1 = along(c0, lift);
         // 2. forward, sliding along walls
-        const fwd = this.slide(c1, disp, true, this.mask, this.r, U);
+        let fwd = this.slide(c1, disp, true, this.mask, this.r, U);
+        // The speculative step-up can clip a shop sign while the child's head clears it.
+        // Take the full, unraised path only when the entire real capsule clears that sweep.
+        if (lift > 0 && fwd.hits.some(hit => hit.point[1] >= before0[1] + this.h - o.skin)) {
+            const end = add(c0, disp);
+            if (!this.sweep(c0, end).hit) {
+                fwd = { pos: end, hits: [] };
+                c1 = c0;
+                lift = 0;
+            }
+        }
         // things met on the way: a ledge to climb, the trellis, the barrel
         if (this.trigger(fwd.hits, wish, dt)) return;
         // 3. down onto the ground
@@ -601,7 +611,7 @@ export class Controller {
     startClimbDown(tr, spot = null) {
         const c = this.o.climb;
         this.task = {
-            kind: 'climb', tr, phase: 'on_top', t: 0, u: c.rise * c.loopsToTop, r: this.o.climbRadius, loopT: 0,
+            kind: 'climb', tr, phase: 'on_top', t: 0, u: tr.climbEnd ?? c.rise * c.loopsToTop, r: this.o.climbRadius, loopT: 0,
             from: spot ? [spot[0], this.pos[1], spot[2]] : this.pos.slice(), yaw: headingOf(-tr.face[0], -tr.face[2]),
         };
         this.mode = 'climb';
@@ -695,6 +705,7 @@ export class Controller {
         const c = this.o.climb;
         const tr = k.tr;
         const F = tr.pose;
+        const loopTop = tr.climbEnd ?? c.rise * c.loopsToTop;
         const hang = (u) => toWorld(F, [0, u, c.standoff]);
         const roof = toWorld(F, [0, tr.top + this.o.skin, -c.roofBack]);
         // the height the feet clear the top by going over it: tr.top is measured from the trellis's foot, so it is
@@ -714,17 +725,17 @@ export class Controller {
             // clip simply stops; the controller holds the body where it is)
             if (dir !== 0) {
                 const rate = c.rise / c.loop;
-                k.u = clamp(k.u + dir * rate * dt, 0, c.rise * c.loopsToTop);
+                k.u = clamp(k.u + dir * rate * dt, 0, loopTop);
                 k.moving = dir;
             } else k.moving = 0;
             this.pos = hang(k.u);
-            if (dir > 0 && k.u >= c.rise * c.loopsToTop - 1e-9) this.nextPhase('off_top');
+            if (dir > 0 && k.u >= loopTop - 1e-9) this.nextPhase('off_top');
             else if (dir < 0 && k.u <= 1e-9) this.nextPhase('off_bottom');
         } else if (k.phase === 'off_top') {
             // up at the loop's own speed, easing to the top, and over onto the roof; the move over begins before
             // the rise ends, so the body never stops between them (a stop reads as a hitch)
             const s = k.t / c.offTop;
-            const start = hang(c.rise * c.loopsToTop);
+            const start = hang(loopTop);
             const T1 = 0.62 * c.offTop, v0 = c.rise / c.loop;
             let y;
             if (s < 0.62) y = hermite(start[1], topY, T1 * v0, 0, s / 0.62);
@@ -736,7 +747,7 @@ export class Controller {
         } else if (k.phase === 'on_top') {
             // a little lift, back over the edge, then down to the top loop's spot, arriving at the loop's own speed
             const s = k.t / c.onTop;
-            const end = hang(c.rise * c.loopsToTop);
+            const end = hang(loopTop);
             const v0 = c.rise / c.loop, T3 = 0.65 * c.onTop;
             const h = smooth(s / 0.45);
             const from = k.from;
@@ -744,7 +755,7 @@ export class Controller {
             if (s < 0.35) y = from[1] + (topY - from[1]) * smooth(s / 0.12);
             else y = hermite(topY, end[1], 0, -T3 * v0, (s - 0.35) / 0.65);
             this.pos = [from[0] + (end[0] - from[0]) * h, y, from[2] + (end[2] - from[2]) * h];
-            if (done('on_top', c.onTop)) { k.u = c.rise * c.loopsToTop; this.nextPhase('down'); }
+            if (done('on_top', c.onTop)) { k.u = loopTop; this.nextPhase('down'); }
         } else if (k.phase === 'off_bottom') {
             const s = smooth(k.t / c.offBottom);
             const foot = toWorld(F, [0, this.o.skin, c.footBack]);

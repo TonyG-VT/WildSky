@@ -29,6 +29,8 @@ const models = {
     tower: 'aw-haven-clock-tower',
     houses: 'aw-haven-houses-v19',
     tree: 'aw-haven-spring-tree',
+    bakery: 'aw-haven-bakery-v6',
+    wayIn: 'aw-haven-way-in',
 };
 async function source(id) {
     const files = lock.entries[id]?.files;

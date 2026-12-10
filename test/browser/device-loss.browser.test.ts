@@ -62,7 +62,9 @@ async function waitReopened(page: Page, navigationsBefore: number, navigations: 
 }
 
 function webkitGpuPids(): number[] {
-    const out = execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8' });
+    // The GPU service has its own executable. Process arguments can exceed ps's output buffer
+    // on a busy build Mac and are unnecessary for identifying this browser's service.
+    const out = execFileSync('ps', ['-axo', 'pid=,comm='], { encoding: 'utf8' });
     return out.split('\n').filter((l) => /ms-playwright\/webkit.*com\.apple\.WebKit\.GPU/.test(l)).map((l) => Number(l.trim().split(/\s+/)[0]));
 }
 

@@ -1,6 +1,7 @@
 // Static world-space triangles, bucketed by horizontal position. Thin rails and open scaffold
 // windows need triangle intersections: a single bounds box would close the entire building.
 import { Ray, Tri, Vec3, type Entity, type MeshInstance, type RenderComponent } from 'playcanvas';
+import { meshPositions } from './mesh-positions.ts';
 export function sightGeometry(roots: Entity[], mill: boolean) {
     const cells = new Map<string, { tri: Tri; mesh: MeshInstance }[]>(),
         size = 3;
@@ -15,9 +16,8 @@ export function sightGeometry(roots: Entity[], mill: boolean) {
                     b.center.x + b.halfExtents.x < (mill ? -101 : -70)
                 )
                     continue;
-                const coords: number[] = [],
+                const coords = meshPositions(mesh.mesh),
                     indices: number[] = [];
-                mesh.mesh.getPositions(coords);
                 mesh.mesh.getIndices(indices);
                 const points: Vec3[] = [],
                     matrix = mesh.node.getWorldTransform();

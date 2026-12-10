@@ -1,6 +1,6 @@
 import type { Sky } from '../../world/sky/sky.ts';
 import type { Shell } from '../shell.ts';
-import type { morningScene } from './scene.ts';
+import type { morningScene, MorningEntry } from './scene.ts';
 import type { Ledger } from './adapter.ts';
 import words from './lines.json';
 import './scene.css';
@@ -11,6 +11,7 @@ export function registerMornings(shell: Shell, sky: Sky) {
     chooser.hidden = true;
     document.body.append(chooser);
     let scene: Awaited<ReturnType<typeof morningScene>> | null = null;
+    let fromMill: MorningEntry | undefined;
     for (const id of ['mill-morning', 'bea-weights'] as const) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -21,11 +22,14 @@ export function registerMornings(shell: Shell, sky: Sky) {
         chooser.append(button);
         shell.places.add({
             id,
-            async enter() {
+            async enter(from) {
                 chooser.hidden = true;
-                scene = await (await import('./scene.ts')).morningScene(shell, id, sky);
+                const entry = id === 'bea-weights' && from === 'mill-morning' ? fromMill : undefined;
+                fromMill = undefined;
+                scene = await (await import('./scene.ts')).morningScene(shell, id, sky, entry);
             },
-            leave() {
+            leave(to) {
+                if (id === 'mill-morning' && to === 'bea-weights') fromMill = scene?.standing();
                 scene?.close();
                 scene = null;
             },
@@ -47,5 +51,10 @@ export function registerMornings(shell: Shell, sky: Sky) {
             ),
         );
     });
-    shell.hook('morning', { read: () => scene?.read() ?? null });
+    shell.hook('morning', {
+        read: () => scene?.read() ?? null,
+        frames: (after?: number) => scene?.frames(after) ?? [],
+        testGearlings: (count: 1 | 10) => scene?.testGearlings(count),
+        place: (position: [number, number, number], facing: number) => scene?.place(position, facing),
+    });
 }

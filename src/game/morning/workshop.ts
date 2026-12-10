@@ -1,3 +1,10 @@
+import { publishChildPose, type Point3 } from '../../core/child-pose.ts';
+import { walkInput, type WalkPad } from './walk-input.ts';
+import { IslandWalk, type WalkFrame } from './island-walk.mjs';
+import { morningCompanions } from './companions.ts';
+import { createMorningWorld } from './movement-world.ts';
+import { inPlaceClip } from './child-clip.ts';
+import { displayPose } from './display-pose.mjs';
 import { createTassel } from '../../actors/tassel/index.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import {
@@ -8,7 +15,6 @@ import {
     Color,
     Vec4,
     Entity,
-    SHADERLANGUAGE_WGSL,
     Vec3,
     Texture,
     StandardMaterial,
@@ -50,9 +56,10 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     const base = import.meta.env.BASE_URL + 'morning-assets/';
     const installed: Entity[] = [];
     try {
-        for (const model of ['island', 'tower', ...(mill ? ['mill', 'water', 'tree'] : ['square', 'houses'])]) {
+        for (const model of ['island', 'tower', 'mill', 'water', 'tree', 'square', 'houses', 'bakery', 'wayIn']) {
             const e = await loadModel(app, base + model + '.glb');
             root.addChild(e);
+            if (model === 'bakery') e.findByName('bakery.door')?.rotateLocal(0, 88, 0);
             installed.push(e);
         }
     } catch (error) {
@@ -64,45 +71,10 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     root.addChild(town);
     for (const r of town.findComponents('render') as RenderComponent[])
         r.enabled =
-            (/^(tree|orchard)\./.test(r.entity.name) || (mill && r.entity.name.startsWith('house.'))) &&
+            /^(tree|orchard)\./.test(r.entity.name) &&
             !r.entity.name.endsWith('.collision');
     const floor = floorOf(installed[0]);
     const sight = sightGeometry(installed.slice(1), mill);
-    // The imported scaffold batches many separate boards into each material. Cutting a
-    // sightline in the shader preserves the rest of that batch, particularly the deck
-    // directly beneath the child. Both far-away ending cameras see intact buildings.
-    const cuts = new Map<StandardMaterial, StandardMaterial>();
-    const subject = new Float32Array(4);
-    for (const model of installed.slice(1))
-        for (const r of model.findComponents('render') as RenderComponent[]) {
-            if (!r.enabled) continue;
-            for (const mesh of r.meshInstances) {
-                const source = mesh.material;
-                if (!(source instanceof StandardMaterial)) continue;
-                let m = cuts.get(source);
-                if (!m) {
-                    m = source.clone();
-                    cuts.set(source, m);
-                    const chunks = m.getShaderChunks(SHADERLANGUAGE_WGSL);
-                    chunks.set(
-                        'litUserDeclarationPS',
-                        (chunks.get('litUserDeclarationPS') ?? '') + '\nuniform morningChild: vec4f;',
-                    );
-                    chunks.set(
-                        'litUserMainStartPS',
-                        (chunks.get('litUserMainStartPS') ?? '') +
-                            `
-                    let local = input.vPositionW - uniform.morningChild.xyz;
-                    if(local.z > -1.34 && local.z < uniform.morningChild.w &&
-                        local.y > 0.10 && local.y < 3.5 && abs(local.x)<1.5) { discard; }
-                `,
-                    );
-                    m.setParameter('morningChild', subject);
-                    m.update();
-                }
-                mesh.material = m;
-            }
-        }
     if (mill) {
         // Give the open underside of the spring trail a recessed soil surface. All treads
         // and collision heights still come from the authored island.
@@ -148,9 +120,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             make(parent, 'trestle', 'box', '#71492f', side * w * 0.38, top * 0.5, z, 0.13, top, 0.4);
         make(parent, 'edge', 'box', brass, 0, top + 0.065, z + 0.275, w, 0.045, 0.035);
     }
-    racks.enabled = rail.enabled = gauge.enabled = mill;
-    baskets.enabled = !mill;
-    if (mill) {
+    {
         bench(racks, 2.5, 0.42, -0.68);
         bench(rail, 2.3, 0.42, -0.68);
         bench(gauge, 2.1, 0.7, -0.6);
@@ -172,7 +142,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
                 const baseY = floor(xx, zz);
                 make(root, 'Deck upright', 'box', wood, xx, (15 + baseY) / 2, zz, 0.15, 15 - baseY, 0.15);
             }
-    } else {
+    }
+    {
         bench(baskets, 0.85, 0.42, 0);
         const counter = group(root, 'Market counter', -62.7, 0, 4.08);
         bench(counter, 2.5, 0.87, 0);
@@ -229,7 +200,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         ctx.fillText(text, 256, 83, 475);
         texture.setSource(surface);
     }
-    if (mill) {
+    {
         const benchHome = group(root, 'Mara’s cutting bench', -96, floor(-96, -44.5), -44.5);
         bench(benchHome, 1.75, 0.71, 0);
         make(benchHome, 'cutting fence', 'box', iron, 0, 0.86, -0.13, 1.38, 0.19, 0.05);
@@ -255,8 +226,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         }),
     );
     // The two landing boards meet the mill's elevated trough. The gap is left open.
-    if (mill)
-        for (const x of [-82.6, -78.75]) {
+    for (const x of [-82.6, -78.75]) {
             const z = -61.35,
                 bottom = floor(x, z),
                 rise = 18.45 - bottom;
@@ -313,19 +283,25 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     body.addComponent('anim', { activate: true });
     for (const a of (childContainer as unknown as { animations: Asset[] }).animations) {
         const track = a.resource as AnimTrack;
-        if (['idle', 'walk', 'run', 'jump', 'climb_up', 'climb_down'].includes(track.name))
-            body.anim!.assignAnimation(track.name, track);
+        if (!['idle', 'walk', 'run', 'jump', 'mantle', 'climb_up', 'climb_down'].includes(track.name)) continue;
+        const clip = inPlaceClip(track);
+        body.anim!.assignAnimation(track.name, clip);
+        if (track.name === 'walk' || track.name === 'run') {
+            body.anim!.assignAnimation(track.name + '_back', clip, undefined, -1);
+            const matrix = body.findByName('Hip')!.parent!.getWorldTransform().data;
+            const stairs = inPlaceClip(track, [matrix[1], matrix[5], matrix[9]]);
+            body.anim!.assignAnimation('stairs_' + track.name, stairs);
+            body.anim!.assignAnimation('stairs_' + track.name + '_back', stairs, undefined, -1);
+        }
     }
     body.anim!.baseLayer!.transition('idle', 0);
+    body.anim!.playing = false; // Sample each pose once on the same fixed game step as the capsule.
     let playing = 'idle';
     const crown = group(player.root, 'Head height', 0, 1.46, 0);
     const palm = body.findByName('R_PalmSocket') as Entity;
     const hip = body.findByName('Hip') as Entity,
         headBone = body.findByName('Head') as Entity;
-    const inverseBody = new Mat4(),
-        localHip = new Vec3(),
-        lastPlayer = new Vec3(),
-        shift = new Vec3();
+    const footBones = ['L_Foot', 'R_Foot'].map(name => body.findByName(name) as Entity);
     let minBoneMargin = 1;
     const friend = gearling(root, make);
     const tassel = createTassel(await containerFor(app, base + 'tassel.glb'), {
@@ -333,6 +309,13 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         position: [gx, 1, gz],
     });
     root.addChild(tassel.entity);
+    const gearlings = [friend];
+    const companions = morningCompanions(gearlings, tassel);
+    function testGearlings(count: 1 | 10) {
+        if (!(shell.params.bot || shell.params.still) || (count !== 1 && count !== 10)) return;
+        while (gearlings.length < count) gearlings.push(gearling(root, make));
+        while (gearlings.length > count) gearlings.pop()!.destroy();
+    }
     sky.addWorldMaterials(root);
     const sails = root.findByName('windmill_sails') as Entity | null,
         wheel = root.findByName('windmill_wheel') as Entity | null;
@@ -410,26 +393,23 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         demoLift = 0,
         demoX = 0,
         lampRow: Entity[] = [];
-    let focus = new Vec3(),
-        cameraAt = new Vec3(),
-        aim = new Vec3();
-    // A critically damped follow keeps velocity continuous when a child puts something down.
-    const eyeVelocity = new Vec3(),
-        lookVelocity = new Vec3();
-    function follow(current: Vec3, velocity: Vec3, destination: Vec3, dt: number, snap: boolean) {
-        if (snap) {
-            current.copy(destination);
-            velocity.set(0, 0, 0);
-            return;
-        }
-        const frequency = 11.0,
-            decay = Math.exp(-frequency * dt);
-        for (const axis of ['x', 'y', 'z'] as const) {
-            const offset = current[axis] - destination[axis],
-                slope = velocity[axis] + frequency * offset;
-            current[axis] = destination[axis] + (offset + slope * dt) * decay;
-            velocity[axis] = (velocity[axis] - frequency * slope * dt) * decay;
-        }
+    // This sign is part of the deck or market stall. Completing the work enables its handle.
+    const exitStand = mill ? gauge : board('scale');
+    make(exitStand, 'Road sign', 'box', wood, 1.16, 0.55, 0, 0.11, 1.1, 0.11);
+    const exitArrow = make(exitStand, 'Road arrow', 'box', sea, 1.16, 1.08, 0, 0.62, 0.22, 0.09);
+    const cameraAt = new Vec3();
+    const world = await createMorningWorld(root, installed, town, [guide.root, orin.root]);
+    const walk = new IslandWalk(world);
+    let input: ReturnType<typeof walkInput>;
+    const offPause = shell.clock.on('paused', () => input?.reset());
+    let last: WalkFrame | null = null;
+    function startMovement(position: Point3, yaw: number, pad: WalkPad) {
+        input = walkInput(app.graphicsDevice.canvas as HTMLCanvasElement, pad, () => shell.clock.paused);
+        walk.place(position, yaw);
+    }
+    function place(position: Point3, yaw: number) {
+        input.reset();
+        walk.place(position, yaw);
     }
     const node = (key: string, e: Entity) => {
         anchors.set(key, e);
@@ -496,11 +476,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         const basketBin = make(baskets, 'Return tray', 'box', sea, 0, 0.56, 0, 0.55, 0.12, 0.36);
         basketBin.enabled = !mill;
         dot(board('pier', dynamic), 'count-post', 0, 1.03, -0.6);
-        const exitStand = board(mill ? 'brake' : 'scale', dynamic);
-        if (s.phase === 'done') {
-            make(exitStand, 'Road sign', 'box', wood, 1.16, 0.55, 0, 0.11, 1.1, 0.11);
-            node('exit', make(exitStand, 'Road arrow', 'box', sea, 1.16, 1.08, 0, 0.62, 0.22, 0.09));
-        }
+        if (s.phase === 'done') node('exit', exitArrow);
         if (p?.kind === 'length' && (p.mode === 'order' || p.mode === 'stick' || p.mode === 'fit')) {
             const rack = board('rack', dynamic),
                 laid = board('rail', dynamic);
@@ -858,33 +834,51 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
                     make(guideTarget, 'chalk mark', 'box', cream, 0, 0.08, 0.012, 0.25, 0.025, 0.035);
             }
         }
+        world.refreshWork(dynamic);
     }
-    function pose(x: number, y: number, z: number, yaw: number, stride: number, moving: boolean, motion = 'run') {
-        player.root.setPosition(x, y, z);
-        player.root.setLocalEulerAngles(0, yaw, 0);
-        const clip = moving ? motion : 'idle';
+    function pose(dt: number, frame: WalkFrame) {
+        const ch = frame.child;
+        player.root.setPosition(...frame.drawn);
+        player.root.setLocalEulerAngles(0, ch.facing, 0);
+        const speed = Math.hypot(ch.velocity[0], ch.velocity[2]);
+        const angle = ch.facing * Math.PI / 180;
+        const backward = ch.velocity[0] * Math.sin(angle) + ch.velocity[2] * Math.cos(angle) < -0.03;
+        const gait = (ch.onStairs ? 'stairs_' : '') + (speed > 1.9 ? 'run' : 'walk');
+        const clip = ch.mode === 'climb' ? (ch.velocity[1] < 0 ? 'climb_down' : 'climb_up') :
+            ch.mode === 'mantle' ? 'mantle' : ch.jumping ? 'jump' :
+            speed > 0.04 ? gait + (backward ? '_back' : '') : 'idle';
         if (clip !== playing) {
-            body.anim!.baseLayer!.transition(clip, 0.14);
+            // Backward playback enters at the other end of the stride. Give the
+            // idle pose time to blend into it without snapping the visible hip.
+            let blend = 0.14;
+            if (clip === 'idle') blend = 0.28;
+            else if (playing === 'idle' && clip.endsWith('_back')) blend = 0.35;
+            body.anim!.baseLayer!.transition(clip, blend);
             playing = clip;
         }
-        // The library run and climb clips have different lateral hip origins. Put each
-        // animated pose over the controller's feet before attaching the carried object.
-        body.setLocalPosition(0, 0, 0);
-        inverseBody.copy(player.root.getWorldTransform()).invert().transformPoint(hip.getPosition(), localHip);
-        body.setLocalPosition(-localHip.x, 0, -localHip.z);
-        carried.setPosition(palm.getPosition());
-        friend.setPosition(x + 0.5, floor(x + 0.5, z + 0.15) + 0.012, z + 0.15);
-        if (motion.startsWith('climb')) {
+        body.anim!.speed = clip.includes('walk') ? speed / 0.8 : 1;
+        body.anim!.update(dt);
+        if (ch.mode === 'climb') {
             carried.setLocalPosition(0.12, 0.72, -0.17);
             carried.setLocalEulerAngles(0, 0, 58);
-        } else carried.setLocalEulerAngles(0, 0, 0);
+        } else {
+            carried.setPosition(palm.getPosition());
+            carried.setLocalEulerAngles(0, 0, 0);
+        }
     }
     const screenMatrix = new Mat4(),
         viewMatrix = new Mat4();
+    let projectionRect = app.graphicsDevice.canvas.getBoundingClientRect();
+    function updateProjection() {
+        screenMatrix.mul2(cam.camera!.projectionMatrix, viewMatrix.copy(cam.getWorldTransform()).invert());
+        // All anchors, bones and touch targets share the current displayed viewport.
+        // Reading layout between each target's CSS writes forced a reflow per target.
+        projectionRect = app.graphicsDevice.canvas.getBoundingClientRect();
+    }
     function project(pos: Vec3) {
-        const m = screenMatrix.data,
-            rect = app.graphicsDevice.canvas.getBoundingClientRect();
+        const m = screenMatrix.data, rect = projectionRect;
         const w = m[3] * pos.x + m[7] * pos.y + m[11] * pos.z + m[15];
+        if (w <= 0) return { x: -rect.width, y: -rect.height };
         return {
             x: rect.left + (rect.width / 2) * (1 + (m[0] * pos.x + m[4] * pos.y + m[8] * pos.z + m[12]) / w),
             y: rect.top + (rect.height / 2) * (1 - (m[1] * pos.x + m[5] * pos.y + m[9] * pos.z + m[13]) / w),
@@ -893,7 +887,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     let minHeight = 1,
         maxEyeSpeed = 0;
     const lastEye = new Vec3();
-    function frame(dt: number, time: number, s: Morning, travel: boolean, snap = false) {
+    function frame(dt: number, time: number, s: Morning, movement: WalkFrame) {
         const h = s.hands(),
             pos = player.root.getPosition();
         showTime += dt;
@@ -934,33 +928,10 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             sold.setPosition(-62.66 - 0.64 * t, 1.14 + 0.26 * Math.sin(t * Math.PI), 3.97 + 0.17 * t);
             paid.setPosition(-63.3 + 0.55 * t, 1.07 + 0.17 * Math.sin(t * Math.PI), 4.14 - 0.16 * t);
         }
-        const indication = helplevel !== 'world';
-        const fx = pos.x,
-            fy = pos.y + 0.87,
-            fz = pos.z - 0.36;
-        focus.set(fx, fy, fz);
-        // The eye stays on the south face of the work; up on the stick always means north.
-        // Shorten the boom at an actual triangle. Cut away only an unavoidable foreground
-        // mesh which intersects the head/hand sightline inside the minimum readable boom.
-        const desired = new Vec3(fx + 0.08, fy + 0.88, fz + 3.65);
-        const distance = sight(focus, desired);
-        desired.lerp(focus, desired, Math.min(1, Math.max(2.42, distance - 0.16) / focus.distance(desired)));
-        if (!snap) {
-            shift.sub2(pos, lastPlayer).mulScalar(0.62);
-            cameraAt.add(shift);
-            aim.add(shift);
-        }
-        lastPlayer.copy(pos);
-        follow(cameraAt, eyeVelocity, desired, dt, snap);
-        follow(aim, lookVelocity, focus, dt, snap);
-        cameraAt.y = Math.max(cameraAt.y, floor(cameraAt.x, cameraAt.z) + 0.29);
-        subject[0] = pos.x;
-        subject[1] = pos.y;
-        subject[2] = pos.z;
-        subject[3] = Math.max(0, cameraAt.z - pos.z + 0.22);
+        cameraAt.set(...movement.camera.pos);
         cam.setPosition(cameraAt);
-        cam.lookAt(aim);
-        cam.camera!.fov = 49;
+        cam.lookAt(...movement.camera.look);
+        cam.camera!.fov = movement.camera.fov;
         for (const e of views) e.enabled = mill && finishing && showTime > 0.45;
         if (mill && finishing) {
             const g = Math.max(0, Math.min(1, (showTime - 1) / 2));
@@ -969,8 +940,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             for (const bell of clockBells) bell.setLocalEulerAngles(0, 0, Math.sin(showTime * 9.67) * 19);
         }
         // Touch hit testing and framing use this tick's pose, even between GPU frames.
-        screenMatrix.mul2(cam.camera!.projectionMatrix, viewMatrix.copy(cam.getWorldTransform()).invert());
-        const rect = app.graphicsDevice.canvas.getBoundingClientRect();
+        updateProjection();
+        const rect = projectionRect;
         const feetY = project(pos).y,
             headY = project(crown.getPosition()).y;
         minHeight = Math.min(minHeight, (feetY - headY) / rect.height);
@@ -984,36 +955,78 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
                 1 - v.y / rect.height,
             );
         }
-        if (dt > 0 && !snap) maxEyeSpeed = Math.max(maxEyeSpeed, cameraAt.distance(lastEye) / dt);
+        if (dt > 0 && last) maxEyeSpeed = Math.max(maxEyeSpeed, cameraAt.distance(lastEye) / dt);
         lastEye.copy(cameraAt);
-        const guideX = indication ? fx - 0.56 + 0.37 * Math.sin(time * 1.5) : pos.x - 0.53;
-        const indicated =
-            helplevel === 'together' && Math.floor(time * 1.4) % 2 ? (secondTarget ?? guideTarget) : guideTarget;
-        if (indication && indicated && !travel) {
-            const v = indicated.getPosition();
-            tassel.place([v.x - 0.25, v.y + 0.22, v.z + 0.15]);
-            tassel.pointTail([v.x, v.y, v.z]);
-            tassel.lookAt([v.x, v.y, v.z]);
-        } else {
-            tassel.releaseTail();
-            tassel.place([guideX, pos.y + 1.42 + 0.035 * Math.sin(time * 2), pos.z - 0.1]);
-            tassel.lookAt([fx, fy, fz]);
-        }
         if (fetchTool) {
             fetchStart += dt;
             const t = Math.min(1, fetchStart / 1.25),
                 smooth = t * t * (3 - 2 * t);
             const to = new Vec3(pos.x - 0.62, pos.y + 0.75, pos.z - 0.38);
             fetchTool.setPosition(new Vec3().lerp(fetchFrom, to, smooth));
-            const ft = fetchTool.getPosition();
-            tassel.place([ft.x - 0.16, ft.y + 0.17, ft.z]);
-            tassel.pointTail([ft.x, ft.y, ft.z]);
-        } else if (helplevel === 'steps' && guideTarget && secondTarget) {
-            const focus = (Math.floor(time / 1.2) % 2 ? secondTarget : guideTarget).getPosition();
-            tassel.place([focus.x - 0.16, focus.y + 0.19, focus.z + 0.12]);
-            tassel.pointTail([focus.x, focus.y, focus.z]);
         }
-        tassel.update(Math.min(0.12, dt));
+    }
+    function positionOf(entity: Entity): Point3 {
+        const p = entity.getPosition();
+        return [p.x, p.y, p.z];
+    }
+
+    let frameNumber = 0;
+    function sample(movement: WalkFrame, time: number, costMs: number) {
+        const canvas = app.graphicsDevice.canvas;
+        const hipPt = screen(hip);
+        return {
+            ...movement, frame: frameNumber, time, hip: positionOf(hip), feet: footBones.map(positionOf),
+            hipScreen: [hipPt.x, hipPt.y], companions: companions.poses(), clip: playing, costMs,
+            ...walk.sight(movement, canvas.width / canvas.height),
+        };
+    }
+    // A test drains the ring by frame number. An ordinary visit pays for no visibility probes.
+    const trace: ReturnType<typeof sample>[] = [];
+    const traceCapacity = 60 * 120;
+    const tracing = shell.params.bot || shell.params.still;
+    function movementLog(after = -1) {
+        const out = [];
+        for (let i = Math.max(0, after + 1, frameNumber - traceCapacity + 1); i <= frameNumber; i++) {
+            const f = trace[i % traceCapacity];
+            if (f && f.frame === i) out.push(f);
+        }
+        return out;
+    }
+    let previous: WalkFrame | null = null;
+    function step(dt: number, time: number, game: Morning) {
+        const start = tracing ? performance.now() : 0;
+        world.syncPeople();
+        const movement = walk.step(dt, input.read(), game.hands().hand);
+        const controllerMs = tracing ? performance.now() - start : 0;
+        pose(dt, movement);
+        frame(dt, time, game, movement);
+        const companionStart = tracing ? performance.now() : 0;
+        companions.update(dt, movement.child, {
+            physics: world, floor, time, help: helplevel,
+            target: guideTarget && positionOf(guideTarget),
+            secondTarget: secondTarget && positionOf(secondTarget),
+            fetchedTool: fetchTool && positionOf(fetchTool),
+        });
+        const costMs = tracing ? controllerMs + performance.now() - companionStart : 0;
+        if (dt > 0) frameNumber++;
+        if (tracing) trace[frameNumber % traceCapacity] = sample(movement, time, costMs);
+        previous = dt > 0 && !tracing ? last : null;
+        last = movement;
+        publishChildPose(movement.child);
+        return movement.child;
+    }
+    function renderBetween(fraction: number) {
+        if (!previous || !last) return false;
+        const display = displayPose(previous, last, fraction, world);
+        if (!display) previous = null;
+        player.root.setPosition(...(display?.drawn ?? last.drawn));
+        player.root.setLocalEulerAngles(0, display?.facing ?? last.child.facing, 0);
+        // The carried object and its anchors are children of this root. Their fixed palm pose follows it.
+        cameraAt.set(...(display?.eye ?? last.camera.pos));
+        cam.setPosition(cameraAt);
+        cam.lookAt(...(display?.look ?? last.camera.look));
+        updateProjection();
+        return true;
     }
     function screen(e: Entity) {
         return project(e.getPosition());
@@ -1041,14 +1054,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
                 !!pieces?.length &&
                 pieces.every((r) => !bag.render!.meshInstances[0].aabb.intersects(r.meshInstances[0].aabb));
         }
-        const blocked = (start: Vec3) =>
-            sight(start, cameraAt, undefined, (pt) => {
-                const xx = pt.x - subject[0],
-                    yy = pt.y - subject[1],
-                    zz = pt.z - subject[2];
-                return !(zz > -1.34 && zz < subject[3] && yy > 0.1 && yy < 3.5 && Math.abs(xx) < 1.5);
-            }) <
-            start.distance(cameraAt) - 0.01;
+        const blocked = (start: Vec3) => sight(start, cameraAt) < start.distance(cameraAt) - 0.01;
         return {
             feet,
             weightGaps: gaps,
@@ -1068,11 +1074,14 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         };
     }
     function close() {
+        offPause();
+        input?.close();
+        publishChildPose(null);
+        world.dispose();
         sky.hide();
         root.destroy();
-        for (const material of cuts.values()) material.destroy();
         lettering.destroy();
         texture.destroy();
     }
-    return { draw, pose, frame, screen, anchors, floor, close, picture, tilt: () => tilt };
+    return { draw, startMovement, place, step, renderBetween, testGearlings, movementLog, movementState: () => last, screen, anchors, floor, close, picture, tilt: () => tilt };
 }

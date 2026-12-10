@@ -118,7 +118,7 @@ export class ViewCamera {
     // The wide sweep gives the existing distance spring time to pull in before a
     // corner or a projecting sign crosses the narrow safety sweep. Forecast the
     // current arc for half a second, without steering the player or the camera.
-    clearanceAhead(look, yaw, pitch, full, dt) {
+    clearanceAhead(look, yaw, pitch, full, dt, turningInPlace) {
         const previous = this.previousMotion;
         const spin = previous ? clamp(angleBetween(previous.yaw, yaw) / dt, -this.o.vmax, this.o.vmax) : 0;
         this.previousMotion = { look, yaw, spin };
@@ -126,6 +126,11 @@ export class ViewCamera {
         const velocity = look.map((value, i) => (value - previous.look[i]) / dt);
         if (Math.hypot(...velocity) <= 0.05 && Math.abs(spin) <= 1) return full;
 
+        // When turning in cramped quarters, the ordinary 0.8 m forecast floor
+        // can hold the eye outside an approaching beam until the hard cast hits.
+        const tightPivot = turningInPlace && this.dist < 0.85 && Math.abs(spin) > 1 &&
+            Math.hypot(velocity[0], velocity[2]) < 0.05;
+        const forecastFloor = tightPivot ? 0.55 : 0.8;
         const acceleration = clamp((spin - previous.spin) / dt, -720, 720);
         const limit = Math.max(120, Math.abs(spin));
         const interval = 1 / 12;
@@ -145,8 +150,8 @@ export class ViewCamera {
             const end = add(source, mul(direction, full));
             const hit = this.w.sweepSphere(source, end, this.o.radius + 0.14, CAM_MASK);
             if (hit.hit) {
-                clearance = Math.min(clearance, Math.max(0.8, hit.fraction * full - this.o.margin));
-                if (clearance === 0.8) break; // No subsequent forecast can shorten the soft boom further.
+                clearance = Math.min(clearance, Math.max(forecastFloor, hit.fraction * full - this.o.margin));
+                if (clearance === forecastFloor) break;
             }
         }
         return clearance;
@@ -261,7 +266,8 @@ export class ViewCamera {
         const dirL = pick.d;
         const hardLen = pick.hard, softLen = pick.soft;
         this.fallLedge = this.leavingLedge(target);
-        const rawAhead = this.clearanceAhead(lookW, wrapDeg(yaw + this.lastHeading), pitch, full, dt);
+        const turningInPlace = target.turning && !target.moving && !held && !this.settling;
+        const rawAhead = this.clearanceAhead(lookW, wrapDeg(yaw + this.lastHeading), pitch, full, dt, turningInPlace);
         // A grazing wide sweep can briefly lose the wall at a triangle joint.
         // Confirm that it is clear for a second sample before releasing the spring.
         const soft = softLen >= full - 1e-4 ? Math.min(softLen, this.prevSoft ?? softLen) : softLen;

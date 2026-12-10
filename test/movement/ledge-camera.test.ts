@@ -19,6 +19,21 @@ it('keeps the camera sphere and sight to the child clear below an overhead beam'
     }
 });
 
+it('retracts early for a close wall while the child turns on the spot', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([2, 2, 0.1]), { pos: [0, 1, -0.8], tag: 'wall' });
+    function forecast(distance: number, turningInPlace: boolean, travel = 0) {
+        const camera = new ViewCamera(world);
+        camera.dist = distance;
+        camera.clearanceAhead([0, 0.85, 0], 0, 0, 3.5, 1 / 60, turningInPlace);
+        return camera.clearanceAhead([travel, 0.85, 0], 1, 0, 3.5, 1 / 60, turningInPlace);
+    }
+    expect(forecast(0.84, true)).toBeCloseTo(0.55);
+    expect(forecast(1.5, true)).toBeCloseTo(0.8);
+    expect(forecast(0.84, false)).toBeCloseTo(0.8);
+    expect(forecast(0.84, true, 0.02)).toBeCloseTo(0.8);
+});
+
 it('hands an active ledge view straight back to a held mouse at its pitch limit', () => {
     const camera = new ViewCamera({ sweepSphere: () => ({ hit: false }) });
     const target = { pos: [0, 0, 0], yaw: 0, moving: false, turning: false };

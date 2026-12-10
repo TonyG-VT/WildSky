@@ -25,33 +25,137 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 6, radiusY: 6 }],
         });
     }
-    async function walk(xx, zz) {
-        let [x, z] = await player();
-        const [jx, jz] = await center(page.locator('.morning-pad'));
-        if (Math.hypot(x - xx, z - zz) < 0.09) return;
-        await finger('touchStart', jx, jz);
+    async function touchPad(fn) {
+        const box = await page.locator('.morning-pad:visible').boundingBox();
+        assert.ok(box, 'Visible left thumb control');
+        const cx = box.x + box.width / 2, cy = box.y + box.height / 2, radius = box.width * 0.35;
+        let x = cx, y = cy;
+        const move = async (turn, walk) => {
+            const norm = Math.max(1, Math.hypot(turn, walk));
+            x = cx + radius * turn / norm;
+            y = cy - radius * walk / norm;
+            await finger('touchMove', x, y);
+        };
+        const jump = async () => {
+            const [jx, jy] = await center(page.locator('.morning-jump'));
+            await touchSession.send('Input.dispatchTouchEvent', {
+                type: 'touchStart', touchPoints: [
+                    { x, y, id: 1, radiusX: 6, radiusY: 6 },
+                    { x: jx, y: jy, id: 2, radiusX: 6, radiusY: 6 },
+                ],
+            });
+            await finger('touchEnd');
+            await finger('touchStart', x, y);
+        };
+        await finger('touchStart', cx, cy);
         try {
-            for (let attempt = 0; attempt < 40; attempt++) {
-                const dist = Math.hypot(xx - x, zz - z);
-                if (dist < 0.09) break;
-                const ease = realTime && dist < 0.8;
-                const radius = ease ? Math.max(4, Math.min(22, dist * 32)) : 36;
-                await finger('touchMove', jx + (radius * (xx - x)) / dist, jz + (radius * (zz - z)) / dist);
-                const speed = ease ? (2.8 * radius) / (92 * 0.34) : 5.3;
-                await step(Math.min(450, Math.max(17, (dist / speed) * 1000)));
-                if (ease) await finger('touchMove', jx, jz);
-                [x, z] = await player();
-                if (attempt === 39) throw Error('Could not walk to ' + [xx, zz] + ' from ' + [x, z]);
-            }
+            return await fn(move, jump);
         } finally {
             await finger('touchEnd');
         }
+    }
+    async function walk(xx, zz) {
+        const [fromX, fromZ] = await player();
+        // From the roost, use the village lane between the closed houses, then the hill trail.
+        // This is the playtester's itinerary. The game never drives the child along it.
+        if (fromX > -15 && xx < -85) {
+            const throughTown = [
+                [-34.4, -14.2], [-56, -14.2], [-66.8, -22.2], [-69.7, -24.6],
+                [-72, -29], [-75, -32.7], [-82.8, -37.4],
+            ];
+            for (const [x, z] of throughTown) await walkLeg(x, z);
+        } else if (fromZ < -35 && zz > 0 && xx < -55) {
+            // Leave Mara's hill on the southern path, and come to Bea from the west of her stall.
+            if (await page.evaluate(() => window.__game.morning.read().position[1] > 14)) {
+                await walkLeg(-91.32, -45.7);
+                await face(0);
+                await hold(0, 0.8, 850);
+                await step(700);
+                await walkLeg(-90.8, -44.85);
+                await walkLeg(-90.85, -42.4);
+            }
+            const toMarket = [
+                [-88.5, -40.7], [-82.8, -37.4], [-75, -32.7], [-72, -29], [-69.7, -24.6],
+                [-68.4, -22.6], [-72.8, 1], [-72.8, 2.2], [-65.2, 4.6],
+            ];
+            for (const [x, z] of toMarket) await walkLeg(x, z);
+        }
+        await walkLeg(xx, zz);
+    }
+    async function walkLeg(xx, zz) {
+        const read = () => page.evaluate(() => {
+            const m = window.__game.morning.read().movement.child;
+            return { position: m.position, facing: m.facing };
+        });
+        const wrap = (a) => ((a + 540) % 360) - 180;
+        let best = Infinity, stall = 0, hops = 0;
+        await touchPad(async (move, jump) => {
+            for (let attempt = 0; attempt < 500; attempt++) {
+                const { position: [x, , z], facing } = await read();
+                const dx = xx - x, dz = zz - z, dist = Math.hypot(dx, dz);
+                if (dist < 0.16) break;
+                const heading = Math.atan2(dx, dz) * 180 / Math.PI;
+                const error = wrap(heading - facing);
+                const turn = Math.max(-1, Math.min(1, -error / 28));
+                const forward = Math.abs(error) > 35 ? 0 : Math.min(1, Math.max(0.22, dist / 1.4));
+                await move(turn, forward);
+                const ms = Math.abs(error) > 18 || dist < 1.4 ? 110 : Math.min(550, 175 * dist);
+                await step(ms);
+                if (realTime && dist < 1.4) await move(0, 0);
+                if (dist < best - 0.035) { best = dist; stall = 0; }
+                else stall += ms;
+                if (stall > 1400 && hops < 2) {
+                    await jump();
+                    await step(500);
+                    stall = 0;
+                    hops++;
+                }
+                if (stall > 4500 || attempt === 499) throw Error('Thumb pad stopped short of ' + [xx, zz] + ' at ' + [x, z] + ' facing ' + facing);
+            }
+        });
+    }
+    async function face(heading) {
+        await touchPad(async (move) => {
+            for (let i = 0; i < 135; i++) {
+                const { child, turnRate } = await page.evaluate(() => window.__game.morning.read().movement);
+                const error = ((heading - child.facing + 540) % 360) - 180;
+                if (Math.abs(error) < 2 && Math.abs(turnRate) < 15) return;
+                const predicted = error + turnRate * Math.abs(turnRate) / (2 * 720);
+                await move(Math.max(-1, Math.min(1, -predicted / 12)), 0);
+                await step(Math.abs(error) > 25 ? 125 : 50);
+            }
+            throw Error('Could not face ' + heading);
+        });
+    }
+    async function hold(turn, forward, ms) {
+        await touchPad(async (move) => {
+            await move(turn, forward);
+            await step(ms);
+        });
+    }
+    async function climb(yaw, top) {
+        await face(yaw);
+        await touchPad(async (move) => {
+            await move(0, 0.8);
+            let joined = false;
+            for (let i = 0; i < 110; i++) {
+                await step(220);
+                const child = await page.evaluate(() => window.__game.morning.read().movement.child);
+                joined ||= child.mode === 'climb';
+                if (joined && child.mode === 'ground' && child.position[1] > top - 0.08) return;
+            }
+            throw Error('Did not finish the ladder at ' + top + ' m');
+        });
     }
     const wait = async (ms = 320) => step(ms);
     async function tap(id) {
         const loc = target(id);
         if (!(await loc.count())) {
             await wait(260);
+        }
+        if (!(await loc.count()) && await page.locator('[data-act="' + id + '"]').count()) {
+            // A reached object can still be outside the child's view. Look around for its handle.
+            for (let i = 0; i < 18 && !(await loc.count()); i++) await hold(1, 0, 220);
         }
         if (!(await loc.count()))
             throw Error(
@@ -81,40 +185,78 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
     async function go(name, ox = 0, oz = 0.6) {
         const [x, z] = await pin(name);
         await walk(x + ox, z + oz);
+        if (name === 'Mara’s rack' || name === 'Sorting rail') await face(180);
+        if (name === 'Mill brake') await face(-150);
         await wait(240);
     }
     async function trail(dest, back = false, upper = false) {
         const k = { 'Stone pier': 0, 'Spring mound': 1, 'Under the flume': 2, 'Mill brake': 3 }[dest];
         const points = await page.locator('.morning-map polyline').nth(k).getAttribute('points');
         let path = points.split(' ').map((v) => v.split(',').map(Number));
-        if (dest === 'Under the flume' && !upper)
-            path = [path[0], [-90, -40.6], [-81, -40.4], [-76.5, -44], [-75.7, -52], path.at(-1)];
-        if (back) path.reverse();
-        for (let i = 0; i < path.length; i++) {
-            const point = path[i],
-                last = path[i - 1];
-            // The high route has two ladders and a gap. Climb with the pad, jump across with Space.
-            if (last && point[0] === last[0] && point[1] === last[1]) {
-                if (dest === 'Mill brake' || (upper && ((!back && point[0] < -80) || (back && point[0] > -80)))) {
-                    await page.keyboard.down('w');
-                    await step(2500);
-                    await page.keyboard.up('w');
+        const besideBench = [[-97.55, -42.1], [-97.55, -49.5], [-96, -52], [-91, -56]];
+        if (dest === 'Spring mound') path.splice(1, 3, ...besideBench);
+        if (dest === 'Under the flume' && upper && !back) {
+            const approach = [
+                ...besideBench, [-85, -56.5], [-86.56, -59.04], [-87.76, -60],
+                [-89.36, -61.92], [-89.92, -63.36], [-90.64, -65.28], [-91.04, -67.2], [-90.48, -69.12],
+                [-89.92, -71.04], [-89.28, -72.96], [-88, -72.6], [-87.2, -73.2], [-83.2, -69.2],
+                [-83, -67.2], [-82.7, -66.5], [-82.6, -62.98],
+            ];
+            for (const [x, z] of approach) await walkLeg(x, z);
+            await climb(0, 18.45);
+            await walkLeg(-82.18, -61.35);
+            await face(90);
+            await touchPad(async (move, jump) => {
+                await move(0, 1);
+                // The built trough crosses the gap. Land inside it, hop its far lip, and reach the second board.
+                await jump();
+                await step(640);
+                await step(250);
+                let at = await page.evaluate(() => window.__game.morning.read().movement.child);
+                if (at.position[0] < -79.45 && at.grounded) {
+                    await jump();
+                    await step(250);
+                    for (let i = 0; i < 20; i++) {
+                        at = await page.evaluate(() => window.__game.morning.read().movement.child);
+                        if (at.position[0] > -79.05) break;
+                        await step(60);
+                    }
                 }
-                continue;
-            }
-            const overGap =
-                upper &&
-                last &&
-                Math.abs(last[0] - point[0]) > 3 &&
-                Math.abs(last[1] + 61.35) < 0.1 &&
-                Math.abs(point[1] + 61.35) < 0.1;
-            if (overGap) {
-                await page.locator('.morning-jump').tap();
-                log.push('jump');
-            }
-            await walk(point[0], point[1] + (i === path.length - 1 ? 0.36 : 0));
-            if (overGap) await wait(440);
+            });
+            await wait(430);
+            const child = await page.evaluate(() => window.__game.morning.read().movement.child);
+            assert.ok(child.position[0] > -79.45 && child.position[1] > 18.15, 'Crossed the gap onto the far landing');
+            log.push('jump');
+            await face(0);
+            await hold(0, 0.8, 1300);
+            await wait(1300);
+            await walkLeg(path.at(-1)[0], path.at(-1)[1] + 0.36);
+            await face(180);
+            await wait(300);
+            return;
         }
+        if (dest === 'Under the flume')
+            path = [path[0], ...besideBench, [-85, -56.5], [-86.4, -57.6], [-85.425, -57.625], [-80.925, -56.725], [-79.575, -57.175], path.at(-1)];
+        if (dest === 'Mill brake') {
+            const approach = [[-90.85, -42.4], [-90.8, -44.85], [-92, -44.84]];
+            if (back) {
+                await walkLeg(-91.65, -45.6);
+                await face(0);
+                await hold(0, 0.8, 1750);
+                await wait(1000);
+                path = [...approach.toReversed().slice(1), path[0]];
+            } else {
+                for (const [x, z] of approach) await walkLeg(x, z);
+                await climb(180, 15);
+                path = [path.at(-1)];
+            }
+        } else if (back) {
+            path.reverse();
+        }
+        for (const [i, point] of path.entries()) {
+            await walk(point[0], point[1] + (i === path.length - 1 ? 0.36 : 0));
+        }
+        await face(180);
         await wait(300);
     }
     const marks = async (key) =>
@@ -220,15 +362,17 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                         await trail(dest, false, upper);
                         await tap('measure');
                         await wait(300);
-                        const ticks = (await marks('gap')).sort((a, b) => a.x - b.x);
+                        const ticks = await marks('gap');
                         assert.ok(ticks.length >= 4);
-                        const ring = await center(target('collar')),
-                            stepX = ticks[1].x - ticks[0].x;
+                        const first = ticks[0], last = ticks.at(-1);
+                        const dx = last.x - first.x, dy = last.y - first.y, span = ticks.length - 1;
                         if (wrongMeasure) {
                             const foot = await center(target('start'));
-                            await drag('start', [foot[0] + stepX, foot[1]]);
+                            await drag('start', [foot[0] + dx / span, foot[1] + dy / span]);
                         }
-                        await drag('collar', [ticks.at(-1).x, ring[1]]);
+                        const ring = await center(target('collar'));
+                        const fraction = wrongMeasure ? (span - 1) / span : 1;
+                        await drag('collar', [ring[0] + dx * fraction, ring[1] + dy * fraction]);
                         wanted = ticks.length - 1 - (wrongMeasure ? 1 : 0);
                         await tap('takeMeasure');
                         await trail(dest, true, upper);
@@ -272,11 +416,21 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         await part('brake', async () => {
             await trail('Under the flume', true, false);
             await trail('Mill brake');
-            await go('Mill brake', 0.62, 0.56);
+            await go('Mill brake', 0, 0.56);
             await helped(style);
             for (let attempt = 0; attempt < 2; attempt++) {
-                const braces = (await marks('installed')).length;
-                assert.ok(braces > 0);
+                // Count from a view of the whole panel. A close camera can put the driver's shoulder
+                // between the mill and the screen, or leave some of the sockets outside the picture.
+                let braces = 0;
+                for (const yaw of [-150, -135, -120, -105, -75, -60, 120]) {
+                    await face(yaw);
+                    await wait(550);
+                    if (await page.locator('.morning-notch[data-on="installed"][hidden]').count()) continue;
+                    if (!(await visible('dial')) || !(await visible('brake'))) continue;
+                    braces = (await marks('installed')).length;
+                    if (braces) break;
+                }
+                assert.ok(braces > 0, 'The whole brake panel is readable');
                 const goal = braces - Number(style === 'counted-the-start' && !attempt);
                 const value = Number(await page.locator('.morning-hint').innerText()),
                     c = await center(target('dial'));

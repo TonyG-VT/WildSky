@@ -195,7 +195,8 @@ export class ViewCamera {
         const lookingUp = this.tilt < -0.5;
         let extraWant = 0;
         const need = Math.min(o.minBoom, full);
-        let pick = boomAt(pitch0 + this.pitchExtra);
+        const checkedPitch = pitch0 + this.pitchExtra;
+        let pick = boomAt(checkedPitch);
         if (!lookingUp && Math.min(pick.soft, pick.hard) < need) {
             let best = null;
             for (const add2 of [0, 12, 24, 36, 48]) {
@@ -213,7 +214,8 @@ export class ViewCamera {
         this.pitchVel += (-2 * wp * this.pitchVel - wp * wp * (this.pitchExtra - extraWant)) * dt;
         this.pitchExtra = Math.max(0, this.pitchExtra + this.pitchVel * dt);
         const pitch = pitch0 + this.pitchExtra;
-        pick = boomAt(pitch);
+        // Most frames keep the same crane angle. Reuse both solved sphere casts.
+        if (pitch !== checkedPitch) pick = boomAt(pitch);
         const dirL = pick.d;
         const hardLen = pick.hard, softLen = pick.soft;
         const rawAhead = this.clearanceAhead(lookW, wrapDeg(yaw + this.lastHeading), pitch, full, dt);

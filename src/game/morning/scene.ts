@@ -389,6 +389,29 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
         caption.classList.toggle('big', shell.settings.current().bigCaptions);
         sync();
     }
+    function syncProjection() {
+        const waitingForArrival = game.state().round && !game.hands().introduced;
+        for (const { key, el } of marks) {
+            const node = view.anchors.get(key)!;
+            const pt = view.screen(node);
+            el.hidden = !reach(key) || pt.x < 0 || pt.x > innerWidth || pt.y < 0 || pt.y > innerHeight;
+            el.style.left = pt.x + 'px';
+            el.style.top = pt.y + 'px';
+        }
+        for (const h of hits) {
+            const node = view.anchors.get(h.action.target);
+            if (!node || waitingForArrival || !reach(h.action.target)) {
+                h.el.hidden = true;
+                continue;
+            }
+            const p = view.screen(node);
+            h.px = p.x;
+            h.py = p.y;
+            h.el.hidden = p.x < 38 || p.x > innerWidth - 38 || p.y < 38 || p.y > innerHeight - 38;
+            h.el.style.left = p.x + 'px';
+            h.el.style.top = p.y + 'px';
+        }
+    }
     function sync() {
         const s = game.hands(), round = game.state().round;
         let goal = places.get(destinationOf(game))!;
@@ -402,26 +425,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
         const arrived = hasArrived(goal, x, y, z);
         if (arrived) s.at = goal.id as Stop;
         setNextPlace(arrived ? null : goal);
-        for (const { key, el } of marks) {
-            const node = view.anchors.get(key)!;
-            const pt = view.screen(node);
-            el.hidden = !reach(key) || pt.x < 0 || pt.x > innerWidth || pt.y < 0 || pt.y > innerHeight;
-            el.style.left = pt.x + 'px';
-            el.style.top = pt.y + 'px';
-        }
-        for (const h of hits) {
-            const node = view.anchors.get(h.action.target);
-            if (!node || (round && !s.introduced) || !reach(h.action.target)) {
-                h.el.hidden = true;
-                continue;
-            }
-            const p = view.screen(node);
-            h.px = p.x;
-            h.py = p.y;
-            h.el.hidden = p.x < 38 || p.x > innerWidth - 38 || p.y < 38 || p.y > innerHeight - 38;
-            h.el.style.left = p.x + 'px';
-            h.el.style.top = p.y + 'px';
-        }
+        syncProjection();
         const near = mapStops.find((k) => Math.hypot(x - stops[k][0], z - stops[k][1]) < 2.65);
         title.hidden =
             !near || s.phase === 'done' || (!!s.last?.correct && game.state().round?.template === 'brake');
@@ -559,6 +563,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
             remainder -= fixedStep;
             tick(fixedStep);
         }
+        if (view.renderBetween(remainder / fixedStep)) syncProjection();
     });
     return {
         place: placePlayer,

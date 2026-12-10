@@ -4,6 +4,7 @@ import { IslandWalk, type WalkFrame } from './island-walk.mjs';
 import { morningCompanions } from './companions.ts';
 import { createMorningWorld } from './movement-world.ts';
 import { inPlaceClip } from './child-clip.ts';
+import { displayPose } from './display-pose.mjs';
 import { createTassel } from '../../actors/tassel/index.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import {
@@ -980,6 +981,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         }
         return out;
     }
+    let previous: WalkFrame | null = null;
     function step(dt: number, time: number, game: Morning) {
         const start = tracing ? performance.now() : 0;
         world.syncPeople();
@@ -997,9 +999,23 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         const costMs = tracing ? controllerMs + performance.now() - companionStart : 0;
         if (dt > 0) frameNumber++;
         if (tracing) trace[frameNumber % traceCapacity] = sample(movement, time, costMs);
+        previous = dt > 0 && !tracing ? last : null;
         last = movement;
         publishChildPose(movement.child);
         return movement.child;
+    }
+    function renderBetween(fraction: number) {
+        if (!previous || !last) return false;
+        const display = displayPose(previous, last, fraction, world);
+        if (!display) previous = null;
+        player.root.setPosition(...(display?.drawn ?? last.drawn));
+        player.root.setLocalEulerAngles(0, display?.facing ?? last.child.facing, 0);
+        // The carried object and its anchors are children of this root. Their fixed palm pose follows it.
+        cameraAt.set(...(display?.eye ?? last.camera.pos));
+        cam.setPosition(cameraAt);
+        cam.lookAt(...(display?.look ?? last.camera.look));
+        screenMatrix.mul2(cam.camera!.projectionMatrix, viewMatrix.copy(cam.getWorldTransform()).invert());
+        return true;
     }
     function screen(e: Entity) {
         return project(e.getPosition());
@@ -1056,5 +1072,5 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         lettering.destroy();
         texture.destroy();
     }
-    return { draw, startMovement, place, step, testGearlings, movementLog, movementState: () => last, screen, anchors, floor, close, picture, tilt: () => tilt };
+    return { draw, startMovement, place, step, renderBetween, testGearlings, movementLog, movementState: () => last, screen, anchors, floor, close, picture, tilt: () => tilt };
 }

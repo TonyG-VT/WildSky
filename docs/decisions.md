@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:45 PM (to the world thread, shown all five of Mara's drawing sheets beside her design picture, asked "Do they pass?"): "I want to see her as a white woman. Before I approve her build"
+  - Claude's note: so Mara's sheets are not passed yet. Claude is having her design picture and outfit sheet redrawn as a white woman, everything else the same, to show the user before the build.
+
 - About 2:39 PM (to the world thread, in its question box, shown Gale's base body beside her body sheet, front and back), answering "Does her base body pass, or does her face get reshaped to match her sheet?": "Reshape her face (Recommended)"
   - Claude's note: the option wording is Claude's; the pick is the user's. As the box put it: her face is reshaped to match her sheet (open eyes, a gentle smile, her sheet's age lines kept); nothing else changes; then back to the user.
 

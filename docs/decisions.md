@@ -6,6 +6,11 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 2:58 AM (to the demo thread, about the boy's voice): "Use "youthful" as a possible descriptor."
+- About 2:54 AM (to the demo thread, about the boy's voice): "Can you not create a voice? with 11 laps"
+  - Claude's note: "11 laps" is ElevenLabs. The demo lead sends the job words for new ElevenLabs voices made with "youthful" to the user for a yes before anything starts; that job uses Grok and ElevenLabs credits, nothing on the key.
+- About 2:50 AM (to the demo thread, answering which of the third round's four voices for the boy with the auburn hair and the sky-blue jacket): "none"
+  - Claude's note: all four of that round's voices were turned down. The world lead recorded these three from the demo lead's word-for-word copy.
 - About 2:57 AM (to the world thread, the answer button "Yes, start both", to Claude's question "Start Bea's and Gale's bodies now, made the same way as the boy's?"): "Yes, start both"
   - Claude's note: both bare bodies started at 3:00 AM, each its own Fable job on the key, the way the boy's body was made: Tripo pieces from each woman's passed sheets (Gale's with her fixed hands), sized, joined and given the lessons' low mesh in Blender, then a game copy that must match the mold. The boy's body job cost $120.39; each limit is $150, so neither is cut off just before it finishes.
 - About 2:48 AM (to the world thread, the answer button "Yes, they pass", to Claude's question "Do Gale's new hands pass?"): "Yes, they pass"

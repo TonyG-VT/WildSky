@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 12:19 AM (to the world thread), answering "Who should check the town's changes from now on?" (the buttons were "Opus, $300 more" and "Gemini, free"): "Gemini, free"
+  - Claude's note: from now on the town's art director checks run on Gemini 4 Neon at its top level, not on the key. Two places are built by Gemini (the way in and the plants), so their checks go to Grok 4.7 at its top level instead, because no one grades their own work (the user's rule of 9 December). Each stopped place restarts at the check it stopped on.
 - About 12:13 AM (to the world thread, instead of answering the question box "Who should check the town's changes from now on?", which had been open since about 11:12 PM): "I don't understand what the results of that picture are supposed to be telling me. In order to make a choice"
   - Claude's note: answered in the chat in plain words, with the choice asked again. The open question box kept the world thread from sending the 11:55 PM hourly update; it went out at about 12:15 AM.
 ## 2026-12-10

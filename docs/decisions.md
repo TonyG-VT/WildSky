@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 12:45 AM (to the world thread): "Childs nose is also now sharp and pointy and doesn't have nostrial"
+  - Claude's note: a statement, and right: the mold's nose is a soft round bulb with two nostrils; the light version's tip came out pointed and its nostrils were lost. Like the lips, fixing it is part of matching the mold, so the face job rounds the tip and opens the nostrils right after the lips, before its next step, and shows the nose beside the mold.
 - About 12:40 AM (to the world thread, after the picture of the child's face, first step): "The child doesn't have lips anymore"
   - Claude's note: a statement, and right: the mold the user passed has lips; the light version had made them vague, and the eyes-and-mouth job's first step cut the mouth for the opening mouth and put plain rings in, so only the smile line was left. Fixing it is part of matching the mold (10:52 PM), so the job puts the mold's lips back now, before its next step, and shows the mouth beside the mold.
 - 12:23 AM (to the demo thread, in its question box), answering "How should each math stop in Aetherwild end?" (the panel's research was in the question): "Whole list + done point (Recommended)"

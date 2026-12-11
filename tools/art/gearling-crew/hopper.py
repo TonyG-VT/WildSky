@@ -835,6 +835,20 @@ def oval_link(name, a, b, half, across, mat, cs, waist=0.70, rim=0.0012, web=0.0
     return CK.join(parts, name)
 
 
+# the shade between the chain's two rows of plates in Look C: a warm dark brown (sRGB), its brass seen in shade
+SHADE_BRASS = (0.30, 0.21, 0.115)
+
+
+def own_plain(crew, key, rgb, rough, metal=0.0):
+    """One of this body's own plain materials (a colour the kit has no key for): made with the kit's plain recipe
+    and entered in the kit's tables for this build alone, so the finish paints it as it paints 'dark'. rgb is sRGB."""
+    CM.NOMINAL.setdefault(key, (tuple(rgb), rough, metal))
+    mats = crew.mats
+    if key not in mats.mats:
+        mats.mats[key] = mats._plain(key, tuple(rgb), rough, metal)
+    return mats.mats[key]
+
+
 def rocker_parts(crew, cs):
     """What Look C draws between the core and the front left leg, in that leg's frame (x across, y out from the
     body's axis, z up). A level rocker shaft from the cage out to that leg's strut, ROCKER_Z up, with a ringed collar
@@ -845,12 +859,13 @@ def rocker_parts(crew, cs):
     of the shaft's inner boss through it; under the collars one roller chain as Look C draws it at 28 times: its
     two rows of side plates 10 to 15 mm apart, four links of 14 mm in each from a stud on its collar, the first
     link leaning out toward the leg; between the rows a fat brass roller at the first pin and at the foot and a
-    slim one at the two pins between; behind them a dark guard plate (the picture's gap between the rows is black,
-    never the backdrop); and from the outer row's last pin a short crank arm to the hip joint's pin, so the run
-    ends in the leg's joint. All of it brass but the guard. Each pin's place is the picture's, through the fitted
-    camera. What the chain works, the picture does not settle (FRAMES-PENDING 5)."""
+    roller at each pin between, each about six tenths of the pitch across as the picture's fat roller is (8 of
+    13.5 pixels); behind them a guard plate in shaded brass (the picture's slot between the rows is a warm dark
+    brown, never black and never the backdrop); and from the outer row's last pin a short crank arm to the hip
+    joint's pin, so the run ends in the leg's joint. Each pin's place is the picture's, through the fitted camera.
+    What the chain works, the picture does not settle (FRAMES-PENDING 5)."""
     seg = crew.seg
-    brass, dark = crew.mat('brass'), crew.mat('dark')
+    brass, shade = crew.mat('brass'), own_plain(crew, 'shade-brass', SHADE_BRASS, 0.66)
     along = T(0.0, 0.0, ROCKER_Z) @ R('X', -90.0)
     ring = lambda y0, y1: [(0.0078, y0), (0.0090, y0 + 0.0012), (0.0090, (y0 + y1) / 2 - 0.0008),
                            (0.0083, (y0 + y1) / 2), (0.0090, (y0 + y1) / 2 + 0.0008), (0.0090, y1 - 0.0012),
@@ -882,15 +897,15 @@ def rocker_parts(crew, cs):
                   for p in pins[1:]]
         parts += [pin(crew, 'link-head', p, 0.0023, 0.0007, 'brass', segs=seg(12, 8), shift=x1 + 0.0017)
                   for p in pins]
-    for i, r in ((1, 0.0040), (2, 0.0022), (3, 0.0022), (4, 0.0040)):
+    for i, r in ((1, 0.0050), (2, 0.0045), (3, 0.0045), (4, 0.0047)):
         (y0, z), (y1, _) = rows[0][i], rows[1][i]
-        lap = 0.0010 if r > 0.003 else 0.0004               # how far a roller's end laps over a plate's eye
+        lap = 0.0010                                        # how far a roller's end laps over a plate's eye
         parts.append(CK.xform(CK.disc('roller', r, y0 + eye - lap, y1 - eye + lap, segs=seg(16, 8), mat=brass,
                                       edge=min(0.0009, r * 0.3)), T(x1, 0.0, z) @ R('X', -90.0)))
     inner, outer = rows
     parts.append(plate('chain-guard', [(inner[0][0], 0.1795)] + list(inner[:4]) + [(inner[4][0], inner[4][1] - 0.001),
                                        (outer[4][0], outer[4][1] - 0.001)] + list(outer[3::-1])
-                       + [(outer[0][0], 0.1795)], x0 - 0.0028, x0 - 0.0016, dark, round_by=0.0))
+                       + [(outer[0][0], 0.1795)], x0 - 0.0028, x0 - 0.0016, shade, round_by=0.0))
     # the crank: from the outer row's last pin to the hip joint's pin, just in front of that joint's stud
     foot, cx = outer[4], 0.0140
     parts += [

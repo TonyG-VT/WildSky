@@ -186,8 +186,40 @@ def _frames(seconds):
 
 
 def clip_table():
-    """The hopper's clips: lengths (whole frames at 30 a second) and what the game needs to play them."""
-    return {}
+    """The hopper's clips: lengths (whole frames at 30 a second) and what the game needs to play them. It gets about
+    by hopping, all four pads together, so each getting-about clip is one hop: stance_frames with its pads on the
+    floor, then flight_frames in the air. The time in the air sets the height (g t^2 / 8), and clips/hopper.mjs
+    takes both counts from here."""
+    def hop(stance, flight, what, **more):
+        air = flight / 30.0
+        return dict({'length': (stance + flight) / 30.0, 'loop': True}, stance_frames=stance, flight_frames=flight,
+                    hop_height_m=round(9.81 * air * air / 8.0, 4), what=what, **more)
+
+    takeoff, air = 24, 18                                   # the jump's frames: it leaves the floor, and its flight
+    t = {
+        'idle': {'length': 6.0, 'loop': True, 'what': 'stands on its four pads: breathes on its springs and looks '
+                                                      'round slowly, the cover leading'},
+        'hop': hop(4, 7, 'gets about: hops forward in place, all four pads together; play it faster to go faster',
+                   ground_speed_mps=0.25),
+        'turn.left': hop(4, 7, 'turns on the spot to its left in small hops, the cover leading', turn_deg_per_s=78.7),
+        'turn.right': hop(4, 7, 'turns on the spot to its right', turn_deg_per_s=78.7),
+        'follow': hop(3, 8, 'follows the child: keen, higher hops, leaning in and looking up', ground_speed_mps=0.35),
+        'hold': {'length': 1.0, 'loop': True, 'what': 'stops and holds perfectly still to be counted'},
+        'fold': {'length': 3.4, 'loop': False, 'ends_in': 'block', 'what': 'packs down into its 20 cm block'},
+        'unfold': {'length': 3.0, 'loop': False, 'starts_in': 'block', 'what': 'opens out of the block'},
+        'clasp': {'length': 1.2, 'loop': False, 'starts_in': 'block', 'ends_in': 'block',
+                  'what': 'the block swings its hooks out to link with its neighbours'},
+        'unclasp': {'length': 1.0, 'loop': False, 'starts_in': 'block', 'ends_in': 'block',
+                    'what': 'the hooks fold back down'},
+        'lap': hop(3, 5, 'runs laps in the bead wheel: quick low hops, head down', ground_speed_mps=0.35),
+        'happy': {'length': 2.4, 'loop': False, 'what': 'a happy reaction: three little hops on the spot, turning '
+                                                       'one way and the other, the cover wagging, smiling eyes'},
+        'jump': {'length': 80 / 30.0, 'loop': True, 'takeoff_s': takeoff / 30.0, 'land_s': (takeoff + air) / 30.0,
+                 'jump_height_m': round(9.81 * (air / 30.0) ** 2 / 8.0, 4),
+                 'what': 'its skill: winds its springs down, jumps high, lands on them and settles'},
+        'blink': {'length': 16 / 30.0, 'loop': False, 'what': 'both eyes blink (the game also blinks them itself)'},
+    }
+    return t
 
 
 def outline_along(pts, half, cap_segs=8):
@@ -511,7 +543,8 @@ def leg_parts(crew):
             'spring_along': [round(float(v), 6) for v in (0.0, along[0], along[1])],
             'foot_slide': [round(float(v), 6) for v in (0.0, down[0], down[1])],
             'foot_slide_room_m': [round(rod_top - 0.039, 6), round(s1 - rod_top, 6)],
-            'stay_rest_m': round(stay_len, 6)}
+            # the stay's rod (0.25 to 0.9 of its rest length) must keep its inner end inside the barrel (0.07 to 0.5)
+            'stay_rest_m': round(stay_len, 6), 'stay_range_m': [round(stay_len * 0.82, 6), round(stay_len * 1.25, 6)]}
 
 
 def plan_gauge(x, y, hx, hy, rf, rb, hyf=None):
@@ -1352,13 +1385,13 @@ def design_room(sc, crew, room):
     return was
 
 
-def design_shot(crew, camera_json, path, samples=40, windows=()):
+def design_shot(crew, camera_json, path, samples=40, windows=(), pose=None, block=0.0):
     """One picture from a fitted design camera (a CAMERA.json with run/calibrate_camera.py's keys), at the picture's
-    size, and close-ups of it (see close_ups)."""
+    size, and close-ups of it (see close_ups). `pose` (glTF axes, as a clip gives it) stands the body in a pose."""
     with open(camera_json) as f:
         cam = json.load(f)
     size = (cam['width'], cam['height'])
-    crew.stage()
+    crew.stage(pose, block)
     sc = crew._studio(samples, size)
     use_gpu(sc)
     d = Vector(cam['position']) - Vector(cam['target'])
@@ -1467,7 +1500,8 @@ def main(argv):
             out_dir = a
         i += 1
     if out_dir is None:
-        raise SystemExit('usage: hopper.py -- OUT_DIR [--lite] [--raw RAW] [--rig-only] [--preview POSES.json]')
+        raise SystemExit('usage: hopper.py -- OUT_DIR [--lite] [--raw RAW] [--rig-only] [--preview POSES.json]'
+                         ' [--design CAMERA.json]')
     os.makedirs(out_dir, exist_ok=True)
     crew = build(lite='--lite' in flags, tex=tex)
     rep = crew.report()
@@ -1475,6 +1509,12 @@ def main(argv):
     print('hopper:', json.dumps(rep))
     if '--rig-only' in flags:
         preview_rig(crew, os.path.join(out_dir, 'preview-rig.json'))
+        return
+    if design and poses:                                # a clip's poses from the design's own camera
+        with open(poses) as f:
+            for shot in json.load(f)['shots']:
+                design_shot(crew, design, os.path.join(out_dir, shot['file']), pose=shot.get('pose'),
+                            block=shot.get('block', 0.0))
         return
     if design or beside or other:
         if design:

@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 5:21 PM (to the world thread): "Restart what the demo thread was working on as well"
+  - Claude's note: the world lead passed this to the demo lead, which owns those four paused jobs: the Gearlings rework and companions round 5 move to Codex (GPT-6.3 Astra at "ultra"), each carrying on from its saved hand-over with its approved job words; the boards blind re-check stays on Gemini and the c14-shelf camera sweep on Kimi, so no one grades their own work.
 - About 5:20 PM (to the world thread, while Claude was checking the pause): "Stop asking me permission. I gave you bypass permission." Then: "Continue."
   - Claude's note: at about 5:18 PM the eight most important paused jobs restarted on Codex (GPT-6.3 Astra at "ultra", Codex account 1), each carrying on from its saved hand-over with its approved job words and a free stage checker: the boy's hair, face and clothes; the ferry; the town stone; the waterfall; Bea; Gale. At about 5:22 PM the way in, windmill, square and island restarted with Codex (GPT-6.3 Astra) as their builder and Gemini still checking. The other six (Plum, Mara's drawings, the flyer, rover and tractor, the lesson spots) follow once the Codex account's weekly allowance shows it can hold them.
 - About 5:10 PM (to the world thread): "I Switch to a brand new Claude account. It's only the middle tier. We'll get the Ultra account here soon, but we're still going to run what we were doing on the key with Fable on the new ChatGPT 6.3 Astra."

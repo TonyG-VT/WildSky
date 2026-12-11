@@ -68,16 +68,18 @@ COWL_SHAPE = dict(r_front=0.0545, r_back=0.0565, z0=0.222, z_top=0.3248, p=4.02,
 # a slim rolled lip (crop column 358: its pale top edge at 387.5 and its under edge at 394.7, so 0.2241 and 0.2166 m
 # up; at the outline it stands 2 px outside the wall), with 10 mm of wall between it and the clasp plate.
 BRIM = (0.006, 0.002)
-# The eyes: each ball's front (the pupil, looking straight) at (+-EYE_X, EYE_Y, EYE_Z), as the picture's two pupils
-# solve; the bezel looks straight ahead and EYE_TILT up; the ball looks EYE_GAZE_UP from that. Look C draws this
-# body's irises tucked under the upper lids with white below them only (the near eye, crop pixels: lid's edge 351,
-# iris 357 to 374, white to 379): a rest look 1 degree above the eye's own line. (The digger's is 5 degrees below
-# it, which leaves a band of white under the lid here: the first check's "sad" read.) The pupil sits a little
-# inside the ball, so from the picture's side it draws 4 px behind the ball's front: the numbers below are the ones
-# that put the drawn irises and openings on the picture's (all within a pixel).
-EYE_X, EYE_Y, EYE_Z = 0.0455, -0.1142, 0.2604
+# The eyes: each ball's centre at (+-EYE_X, EYE_Y, EYE_Z), where the picture's two openings and pupils solve; the
+# bezel looks straight ahead and EYE_TILT up; the ball rests looking EYE_GAZE_UP above that and EYE_GAZE_IN toward
+# the other eye. Look C draws this body's irises tucked under the upper lids, with white below them and at the outer
+# corners only (the near eye down crop column 468: lid's edge 347, iris to 373, white to 378; the catchlight lies over
+# the pupil's top), so the rest look is raised until the lid's edge covers the iris's top (iris_gap_deg below zero
+# in the rig map; the game's lids then keep that cover as the eyes move). The picture's lids also slant 4 px lower at
+# the outer corners; the kit's are level and stay so. The digger's rest look is 5 degrees below its bezel's line,
+# which leaves a band of white under the lid here: the first check's "sad" read.
+EYE_X, EYE_Y, EYE_Z = 0.0455, -0.08743, 0.25616
 EYE_TILT = 8.0
-EYE_GAZE_UP = 1.0
+EYE_GAZE_UP = 5.5
+EYE_GAZE_IN = 2.5
 # The kit's bezel eye at the size Look C draws on this body: the opening 42 mm across (32 px wide in the crop, seen
 # 38.6 degrees round) in a slim collar 5 mm wide, the iris 0.62 of the opening and the pupil half the iris (the
 # digger's proportions are 0.6 and a half), the lids resting at the same 12.8%, the lower lid's rim only just
@@ -106,12 +108,16 @@ KNEE = (0.1751, 0.1674)
 ANKLE = (LEG_R, 0.027)             # the footpad's pivot
 SHIN_LEN = 0.082                   # the shin's housing, from the knee toward the ankle
 STUD = (0.1548, 0.1467)            # on the long link, 0.7 of the way up: the spring hangs under it
-SPRING_TOP = (0.1629, 0.1392)      # the spring strut's upper pivot, at the long link's lower edge
-SPRING_LOW = (0.1862, 0.0821)      # its collar on its rod
-ROD_FOOT = (0.2045, 0.0377)        # that rod's pivot on the ankle bracket
+SPRING_TOP = (0.1606, 0.1382)      # the spring strut's upper pivot, under the long link's stud
+SPRING_LOW = (0.1839, 0.0811)      # its collar on its rod
+ROD_FOOT = (0.2022, 0.0367)        # that rod's pivot on the ankle bracket
 SPRING_X = -0.0035                 # the spring strut stands this far across from the leg's middle plane (the
 #                                    front leg shows its coil beside the shin and its rod beside the shin's)
-SPRING_COIL = (0.0092, 0.0013, 13.0)   # the coil: radius to the wire's middle, the wire's radius, turns
+# The coil, read along and across the near side leg's strut in the picture: eight open turns of 3.4 mm wire, 21 px
+# across, from 12 mm under the upper pivot (a stem and a two-ringed cap fill that) down to the collar; the backdrop
+# shows between the turns beside a slim guide tube. (radius to the wire's middle, the wire's radius, turns, where
+# the coil starts under the pivot)
+SPRING_COIL = (0.0092, 0.0017, 8.0, 0.0122)
 STAY_IN = (0.0835, 0.1345)         # the stay's barrel pivots on the strut, just above the hip
 STAY_OUT = (0.1555, 0.1622)        # its rod's pivot on the long link's upper edge, beside the knee
 LEGS = {'fl': (1.0, -1.0), 'fr': (-1.0, -1.0), 'rl': (1.0, 1.0), 'rr': (-1.0, 1.0)}
@@ -272,7 +278,7 @@ def leg_parts(crew):
     knee. Returns what the clips need to know."""
     seg = crew.seg
     brass, steel, dark = (crew.mat(k) for k in ('brass', 'steel', 'dark'))
-    coil_steel = crew.mat('cast-iron')
+    coil_steel, guide = crew.mat('worn-steel'), crew.mat('antique-brass')
     cs = seg(8, 5)
     knee, ankle = _v2(KNEE), _v2(ANKLE)
     down, shin_len = unit2(KNEE, ANKLE)
@@ -349,17 +355,18 @@ def leg_parts(crew):
     # the spring strut: the coil with its cap (they squeeze along the strut), the rod with its collar
     along, strut_len = unit2(SPRING_TOP, ROD_FOOT)
     coil_len = unit2(SPRING_TOP, SPRING_LOW)[1]
-    cr, cw, turns = SPRING_COIL
+    cr, cw, turns, coil_top = SPRING_COIL
     frame = CP.mat_from_frame(tuple(P3(SPRING_TOP, SPRING_X)), (1.0, 0.0, 0.0),
                               tuple(np.cross((0.0, along[0], along[1]), (1.0, 0.0, 0.0))), (0.0, along[0], along[1]))
-    coil_top = 0.0078
     crew.template('spring', CK.xform(CK.join([
-        CK.sweep('spring', CK.helix_pts(cr, coil_top, coil_len, turns, per_turn=seg(14, 8)), cw, segs=seg(6, 4),
+        CK.sweep('spring', CK.helix_pts(cr, coil_top, coil_len, turns, per_turn=seg(16, 9)), cw, segs=seg(8, 5),
                  mat=coil_steel),
-        CK.disc('spring-cap', cr + cw + 0.0006, 0.0032, coil_top, segs=seg(18, 10), mat=brass, edge=0.0008),
-        CK.disc('spring-neck', 0.0042, -0.0005, 0.0036, segs=seg(12, 8), mat=brass),
-        CK.disc('spring-core', cr - cw - 0.0014, coil_top - 0.0005, coil_len, segs=seg(12, 8), mat=dark)], 'spring'),
-        frame))
+        CK.disc('spring-neck', 0.0029, -0.0005, 0.0066, segs=seg(12, 8), mat=brass),
+        CK.disc('spring-cap', cr + cw + 0.0008, 0.0060, 0.0086, segs=seg(18, 10), mat=brass, edge=0.0008),
+        CK.disc('spring-cap-neck', cr - 0.0012, 0.0084, 0.0102, segs=seg(18, 10), mat=brass),
+        CK.disc('spring-seat', cr + cw + 0.0003, 0.0100, coil_top + 0.0004, segs=seg(18, 10), mat=brass, edge=0.0006),
+        CK.disc('spring-guide', 0.0052, coil_top - 0.0005, coil_len - 0.0005, segs=seg(12, 8), mat=guide)],
+        'spring'), frame))
     crew.template('spring-rod', CK.xform(CK.join([
         CK.disc('spring-rod', 0.0042, coil_len - 0.020, strut_len, segs=seg(12, 8), mat=steel),
         CK.disc('spring-collar', cr + cw + 0.0006, coil_len, coil_len + 0.0045, segs=seg(18, 10), mat=brass,
@@ -457,15 +464,14 @@ def cowl_warp(**over):
 
 def eye_frames(warp, geo):
     """Each bezel eye's place and axes on the cover (for the Skin's place and axes): z out of the eye (straight
-    ahead, tilted EYE_TILT up), y up, x to the Gearling's left; its painted-face centre where the ball's front,
-    looking EYE_GAZE_UP from that, comes to (+-EYE_X, EYE_Y, EYE_Z). Also how far each face centre stands in front
-    of the cover (the tube the eye sits on)."""
-    t, look = math.radians(EYE_TILT), math.radians(EYE_TILT + EYE_GAZE_UP)
+    ahead, tilted EYE_TILT up), y up, x to the Gearling's left; its painted-face centre where the ball's centre
+    comes to (+-EYE_X, EYE_Y, EYE_Z). Also how far each face centre stands in front of the cover (the tube the eye
+    sits on)."""
+    t = math.radians(EYE_TILT)
     x, y, z = (1.0, 0.0, 0.0), (0.0, math.sin(t), math.cos(t)), (0.0, -math.cos(t), math.sin(t))
-    gaze = np.array([0.0, -math.cos(look), math.sin(look)])
     places, axes, proud = {}, {}, {}
     for side, sx in (('L', 1.0), ('R', -1.0)):
-        ball = np.array([sx * EYE_X, EYE_Y, EYE_Z]) - gaze * geo['r']
+        ball = np.array([sx * EYE_X, EYE_Y, EYE_Z])
         o = ball + np.array(z) * geo['h_face']
         lo, hi = 0.0, 0.2                    # back along the eye's own axis to the cover
         for _ in range(60):
@@ -476,6 +482,20 @@ def eye_frames(warp, geo):
                 hi = mid
         places['eye.' + side], axes['eye.' + side], proud[side] = tuple(o), (x, y, z), (lo + hi) / 2
     return places, axes, proud
+
+
+def turn_eyes_in(crew, eyes, deg):
+    """Rest each eye turned `deg` in toward the other about its own up line, as Look C draws them (the two rest
+    looks then meet about a metre ahead). The kit's eyes rest side by side: this turns the ball's copies on each
+    eye joint and the rig map's forward line, which is the pose the game itself makes for a point that near."""
+    for side, sx in (('L', 1.0), ('R', -1.0)):
+        own = [inst for inst in crew.instances + crew.glass if inst.joint == 'eye.' + side]
+        at, up = own[0].matrix.translation.copy(), own[0].matrix.col[2].xyz.normalized()
+        turn = Matrix.Translation(at) @ Matrix.Rotation(math.radians(-sx * deg), 4, up) @ Matrix.Translation(-at)
+        for inst in own:
+            inst.matrix = turn @ inst.matrix
+        eyes[side]['forward'] = CK.gltf_vec(-own[0].matrix.col[1].xyz)
+        eyes[side]['gaze_in_deg'] = deg
 
 
 def clasp_frames(warp):
@@ -603,6 +623,7 @@ def build(lite=False, tex=None):
     for i in range(len(rivets.materials)):
         rivets.materials[i] = crew.mat('paint')
     eyes = CP.add_bezel_eyes(crew, skin, 'cowl', EYE_GEO, gaze_up=EYE_GAZE_UP)
+    turn_eyes_in(crew, eyes, EYE_GAZE_IN)
     clasp = CP.add_clasps(crew, skin, 'cowl')
     hasp_parts(crew, skin, clasp)
 

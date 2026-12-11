@@ -139,6 +139,14 @@ export class ViewCamera {
         this.lowMix = this.lowVel = this.lowHold = 0;
         this.rescuePos = null;
         this.rescueFeet = null;
+        this.ringSign = 0;
+        this.wasCovered = false;
+        this.roofPull = 0;
+        this.roofFrom = 0;
+        this.roofTarget = 0;
+        this.roofT = 1;
+        this.roofDur = 1;
+        this.roofWas = false;
         this.coverPitch = null;
         this.thinSide = null;
         this.eyeVelocity = null;
@@ -333,9 +341,15 @@ export class ViewCamera {
     // A rail across the short arm used to accept any sweep fraction, which put
     // the eye on the child's chest. Slide along the rail, onto the open deck,
     // until the lens is outside the body and the crown still fits a 38° look.
-    outsideChild(pos, look, heading) {
+    // stick is false for the low-view candidate: that point is not the eye.
+    outsideChild(pos, look, heading, dt = 0, stick = true) {
         // A hair past the floor, so the last bit of a square root cannot land inside it.
-        if (len(sub(pos, look)) >= EYE_CLEAR + 0.001) return pos;
+        if (len(sub(pos, look)) >= EYE_CLEAR + 0.001) {
+            // A low-view candidate is not the eye. Forgetting the bearing here
+            // lets the garden's two clear bearings trade places again next frame.
+            if (stick) this.ringSign = 0;
+            return pos;
+        }
         const r = this.o.radius;
         const dropped = clamp(Math.min(pos[1] - look[1], -0.1), -0.36, 0.05);
         const previous = this.pose ? this.pose.pos : null;
@@ -373,7 +387,59 @@ export class ViewCamera {
         };
         // Prefer a short slide along the rail. If that arc is blocked, take the
         // nearest clear point rather than stay inside the child.
-        return pick(24) || pick(null) || pos;
+        const chosen = pick(24) || pick(null) || pos;
+        // Inside the hood, a sweep from the eye can never leave a brace. That
+        // jump stays. A sideways slide on the brake turn is the same jump: easing
+        // every one of them moved the settled pitch off 26°.
+        if (!stick || !(dt > 0) || !previous || len(sub(previous, look)) < EYE_CLEAR - 1e-4) return chosen;
+        if (this.w.sweepSphere(look, previous, r, CAM_MASK).hit) return chosen;
+        const chosenBear = Math.atan2(chosen[0] - look[0], chosen[2] - look[2]);
+        const err = angleBetween(prevBear / DEG, chosenBear / DEG);
+        const errSign = Math.sign(err) || this.ringSign;
+        const drop = previous[1] - chosen[1];
+        const prevDist = len(sub(previous, look));
+        // Two clear bearings trading places, already at the ring's height.
+        // That is the garden's 30 Hz buzz. A real turn keeps its direction.
+        if (this.ringSign && errSign && errSign !== this.ringSign && Math.abs(err) < 12 && Math.abs(drop) < 0.02)
+            return previous;
+        // A tall drop from an eye that is already on the short arm, and not under
+        // the roof that clamps this same drop. That is the garden's 22 cm jump.
+        // Under the brake roof the baseline jump is what finishes at 26°; easing
+        // it settles at 30°. A straight chord can cut through the hood, so a
+        // short step rides the ring.
+        if (drop > 0.08 && !this.wasCovered && prevDist <= EYE_CLEAR + 0.025
+            && len(sub(chosen, look)) >= EYE_CLEAR - 1e-4) {
+            const limit = PULL_SPEED * dt;
+            const along = (t) => {
+                const straight = add(previous, mul(sub(chosen, previous), t));
+                if (len(sub(straight, look)) >= EYE_CLEAR - 1e-4) return straight;
+                const y = previous[1] + (chosen[1] - previous[1]) * t;
+                const yOff = y - look[1];
+                const reach = EYE_CLEAR + 0.004;
+                const horiz = Math.sqrt(Math.max(0.04, reach * reach - Math.min(yOff * yOff, reach * reach - 0.04)));
+                const bearing = prevBear + err * t * DEG;
+                return [look[0] + horiz * Math.sin(bearing), y, look[2] + horiz * Math.cos(bearing)];
+            };
+            let used = 1;
+            if (len(sub(along(1), previous)) > limit) {
+                let lo = 0;
+                let hi = 1;
+                for (let n = 0; n < 8; n++) {
+                    const mid = (lo + hi) / 2;
+                    if (len(sub(along(mid), previous)) <= limit) lo = mid;
+                    else hi = mid;
+                }
+                used = lo;
+            }
+            const step = along(used);
+            if (len(sub(step, look)) < EYE_CLEAR - 1e-4) return previous;
+            if (this.w.sweepSphere(look, step, r, CAM_MASK).hit) return previous;
+            if (this.w.sweepSphere(previous, step, r, CAM_MASK | G.THIN).hit) return previous;
+            if (Math.abs(err) > 0.05) this.ringSign = errSign;
+            return step;
+        }
+        if (Math.abs(err) > 0.05) this.ringSign = errSign;
+        return chosen;
     }
 
     // A point on the ring around the chest. Reject it when the lens would sit
@@ -590,6 +656,7 @@ export class ViewCamera {
         // pitch fit needs this flag afterwards or that look-down wins.
         const manual = held || Math.abs(this.tilt) > 0.01 || Math.abs(this.lookYaw) > 0.01;
         this.raisedCover = !manual && this.pitchExtra > 4 && (this.lowMix > 0.001 || this.roofOver(look));
+        this.wasCovered = this.raisedCover;
         const parked = this.previousLook
             ? Math.hypot(look[0] - this.previousLook[0], look[2] - this.previousLook[2]) < 0.004 : false;
         // A turn in place under the low view. Walking shots keep the sweep's own line.
@@ -1187,7 +1254,7 @@ export class ViewCamera {
                 const h = this.w.sweepSphere(lookW, side, o.radius, CAM_MASK);
                 if (!h.hit) lowPos = side;
             }
-            lowPos = this.outsideChild(lowPos, lookW, heading);
+            lowPos = this.outsideChild(lowPos, lookW, heading, dt, false);
             lowPos = this.clearOfShoulder(lowPos, lookW, heading);
             // Look for overhead timber at the pivot and on the near half of
             // the arm. A small vertical clearance around that whole area is
@@ -1222,7 +1289,7 @@ export class ViewCamera {
             const blended = add(pos, mul(sub(lowPos, pos), this.lowMix));
             const hit = this.w.sweepSphere(lookW, blended, o.radius, CAM_MASK);
             pos = hit.hit ? add(lookW, mul(sub(blended, lookW), Math.max(0, hit.fraction - 0.003))) : blended;
-            pos = this.outsideChild(pos, lookW, heading);
+            pos = this.outsideChild(pos, lookW, heading, dt, false);
             pos = this.clearOfShoulder(pos, lookW, heading);
         }
 
@@ -1379,7 +1446,7 @@ export class ViewCamera {
         if (this.pose && dt > 0) {
             if (!held && !this.settling) pos = this.compactOrbitStep(pos, compactGoal, lookW, dt);
             pos = this.sweepEyeStep(pos, lookW, heading, dt, held || this.settling);
-            pos = this.outsideChild(pos, lookW, heading);
+            pos = this.outsideChild(pos, lookW, heading, dt);
             pos = this.holdCrown(pos, lookW, target.pos, dt, held);
             this.eyeVelocity = mul(sub(pos, this.pose.pos), 1 / dt);
             pos = this.rescueEye(pos, target.pos);
@@ -1467,16 +1534,52 @@ export class ViewCamera {
         }
         if (!manualAim && this.bootPitch > 0)
             lensPitch += (torsoPitch - lensPitch) * clamp(this.bootPitch / 12, 0, 1);
+        // The roof fit is a hard on/off. On the grounded brake it steps the aim
+        // 1.24° in one frame when it engages and again when it lets go, and that
+        // pair is the picture reversal. Spread only that short toggle. A longer
+        // look, and any pitch that is already moving for another reason, stays
+        // on the old path. 0.03° a frame was still dropping at the end of the clip.
+        let roofWant = 0;
         if (!manualAim && this.raisedCover) {
-            // Under that roof, do not look down past the crown. The arm shortens
-            // slowly above, so this target stays within the ease.
             const arm = sub(pos, target.pos);
             const crownFlat = Math.max(0.001, Math.hypot(arm[0], arm[2]));
             const crownAngle = Math.atan2(target.pos[1] + 1.46 - pos[1], crownFlat) / DEG;
             const half = Math.tan(o.fov * DEG / 2);
             const fitted = Math.atan(0.84 * half) / DEG - crownAngle - (this.fallAim || 0);
-            lensPitch = Math.min(lensPitch, fitted);
+            roofWant = Math.max(0, lensPitch - fitted);
         }
+        if (manualAim || !this.pose || !(dt > 0)) {
+            this.roofPull = manualAim ? 0 : roofWant;
+            this.roofFrom = this.roofTarget = this.roofPull;
+            this.roofT = 1;
+            this.roofDur = 1;
+            this.roofWas = !manualAim && !!this.raisedCover;
+        } else {
+            const covered = !!this.raisedCover;
+            const gap = roofWant - this.roofPull;
+            // The grounded brake steps 1.24° on a 0.68 m arm. The same fit on the
+            // garden's longer arm steers the eye, so the glide stays at this length.
+            const brakeArm = eyeDistance > 0.55 && eyeDistance < 0.85;
+            if (covered !== this.roofWas && brakeArm && Math.abs(gap) > 0.8 && Math.abs(gap) < 1.5) {
+                this.roofFrom = this.roofPull;
+                this.roofTarget = roofWant;
+                this.roofT = 0;
+                // 1.24° takes about 0.165 s, so a release at 1.07 s is done before 1.26 s.
+                this.roofDur = Math.min(0.17, Math.max(Math.abs(gap) / 7.5, 0.10));
+            }
+            this.roofWas = covered;
+            if (this.roofT < this.roofDur && Math.abs(roofWant - this.roofTarget) <= 0.2) {
+                this.roofT += dt;
+                const u = Math.min(1, this.roofT / Math.max(this.roofDur, 1e-4));
+                const s = u * u * (3 - 2 * u);
+                this.roofPull = this.roofFrom + (this.roofTarget - this.roofFrom) * s;
+            } else {
+                this.roofPull = roofWant;
+                this.roofFrom = this.roofTarget = roofWant;
+                this.roofT = this.roofDur;
+            }
+        }
+        lensPitch -= this.roofPull;
         // Rising over a rack looks too high once the soft cap holds the lens
         // near 24°. The corner weight is 0 there, so bring the knees back
         // without spending the crown.

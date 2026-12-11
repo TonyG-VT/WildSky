@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 5:57 AM (to the world thread, the answer button "Yes, rebuild it", to Claude's question "Rebuild the boy's hair in Blender the lessons' way?"): "Yes, rebuild it"
+  - Claude's note: the boy's hair is to be rebuilt in Blender with the courses' hair curves (guides on his scalp, clumps, then a game piece), with Tripo's fitted hair used only as a guide to its overall shape. As promised, Claude shows the job's exact words before it starts; the current Tripo-hair job keeps running until the user says yes to those words.
 - About 5:55 AM (to the world thread, after Claude recommended rebuilding the boy's hair in Blender the lessons' way, while the question box "Rebuild the boy's hair in Blender the lessons' way?" was open): "I'm pretty sure you don't sculpt hair, from the lessons I've seen."
   - Claude's note: before that, the user asked at about 5:53 AM: "Shouldn't the hair be designed and made in Blender, like it's taught in the lessons?" Claude's catalog of the CG Boost courses agrees with the user: the lessons grow hair from hair curves in Geometry Nodes ("Introduction to Hair Curves", lesson 22.02), with guide strands placed on the scalp, clumps, and noise toward the tips. The course's own notes say that for a browser game the curves are turned into hair cards or a baked hair mesh. Nothing sculpted. The boy's current hair is Tripo's, fitted in Blender; nothing has changed yet.
 - About 5:31 AM (to the world thread, answering the question box "The grabber's design picture leaves 11 small things open, and the build made a choice for each (listed beside the first answer). Keep all 11 of the build's choices?"): "Keep all 11 (Recommended)"

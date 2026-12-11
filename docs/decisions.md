@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:27 PM (to the world thread, in its question box, shown the paddle boat Gearling beside its Look C design), answering "Does it pass, or does it get the same polished, shiny metal fix?": "Same shiny fix (Recommended)"
+  - Claude's note: the option wording is Claude's; the pick is the user's. Same as the crawler. The Gearlings still building (rover, flyer, hopper) are told to meet the same polished, shiny standard.
+
 - About 2:26 PM (to the world thread, in its question box, shown the crawler Gearling beside its Look C design), answering "Does it pass, or does it get the same polished, shiny metal fix?": "Same shiny fix (Recommended)"
   - Claude's note: the option wording is Claude's; the pick is the user's. The crawler's shell and metal get polished and shiny like the passed Gearlings; nothing else changes; then back to the user.
 

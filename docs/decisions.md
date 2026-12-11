@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 5:59 AM (to the world thread, while the hair job was being started): "I'm pretty sure we don't need Tripo for anything else regarding the character build. Everything else can be done as the lessons teach inside Blender."
+  - Claude's note: Claude asked whether "everything else" covers only the parts that go on a body (hair, clothes, face) or Bea's and Gale's bodies too, since the bodies came from Tripo pieces after the user's words of 10 December about 1:52 AM. Running Tripo-based character jobs at the time: the boy's clothes (Tripo clothes fitted in Blender), Bea's body (a new Tripo head) and Gale's body (Tripo pieces sized and joined). Nothing changed until the user answered.
 - About 5:58 AM (to the world thread, the answer button "Yes, start it", to Claude's question "Start the hair job as written, Fable on the key with a $150 limit?", after the job's words were shown in the chat): "Yes, start it"
   - Claude's note: the hair job (Fable 5.2 on the key, limit $150) started at 5:58 AM in ~/ai-runs/char-child/hair-curves/build. It learns the courses' hair-curve lessons first, then builds the boy's hair in Blender, with a blind check by Grok or Kimi at each stage. The Tripo-hair job was stopped at 5:58 AM; its fitted Tripo hair stays as the shape guide.
 - About 5:57 AM (to the world thread, the answer button "Yes, rebuild it", to Claude's question "Rebuild the boy's hair in Blender the lessons' way?"): "Yes, rebuild it"

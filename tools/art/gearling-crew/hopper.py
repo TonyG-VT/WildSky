@@ -29,6 +29,7 @@ if HERE not in sys.path:
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
+from mathutils.geometry import tessellate_polygon  # noqa: E402
 
 import crew_kit as CK  # noqa: E402
 import crew_mats as CM  # noqa: E402
@@ -111,8 +112,8 @@ STUD = (0.1548, 0.1467)            # on the long link, 0.7 of the way up: the sp
 SPRING_TOP = (0.1606, 0.1382)      # the spring strut's upper pivot, under the long link's stud
 SPRING_LOW = (0.1839, 0.0811)      # its collar on its rod
 ROD_FOOT = (0.2022, 0.0367)        # that rod's pivot on the ankle bracket
-SPRING_X = -0.0035                 # the spring strut stands this far across from the leg's middle plane (the
-#                                    front leg shows its coil beside the shin and its rod beside the shin's)
+SPRING_X = -0.0062                 # the spring strut stands this far across from the leg's middle plane (the
+#                                    front leg shows 6 to 7 mm of its coil's turns beside the housing)
 # The coil, read along and across the near side leg's strut in the picture: eight open turns of 3.4 mm wire, 21 px
 # across, from 12 mm under the upper pivot (a stem and a two-ringed cap fill that) down to the collar; the backdrop
 # shows between the turns beside a slim guide tube. (radius to the wire's middle, the wire's radius, turns, where
@@ -182,36 +183,63 @@ def outline_along(pts, half, cap_segs=8):
     return [tuple(p) for p in out]
 
 
-def pin(crew, name, at, r, half, mat='steel', segs=14):
-    """A pin or boss along X at a (y, z) point."""
+def pin(crew, name, at, r, half, mat='steel', segs=14, shift=0.0):
+    """A pin or boss along X at a (y, z) point, its middle `shift` across from the leg's middle plane."""
     ob = CK.disc(name, r, -half, half, segs=segs, mat=crew.mat(mat), edge=min(r * 0.25, 0.0012))
-    return CK.xform(ob, T(0.0, at[0], at[1]) @ R('Y', 90.0))
+    return CK.xform(ob, T(shift, at[0], at[1]) @ R('Y', 90.0))
 
 
-def pressed_link(name, path, widths, half_thickness, material, cap_segs):
-    """A pressed link. Its deep perimeter lip surrounds a recessed web on both broad faces."""
-    verts, faces = [], []
-    outlines = [outline_along(path, [w - inset for w in widths], cap_segs)
-                for inset in (0.0, 0.0022, 0.0036)]
-    perimeter = outlines[0]
-    if sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(perimeter, perimeter[1:] + perimeter[:1])) < 0:
-        for loop in outlines:
-            loop.reverse()
-    rings = []
-    for side in (-1, 1):
-        rings.append([])
-        for outline, depth in zip(outlines, (half_thickness, half_thickness, half_thickness - 0.0016)):
-            ring = list(range(len(verts), len(verts) + len(outline)))
-            rings[-1].append(ring)
-            verts.extend((side * depth, y, z) for y, z in outline)
-        outer, crown, web = rings[-1]
-        for a, b in ((outer, crown), (crown, web)):
-            for i in range(len(a)):
-                j = (i + 1) % len(a)
-                quad = (a[i], a[j], b[j], b[i])
+def slot_loop(a, b, half, corner, n=5):
+    """A slot's outline in a side view: from a to b down its middle, `half` wide each side, its four corners
+    rounded by `corner` (as much as `half` gives it round ends). Counter-clockwise."""
+    a = _v2(a)
+    d, length = unit2(a, b)
+    nrm = np.array([-d[1], d[0]])
+    corner = min(corner, half, length / 2.0)
+    pts = []
+    for cx, cy, a0 in ((length - corner, corner - half, -90.0), (length - corner, half - corner, 0.0),
+                       (corner, half - corner, 90.0), (corner, corner - half, 180.0)):
+        for k in range(n + 1):
+            t = math.radians(a0 + 90.0 * k / n)
+            p = a + d * (cx + corner * math.cos(t)) + nrm * (cy + corner * math.sin(t))
+            if not pts or float(np.linalg.norm(p - pts[-1])) > 1e-6:
+                pts.append(p)
+    if float(np.linalg.norm(pts[0] - pts[-1])) < 1e-6:
+        pts.pop()
+    return [tuple(float(v) for v in p) for p in pts]
+
+
+def pressed_link(name, path, widths, half_thickness, material, cap_segs, slots=(), depth=0.0022, sides=(-1.0, 1.0)):
+    """A pressed link: a flat bar (the side-view outline round `path`, `widths` wide each side of it, round ends)
+    from -half_thickness to +half_thickness across, with `slots` (outlines from slot_loop) pressed `depth` into its
+    broad faces on `sides`, each with its own floor and upright wall."""
+    outline = outline_along(path, widths, cap_segs)
+    if sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(outline, outline[1:] + outline[:1])) < 0:
+        outline.reverse()
+    verts, faces, rims = [], [], {}
+
+    def ring(loop, x):
+        verts.extend((x, float(y), float(z)) for y, z in loop)
+        return list(range(len(verts) - len(loop), len(verts)))
+
+    for side in (-1.0, 1.0):
+        x = side * half_thickness
+        cut = list(slots) if side in sides else []
+        loops = [ring(outline, x)] + [ring(s, x) for s in cut]
+        rims[side] = loops[0]
+        flat = [i for loop in loops for i in loop]
+        for tri in tessellate_polygon([[Vector(verts[i][1:]) for i in loop] for loop in loops]):
+            a, b, c = (verts[flat[k]] for k in tri)
+            ccw = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]) > 0.0
+            faces.append(tuple(flat[k] for k in (tri if ccw == (side > 0) else tri[::-1])))
+        for s, top in zip(cut, loops[1:]):
+            floor = ring(s, x - side * depth)
+            for i in range(len(top)):
+                j = (i + 1) % len(top)
+                quad = (top[i], top[j], floor[j], floor[i])
                 faces.append(quad if side > 0 else quad[::-1])
-        faces.append(tuple(web if side > 0 else web[::-1]))
-    left, right = rings[0][0], rings[1][0]
+            faces.append(tuple(floor if side > 0 else floor[::-1]))
+    left, right = rims[-1.0], rims[1.0]
     for i in range(len(left)):
         j = (i + 1) % len(left)
         faces.append((left[i], left[j], right[j], right[i]))
@@ -255,18 +283,46 @@ def hull(circles, n=12):
     return half(pts) + half(pts[::-1])
 
 
-def knuckle(crew, name, at, r, half, screw=0.0, mat='brass', turn=0.0):
-    """A pivot's barrel along X at a (r, z) point. `screw` is the radius of the slotted screw head on each of its
-    ends, the slot turned `turn` degrees."""
-    parts = [pin(crew, name, at, r, half, mat, segs=crew.seg(20, 12))]
-    if screw:
-        for side in (-1.0, 1.0):
-            head = CK.disc(name + '-screw', screw, 0.0, 0.0016, segs=crew.seg(14, 8), mat=crew.mat('brass'),
-                           edge=0.0005)
-            slot = CK.rbox(name + '-slot', (-screw * 0.9, -0.0007, 0.0010), (screw * 0.9, 0.0007, 0.00166),
-                           mat=crew.mat('dark'))
-            parts.append(CK.xform(CK.join([head, slot], name + '-screw'),
-                                  T(side * half, at[0], at[1]) @ R('Y', 90.0 * side) @ R('Z', turn)))
+def knuckle(crew, name, at, r, half, screw=0.0, mat='brass', turn=0.0, washer=0.0, boss=0.0, round_by=0.0,
+            waist=None, washer_h=0.0009, screw_h=0.0016, nut=None):
+    """A pivot's barrel along X at a (r, z) point. On each of its ends: `washer` is the radius of a raised ring
+    (`washer_h` tall), `screw` of a slotted screw head (`screw_h` tall, the slot turned `turn` degrees), `boss` of
+    a plain round stud. `nut` gives the +X end its own words in place of those (a through bolt: its head on one
+    end, its nut on the other). `round_by` rounds the barrel's two rims by that much; `waist` = (half its length,
+    its radius) turns the barrel's middle down to that radius (the link's eye between two cheeks)."""
+    seg = crew.seg
+    brass = crew.mat('brass')
+    if round_by or waist:
+        e = round_by or min(r * 0.25, 0.0012)
+        prof = [(0.0, -half)] + CK.arc_pts(r - e, e - half, e, -90.0, 0.0, 4)
+        if waist:
+            prof += [(r, -waist[0] - 0.0004), (waist[1], -waist[0]), (waist[1], waist[0]), (r, waist[0] + 0.0004)]
+        prof += CK.arc_pts(r - e, half - e, e, 0.0, 90.0, 4) + [(0.0, half)]
+        parts = [CK.xform(CK.lathe(name, prof, segs=seg(28, 14), mat=crew.mat(mat)),
+                          T(0.0, at[0], at[1]) @ R('Y', 90.0))]
+    else:
+        parts = [pin(crew, name, at, r, half, mat, segs=seg(20, 12))]
+
+    def end(washer, washer_h, screw, screw_h, boss, turn):
+        got, top = [], (washer_h if washer else 0.0) + screw_h
+        if washer:
+            got.append(CK.disc(name + '-washer', washer, -0.0004, washer_h, segs=seg(20, 12), mat=brass,
+                               edge=min(0.0009, washer_h * 0.45)))
+        if screw:
+            got.append(CK.disc(name + '-screw', screw, 0.0, top, segs=seg(14, 8), mat=brass,
+                               edge=min(0.0012, screw_h * 0.35)))
+            got.append(CK.rbox(name + '-slot', (-screw * 0.9, -0.0007, top - 0.0006), (screw * 0.9, 0.0007, top + 0.00006),
+                               mat=crew.mat('dark')))
+        if boss:
+            got.append(CK.disc(name + '-boss', boss, 0.0, top + 0.0006, segs=seg(14, 8), mat=brass, edge=0.0006))
+        return got, turn
+
+    both = dict(washer=washer, washer_h=washer_h, screw=screw, screw_h=screw_h, boss=boss, turn=turn)
+    for side, words in ((-1.0, both), (1.0, dict(both, **nut) if nut else both)):
+        got, turned = end(**words)
+        if got:
+            parts.append(CK.xform(CK.join(got, name + '-end'),
+                                  T(side * half, at[0], at[1]) @ R('Y', 90.0 * side) @ R('Z', turned)))
     return CK.join(parts, name)
 
 
@@ -291,40 +347,61 @@ def leg_parts(crew):
     def strap(name, a, b, half, x0, x1, mat=brass):
         return plate(name, outline_along([a, b], [half, half], cs), x0, x1, mat)
 
-    # the strut: hangs from the hub's flange, carries the hip and the stay's inner pivot
+    def toward(a, b, d):
+        """The point d metres from a toward b."""
+        return tuple(_v2(a) + unit2(a, b)[0] * d)
+
+    # the strut: hangs from the plate under the cover, carries the hip and the stay's inner pivot; a long slot is
+    # pressed into its faces, as into every link's (Look C: round-ended slots about four tenths of a link's width)
     crew.template('strut', CK.join([
         pressed_link('hanger', [(0.079, 0.2105), LUG], [0.0085, 0.0085], 0.004, brass, cs),
-        pressed_link('strut', [LUG, HIP], [0.0085, 0.0085], 0.0045, brass, cs),
-        knuckle(crew, 'lug', LUG, 0.009, 0.0065, screw=0.0045, turn=60.0),
-        pin(crew, 'stay-lug', STAY_IN, 0.0048, 0.0064, 'brass')], 'strut'))
+        pressed_link('strut', [LUG, HIP], [0.0085, 0.0085], 0.0045, brass, cs,
+                     slots=[slot_loop(toward(LUG, HIP, 0.0145), toward(LUG, HIP, 0.050), 0.0034, 0.0034)], depth=0.002),
+        knuckle(crew, 'lug', LUG, 0.009, 0.0065, washer=0.0063, boss=0.003),
+        pin(crew, 'stay-lug', STAY_IN, 0.0024, 0.0064, 'brass')], 'strut'))
 
-    # the thigh: hip to elbow to knee, with the spring's tab under the long link and the stay's ear on top of it
+    # the thigh: hip to elbow to knee. The short link has a squared window pressed in, the long one a round-ended
+    # slot on its elbow half and, nearer the knee, the ringed stud that the spring hangs under; the stay's ear is on
+    # its top edge. The knee's barrel is the hood the shin's fork closes round (round-rimmed, with the long link's
+    # eye turned down between the two cheeks). Its bolt goes right through: a ring and a proud slotted head on the
+    # -X end, a ring and a round nut on the +X end (Look C shows the head on the near side leg and beside the front
+    # leg's hood, the nut on the far side leg).
     crew.template('thigh', CK.join([
-        pressed_link('thigh-short', [HIP, ELBOW], [0.0095, 0.0095], 0.006, brass, cs),
-        pressed_link('thigh-long', [ELBOW, KNEE], [0.0105, 0.0105], 0.006, brass, cs),
-        knuckle(crew, 'hip', HIP, 0.0105, 0.0085, screw=0.0052, turn=25.0),
-        knuckle(crew, 'elbow', ELBOW, 0.0125, 0.008, screw=0.0066, turn=-20.0),
-        knuckle(crew, 'knee', KNEE, 0.0135, 0.017, screw=0.0072, turn=40.0),
-        strap('spring-tab', STUD, SPRING_TOP, 0.0046, -0.0075, 0.0075),
-        pin(crew, 'stud', STUD, 0.0034, 0.0086, 'brass'),
-        pin(crew, 'spring-pin', SPRING_TOP, 0.0026, 0.0088, 'steel'),
-        pin(crew, 'stay-ear', STAY_OUT, 0.0045, 0.0076, 'brass')], 'thigh'))
+        pressed_link('thigh-short', [HIP, ELBOW], [0.0095, 0.0095], 0.006, brass, cs,
+                     slots=[slot_loop(toward(HIP, ELBOW, 0.013), toward(HIP, ELBOW, 0.028), 0.005, 0.0014)]),
+        pressed_link('thigh-long', [ELBOW, KNEE], [0.0105, 0.0105], 0.006, brass, cs,
+                     slots=[slot_loop(toward(ELBOW, KNEE, 0.0165), toward(ELBOW, KNEE, 0.057), 0.0038, 0.0038)]),
+        knuckle(crew, 'hip', HIP, 0.0105, 0.0085, washer=0.0072, boss=0.0034),
+        knuckle(crew, 'elbow', ELBOW, 0.0125, 0.008, screw=0.0056, turn=80.0, washer=0.0084),
+        knuckle(crew, 'knee', KNEE, 0.0143, 0.0137, screw=0.0063, turn=90.0, washer=0.0104, washer_h=0.0015,
+                screw_h=0.0034, round_by=0.003, waist=(0.0048, 0.0129),
+                nut=dict(screw=0.0, boss=0.0052, washer=0.0093, screw_h=0.0014)),
+        strap('spring-tab', STUD, SPRING_TOP, 0.0042, -0.0055, 0.0055),
+        knuckle(crew, 'stud', STUD, 0.0058, 0.0071, boss=0.0031),
+        pin(crew, 'spring-pin', SPRING_TOP, 0.0026, 0.0082, 'brass', shift=SPRING_X + 0.004),
+        pin(crew, 'stay-ear', STAY_OUT, 0.0040, 0.0074, 'brass')], 'thigh'))
 
-    # the shin: two pressed cheeks forked round the thigh at the knee, the slot window's floor between them on the
-    # outer face, the solid sleeve lower down and a band round its end
+    # the shin: a housing. Two pressed cheeks forked round the thigh at the knee, a round-ended slot pressed into
+    # each one's outer face; between them the sleeve that the foot's rods slide in. The housing is a little slimmer
+    # than the hood is long (Look C's front leg: the hood 27 mm across, the housing under it 23 to 25). Its outer
+    # face is one plain plate with an open window under the knee (dark inside the fork, 18 mm down from the knee's
+    # middle), its inner face a plate lower down (the thigh swings in above it), and its end a slimmer sleeve that
+    # the rods come out of.
     s1 = SHIN_LEN
     wide = lambda s: 0.0105 + (0.0082 - 0.0105) * s / s1
-    def between(name, sa, sb, in_a, in_b, lip):
-        return plate(name, [shin(sa, in_a(sa)), shin(sb, in_a(sb)), shin(sb, in_b(sb)), shin(sa, in_b(sa))],
-                     -0.0066, 0.0066, brass)
+    def block(name, sa, sb, lo, hi, x, mat=brass, round_by=0.0006):
+        return plate(name, [shin(sa, lo(sa)), shin(sb, lo(sb)), shin(sb, hi(sb)), shin(sa, hi(sa))], -x, x, mat,
+                     round_by)
     crew.template('shin', CK.join(
-        [CK.xform(pressed_link('shin-cheek', [KNEE, shin(s1)], [wide(0.0), wide(s1)], 0.00275, brass, cs),
-                  T(sx * 0.00925, 0.0, 0.0)) for sx in (-1.0, 1.0)] + [
-        between('shin-window', 0.010, 0.037, lambda s: wide(s) - 0.0046, lambda s: wide(s) - 0.0030, 0.0),
-        between('shin-sleeve', 0.037, s1 + 0.002, lambda s: 0.0012 - wide(s), lambda s: wide(s) - 0.0012, 0.0),
-        plate('shin-band', [shin(s1 - 0.007, -0.0092), shin(s1 + 0.003, -0.0092), shin(s1 + 0.003, 0.0092),
-                            shin(s1 - 0.007, 0.0092)], -0.0131, 0.0131, brass, 0.001),
-        pin(crew, 'shin-screw', shin(s1 - 0.017), 0.0022, 0.0127, 'brass', segs=seg(10, 6))], 'shin'))
+        [CK.xform(pressed_link('shin-cheek', [KNEE, shin(s1)], [wide(0.0), wide(s1)], 0.0031, brass, cs,
+                               slots=[slot_loop(shin(0.019), shin(0.063), 0.0038, 0.0038)], depth=0.0018,
+                               sides=(sx,)), T(sx * 0.0093, 0.0, 0.0)) for sx in (-1.0, 1.0)] + [
+        block('shin-sleeve', 0.037, s1 - 0.001, lambda s: 0.0012 - wide(s), lambda s: wide(s) - 0.0012, 0.0064),
+        block('shin-face', 0.018, s1, lambda s: wide(s) - 0.0022, lambda s: wide(s) + 0.0002, 0.0123),
+        block('shin-back', 0.044, s1, lambda s: -wide(s) - 0.0002, lambda s: 0.0022 - wide(s), 0.0123),
+        block('shin-throat', 0.011, 0.037, lambda s: -0.0022, lambda s: -0.0010, 0.0064, dark, 0.0),
+        block('shin-end', s1 - 0.002, s1 + 0.009, lambda s: -0.0063, lambda s: 0.0063, 0.0104, brass, 0.001),
+        pin(crew, 'shin-screw', shin(0.0755), 0.0021, 0.0132, 'brass', segs=seg(10, 6))], 'shin'))
 
     # the foot: twin rods sliding in the sleeve, their yoke, and the three-cornered bracket down to the pad's pivot
     # with the spring rod's pivot on its inner corner
@@ -337,7 +414,7 @@ def leg_parts(crew):
               0.001),
         plate('ankle-bracket', hull([(shin(rod_end), 0.0064), (ROD_FOOT, 0.0052), (ANKLE, 0.0076)]), -0.0078,
               0.0078, brass, 0.0008),
-        pin(crew, 'spring-rod-pin', ROD_FOOT, 0.0027, 0.0087, 'steel', segs=seg(10, 6))], 'foot'))
+        pin(crew, 'spring-rod-pin', ROD_FOOT, 0.0027, 0.0105, 'steel', segs=seg(10, 6), shift=-0.002)], 'foot'))
 
     # the pad: a round brass shoe, its clevis round the ankle bracket, five small holes round it
     ears = [plate('pad-ear', hull([(ANKLE, 0.0078), ((LEG_R - 0.0105, PAD_T + 0.001), 0.0015),
@@ -374,13 +451,17 @@ def leg_parts(crew):
         CK.disc('spring-collar-neck', 0.0056, coil_len + 0.004, coil_len + 0.011, segs=seg(12, 8), mat=brass,
                 edge=0.0006)], 'spring-rod'), frame))
 
-    # the stay: a brass barrel on the strut and its thin rod to the long link
+    # the stay: a brass barrel with a squared clevis on the strut, and its thin rod with a brass end on the long link
     out, stay_len = unit2(STAY_IN, STAY_OUT)
     at = lambda t: tuple(_v2(STAY_IN) + out * stay_len * t)
     crew.template('stay-barrel', CK.join([
-        rod('stay-barrel', STAY_IN, at(0.45), 0.0047, brass, segs=seg(12, 8)),
-        rod('stay-gland', at(0.41), at(0.46), 0.0056, brass, segs=seg(12, 8))], 'stay-barrel'))
-    crew.template('stay-rod', rod('stay-rod', at(0.25), STAY_OUT, 0.002, steel, segs=seg(8, 6)))
+        rod('stay-barrel', at(0.07), at(0.50), 0.0043, brass, segs=seg(12, 8)),
+        rod('stay-gland', at(0.44), at(0.505), 0.0052, brass, segs=seg(12, 8)),
+        plate('stay-clevis', slot_loop(at(-0.07), at(0.085), 0.0054, 0.0012, n=2), -0.0052, 0.0052, brass),
+        pin(crew, 'stay-clevis-pin', STAY_IN, 0.0022, 0.0060, 'brass', segs=seg(10, 6))], 'stay-barrel'))
+    crew.template('stay-rod', CK.join([
+        rod('stay-rod', at(0.25), at(0.9), 0.002, steel, segs=seg(8, 6)),
+        rod('stay-rod-end', at(0.80), STAY_OUT, 0.0036, brass, segs=seg(10, 6))], 'stay-rod'))
     return {'spring_rest_m': round(strut_len, 6), 'coil_rest_m': round(coil_len, 6),
             'coil_shortest_m': round(turns * 2.0 * cw + coil_top, 6),
             'spring_along': [round(float(v), 6) for v in (0.0, along[0], along[1])],
@@ -600,9 +681,9 @@ def build(lite=False, tex=None):
         # turn at rest, so two joints do it: `spring` is keyed with (the aim) x (the turn that lays z along the
         # strut) and the squeeze as its z scale; `coil`, its child at the same pivot, is keyed with that turn undone.
         crew.joint('spring.' + k, 'thigh.' + k, m @ P3(SPRING_TOP, SPRING_X),
-                   extras={'what': 'spring strut: aims at its rod\'s pivot; squeezed along z after the turn in legs.lay'})
+                   extras={'what': 'spring strut: aims at its rod\'s pivot; squeezed along z after the turn in legs.spring_along'})
         crew.joint('spring.%s.coil' % k, 'spring.' + k, m @ P3(SPRING_TOP, SPRING_X),
-                   extras={'what': 'the coil and its cap: always keyed with the turn in legs.lay undone'})
+                   extras={'what': 'the coil and its cap: always keyed with the turn in legs.spring_along undone'})
         crew.joint('spring.%s.rod' % k, 'foot.' + k, m @ P3(ROD_FOOT, SPRING_X),
                    extras={'what': 'the spring strut\'s rod and collar: aims at the strut\'s upper pivot'})
         crew.joint('stay.%s.barrel' % k, 'core', m @ P3(STAY_IN), extras={'what': 'stay barrel: aims at its rod'})

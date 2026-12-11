@@ -6,7 +6,7 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
-- About 5:50 PM (demo thread), lesson board 04 (Gale's plank at the ferry gap), asked in a question box whether only the plank with the chalked number drops into the gap or any plank long enough to cross works: "Only the chalked one (Recommended)"
+- 6:25 PM (demo thread), lesson board 04 (Gale's plank at the ferry gap), asked in a question box whether only the plank with the chalked number drops into the gap or any plank long enough to cross works: "Only the chalked one (Recommended)"
   - Claude's note: those option words are Claude's. The chosen option read: "Only the plank matching the chalk drops in, so a wrong chalk shows up as a wrong plank. Chalk 8 and the 8 is too long to drop in. Chalk 5 and Gale says 'Not that one. It doesn't reach.' A number no plank has sends the child back to measure. After a miss comes one more: a 3-block gap with planks 3, 4 and 1."
 - About 6:20 PM, asked in a question box whether the tow tractor's new shine passes (pictures: the design beside ours, the purple shell before and after, and the turning film): "It passes"
 - About 5:25 PM (to the world thread, after switching the thread to Bypass permissions): "Okay, now you can restart and resume the necessary task and what I told you to do, now that you have bypass permission."

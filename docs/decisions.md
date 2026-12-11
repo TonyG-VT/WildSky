@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 5:25 PM (to the world thread, after switching the thread to Bypass permissions): "Okay, now you can restart and resume the necessary task and what I told you to do, now that you have bypass permission."
+  - Claude's note: at 5:27 PM the demo thread's four paused jobs restarted (the Gearlings rework and companions round 5 on Codex GPT-6.3 Astra; the boards blind re-check on Gemini and the c14-shelf sweep on Kimi, both checks). At 5:28 PM the last six world jobs went to GPT-6.3 Astra too: Plum, Mara's new sheets, the flyer, rover and tractor, and the lesson spots. Fifteen world jobs, four town builders and the demo's four now run. Free watchers wake the world lead only for a problem or low disk; the two recurring checks the user cancelled stay off.
 - About 5:21 PM (to the world thread): "Restart what the demo thread was working on as well"
   - Claude's note: the world lead passed this to the demo lead, which owns those four paused jobs: the Gearlings rework and companions round 5 move to Codex (GPT-6.3 Astra at "ultra"), each carrying on from its saved hand-over with its approved job words; the boards blind re-check stays on Gemini and the c14-shelf camera sweep on Kimi, so no one grades their own work.
 - About 5:20 PM (to the world thread, while Claude was checking the pause): "Stop asking me permission. I gave you bypass permission." Then: "Continue."

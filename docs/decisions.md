@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 5:20 PM (to the world thread, while Claude was checking the pause): "Stop asking me permission. I gave you bypass permission." Then: "Continue."
+  - Claude's note: at about 5:18 PM the eight most important paused jobs restarted on Codex (GPT-6.3 Astra at "ultra", Codex account 1), each carrying on from its saved hand-over with its approved job words and a free stage checker: the boy's hair, face and clothes; the ferry; the town stone; the waterfall; Bea; Gale. At about 5:22 PM the way in, windmill, square and island restarted with Codex (GPT-6.3 Astra) as their builder and Gemini still checking. The other six (Plum, Mara's drawings, the flyer, rover and tractor, the lesson spots) follow once the Codex account's weekly allowance shows it can hold them.
+- About 5:10 PM (to the world thread): "I Switch to a brand new Claude account. It's only the middle tier. We'll get the Ultra account here soon, but we're still going to run what we were doing on the key with Fable on the new ChatGPT 6.3 Astra."
 - About 3:53 PM (to the demo thread; logged by the world lead at the demo lead's request), answering "Which theme do you want for Haven?", after hearing Themes 1 to 3 and the six new Themes 4 to 9: "Theme 4 during the day, theme 9 at night in the game"
   - Claude's note: the files are ai-runs/aetherwild-demo/themes-more-2026-12-11/music/theme-4.wav and theme-9.wav. Nothing is wired into the game yet, because of the owner's pause.
 - About 3:46 PM (to the world thread): "Lets pause everything safely and save all work and progress that is being run on the key / I just got a new Codex account and signed into it / They just Released Astra 5.3 and its amazing at everyhing we are needing to do / I want to have all the complex work sent there after we have paused"

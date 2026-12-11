@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 3:16 AM (to the world thread, the answer button "Yes, send them", to Claude's question "Send these stone words to the map room and houses builders as written?", after Claude's reading and both builders' words in full in the chat): "Yes, send them"
+  - Claude's note: at 3:17 AM the map room's first change became the new stone change (fewer, bigger stones, a few close shades of the design's warm stone colour) and its builder (Grok) restarted on it; the houses' builder (Kimi) gets the same change for every house as its next change, in place of the old stone fix at houses 09 and 02. Each comes to the user as a before-and-after picture with the design first. The clock tower is left out unless the user says so; Plum's bakery gets the same change if its walls have the same little stones. The old lists are kept in town-restart/stone-redo/.
 - About 3:13 AM (to the world thread, a second message): "And that goes with all the houses."
 - About 3:12 AM (to the world thread, about the map room's new wall stone, sent for a pass at 3:00 AM): "It still looks like shit because there are too many little bricks and too many variations of color."
   - Claude's note: the map room's new wall stone does not pass, and the same is true of all the houses. Claude's reading and the builders' words go to the user first; nothing changes before their yes.

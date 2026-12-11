@@ -72,6 +72,11 @@ LESSON_LID = dict(LESSON_BRASS)
 LESSON_PAINT.update(grain=0.12, grain_scale=250.0, mottle=0.12, mottle_scale=75.0, speck_amount=1.0,
                     speck_scale=130.0, speck_cut=0.72)
 LESSON_BRASS.update(grain=0.20, grain_scale=250.0, mottle=0.10, mottle_scale=75.0)
+# The spring housings' broad faces, in the same old brass taken darker. A broad flat face has no crease for the
+# recipe's tarnish to settle in, so it showed the clean brass: sRGB 173, 146, 112 in the engine's picture, where Look C
+# paints the front leg's housing 114, 91, 58 (the stage inspectors' patches). These are that brass and its tarnish at
+# 0.43, 0.40 and 0.30 of their linear red, green and blue.
+LESSON_HOUSING = dict(LESSON_BRASS, brass=PK.srgb(108, 88, 60), tarnish=PK.srgb(71, 61, 42))
 METAL_GRAIN = {'worn-steel': (0.16, 220.0), 'dark-iron': (0.30, 220.0)}      # the polished rods stay smooth
 
 # Every size below is read from Look C's top panel at 1.040 mm a pixel (the digger as built against "2 . Digs" in
@@ -463,6 +468,7 @@ def leg_parts(crew):
     knee. Returns what the clips need to know."""
     seg = crew.seg
     brass, steel, dark = (crew.mat(k) for k in ('brass', 'steel', 'dark'))
+    housing = own_lesson(crew, 'housing-brass', 'lesson-brass', LESSON_HOUSING)
     coil_steel, guide = crew.mat('worn-steel'), crew.mat('antique-brass')
     cs = seg(8, 5)
     knee, ankle = _v2(KNEE), _v2(ANKLE)
@@ -526,8 +532,8 @@ def leg_parts(crew):
                                slots=[slot_loop(shin(0.019), shin(0.063), 0.0038, 0.0038)], depth=0.0018,
                                sides=(sx,)), T(sx * 0.0093, 0.0, 0.0)) for sx in (-1.0, 1.0)] + [
         block('shin-sleeve', 0.037, s1 - 0.001, lambda s: 0.0012 - wide(s), lambda s: wide(s) - 0.0012, 0.0064),
-        block('shin-face', 0.018, s1, lambda s: wide(s) - 0.0022, lambda s: wide(s) + 0.0002, 0.0123),
-        block('shin-back', 0.044, s1, lambda s: -wide(s) - 0.0002, lambda s: 0.0022 - wide(s), 0.0123),
+        block('shin-face', 0.018, s1, lambda s: wide(s) - 0.0022, lambda s: wide(s) + 0.0002, 0.0123, housing),
+        block('shin-back', 0.044, s1, lambda s: -wide(s) - 0.0002, lambda s: 0.0022 - wide(s), 0.0123, housing),
         block('shin-throat', 0.011, 0.037, lambda s: -0.0022, lambda s: -0.0010, 0.0064, dark, 0.0),
         block('shin-end', s1 - 0.002, s1 + 0.009, lambda s: -0.0063, lambda s: 0.0063, 0.0104, brass, 0.001),
         pin(crew, 'shin-screw', shin(0.0755), 0.0021, 0.0132, 'brass', segs=seg(10, 6))], 'shin'))
@@ -1041,7 +1047,7 @@ def works_parts(crew, frames):
     other side; a spindle runs down the axis through stepped washers to that disc, which has a
     deep-ribbed collar round its rim; under it a plain drum on a plain base rim with a dark gap between; a pinion
     against that rim between the two right legs (Look C shows its teeth beside the front right leg's hood); a
-    stack of three gears on a hanger just behind the rear right leg's strut."""
+    stack of five gears on hangers just behind the rear right leg's strut."""
     seg = crew.seg
     brass, steel, gun, dark = (crew.mat(k) for k in ('brass', 'steel', 'gunmetal', 'dark'))
     cs = seg(8, 5)
@@ -1104,6 +1110,18 @@ def works_parts(crew, frames):
     at, small, back = (0.05905, 0.1693), (0.0643, 0.1794), (0.0515, 0.1784)
     spot = lambda c, deg, r: (c[0] + r * math.cos(math.radians(deg)), c[1] + r * math.sin(math.radians(deg)))
     toothed = lambda c, teeth, root, tip: [(c[0] + x, c[1] + y) for x, y in CK.gear_outline(teeth, root, tip)]
+    # two more that Look C stacks round that gear, where the first build left open air (the notes on stages 04 and
+    # 05). A small brass pinion in the gear's own plane, in true mesh with it up and toward the hub (one tooth to its
+    # three: the gear has a tooth on the line of centres in both copies, the pinion a gap), its top behind the cover's
+    # band. And a dark iron gear a step behind them all, between the stack and the hub, on a hanger of its own, clear
+    # of the disc's link: through the fitted camera its rim laps the brass gear's by the depth of their teeth (two
+    # teeth to its three).
+    n_top = seg(20, 12)
+    top = spot(at, 120.0, 0.0148 + 0.004933)
+    top_teeth = [(top[0] + x, top[1] + y) for x, y in
+                 CK.gear_outline(n_top, 0.00423, 0.00543, phase=math.radians(300.0 - 180.0 / n_top))]
+    mid = (at[0] - 0.02305, at[1] + 0.0081)
+    mid_holes = [[spot(spot(mid, 60.0 * i + 30.0, 0.0056), 45.0 * j, 0.0017) for j in range(8)] for i in range(6)]
     r_in, r_out, half = 0.0036, 0.0092, 0.0012
     lo, hi = math.degrees(math.asin(half / r_in)), math.degrees(math.asin(half / r_out))
     holes = []
@@ -1120,6 +1138,13 @@ def works_parts(crew, frames):
         pin(crew, 'gear-small-hub', small, 0.0017, 0.0024, 'brass', segs=seg(12, 8), shift=0.0040),
         plate('gear-back', toothed(back, seg(30, 20), 0.0078, 0.0088), 0.0126, 0.0144, gun, round_by=0.0),
         pin(crew, 'gear-back-hub', back, 0.0024, 0.0016, 'brass', segs=seg(12, 8), shift=0.0124),
+        plate('gear-top', top_teeth, 0.0064, 0.0084, brass, round_by=0.0),
+        pin(crew, 'gear-top-hub', top, 0.0021, 0.0016, 'brass', segs=seg(12, 8), shift=0.0072),
+        pin(crew, 'gear-top-axle', top, 0.0011, 0.0033, 'steel', segs=seg(10, 6), shift=0.0089),
+        plate('gear-top-arm', outline_along([back, top], [0.0030, 0.0024], cs), 0.0100, 0.0122, brass),
+        holed_plate('gear-mid', toothed(mid, seg(40, 24), 0.00927, 0.01047), mid_holes, 0.0149, 0.0167, gun),
+        pin(crew, 'gear-mid-hub', mid, 0.0027, 0.0017, 'brass', segs=seg(12, 8), shift=0.0156),
+        plate('gear-mid-hanger', outline_along([(mid[0], 0.2105), mid], [0.0044, 0.0034], cs), 0.0169, 0.0187, brass),
         plate('gear-hanger', outline_along([(at[0], 0.2105), at], [0.0048, 0.0036], cs), 0.0100, 0.0122, brass),
         plate('gear-arm', outline_along([at, back], [0.0030, 0.0030], cs), 0.0100, 0.0122, brass)],
         'gear'))

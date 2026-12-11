@@ -6,7 +6,7 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
-- About 2:08 to 2:10 AM (to the world thread, three typed messages, after Gale's drawing sheets showed in the thread while Claude counted her fingers): "Yes, approved" / "For gale" / "The hand finger length looks weird, aside from that."
+- About 2:04 to 2:06 AM (to the world thread, three typed messages, after Gale's drawing sheets showed in the thread while Claude counted her fingers): "Yes, approved" / "For gale" / "The hand finger length looks weird, aside from that."
   - Claude's note: Gale's five drawing sheets (outfit, body, bald head, faces, mouth shapes) pass, except her fingers' length. All 12 of her hands have four fingers and a thumb. The fingers get fixed on the sheets that show hands, and the fixed hands go back to the user before her body is built.
 - About 2:01 AM (to the world thread, a typed message): "Something else has to do the windmill. Codex is up, and the reset disappeared, so it won't be available for a week."
   - Claude's note: Codex's week now shows its reset on 17 December at 2:50 AM. At 2:03 AM Grok took over the windmill at its second change, the mill's wood: it finishes the art director's second fix list, which Codex had started (it saved version 10 but wrote no report), and then Gemini checks it.

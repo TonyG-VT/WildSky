@@ -90,11 +90,14 @@ BRIM = (0.006, 0.002)
 # which leaves a band of white under the lid here: the first check's "sad" read. EYE_GAZE_IN is each eye's own turn
 # toward the other (below zero: outward): Look C's two eyes do not sit alike (rows across each eye at 8x: the near
 # eye's outer white is 59 px wide and its pupil's middle 138 px from the opening's outer edge; the far eye's 52 and
-# 125), so each eye takes the turn that gives its own white and pupil. The two rest looks then meet 7 m ahead.
+# 125): the near eye's rows ask for 1.5 degrees toward the body's left and the far eye's for 0.8. The game's look
+# rule needs the two rest lines side by side, as the kit's eyes are (with rest lines 0.7 degrees apart the engine's
+# `eyes` check failed for every target past a limit), so both eyes rest turned by the mean of the two, 1.15 degrees
+# toward the body's left: 0.35 degrees from each eye's own reading, about a pixel at 8 times.
 EYE_X, EYE_Y, EYE_Z = 0.0455, -0.08743, 0.25616
 EYE_TILT = 8.0
 EYE_GAZE_UP = 5.5
-EYE_GAZE_IN = {'L': -0.8, 'R': 1.5}
+EYE_GAZE_IN = {'L': -1.15, 'R': 1.15}
 # The kit's bezel eye at the size Look C draws on this body: the opening 42 mm across (32 px wide in the crop, seen
 # 38.6 degrees round) in a slim collar 5 mm wide, the iris 0.62 of the opening and the pupil half the iris (the
 # digger's proportions are 0.6 and a half), the lids resting at the same 12.8%, the lower lid's rim only just
@@ -691,8 +694,12 @@ def eye_frames(warp, geo):
 
 def turn_eyes_in(crew, eyes, turns):
     """Rest each eye turned in toward the other about its own up line by its own angle in `turns` (degrees; below
-    zero is out), as Look C draws them. The kit's eyes rest side by side: this turns the ball's copies on each eye
-    joint and the rig map's forward line, which is the pose the game itself makes for a point at that spot."""
+    zero is out), as Look C draws them: this turns the ball's copies on each eye joint and the rig map's forward
+    line. The kit's eyes rest side by side and the game's look rule counts on it, so the two turns must be one turn
+    of both eyes to the same side (L's angle is minus R's)."""
+    if abs(turns['L'] + turns['R']) > 1e-9:
+        raise ValueError('the eyes must rest side by side: L %r and R %r are not one turn to one side'
+                         % (turns['L'], turns['R']))
     for side, sx in (('L', 1.0), ('R', -1.0)):
         deg = turns[side]
         own = [inst for inst in crew.instances + crew.glass if inst.joint == 'eye.' + side]
@@ -1305,8 +1312,9 @@ def build(lite=False, tex=None):
         'eyes': eyes,
         'clasp': clasp,
         'fold': {'mounts': mounts,
-                 'block_box_m': {'note': 'the folded block as drawn: the cube to its caps, the bezel eyes proud of the front',
-                                 'min': [-0.1, 0.0, -0.1], 'max': [0.1, 0.2, 0.1118]},
+                 'block_box_m': {'note': ('the folded block as drawn: the cube to its caps, the bezel eyes proud of the '
+                                          'front (8.7 mm on this body, as the fold check measures the block)'),
+                                 'min': [-0.1, 0.0, -0.1], 'max': [0.1, 0.2, 0.1087]},
                  'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]}},
         'wet_eye': {'glint_up_deg': EYE_GAZE_UP + 12.0},       # the catchlight keeps its place over the pupil
         'works': 'works',                                      # scaled down (and moved) to draw the legs in

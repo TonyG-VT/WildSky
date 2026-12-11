@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:39 PM (to the world thread, in its question box, shown Gale's base body beside her body sheet, front and back), answering "Does her base body pass, or does her face get reshaped to match her sheet?": "Reshape her face (Recommended)"
+  - Claude's note: the option wording is Claude's; the pick is the user's. As the box put it: her face is reshaped to match her sheet (open eyes, a gentle smile, her sheet's age lines kept); nothing else changes; then back to the user.
+
 - About 2:33 PM to 2:37 PM (to the world thread, shown Bea's joined base body beside her body sheet, front and back, asked "Does it pass?"): "This is the ferry captain, right? She's an older woman, so it looks like she has wrinkles in her face, at least from the low-res image you provided me, which looks normal. There's no point in wasting smoothing her back for it to be covered in clothes."
   - Claude's note: Claude answered that Bea is the market stall keeper with the brass scale, not the ferry captain (that's Gale), and that her passed sheet shows her face smooth, the wrinkles coming from the Tripo head.
   - Then, typed: "Show me her rendering image of what she's supposed to look like as a full character." (Claude sent her passed outfit sheet, look_v4.) And: "Okay then, yeah, smooth out the wrinkles."

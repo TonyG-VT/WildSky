@@ -7,6 +7,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 3:23 PM (to the world thread, in its question box, shown the finished plants: the orchard lawn before and after the dark ground patches came out, and four views of the plants in the town), answering "Do the plants pass?": "Yes, they pass"
+
 - About 2:42 to 2:55 PM (to the demo thread, one character per question box, each with a listening video of its retaken voice lines; logged here at about 3:08 PM from the demo lead's record):
   - Mara, 13 lines: "All 13 sound right".
   - Tassel, 10 lines: "All 10 sound right".

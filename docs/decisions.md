@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:09 PM (to the world thread, answering "Does the clock tower pass?", shown the finished tower in the game page, in Blender and beside the design): "I don't know why we're back on this again, but no, it doesn't pass. Look at the top of the fucking tower. It's all straight, good-looking stone, and then in the middle and towards the bottom, it's all janky and wobbly. Also, why is it going to look different in the game versus Blender?"
+  - Claude's note: the tower's top stone (straight, good-looking) is the owner's reference; the middle and bottom must match it. That goes to the town-stone job, with the map room and the houses.
+
 - About 2:06 PM (to the world thread, asked again by mistake whether the town's grass and leaves should take the warmer try, which they had answered at about 1:22 AM): "I already answered this way previously. Why was this answer not recorded? Keep the current. Darker looks better."
   - Claude's note: the 1:22 AM answer was recorded (below); Claude asked again without checking the record first. The greens stay as they are.
 

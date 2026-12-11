@@ -9,6 +9,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 - About 2:52 PM (to the world thread, shown Mara redrawn as a white woman, A with blue eyes and B with brown eyes, asked which becomes her design): "She's a white woman. She can't have black hair."
   - Claude's note: A and B kept her tight curls. Claude is having B redrawn with loose, wavy hair in the same high bun and headband, in three colours (medium brown, auburn red, honey blonde), for the user to pick from. The eye colour (A or B) was not answered.
+  - Then, typed, about 2:53 PM: "I mean, Black person's hair."
+  - Claude's note: so it is the hair's texture (her tight curls), not its colour. The three redraws in progress keep her face (B) and give her loose, wavy hair.
 
 - About 2:49 PM (to the world thread, in its question box, shown all five of Plum's drawing sheets beside his design picture: outfit look_v4, body base_v4, bald head head_v3, faces expressions_v2, mouth shapes mouths_v2), answering "Do they pass? A pass means his 3D build starts from these drawings, the same way as Bea's and Gale's.": "Pass"
 

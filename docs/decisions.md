@@ -7,6 +7,20 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:42 to 2:55 PM (to the demo thread, one character per question box, each with a listening video of its retaken voice lines; logged here at about 3:08 PM from the demo lead's record):
+  - Mara, 13 lines: "All 13 sound right".
+  - Tassel, 10 lines: "All 10 sound right".
+  - Bea, 3 lines: "All 3 sound right".
+  - Plum, 2 lines: "Both sound right".
+  - Rafi, 1 line ("Four."): first "Nothing is said. Also, just one word is not going to be enough." Asked what they meant: "Too little to judge". Then, after a new video with the count's lines around it: "It sounds right".
+  - The child, 3 lines: "All 3 sound right".
+  - Claude's note: 32 lines passed in all. The list, with each take's file, is in ~/ai-runs/aetherwild-demo/QUESTIONS-HELD.md ("Voices, 11 Dec from about 2:10 PM") and voice-review-2026-12-11/lines.json. Still with no pick: bea-0039, bea-0048 and mara-0178.
+- About 2:00 PM (to the demo thread, asked in a box whether how loud a theme is matters to the job making it): "No, why the fuck does that matter to its task? What's it going to do differently? Is still the fucking music. It still gets put in the background, and then we adjust it so it's just lightly playing."
+- About 1:58 PM (to the demo thread, asked in a box whether the town's music plays out of tune until the windmill is fixed): "That would be absolutely annoying. At what point in the game is the windmill fixed? Music is just a light background filler while a person's playing a game."
+- About 1:53 PM (to the demo thread, to the job words for Grok making six more themes, in tune only): "Yes, send it (Recommended)"
+- About 1:50 PM (to the demo thread, after the video of themes 1 to 3): "Why would you send me music out of tune, what is the point of that and wasting time and tokens?!!??" and "Out of the three, #1 is the best, but i'm not sure if its the right pick / I need to hear more options"
+  - Claude's note: nothing is picked for the Haven theme yet; only in-tune music goes to the user from now on.
+
 - About 3:03 PM (to the world thread, in its question box, shown three close-ups of Mara with brown hair: the broad, flat nose from before, the narrower nose with blue eyes and freckles, and the brown-eyed face with its nose made narrower), answering "which one becomes her design?": "Right: brown eyes"
   - Claude's note: Mara's new design picture is ~/ai-runs/char-mara/white/brown-noseA-1.jpg (a white woman, loose wavy brown hair in a high bun with the rust headband, brown eyes, the narrower nose; outfit and everything else as before). Her five drawing sheets get redrawn to match it, then go to the user for a pass before her build.
 

@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 1:22 AM (to the world thread), answering "Should the town's grass and trees get the warmer, sunnier greens everywhere?" (the buttons were "Yes, warmer everywhere" and "No, keep today's"; the picture showed the greens now, the warmer try of one view, and the design picture): "No, keep today's"
+  - Claude's note: the third round's greens stay locked (plants-v34.blend); the warmer try (plants-v35.blend) is not used. The plants went on to their last change, the game copy, at 1:22 AM.
 - About 12:50 AM (to the demo thread, a typed message sent instead of answering its question box, which asked whether to send the climbs job words as written, run as Claude Opus 5.5 on the Gemini account's Claude allowance): "A- Send it as written / Is the max thinking level then use Gemini, if not then use the Key"
   - Claude's note: the job words are in ~/ai-runs/aetherwild-demo/climbs-2026-12-11/inputs/JOB-WORDS.md. Gemini's tool offers Claude only up to Opus 5.5 at High, with no max level, so by the user's words it runs on the key: three Opus 5.5 jobs at max, one after another (learning designer, limit $60; writer, $40; math checker, $45), started by the world lead at 12:57 AM. Logged by the world lead at the demo lead's request.
 - About 12:45 AM (to the world thread): "Childs nose is also now sharp and pointy and doesn't have nostrial"

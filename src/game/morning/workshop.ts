@@ -1083,5 +1083,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         lettering.destroy();
         texture.destroy();
     }
-    return { draw, startMovement, place, step, renderBetween, testGearlings, movementLog, movementState: () => last, screen, anchors, floor, close, picture, tilt: () => tilt };
+    function tookRespawn() {
+        return walk.respawned;
+    }
+    return { draw, startMovement, place, step, renderBetween, testGearlings, movementLog, movementState: () => last, screen, anchors, floor, close, picture, tilt: () => tilt, tookRespawn };
 }

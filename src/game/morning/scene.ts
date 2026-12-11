@@ -1,7 +1,12 @@
 import type { Sky } from '../../world/sky/sky.ts';
 import type { Shell } from '../shell.ts';
-import { getNextPlace, hasArrived, setNextPlace, type NextPlace } from '../../core/next-place.ts';
-import { destinationOf } from './destination.ts';
+import { checkpointBelongsToPlayer } from '../../core/fresh-player.ts';
+import { getNextPlace, hasArrived, onNextPlaceChange, setNextPlace, type NextPlace } from '../../core/next-place.ts';
+import { StaleSaveError } from '../../core/save.ts';
+import { mapStepCuts } from '../../core/small-map-math.ts';
+import { createSmallMap } from '../../ui/small-map.ts';
+import { createArrival, createStarHold } from './arrival.ts';
+import { destinationOf, destinationRules } from './destination.ts';
 import { route, stops, weightPlaces, type Stop } from './route.ts';
 import { playMorning, type Morning, type Checkpoint, type Action } from './play.ts';
 import type { Ledger, VisitId } from './adapter.ts';
@@ -33,8 +38,8 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
         return el;
     }
     const title = element('h2', 'morning-place'),
-        hint = element('output', 'morning-hint'),
         desk = element('div', 'morning-desk'),
+        hint = element('output', 'morning-hint', desk),
         caption = element('p', 'morning-caption', desk),
         helpButton = element('button', 'morning-help'),
         pad = element('div', 'morning-pad'),
@@ -47,45 +52,30 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
     jumpButton.type = 'button';
     jumpButton.textContent = 'Jump';
     jumpButton.setAttribute('aria-label', 'Jump');
-    const mapMount = element('div', 'morning-map-mount');
-    mapMount.id = 'morning-small-map';
-    const map = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    map.setAttribute('class', 'morning-map');
-    map.setAttribute('aria-label', mill ? 'Windmill paths' : 'Market square');
-    const bounds = mill ? [-100, -79, 29, 42] : [-69, 0, 19, 22];
-    map.setAttribute('viewBox', bounds.join(' '));
-    mapMount.append(map);
-    function dot(name: string, xx: number, zz: number, r: number, color: string) {
-        const e = document.createElementNS(map.namespaceURI, 'circle') as SVGCircleElement;
-        for (const [k, v] of Object.entries({ cx: xx, cy: zz, r, fill: color })) e.setAttribute(k, String(v));
-        e.setAttribute('aria-label', name);
-        map.append(e);
-        return e;
-    }
+    document.body.append(ui);
+    // The round map hangs on the page itself. Inside .morning-ui (z-index 3) it would be trapped under the
+    // shell's other overlays (z-index 10 to 30). The pause menu (z-index 50) stays above the map (z-index 20).
+    const smallMap = createSmallMap();
+    const offNextPlace = onNextPlaceChange((next) => smallMap.setNextPlace(next));
     const mapStops = mill
         ? (['rack', 'rail', 'pier', 'mound', 'flume', 'brake'] as const)
         : (['scale', 'weights'] as const);
-    if (mill)
-        for (const dest of ['pier', 'mound', 'flume', 'brake'] as const) {
-            const trail = document.createElementNS(map.namespaceURI, 'polyline');
-            trail.setAttribute(
-                'points',
-                [stops.rack.join(','), ...route('rack', dest, false).map((p) => p.x + ',' + p.z)].join(' '),
-            );
-            trail.setAttribute('fill', 'none');
-            trail.setAttribute('stroke', '#c2ad81');
-            trail.setAttribute('stroke-width', '0.38');
-            map.append(trail);
-        }
-    const pins = new Map<string, SVGCircleElement>();
-    for (const k of mapStops)
-        pins.set(k, dot(words.stops[k], ...(stops[k] as [number, number]), 0.52, '#f3ca70'));
-    if (!mill)
-        weightPlaces.forEach(([wx, wz], i) =>
-            pins.set('weight-' + i, dot('Weight stand ' + (i + 1), wx, wz, 0.38, '#eab751')),
-        );
-    const playerPin = dot('Skywright', 0, 0, 0.65, '#8cf4e4');
-    document.body.append(ui);
+    // The same stops, weight stands and mill trails the old sketch drew, for the screen player to read.
+    const placeBook = {
+        byName: {
+            ...Object.fromEntries(
+                (Object.keys(stops) as Stop[]).map((id) => [words.stops[id], [stops[id][0], stops[id][1]] as [number, number]]),
+            ),
+            // The old sketch named each stack "Weight stand 1" and up. The screen player still walks to those names.
+            ...Object.fromEntries(
+                weightPlaces.map(([wx, wz], i) => ['Weight stand ' + (i + 1), [wx, wz] as [number, number]]),
+            ),
+        },
+        weights: weightPlaces.map(([wx, wz], i) => ({ id: 'weight-' + i, x: wx, z: wz })),
+        trails: (['pier', 'mound', 'flume', 'brake'] as const).map((dest) =>
+            [stops.rack.join(','), ...route('rack', dest, false).map((p) => p.x + ',' + p.z)].join(' '),
+        ),
+    };
     const previous = shell.save.section(visit) as unknown as Checkpoint | undefined;
     const saved = previous?.hands.phase === 'done' ? undefined : previous;
     const explicitSeed = new URLSearchParams(location.search).has('seed');
@@ -110,6 +100,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
         : [sx - 0.5, saved?.hands.at === 'brake' ? 15 : view.floor(sx, sz), sz + 0.75];
     let [x, y, z] = entry?.position ?? saved?.position ?? start;
     let yaw = entry?.facing ?? saved?.facing ?? (mill && !saved ? -90 : 160);
+    let lastViewYaw = yaw;
     let grounded = true, footfall = 0;
     const events = new AbortController(), opts = { signal: events.signal };
     const places = new Map<Stop, NextPlace>();
@@ -120,23 +111,49 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
             radius: id === 'brake' ? 1.65 : 2.65,
         });
     }
+    // Arrival and the star's held stop belong to this scene. A new game, a close, or a move starts fresh.
+    const arrival = createArrival();
+    const starHold = createStarHold();
+    function freshAim() {
+        arrival.reset();
+        starHold.reset();
+    }
+    function handKey(hand: ReturnType<Morning['hands']>['hand']): string {
+        if (!hand) return '';
+        if (hand.kind === 'spare') return 'spare:' + hand.id;
+        if (hand.kind === 'weight') return 'weight:' + hand.index;
+        return hand.kind;
+    }
     const soundLog: { at: number; url: string; gain: number }[] = [];
     function cue(k: keyof typeof files) {
         const gain = k === 'step' ? 0.095 : k === 'bell' ? 0.62 : 0.5;
         soundLog.push({ at: shell.clock.now, url: files[k], gain });
         void shell.sound.clip(files[k], 'sound', { gain });
     }
+    // The player this visit opened for. A start-over replaces that id before close, and this visit
+    // must not write itself onto the new player's save.
+    const openedFor = shell.save.current().player;
     function checkpoint() {
+        if (!checkpointBelongsToPlayer(openedFor, shell.save.current().player)) return;
         const snapshot = JSON.parse(JSON.stringify({ ...game.checkpoint(), position: [x, y, z], facing: yaw }));
         void shell.save
             .write((prev) => ({
                 ...prev,
                 sections: { ...prev.sections, [visit]: snapshot, 'morning-evidence': snapshot.rules.ledger },
             }))
-            .catch((e) => shell.onError(String(e)));
+            .catch((e) => {
+                // The keeper refuses a checkpoint that was already in flight when the new player was stored.
+                if (e instanceof StaleSaveError) return;
+                shell.onError(String(e));
+            });
     }
     function mark() {
         shell.save.markSafeSpot({ place: visit, x, y, z, yaw });
+    }
+    function updateSmallMap(ms: number, cut = false) {
+        const f = shell.stage.camera.forward;
+        if (Math.hypot(f.x, f.z) > 1e-4) lastViewYaw = (Math.atan2(f.x, f.z) * 180) / Math.PI;
+        smallMap.frame({ x, z, facing: yaw, view: lastViewYaw, ms, cut });
     }
     function placePlayer(position: [number, number, number], facing: number) {
         jumpFromLanding = null;
@@ -145,7 +162,9 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
         [x, y, z] = pose.position;
         yaw = pose.facing;
         grounded = pose.grounded;
+        freshAim();
         sync();
+        updateSmallMap(0, true);
     }
     const offReturn = shell.safeSpots.onReturn((s) => {
         if (s.place === visit) placePlayer([s.x, s.y, s.z], s.yaw);
@@ -415,25 +434,28 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
     }
     function sync() {
         const s = game.hands(), round = game.state().round;
-        let goal = places.get(destinationOf(game))!;
-        if (round && !s.introduced && hasArrived(goal, x, y, z)) {
+        // The brake counts only while the child stands on its deck. Other stops ignore this.
+        const mode = view.movementState()?.child.mode;
+        let liveId = destinationOf(game);
+        let goal = places.get(liveId)!;
+        if (round && !s.introduced && hasArrived(goal, x, y, z, mode)) {
             s.introduced = true;
             s.at = goal.id as Stop;
             phaseTime = idle = 0;
             checkpoint();
-            goal = places.get(destinationOf(game))!;
+            liveId = destinationOf(game);
+            goal = places.get(liveId)!;
         }
-        const arrived = hasArrived(goal, x, y, z);
-        if (arrived) s.at = goal.id as Stop;
-        setNextPlace(arrived ? null : goal);
+        // The story follows the live stop. The star waits out a brief change of what the child carries.
+        if (hasArrived(goal, x, y, z, mode)) s.at = goal.id as Stop;
+        const shownId = starHold.shown(liveId, seconds, handKey(s.hand), destinationRules(game)) as Stop;
+        const shown = places.get(shownId)!;
+        setNextPlace(arrival.reached(shown, x, y, z, mode) ? null : shown);
         syncProjection();
         const near = mapStops.find((k) => Math.hypot(x - stops[k][0], z - stops[k][1]) < 2.65);
         title.hidden =
             !near || s.phase === 'done' || (!!s.last?.correct && game.state().round?.template === 'brake');
         if (near) title.textContent = words.stops[near];
-        playerPin.dataset.facing = String(yaw);
-        playerPin.setAttribute('cx', String(x));
-        playerPin.setAttribute('cy', String(z));
         const busy = s.phase === 'plan' && (!!s.hand || !!drag);
         helpButton.hidden =
             busy ||
@@ -454,10 +476,6 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
                 ? words.steps.idle
                 : speech();
         if (caption.textContent !== speechLine) caption.textContent = speechLine;
-        for (const [key, pin] of pins) pin.setAttribute('stroke', !arrived && key === goal.id ? '#fff5cf' : 'none');
-        // The older local path sketch stays useful near its visit while the map lane mounts its island view here.
-        const inSketch = x > bounds[0] && x < bounds[0] + bounds[2] && z > bounds[1] && z < bounds[1] + bounds[3];
-        map.setAttribute('viewBox', inSketch ? bounds.join(' ') : '-118 -100 162 160');
     }
     function change() {
         if (!active) return;
@@ -515,8 +533,11 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
             lastPhase = phase;
         }
         const previousYaw = yaw, wasGrounded = grounded;
+        const prevX = x, prevY = y, prevZ = z;
         const pose = view.step(dt, seconds, game);
         [x, y, z] = pose.position;
+        // A respawn, or any other single step of more than 2 m, starts arrival fresh. A running step does not.
+        if (mapStepCuts(Math.hypot(x - prevX, y - prevY, z - prevZ), view.tookRespawn())) freshAim();
         yaw = pose.facing;
         grounded = pose.grounded;
         const speed = Math.hypot(pose.velocity[0], pose.velocity[2]);
@@ -558,18 +579,24 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
     yaw = initial.facing;
     grounded = initial.grounded;
     refresh();
+    updateSmallMap(0, true);
     mark();
     checkpoint();
     if (game.hands().last?.correct && game.site() === 'brake') bellTime = 0.18;
     let remainder = 0;
     const fixedStep = 1 / 60;
     const off = shell.clock.on('tick', ({ dt }) => {
+        let jumped = false;
         remainder += dt / 1000;
         while (remainder + 1e-10 >= fixedStep) {
+            const prevX = x, prevY = y, prevZ = z;
             remainder -= fixedStep;
             tick(fixedStep);
+            // A respawn snaps, including a drop that barely moves sideways. A long frame of running does not.
+            if (mapStepCuts(Math.hypot(x - prevX, y - prevY, z - prevZ), view.tookRespawn())) jumped = true;
         }
         if (view.renderBetween(remainder / fixedStep)) syncProjection();
+        updateSmallMap(dt, jumped);
     });
     return {
         place: placePlayer,
@@ -586,11 +613,16 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
             bellCount,
             sounds: soundLog.slice(),
             evidence: game.evidence(),
+            places: placeBook,
+            map: smallMap.read(),
         }),
         close() {
             checkpoint();
             active = false;
+            freshAim();
             setNextPlace(null);
+            offNextPlace();
+            smallMap.destroy();
             off();
             offReturn();
             offSettings();

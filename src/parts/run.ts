@@ -2,6 +2,7 @@
 // in test copies (?standins=1), wires the story run into the shell's title actions and events, and
 // registers test hooks under window.__game.run.
 import rawRun from '../../content/story/run.json';
+import { hasPriorSave } from '../core/fresh-player.ts';
 import {
     createStoryRun,
     parseRunManifest,
@@ -121,13 +122,8 @@ export async function mountStoryRun(shell: Shell, sky: Sky): Promise<StoryRun> {
         active: run.playable().length > 0,
         canContinue: () => run.canContinue(),
         async newGame() {
-            const currentSave = shell.save.current();
-            const hasPrior =
-                shell.save.section(RUN_SAVE_SECTION) !== undefined ||
-                currentSave.place !== null ||
-                currentSave.look !== null ||
-                currentSave.name !== null;
-            if (hasPrior) {
+            // A morning checkpoint with no run, place, look or name is still a previous player.
+            if (hasPriorSave(shell.save.current())) {
                 await shell.save.startOver();
                 await shell.events.emit('new-player');
             }

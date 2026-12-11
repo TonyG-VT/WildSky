@@ -99,7 +99,7 @@ describe('the story run in Chromium', () => {
                     undefined,
                     { timeout: 60_000 }
                 );
-                await page.locator('.morning-map').waitFor({ timeout: 30_000 });
+                await page.locator('.aw-small-map').waitFor({ timeout: 30_000 });
                 await g('(g) => g.waitFrames(3)');
                 await g('(g) => g.run.finish()');
             } else if (spec.id === 'bea-1') {
@@ -108,7 +108,7 @@ describe('the story run in Chromium', () => {
                     undefined,
                     { timeout: 60_000 }
                 );
-                await page.locator('.morning-map').waitFor({ timeout: 30_000 });
+                await page.locator('.aw-small-map').waitFor({ timeout: 30_000 });
                 await g('(g) => g.waitFrames(3)');
                 await g('(g) => g.run.finish()');
             } else if (spec.card) {
@@ -152,12 +152,12 @@ describe('the story run in Chromium', () => {
         expect(await g('(g) => g.place()')).toBe('mill-morning');
         expect(await g<string | null>('(g) => g.run.state().current')).toBe('mill-1');
         expect(await g<boolean>('(g) => g.run.state().standins')).toBe(false);
-        await page.locator('.morning-map').waitFor({ timeout: 30_000 });
+        await page.locator('.aw-small-map').waitFor({ timeout: 30_000 });
 
         await g("(g) => g.run.jump('bea-1')");
         expect(await g('(g) => g.place()')).toBe('bea-weights');
         expect(await g<string | null>('(g) => g.run.state().current')).toBe('bea-1');
-        await page.locator('.morning-map').waitFor({ timeout: 30_000 });
+        await page.locator('.aw-small-map').waitFor({ timeout: 30_000 });
 
         expect(await g('(g) => g.errors')).toEqual([]);
         expect(site.pageErrors).toEqual([]);

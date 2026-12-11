@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { AmmoWorld } from '../../engine-tests/movement/src/ammo-world.mjs';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { IslandWalk } from '../../src/game/morning/island-walk.mjs';
+import { mapStepCuts, stepMapTurn } from '../../src/core/small-map-math.ts';
 import { ViewCamera } from '../../engine-tests/movement/src/view-camera.mjs';
 import { CAM_MASK, visibleShare } from '../../engine-tests/movement/src/camera.mjs';
 
@@ -44,6 +45,40 @@ it('hands an active ledge view straight back to a held mouse at its pitch limit'
     expect(camera.fallAim).toBe(0);
     expect(manual.pitch).toBeCloseTo(-60);
     expect(manual.look).toEqual([0, 0.85, 0]);
+});
+
+it('marks the one step that puts a child back after a straight fall', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([0.7, 0.15, 0.7]), { pos: [0, 40, 0], tag: 'ground' });
+    const walker = new IslandWalk(world);
+    walker.place([0, 40.2, 0], 0);
+    const input = { turn: 0, walk: 0, run: false, jump: false, distanceIndex: 0,
+        lookYaw: 0, lookPitch: 0, held: false };
+    for (let i = 0; i < 8; i++) {
+        walker.step(1 / 60, input, null);
+        expect(walker.respawned).toBe(false);
+    }
+    input.walk = 1;
+    let respawnStep = -1;
+    let beforeY = 40;
+    for (let i = 0; i < 300; i++) {
+        const pose = walker.step(1 / 60, input, null);
+        if (walker.respawned) {
+            respawnStep = i;
+            // Straight down: the way back is not a sideways run, and this one step is the snap.
+            const [x, y, z] = pose.child.position;
+            expect(Math.hypot(x, z)).toBeLessThan(2);
+            expect(y).toBeGreaterThan(beforeY);
+            // The morning asks this once per step, then eases or snaps the whole frame.
+            expect(mapStepCuts(Math.abs(y - beforeY), true)).toBe(true);
+            expect(stepMapTurn(20, 70, 16, 100, true, true)).toBe(70);
+            break;
+        }
+        beforeY = pose.child.position[1];
+    }
+    expect(respawnStep).toBeGreaterThan(60);
+    walker.step(1 / 60, input, null);
+    expect(walker.respawned).toBe(false);
 });
 
 it('keeps a child in view while they walk off a high landing', async () => {

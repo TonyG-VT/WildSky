@@ -24,3 +24,27 @@ export function destinationOf(game: Morning): Stop {
     if (s.hand?.kind === 'stick') return s.measured ? 'rack' : game.site();
     return s.hand?.kind === 'spare' ? game.site() : 'rack';
 }
+
+/**
+ * Everything destinationOf reads except the object in the child's hands.
+ * A moment with nothing in hand, as when a piece is lined up, does not change this.
+ */
+export function destinationRules(game: Morning): string {
+    const s = game.hands();
+    const round = game.state().round;
+    const p = round?.problem;
+    const pieces = p && 'pieces' in p ? String(p.pieces.length) : '';
+    return [
+        s.introduced ? '1' : '0',
+        s.phase,
+        s.measured ? '1' : '0',
+        String(s.order.length),
+        String(s.loads.length),
+        s.finalProblem?.kind ?? '',
+        p?.kind ?? '',
+        p?.mode ?? '',
+        pieces,
+        round?.template ?? '',
+        game.site(),
+    ].join('|');
+}

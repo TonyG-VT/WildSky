@@ -11,7 +11,7 @@ it('self-check plays the full mill and Bea through tablet touch, reopens a corre
         const step = (ms: number) => page.evaluate((n) => (window as any).__game.advance(n), ms);
         await page.locator('.aw-start-go').click();
         await page.getByRole('button', { name: 'Mara’s windmill' }).tap();
-        await page.locator('.morning-map').waitFor();
+        await page.locator('.aw-small-map').waitFor();
         const baseSize = await page
             .locator('.morning-caption')
             .evaluate((e) => parseFloat(getComputedStyle(e).fontSize));

@@ -12,6 +12,7 @@ export class IslandWalk {
         this.turnRate = 0;
         this.fallTime = 0;
         this.jumping = false;
+        this.respawned = false;
     }
 
     place(position, yaw) {
@@ -61,6 +62,7 @@ export class IslandWalk {
     }
 
     step(dt, sample, carried) {
+        this.respawned = false;
         const ch = this.child;
         const control = turnAndWalk(dt, ch, sample, this.turnRate);
         this.turnRate = control.turnRate;
@@ -79,6 +81,8 @@ export class IslandWalk {
                 this.fallTime += dt;
                 if (this.fallTime >= 1.95 && ch.pos[1] < this.safe.position[1] - 0.8) {
                     this.place(this.safe.position, this.safe.yaw);
+                    // place() is also how a visit puts the child down. Only a fall sets this, and only for this step.
+                    this.respawned = true;
                     previous.splice(0, 3, ...ch.pos);
                 }
             } else this.fallTime = 0;

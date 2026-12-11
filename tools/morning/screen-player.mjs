@@ -9,12 +9,15 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         assert.ok(b, 'Visible object required');
         return [b.x + b.width / 2, b.y + b.height / 2];
     };
-    const pin = async (name) =>
-        page
-            .locator('.morning-map circle[aria-label="' + name + '"]')
-            .first()
-            .evaluate((e) => [+e.getAttribute('cx'), +e.getAttribute('cy')]);
-    const player = () => pin('Skywright');
+    const pin = async (name) => {
+        const at = await page.evaluate((n) => window.__game.morning.read().places.byName[n], name);
+        assert.ok(at, 'No place named ' + name);
+        return at;
+    };
+    const player = () => page.evaluate(() => {
+        const p = window.__game.morning.read().position;
+        return [p[0], p[2]];
+    });
     const log = [],
         times = [];
     let touchSession;
@@ -162,7 +165,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         if (!(await loc.count())) {
             await wait(260);
         }
-        if (!(await loc.count()) && id === 'exit' && await page.locator('[aria-label="Windmill paths"]').count()) {
+        if (!(await loc.count()) && id === 'exit' && await page.evaluate(() => window.__game.morning.read().visit === 'mill-morning')) {
             // The road arrow is at the east end of the panel. Step across to look at it.
             await walkLeg(-91.59, -45.78);
             await face(180);
@@ -206,7 +209,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
     }
     async function trail(dest, back = false, upper = false) {
         const k = { 'Stone pier': 0, 'Spring mound': 1, 'Under the flume': 2, 'Mill brake': 3 }[dest];
-        const points = await page.locator('.morning-map polyline').nth(k).getAttribute('points');
+        const points = await page.evaluate((i) => window.__game.morning.read().places.trails[i], k);
         let path = points.split(' ').map((v) => v.split(',').map(Number));
         const besideBench = [[-97.55, -42.1], [-97.55, -49.5], [-96, -52], [-91, -56]];
         if (dest === 'Spring mound') path.splice(1, 3, ...besideBench);
@@ -508,15 +511,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                         wanted += style === 'pan-light' ? -1 : style === 'pan-heavy' ? 1 : 0;
                     if (!attempt && round === 'five-is-two-plus' && style === 'answer-comes-next')
                         wanted = sum(known);
-                    const pins = await page
-                        .locator('.morning-map circle[aria-label^="Weight stand "]')
-                        .evaluateAll((es) =>
-                            es.map((e, j) => ({
-                                id: 'weight-' + j,
-                                x: +e.getAttribute('cx'),
-                                z: +e.getAttribute('cy'),
-                            })),
-                        );
+                    const pins = await page.evaluate(() => window.__game.morning.read().places.weights);
                     for (const piece of pins) {
                         if (!stockSeen.has(piece.id)) {
                             await walk(piece.x - 0.28, piece.z + 0.88);

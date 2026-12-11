@@ -12,6 +12,7 @@ import { createSound } from './audio/sound.ts';
 import { mountCaptions } from './captions/captions.ts';
 import { BUILD } from './core/build.ts';
 import { createEvents } from './core/events.ts';
+import { startOverAsNewPlayer } from './core/fresh-player.ts';
 import { PRESENTER_KEYS, presenterKeyOf, type PresenterKeyId } from './core/keys.ts';
 import { readParams } from './core/params.ts';
 import { START_PLACE, createPlaces } from './core/places.ts';
@@ -218,10 +219,14 @@ async function start(): Promise<void> {
 
     // ---------- the grown-up actions ----------
     async function newPlayer(): Promise<void> {
-        await save.startOver();
-        if (menu.isOpen()) menu.close();
-        await events.emit('new-player');
-        await places.go(START_PLACE);
+        // Wipe first, while the menu still holds the clock. The morning then closes onto the fresh
+        // save and does not write the old visit back (checkpointBelongsToPlayer).
+        await startOverAsNewPlayer({
+            wipe: () => save.startOver(),
+            closeMenu: () => { if (menu.isOpen()) menu.close(); },
+            resetRun: () => events.emit('new-player'),
+            leaveOpenPlace: () => places.go(START_PLACE),
+        });
     }
     async function toRoost(): Promise<void> {
         if (!places.has('roost')) return;

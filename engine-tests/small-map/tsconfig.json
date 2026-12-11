@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": [
+    "./*.ts",
+    "../../src",
+    "../../library/rh-game-clock",
+    "../../library/rh-reading-lines",
+    "../../library/rh-voice-lookup",
+    "../../library/rh-captions",
+    "../../library/rh-sound-mixer"
+  ]
+}

@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-10
 
+- About 9:15 PM (to the world thread): "The waterwheel needs to turn with the water." / "I have no question to answer about the water you removed it"
+  - Claude's note: nothing in the game turned the mill's water wheel. The windmill's wheel (`windmill_wheel`) is already its own part with its pivot on the axle. The water job's words (`~/ai-runs/aetherwild-world/water-v13/build/prompt.md`) now say the game turns it, driven by the water, at a real wheel's speed, with the water in its buckets turning and spilling with it. The town's windmill export (change 5) keeps the wheel its own part. The second line: the water question had disappeared from the user's view (the first box was replaced when they sent their Codex message, and the next-step box didn't show it), so it was asked again in a question box.
 - About 9:09 PM (to the world thread, instead of answering "Send this water job to Fable as written?", while the town's Codex lane was waiting for a Codex reset with Codex at 14%, then 11%, of its week): "JUST FUCKING START CODEX! im not wwasting 14% on a reset I'll rest it when its at 1-0%"
   - Claude's note: Codex started at 9:10 PM on the windmill (then the island, which also waits for the see-through fix) and on Orin's fourth drawing fix (look_v7, base_v7, from his blind round-3 grade). When Codex runs out, the town's driver pauses and tries again every 10 minutes until the user resets it, so nothing is lost. The water question got no answer; the water job hasn't started.
 - About 8:29 PM (to the world thread): "What happens if it hits the limit, do we lose all the work it did and have to start over and pay again!?"

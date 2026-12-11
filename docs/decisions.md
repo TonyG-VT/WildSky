@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 12:40 AM (to the world thread, after the picture of the child's face, first step): "The child doesn't have lips anymore"
+  - Claude's note: a statement, and right: the mold the user passed has lips; the light version had made them vague, and the eyes-and-mouth job's first step cut the mouth for the opening mouth and put plain rings in, so only the smile line was left. Fixing it is part of matching the mold (10:52 PM), so the job puts the mold's lips back now, before its next step, and shows the mouth beside the mold.
 - 12:23 AM (to the demo thread, in its question box), answering "How should each math stop in Aetherwild end?" (the panel's research was in the question): "Whole list + done point (Recommended)"
   - Claude's note: that option's wording is Claude's: "Every child answers every job in the stop, hardest last. Then the done point (4 of the last 5 right, first try, alone) decides if they need more of what they missed, up to about 10; if still stuck, Tassel helps finish and the skill comes back next visit. This is what the research supports." Still open, asked one or two at a time by the demo lead: which stops get the full climb in the demo, which answers count (yes-or-no, picks), staying within 10, and what counts as learned on later days. The seven held part jobs stay held until those are answered; the demo lead sends "go" then. Logged by the world lead at the demo lead's request.
 - About 12:19 AM (to the world thread), answering "Who should check the town's changes from now on?" (the buttons were "Opus, $300 more" and "Gemini, free"): "Gemini, free"

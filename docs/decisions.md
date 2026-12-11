@@ -224,6 +224,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-09
 
+- About 8:57 PM (to the world thread, answering the three sheets numbered 1 to 18 of Mara's and Bea's props): "All pass"
+  - Claude's note (logged late, 11 Dec about 7:50 AM, after the demo lead found it): the sheets were 1-6 Mara's measuring stick and the cutting bench with its dial; 7-15 Bea's covered sack, slate and three weights; 16-18 both sets together, and the wear before and after. Checked in the world thread's own record (2026-12-10T01:57:38Z).
+
 - "Almost $14 to send me four fucking links. / Jesus christ / Is the AI team currently working on it? Remember what we already fucking established: you are not to issue anything to the key. It goes through world lead, if anything at all. In this case, it was a conversation, and I didn't say issue something on the key."
   - Claude's note: about 11:40 PM, in the demo lead thread, about the close-view examples ($13.62 on the key for four links). The camera lookup was running on the AI team (Codex, Gemini, Grok, Kimi, on their own subscriptions). Rule as the user put it: the demo lead issues nothing to the key; key work goes through the world lead, if anything at all; a conversation never goes on the key, and a request from the user is not a say-so for the key.
 - "Also you're not suppose to issue work to the key! Remeber? / I don't see how me stopping you almost imediatly cost 100 dollars on the key when the research what suppose to be done on the AI team"

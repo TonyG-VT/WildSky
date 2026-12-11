@@ -2,61 +2,107 @@
 // in test copies (?standins=1), wires the story run into the shell's title actions and events, and
 // registers test hooks under window.__game.run.
 import rawRun from '../../content/story/run.json';
-import { createStoryRun, parseRunManifest, RUN_SAVE_SECTION, type StoryRun } from '../core/story-run.ts';
+import {
+    createStoryRun,
+    parseRunManifest,
+    RUN_SAVE_SECTION,
+    type RunManifest,
+    type RunPartSpec,
+    type StoryRun
+} from '../core/story-run.ts';
 import type { Shell } from '../game/shell.ts';
 import type { Sky } from '../world/sky/sky.ts';
 import { createPlacesDriver } from './adapter.ts';
 import type { Part } from './part.ts';
 import { createStandInPart } from './stand-in.ts';
 
-interface PartModule {
+export interface PartModule {
     readonly part?: Part;
 }
 
 const DISCOVERED = import.meta.glob<PartModule>('./*/index.ts', { eager: true });
 
-export async function mountStoryRun(shell: Shell, sky: Sky): Promise<StoryRun> {
-    const manifest = parseRunManifest(rawRun);
+export interface CollectPartsOptions {
+    readonly standins: boolean;
+    readonly onError: (message: string) => void;
+    readonly createStandIn?: (spec: RunPartSpec, orderNumber: number, total: number) => Part;
+}
+
+/**
+ * Validates discovered src/parts/<folder>/index.ts modules against content/story/run.json:
+ * - Refuses a folder whose exported part.id does not match its folder name (does not register it
+ *   under the wrong id and does not silently paper over it with a stand-in).
+ * - Reports a folder that is not listed in run.json instead of silently setting it up.
+ */
+export function collectParts(
+    manifest: RunManifest,
+    discovered: Readonly<Record<string, PartModule>>,
+    options: CollectPartsOptions
+): { readonly parts: Map<string, Part>; readonly realParts: string[] } {
+    const manifestIds = new Set(manifest.parts.map((p) => p.id));
     const parts = new Map<string, Part>();
     const realParts: string[] = [];
+    const brokenFolders = new Set<string>();
 
-    for (const [path, mod] of Object.entries(DISCOVERED)) {
+    for (const [path, mod] of Object.entries(discovered)) {
+        const folder = path.replace(/^\.\//, '').replace(/\/index\.ts$/, '');
         const part = mod.part;
         if (!part || typeof part.id !== 'string') {
-            shell.onError(`story-run: ${path} does not export a Part named "part"`);
+            options.onError(`story-run: ${path} does not export a Part named "part"`);
+            brokenFolders.add(folder);
             continue;
         }
-        const folder = path.replace(/^\.\//, '').replace(/\/index\.ts$/, '');
         if (part.id !== folder) {
-            shell.onError(`story-run: ${path} exports part "${part.id}" (expected "${folder}")`);
+            options.onError(`story-run: ${path} exports part "${part.id}" (expected "${folder}")`);
+            brokenFolders.add(folder);
+            continue;
+        }
+        if (!manifestIds.has(part.id)) {
+            options.onError(`story-run: part folder "${folder}" is not listed in content/story/run.json`);
+            continue;
         }
         if (parts.has(part.id)) {
-            shell.onError(`story-run: duplicate part "${part.id}" at ${path}`);
+            options.onError(`story-run: duplicate part "${part.id}" at ${path}`);
             continue;
         }
         parts.set(part.id, part);
         realParts.push(part.id);
     }
 
-    if (shell.params.standins) {
+    if (options.standins) {
+        const makeStandIn = options.createStandIn ?? createStandInPart;
         const total = manifest.parts.length;
         manifest.parts.forEach((spec, index) => {
-            if (!parts.has(spec.id)) {
-                parts.set(spec.id, createStandInPart(spec, index + 1, total));
+            if (!parts.has(spec.id) && !brokenFolders.has(spec.id)) {
+                parts.set(spec.id, makeStandIn(spec, index + 1, total));
             }
         });
     }
 
-    // Set up parts in manifest order, then any extra discovered part not yet listed in run.json.
-    const setUpDone = new Set<string>();
+    return { parts, realParts };
+}
+
+export function wireRunEvents(events: Shell['events'], run: StoryRun): void {
+    events.on('quit', () => {
+        if (run.state().current !== null) {
+            void run.quit();
+        }
+    });
+    events.on('new-player', async () => {
+        await run.reset();
+    });
+}
+
+export async function mountStoryRun(shell: Shell, sky: Sky): Promise<StoryRun> {
+    const manifest = parseRunManifest(rawRun);
+    const { parts, realParts } = collectParts(manifest, DISCOVERED, {
+        standins: shell.params.standins,
+        onError: shell.onError
+    });
+
     for (const spec of manifest.parts) {
         const part = parts.get(spec.id);
         if (!part) continue;
-        await part.setUp(shell, sky);
-        setUpDone.add(spec.id);
-    }
-    for (const [id, part] of parts) {
-        if (setUpDone.has(id)) continue;
         await part.setUp(shell, sky);
     }
 
@@ -69,14 +115,7 @@ export async function mountStoryRun(shell: Shell, sky: Sky): Promise<StoryRun> {
         realParts
     });
 
-    shell.events.on('quit', () => {
-        if (run.state().current !== null) {
-            void run.quit({ goTitle: false });
-        }
-    });
-    shell.events.on('new-player', async () => {
-        await run.reset();
-    });
+    wireRunEvents(shell.events, run);
 
     shell.startActions({
         active: run.playable().length > 0,

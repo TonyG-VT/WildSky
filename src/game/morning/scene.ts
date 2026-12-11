@@ -5,6 +5,7 @@ import { destinationOf } from './destination.ts';
 import { route, stops, weightPlaces, type Stop } from './route.ts';
 import { playMorning, type Morning, type Checkpoint, type Action } from './play.ts';
 import type { Ledger, VisitId } from './adapter.ts';
+import { createMorningExit } from './finish.ts';
 import { workshop } from './workshop.ts';
 import words from './lines.json';
 import { speakAmounts } from './narration.ts';
@@ -472,8 +473,13 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry
         {
             change,
             sound: cue,
-            close: (other) =>
-                void shell.places.go(other ? 'bea-weights' : 'shell-view').catch((e) => shell.onError(String(e))),
+            close: createMorningExit(
+                visit,
+                (other) => {
+                    void shell.places.go(other ? 'bea-weights' : 'shell-view').catch((e) => shell.onError(String(e)));
+                },
+                shell.onError
+            ),
         },
         saved,
         shell.save.section('morning-evidence') as unknown as Ledger | undefined,

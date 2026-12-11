@@ -1,5 +1,5 @@
 // One destination for the story, Tassel and the map. Distances use the island's metre frame.
-export interface NextPlace { id: string; label: string; pos: [number, number, number]; radius: number }
+export interface NextPlace { id: string; label: string; pos: [number, number, number]; radius: number; yaw?: number }
 
 let current: NextPlace | null = null;
 const listeners = new Set<(place: NextPlace | null) => void>();

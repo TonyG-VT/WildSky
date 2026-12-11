@@ -3,8 +3,8 @@ import type { Sky } from '../world/sky/sky.ts';
 
 /** What the run gives a part when it starts it. */
 export interface PartRun {
-    /** The part calls this once, when it is finished. The run saves and starts the next part. */
-    finished(): void;
+    /** The part calls this when it is finished. Resolves to false when advancing did not happen so the part can try again. */
+    finished(): void | Promise<boolean>;
     /** True when the part opens from a save (Keep playing); false when it follows the part before it. */
     readonly resumed: boolean;
 }
@@ -13,10 +13,12 @@ export interface PartRun {
 export interface Part {
     /** Its id in content/story/run.json. */
     readonly id: string;
+    /** True when this part sets its own stops via src/core/next-place.ts while running (e.g. morning visits). */
+    readonly ownsNextPlace?: boolean;
     /** Called once at start-up: add the part's place(s), lines, voices and test hooks to the shell. */
     setUp(shell: Shell, sky: Sky): void | Promise<void>;
     /** The run starts the part. */
     start(run: PartRun): Promise<void>;
-    /** The run stops the part early: Quit to the title, or a test jump. */
+    /** The run stops the part on every exit (normal finish, Quit to the title, or a test jump). Must be safe if already finished. */
     stop(): Promise<void>;
 }

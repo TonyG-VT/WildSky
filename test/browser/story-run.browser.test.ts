@@ -165,4 +165,82 @@ describe('the story run in Chromium', () => {
         expect(site.missing).toEqual([]);
         await page.close();
     }, 120_000);
+
+    it('keeps the save notice with Try again across an unrelated write after a failed story save, and lets Try again and card retry move on without reloading', async () => {
+        const init = `(() => {
+            window.__failPuts = 0;
+            const put = IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put = function (...a) {
+                if (window.__failPuts > 0) { window.__failPuts--; this.transaction.abort(); return undefined; }
+                return put.apply(this, a);
+            };
+        })();`;
+        const page = await site.open('?standins=1&speed=8', { init });
+        const g = <T>(fn: string): Promise<T> => game<T>(page, fn);
+        let reloads = 0;
+        page.on('load', () => { reloads++; });
+
+        // 1. Failed save on a stand-in part -> notice shows Try again, survives unrelated write, Try again advances without reload.
+        await page.click('.aw-start-go');
+        await page.waitForFunction(
+            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'pick',
+            undefined,
+            { timeout: 15_000 }
+        );
+        await g('(g) => g.save.settled()');
+        await page.evaluate('window.__failPuts = 1');
+        await page.click('.aw-standin[data-part="pick"] .aw-standin-next');
+        await page.waitForSelector('.aw-save-notice', { state: 'visible', timeout: 10_000 });
+        expect(await page.isVisible('.aw-save-notice-again')).toBe(true);
+        expect(await g<string | null>('(g) => g.run.state().current')).toBe('pick');
+
+        // An unrelated section write must NOT clear the notice or advance the story.
+        await g('(g) => g.save.write({ sections: { practice: { n: 1 } } })');
+        expect(await page.isVisible('.aw-save-notice')).toBe(true);
+        expect(await page.isVisible('.aw-save-notice-again')).toBe(true);
+        expect(await g<string | null>('(g) => g.run.state().current')).toBe('pick');
+
+        // Clicking Try again moves once to ferry without reloading the page and hides the notice.
+        await page.click('.aw-save-notice-again');
+        await page.waitForFunction(
+            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'ferry',
+            undefined,
+            { timeout: 15_000 }
+        );
+        expect(reloads).toBe(0);
+        expect(await page.isVisible('.aw-save-notice')).toBe(false);
+        expect(await g('(g) => g.save.health().state')).toBe('ok');
+
+        // 2. Failed save on a screen card (card-next-day) -> stays on card, notice offers Try again and survives
+        //    an unrelated write, then the card finishes again on the game clock and moves to mill-2.
+        await g('(g) => g.pause()');
+        await g("(g) => g.run.jump('card-next-day')");
+        await page.waitForSelector('.aw-story-card[data-part="card-next-day"]', { state: 'visible', timeout: 15_000 });
+        await g('(g) => g.save.settled()');
+        await page.evaluate('window.__failPuts = 999');
+        await g('(g) => g.resume()');
+        await page.waitForSelector('.aw-save-notice', { state: 'visible', timeout: 15_000 });
+        expect(await page.isVisible('.aw-save-notice-again')).toBe(true);
+        expect(await g<string | null>('(g) => g.run.state().current')).toBe('card-next-day');
+
+        // Hold the clock while verifying that an unrelated section write does not clear the card's notice.
+        await g('(g) => g.pause()');
+        await page.evaluate('window.__failPuts = 0');
+        await g('(g) => g.save.write({ sections: { practice: { n: 2 } } })');
+        expect(await page.isVisible('.aw-save-notice')).toBe(true);
+        expect(await page.isVisible('.aw-save-notice-again')).toBe(true);
+        expect(await g<string | null>('(g) => g.run.state().current')).toBe('card-next-day');
+
+        // Resume the game clock so the card's own retry fires and moves on to mill-2.
+        await g('(g) => g.resume()');
+        await page.waitForFunction(
+            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'mill-2',
+            undefined,
+            { timeout: 20_000 }
+        );
+        expect(reloads).toBe(0);
+        expect(await page.isVisible('.aw-save-notice')).toBe(false);
+        expect(await g('(g) => g.save.health().state')).toBe('ok');
+        await page.close();
+    }, 120_000);
 });

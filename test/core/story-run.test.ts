@@ -14,6 +14,7 @@ import {
     nearestPart,
     nextPlaceOf,
     parseRunManifest,
+    renamePartIds,
     RUN_SAVE_FORMAT,
     RUN_SAVE_SECTION,
     RUN_SAVE_VERSION,
@@ -123,7 +124,8 @@ describe('content/story/run.json manifest', () => {
                 id: part.id,
                 label: part.heading,
                 pos: [...authored!.pos],
-                radius: spot.radius
+                radius: spot.radius,
+                yaw: authored!.yaw
             });
         }
     });
@@ -186,6 +188,251 @@ describe('story run progression and saving', () => {
         expect(h.started[1]!.savedWhenStarted).toMatchObject({ current: 'ferry', done: ['pick'] });
     });
 
+    it('two finish() calls in one turn (or finished() + finish()) advance only one part (finding 1)', async () => {
+        const h1 = makeHarness();
+        const run1 = await h1.open();
+        await run1.startNew();
+
+        const first = run1.finish();
+        const second = run1.finish();
+        await first;
+        await second;
+
+        expect(h1.started.map((s) => s.id)).toEqual(['pick', 'ferry']);
+        expect(run1.state().current).toBe('ferry');
+        expect(run1.state().done).toEqual(['pick']);
+
+        const h2 = makeHarness();
+        const run2 = await h2.open();
+        await run2.startNew();
+
+        h2.handles.get('pick')!.finished();
+        await run2.finish();
+
+        expect(h2.started.map((s) => s.id)).toEqual(['pick', 'ferry']);
+        expect(run2.state().current).toBe('ferry');
+        expect(run2.state().done).toEqual(['pick']);
+    });
+
+    it('saves the next part BEFORE stop() runs on both run.finish() and handle.finished(), and calls stop() on normal finish (findings 7 & 8)', async () => {
+        const store = memoryStore();
+        const save = await openKeeper(store, { sectionReaders: { [RUN_SAVE_SECTION]: migrateRunSave } });
+        const events: string[] = [];
+        let saveDuringStop: RunSave | undefined;
+        let releaseStop: (() => void) | null = null;
+        const handles = new Map<string, RunPartHandle>();
+
+        const run = createStoryRun({
+            manifest: parseRunManifest(RUN_JSON),
+            includeUnready: true,
+            save,
+            driver: {
+                hasPart: () => true,
+                async startPart(id, handle) {
+                    handles.set(id, handle);
+                    events.push(`start:${id}`);
+                },
+                stopPart(id) {
+                    saveDuringStop = save.section(RUN_SAVE_SECTION) as RunSave | undefined;
+                    events.push(`stop:${id}`);
+                    if (id === 'pick') {
+                        return new Promise<void>((resolve) => {
+                            releaseStop = resolve;
+                        });
+                    }
+                    return Promise.resolve();
+                },
+                async toTitle() {
+                    events.push('title');
+                }
+            }
+        });
+
+        await run.startNew();
+        const finishing = run.finish();
+        for (let i = 0; i < 20 && releaseStop === null; i++) await Promise.resolve();
+        expect(releaseStop).not.toBeNull();
+        // Finding 7: save already names 'ferry' while stop('pick') is still open.
+        expect(saveDuringStop).toMatchObject({ current: 'ferry', done: ['pick'] });
+        const reloadedDuringStop = await openKeeper(store, { sectionReaders: { [RUN_SAVE_SECTION]: migrateRunSave } });
+        expect(reloadedDuringStop.section(RUN_SAVE_SECTION)).toMatchObject({ current: 'ferry', done: ['pick'] });
+        releaseStop!();
+        await finishing;
+
+        // Finding 8: normal handle.finished() also saves before stop() and calls stop() before start(next).
+        saveDuringStop = undefined;
+        handles.get('ferry')!.finished();
+        await run.settled();
+        expect(saveDuringStop).toMatchObject({ current: 'way-in', done: ['pick', 'ferry'] });
+        expect(events).toEqual(['start:pick', 'stop:pick', 'start:ferry', 'stop:ferry', 'start:way-in']);
+    });
+
+    it('keeps the child on the finished part when saving fails, and allows finishing once saving recovers (finding 11)', async () => {
+        const inner = memoryStore();
+        let failWrite = false;
+        const store: SaveStore = {
+            kind: 'indexeddb',
+            read: (...args) => inner.read(...args),
+            async write(...args) {
+                if (failWrite) throw new Error('the disk is full');
+                return inner.write(...args);
+            }
+        };
+        const errors: string[] = [];
+        const started: string[] = [];
+        const stopped: string[] = [];
+        const handles = new Map<string, RunPartHandle>();
+        const save = await openKeeper(store, {
+            sectionReaders: { [RUN_SAVE_SECTION]: migrateRunSave },
+            onError: (m) => errors.push(m)
+        });
+        const run = createStoryRun({
+            manifest: parseRunManifest(RUN_JSON),
+            includeUnready: true,
+            save,
+            driver: {
+                hasPart: () => true,
+                async startPart(id, handle) {
+                    handles.set(id, handle);
+                    started.push(id);
+                },
+                async stopPart(id) {
+                    stopped.push(id);
+                },
+                async toTitle() {},
+                onError: (m) => errors.push(m)
+            }
+        });
+
+        await run.startNew();
+        expect(started).toEqual(['pick']);
+
+        failWrite = true;
+        handles.get('pick')!.finished();
+        await run.settled();
+
+        expect(run.state().current).toBe('pick');
+        expect(started).toEqual(['pick']);
+        expect(stopped).toEqual([]);
+        expect(errors.some((e) => e.includes('disk is full'))).toBe(true);
+        expect(save.health().state).toBe('write-failed');
+
+        // A reload still opens pick, matching what stayed on screen.
+        const reloaded = await openKeeper(inner, { sectionReaders: { [RUN_SAVE_SECTION]: migrateRunSave } });
+        expect(reloaded.section(RUN_SAVE_SECTION)).toMatchObject({ current: 'pick', done: [] });
+
+        // Once the store recovers, finishing the same handle succeeds and moves to ferry.
+        failWrite = false;
+        handles.get('pick')!.finished();
+        await run.settled();
+        expect(run.state().current).toBe('ferry');
+        expect(started).toEqual(['pick', 'ferry']);
+        expect(stopped).toEqual(['pick']);
+    });
+
+    it('keeps sections.run uncommitted and write-failed with retry=true across an unrelated section save until story save succeeds or Quit (S2)', async () => {
+        const inner = memoryStore();
+        let failWrite = false;
+        const store: SaveStore = {
+            kind: 'indexeddb',
+            read: (...args) => inner.read(...args),
+            async write(...args) {
+                if (failWrite) throw new Error('the disk is full');
+                return inner.write(...args);
+            }
+        };
+        const errors: string[] = [];
+        const handles = new Map<string, RunPartHandle>();
+        const save = await openKeeper(store, {
+            sectionReaders: { [RUN_SAVE_SECTION]: migrateRunSave },
+            onError: (m) => errors.push(m)
+        });
+        const run = createStoryRun({
+            manifest: parseRunManifest(RUN_JSON),
+            includeUnready: true,
+            save,
+            driver: {
+                hasPart: () => true,
+                async startPart(id, handle) { handles.set(id, handle); },
+                async stopPart() {},
+                async toTitle() {},
+                onError: (m) => errors.push(m)
+            }
+        });
+
+        await run.startNew();
+        failWrite = true;
+        handles.get('pick')!.finished();
+        await run.settled();
+
+        expect(run.state().current).toBe('pick');
+        expect(run.state().saved).toBe('pick');
+        expect(run.state().done).toEqual([]);
+        expect(save.health()).toMatchObject({ state: 'write-failed', kept: true, retry: true });
+
+        // Unrelated section write must not clear health or leak ferry onto disk.
+        failWrite = false;
+        await save.setSection('morning-evidence', { ok: true });
+        expect(save.health()).toMatchObject({ state: 'write-failed', kept: true, retry: true });
+        const onDisk = await openKeeper(inner, { sectionReaders: { [RUN_SAVE_SECTION]: migrateRunSave } });
+        expect(onDisk.section(RUN_SAVE_SECTION)).toMatchObject({ current: 'pick', done: [] });
+        expect(onDisk.section('morning-evidence')).toEqual({ ok: true });
+
+        // Quitting clears the abandoned story save failure so the notice does not linger on the title.
+        await run.quit();
+        expect(run.state().current).toBeNull();
+        expect(save.health().state).toBe('ok');
+    });
+
+    it('keeps a safe spot marked while a story finish save is waiting on disk (R3)', async () => {
+        const inner = memoryStore();
+        let hold = false;
+        let heldCount = 0;
+        const pending: Array<() => Promise<void>> = [];
+        const store: SaveStore = {
+            kind: 'indexeddb',
+            read: (...args) => inner.read(...args),
+            write(...args) {
+                if (!hold) return inner.write(...args);
+                heldCount++;
+                return new Promise<void>((resolve, reject) => {
+                    pending.push(() => inner.write(...args).then(resolve, reject));
+                });
+            }
+        };
+        const handles = new Map<string, RunPartHandle>();
+        const save = await openKeeper(store, { sectionReaders: { [RUN_SAVE_SECTION]: migrateRunSave } });
+        const run = createStoryRun({
+            manifest: parseRunManifest(RUN_JSON),
+            includeUnready: true,
+            save,
+            driver: {
+                hasPart: () => true,
+                async startPart(id, handle) { handles.set(id, handle); },
+                async stopPart() {},
+                async toTitle() {}
+            }
+        });
+
+        await run.startNew();
+        hold = true;
+        const finishing = handles.get('pick')!.finished();
+        for (let i = 0; i < 20 && heldCount === 0; i++) await Promise.resolve();
+        expect(heldCount).toBe(1);
+
+        const spot = { place: 'mill-morning', x: 1, y: 2, z: 3, yaw: 4 };
+        expect(save.markSafeSpot(spot)).toBe(true);
+        hold = false;
+        await Promise.all(pending.splice(0).map((job) => job()));
+        await finishing;
+        await run.settled();
+
+        expect(run.state().current).toBe('ferry');
+        expect(save.safeSpot()).toEqual(spot);
+        await save.setSection('morning-evidence', { ok: true });
+        expect((await openKeeper(inner, { sectionReaders: { [RUN_SAVE_SECTION]: migrateRunSave } })).safeSpot()).toEqual(spot);
+    });
+
     it('plays all 18 parts of run.json in order and returns to the title after the ending', async () => {
         const h = makeHarness();
         const run = await h.open({ includeUnready: true });
@@ -224,6 +471,114 @@ describe('story run progression and saving', () => {
         expect(h.started.map((s) => s.id)).toEqual(['pick', 'ferry', 'way-in']);
         expect(run.state().current).toBeNull();
         expect(h.titles).toHaveLength(1);
+    });
+
+    it('reports a ready part with no folder via onError, does not drop it from playable(), and refuses startNew/keepPlaying (finding 4)', async () => {
+        const custom: RunManifest = {
+            format: 'aetherwild/story-run/1',
+            parts: [
+                { id: 'a', heading: 'Part A', ready: true, spot: null },
+                { id: 'b', heading: 'Part B', ready: true, spot: null },
+                { id: 'c', heading: 'Part C', ready: true, spot: null }
+            ]
+        };
+        const h = makeHarness();
+        const run = await h.open({
+            manifest: custom,
+            includeUnready: false,
+            hasPart: (id) => id !== 'b'
+        });
+
+        expect(run.playable()).toEqual(['a', 'b', 'c']);
+        expect(h.errors.some((e) => e.includes('"b"'))).toBe(true);
+        await expect(run.startNew()).rejects.toThrow(/\bb\b/);
+        expect(run.state().current).toBeNull();
+        expect(h.started).toEqual([]);
+        await expect(run.keepPlaying()).rejects.toThrow(/\bb\b/);
+        expect(run.state().current).toBeNull();
+    });
+
+    it('refuses jump() up front while any playable part has no code, while still allowing direct jump when playable() is empty (R3)', async () => {
+        const custom: RunManifest = {
+            format: 'aetherwild/story-run/1',
+            parts: [
+                { id: 'a', heading: 'Part A', ready: true, spot: null },
+                { id: 'b', heading: 'Part B', ready: true, spot: null },
+                { id: 'c', heading: 'Part C', ready: true, spot: null }
+            ]
+        };
+        const h = makeHarness();
+        const run = await h.open({
+            manifest: custom,
+            includeUnready: false,
+            hasPart: (id) => id !== 'b'
+        });
+
+        await expect(run.jump('a')).rejects.toThrow(/\bb\b/);
+        expect(run.state().current).toBeNull();
+        expect(h.started).toEqual([]);
+
+        // When no parts are ready (today's run.json without ?standins=1), direct jump to an existing part still works.
+        const unready: RunManifest = {
+            format: 'aetherwild/story-run/1',
+            parts: [
+                { id: 'a', heading: 'Part A', ready: false, spot: null },
+                { id: 'b', heading: 'Part B', ready: false, spot: null }
+            ]
+        };
+        const h2 = makeHarness();
+        const run2 = await h2.open({
+            manifest: unready,
+            includeUnready: false,
+            hasPart: (id) => id === 'a'
+        });
+        await run2.jump('a');
+        expect(run2.state().current).toBe('a');
+        await run2.finish();
+        expect(run2.state().current).toBeNull();
+        expect(h2.titles).toHaveLength(1);
+    });
+
+    it('does not latch finished() or claim success when the next playable part has no code, and advances once code registers (R3)', async () => {
+        const custom: RunManifest = {
+            format: 'aetherwild/story-run/1',
+            parts: [
+                { id: 'a', heading: 'Part A', ready: true, spot: null },
+                { id: 'b', heading: 'Part B', ready: true, spot: null }
+            ]
+        };
+        let allowB = true;
+        const h = makeHarness();
+        const run = await h.open({
+            manifest: custom,
+            includeUnready: false,
+            hasPart: (id) => id === 'a' || (id === 'b' && allowB)
+        });
+
+        await run.startNew();
+        expect(run.state().current).toBe('a');
+
+        allowB = false;
+        const handle = h.handles.get('a')!;
+        const first = await handle.finished();
+        expect(first).toBe(false);
+        expect(run.state().current).toBe('a');
+        expect(run.state().saved).toBe('a');
+        expect(h.stopped).toEqual([]);
+        expect(h.errors.some((e) => e.includes('"b"') && e.includes('no code'))).toBe(true);
+
+        // Hook finish() also refuses rather than silently succeeding.
+        await expect(run.finish()).rejects.toThrow(/no code/);
+        expect(run.state().current).toBe('a');
+
+        // Because called was not latched, retrying the same handle moves on once part b has code.
+        allowB = true;
+        const second = await handle.finished();
+        expect(second).toBe(true);
+        await run.settled();
+        expect(run.state().current).toBe('b');
+        expect(h.started.map((s) => s.id)).toEqual(['a', 'b']);
+        expect(h.stopped).toEqual(['a']);
     });
 
     it('Keep playing after a reload opens the saved part with resumed=true, then continues with resumed=false', async () => {
@@ -288,7 +643,7 @@ describe('story run progression and saving', () => {
         expect(run.state().current).toBe('mill-1');
         expect(run.state().resumed).toBe(false);
         expect(run.state().done).toEqual(['pick']);
-        expect(run.state().nextPlace).toMatchObject({ id: 'mill-1', pos: [-95.2, 11.9422, -48] });
+        expect(run.state().nextPlace).toMatchObject({ id: 'bakery-2', pos: [-24, 0.15, 2.6], yaw: -90, radius: 3 });
 
         await expect(run.jump('no-such-part')).rejects.toThrow(/unknown part/);
         expect(run.state().current).toBe('mill-1');
@@ -303,6 +658,34 @@ describe('story run progression and saving', () => {
         expect(run.state().current).toBe('pick');
         await run.finish();
         expect(run.state().current).toBe('ferry');
+    });
+
+    it('reports the next playable part starting spot with yaw even when the open part has spot=null (finding 6)', async () => {
+        const custom: RunManifest = {
+            format: 'aetherwild/story-run/1',
+            parts: [
+                { id: 'pick', heading: 'Pick', ready: true, spot: null },
+                { id: 'way-in', heading: 'Way in', ready: true, spot: { name: 'dock.gate', pos: [30, 1.027, 12.3], yaw: 180, radius: 3 } },
+                { id: 'ending', heading: 'Ending', ready: true, spot: null }
+            ]
+        };
+        const h = makeHarness();
+        const run = await h.open({ manifest: custom, includeUnready: false });
+        expect(run.state().nextPlace).toBeNull();
+
+        await run.startNew();
+        expect(run.state().current).toBe('pick');
+        expect(run.state().nextPlace).toEqual({
+            id: 'way-in',
+            label: 'Way in',
+            pos: [30, 1.027, 12.3],
+            radius: 3,
+            yaw: 180
+        });
+
+        await run.finish();
+        expect(run.state().current).toBe('way-in');
+        expect(run.state().nextPlace).toBeNull();
     });
 
     it('moves an old save naming a removed part to the nearest part still there (with or without saved order)', async () => {
@@ -366,6 +749,83 @@ describe('run save migration and corrupt-section backup', () => {
             .toThrow(RunSaveError);
         expect(() => migrateRunSave({ format: 'wrong', v: 1, current: null, done: [] })).toThrow(RunSaveError);
         expect(() => migrateRunSave({ format: RUN_SAVE_FORMAT, v: 1, current: 42, done: [] })).toThrow(RunSaveError);
+    });
+
+    it('migrates renamed part ids in current, done, and order via renamePartIds while keeping removal fallback intact (finding 9)', async () => {
+        const order = ['pick', 'ferry', 'town', 'roost'];
+        const savedAtTown: RunSave = {
+            format: RUN_SAVE_FORMAT,
+            v: RUN_SAVE_VERSION,
+            current: 'town',
+            done: ['pick', 'ferry'],
+            order
+        };
+        // A real removal without a rename still moves forward to the nearest surviving neighbor.
+        expect(nearestPart(savedAtTown, ['pick', 'ferry', 'roost'])).toBe('roost');
+
+        // A rename migration rewrites current, done, and order so Keep playing lands on the renamed part.
+        const migrations = { 1: renamePartIds({ town: 'town-square', ferry: 'dawn-ferry' }) };
+        const migrated = migrateRunSave(savedAtTown, migrations, 2);
+        expect(migrated).toEqual({
+            format: RUN_SAVE_FORMAT,
+            v: 2,
+            current: 'town-square',
+            done: ['pick', 'dawn-ferry'],
+            order: ['pick', 'dawn-ferry', 'town-square', 'roost']
+        });
+        expect(nearestPart(migrated, ['pick', 'dawn-ferry', 'town-square', 'roost'])).toBe('town-square');
+
+        // Also works when current is null or order is omitted, and rewrites renamed ids inside done.
+        const finishedTown = migrateRunSave(
+            { format: RUN_SAVE_FORMAT, v: 1, current: null, done: ['pick', 'town'] },
+            migrations,
+            2
+        );
+        expect(finishedTown).toEqual({
+            format: RUN_SAVE_FORMAT,
+            v: 2,
+            current: null,
+            done: ['pick', 'town-square']
+        });
+
+        // Full SaveKeeper + StoryRun reload resumes on town-square.
+        const store = memoryStore(undefined, {
+            ...newSave('child-rename'),
+            sections: { [RUN_SAVE_SECTION]: savedAtTown as unknown as Record<string, never> }
+        });
+        const save = await openKeeper(store, {
+            sectionReaders: {
+                [RUN_SAVE_SECTION]: (raw) => migrateRunSave(raw, migrations, 2)
+            }
+        });
+        const renamedManifest: RunManifest = {
+            format: 'aetherwild/story-run/1',
+            parts: ['pick', 'dawn-ferry', 'town-square', 'roost'].map((id) => ({
+                id,
+                heading: id,
+                ready: true,
+                spot: null
+            }))
+        };
+        const started: string[] = [];
+        const run = createStoryRun({
+            manifest: renamedManifest,
+            includeUnready: false,
+            save,
+            saveVersion: 2,
+            saveMigrations: migrations,
+            driver: {
+                hasPart: () => true,
+                async startPart(id) { started.push(id); },
+                async stopPart() {},
+                async toTitle() {}
+            }
+        });
+        expect(run.state().saved).toBe('town-square');
+        await run.keepPlaying();
+        expect(run.state().current).toBe('town-square');
+        expect(run.state().resumed).toBe(true);
+        expect(started).toEqual(['town-square']);
     });
 
     it('backs up a corrupt sections.run via SaveKeeper repairOnOpen while keeping the rest of the save', async () => {

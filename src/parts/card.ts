@@ -11,6 +11,38 @@ import './parts.css';
 
 /** Game ms the card stays visible after the plain voice / caption finishes reading it. */
 const CARD_HOLD_MS = 600;
+/** Game ms the card waits before trying to finish again after a failed story save. */
+export const CARD_RETRY_MS = 2000;
+
+export async function runCardPlayback(
+    id: string,
+    lineId: string,
+    shell: Pick<Shell, 'captions' | 'clock' | 'onError'>,
+    run: PartRun,
+    signal: AbortSignal,
+    holdMs: number = CARD_HOLD_MS,
+    retryMs: number = CARD_RETRY_MS
+): Promise<void> {
+    try {
+        await shell.captions.say(lineId, undefined, signal);
+        if (signal.aborted) return;
+        await shell.clock.wait(holdMs, { signal, label: `card.hold.${id}` });
+        if (signal.aborted) return;
+    } catch (err) {
+        if (signal.aborted || isClockCancelled(err)) return;
+        shell.onError(`card ${id}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    while (!signal.aborted) {
+        const advanced = await run.finished();
+        if (advanced !== false || signal.aborted) return;
+        try {
+            await shell.clock.wait(retryMs, { signal, label: `card.retry.${id}` });
+        } catch (err) {
+            if (signal.aborted || isClockCancelled(err)) return;
+            throw err;
+        }
+    }
+}
 
 export function createCardPart(id: string): Part {
     const manifest = parseRunManifest(rawRun);
@@ -36,15 +68,9 @@ export function createCardPart(id: string): Part {
 
     async function playCard(shell: Shell, run: PartRun, controller: AbortController): Promise<void> {
         try {
-            await shell.captions.say(card.lineId, undefined, controller.signal);
-            if (controller.signal.aborted) return;
-            await shell.clock.wait(CARD_HOLD_MS, { signal: controller.signal, label: `card.hold.${id}` });
-            if (controller.signal.aborted) return;
+            await runCardPlayback(id, card.lineId, shell, run, controller.signal);
+        } finally {
             if (activeAbort === controller) activeAbort = null;
-            run.finished();
-        } catch (err) {
-            if (controller.signal.aborted || isClockCancelled(err)) return;
-            shell.onError(`card ${id}: ${err instanceof Error ? err.message : String(err)}`);
         }
     }
 

@@ -41,7 +41,6 @@ export function createStandInPart(spec: RunPartSpec, orderNumber: number, total:
                 e.stopPropagation();
                 const run = activeRun;
                 if (!run) return;
-                activeRun = null;
                 run.finished();
             });
             card.appendChild(nextButton);

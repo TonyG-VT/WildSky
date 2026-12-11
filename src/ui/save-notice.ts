@@ -9,7 +9,7 @@ import { words } from './words.ts';
 import './ui.css';
 
 export interface SaveNoticeDeps {
-    readonly save: Pick<SaveKeeper, 'health' | 'onHealth' | 'current'>;
+    readonly save: Pick<SaveKeeper, 'health' | 'onHealth' | 'current'> & Partial<Pick<SaveKeeper, 'retryWrite'>>;
     /** Stops play behind the message when another window saved since this one did (the game clock's pause). */
     readonly stop: () => void;
     /** Opens the page again (Try again). Default: reload the page. */
@@ -54,7 +54,19 @@ export function mountSaveNotice(deps: SaveNoticeDeps): SaveNotice {
     const text = el('p', 'aw-save-notice-words');
     const again = el('button', 'aw-save-notice-again', words('problem.again'));
     again.type = 'button';
-    again.addEventListener('click', (e) => { e.stopPropagation(); removeFreshFromAddress(); reload(); });
+    let retrying = false;
+    again.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const current = deps.save.health();
+        if (current.state === 'write-failed' && deps.save.retryWrite) {
+            if (retrying) return;
+            retrying = true;
+            void deps.save.retryWrite().finally(() => { retrying = false; });
+            return;
+        }
+        removeFreshFromAddress();
+        reload();
+    });
     again.addEventListener('pointerdown', (e) => e.stopPropagation());
     box.append(picture(NOT_SAVED, 'aw-save-notice-picture'), text, again);
     root.appendChild(box);

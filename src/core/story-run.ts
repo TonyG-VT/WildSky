@@ -4,6 +4,9 @@
 // still there. Engine-free and page-free, so every rule is proven in Node.
 import { isRecord, type Json } from './json.ts';
 import type { SaveKeeper } from './keeper.ts';
+import type { NextPlace } from './next-place.ts';
+
+export type { NextPlace };
 
 /** Key under SaveData.sections where the run stores its progress. */
 export const RUN_SAVE_SECTION = 'run';
@@ -15,17 +18,6 @@ export const RUN_SAVE_VERSION = 1;
 export const RUN_MANIFEST_FORMAT = 'aetherwild/story-run/1';
 
 const PART_ID = /^[a-z][a-z0-9.-]{0,63}$/;
-
-/**
- * Where the next part starts on the island, for the small map and live-island handoff.
- * Matches play-move's src/core/next-place.ts so the lane join keeps one type.
- */
-export interface NextPlace {
-    id: string;
-    label: string;
-    pos: [number, number, number];
-    radius: number;
-}
 
 /** Starting spot on Highwind Haven, matching an entry in art/3d/greybox/layout.json. */
 export interface PartSpot {
@@ -75,12 +67,37 @@ export class RunSaveError extends Error {
 
 export type RunSaveMigration = (old: Record<string, unknown>) => Record<string, unknown>;
 
+/**
+ * Builds a RUN_SAVE_MIGRATIONS step that rewrites renamed part ids in `current`, `done`, and `order`.
+ * When a part id is renamed in content/story/run.json, bump RUN_SAVE_VERSION by 1 and register
+ * `renamePartIds({ 'old-id': 'new-id' })` at the previous version in RUN_SAVE_MIGRATIONS so
+ * existing saves migrate onto the new id before nearestPart runs.
+ */
+export function renamePartIds(renames: Readonly<Record<string, string>>): RunSaveMigration {
+    const mapId = (id: unknown): unknown =>
+        typeof id === 'string' && Object.prototype.hasOwnProperty.call(renames, id) ? renames[id] : id;
+    return (old) => {
+        const next: Record<string, unknown> = { ...old };
+        if (typeof old['current'] === 'string') {
+            next['current'] = mapId(old['current']);
+        }
+        if (Array.isArray(old['done'])) {
+            next['done'] = old['done'].map(mapId);
+        }
+        if (Array.isArray(old['order'])) {
+            next['order'] = old['order'].map(mapId);
+        }
+        return next;
+    };
+}
+
 /** RUN_SAVE_MIGRATIONS[n] upgrades a version n run save to version n + 1. */
 export const RUN_SAVE_MIGRATIONS: Readonly<Record<number, RunSaveMigration>> = {};
 
 /** What the run hands to a part when it starts (mirrors src/parts/part.ts PartRun). */
 export interface RunPartHandle {
-    finished(): void;
+    /** Marks the active part finished. Resolves to false when advancing did not happen (failed save or missing next part) so the part can try again. */
+    finished(): void | Promise<boolean>;
     readonly resumed: boolean;
 }
 
@@ -130,6 +147,9 @@ export interface StoryRunOptions {
     readonly driver: PartDriver;
     /** Optional list of part ids backed by real code (for diagnostics in state().real). */
     readonly realParts?: readonly string[];
+    /** For tests: the run-save version and migrations this copy reads and writes. */
+    readonly saveVersion?: number;
+    readonly saveMigrations?: Readonly<Record<number, RunSaveMigration>>;
 }
 
 export interface StoryRun {
@@ -292,7 +312,8 @@ export function nextPlaceOf(spec: RunPartSpec | undefined): NextPlace | null {
         id: spec.id,
         label: spec.heading,
         pos: [spec.spot.pos[0], spec.spot.pos[1], spec.spot.pos[2]],
-        radius: spec.spot.radius
+        radius: spec.spot.radius,
+        yaw: spec.spot.yaw
     };
 }
 
@@ -300,11 +321,12 @@ export function nextPlaceOf(spec: RunPartSpec | undefined): NextPlace | null {
 export function makeRunSave(
     current: string | null,
     done: readonly string[],
-    order?: readonly string[]
+    order?: readonly string[],
+    version: number = RUN_SAVE_VERSION
 ): RunSave {
     return {
         format: RUN_SAVE_FORMAT,
-        v: RUN_SAVE_VERSION,
+        v: version,
         current,
         done: uniquePartIds(done),
         ...(order !== undefined ? { order: uniquePartIds(order) } : {})
@@ -418,14 +440,31 @@ export function nearestPart(saved: RunSave, availableIds: readonly string[]): st
 /** Creates the pure, engine-free story run controller. */
 export function createStoryRun(options: StoryRunOptions): StoryRun {
     const { manifest, includeUnready, save, driver } = options;
+    const saveVersion = options.saveVersion ?? RUN_SAVE_VERSION;
+    const saveMigrations = options.saveMigrations ?? RUN_SAVE_MIGRATIONS;
     const byId = new Map<string, RunPartSpec>(manifest.parts.map((p) => [p.id, p]));
     const allIds = manifest.parts.map((p) => p.id);
     const realIds = options.realParts ? [...options.realParts] : allIds.filter((id) => driver.hasPart(id));
 
     const playableList = (): string[] =>
         manifest.parts
-            .filter((p) => (includeUnready || p.ready) && driver.hasPart(p.id))
+            .filter((p) => includeUnready || p.ready)
             .map((p) => p.id);
+
+    const missingPlayable = (): string[] =>
+        playableList().filter((id) => !driver.hasPart(id));
+
+    for (const id of missingPlayable()) {
+        driver.onError?.(`story-run: ready part "${id}" has no code in this copy`);
+    }
+
+    function assertPlayableReady(action: string): void {
+        const missing = missingPlayable();
+        if (missing.length === 0) return;
+        const message = `story-run: cannot ${action} while playable part(s) have no code: ${missing.join(', ')}`;
+        driver.onError?.(message);
+        throw new Error(message);
+    }
 
     let active: string | null = null;
     let activeResumed = false;
@@ -438,7 +477,7 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         const raw = save.section(RUN_SAVE_SECTION);
         if (raw === undefined) return null;
         try {
-            return migrateRunSave(raw);
+            return migrateRunSave(raw, saveMigrations, saveVersion);
         } catch (err) {
             driver.onError?.(`story-run: ignoring unreadable saved run (${errorText(err)})`);
             return null;
@@ -464,7 +503,11 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
     }
 
     function currentNextPlace(): NextPlace | null {
-        return active === null ? null : nextPlaceOf(byId.get(active));
+        if (active === null) return null;
+        const saved = readSaved();
+        const done = new Set([...(saved?.done ?? []), active]);
+        const nextId = nextAfter(active, done);
+        return nextId === null ? null : nextPlaceOf(byId.get(nextId));
     }
 
     function snapshot(): RunState {
@@ -493,12 +536,21 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         }
     }
 
-    async function persist(record: RunSave): Promise<void> {
+    async function persist(record: RunSave, onRetry?: () => Promise<void>): Promise<boolean> {
         try {
-            await save.setSection(RUN_SAVE_SECTION, record as unknown as Json);
+            await save.setSection(RUN_SAVE_SECTION, record as unknown as Json, {
+                commitOnly: true,
+                ...(onRetry ? { onRetry } : {})
+            });
+            return true;
         } catch (err) {
             driver.onError?.(`story-run: could not save progress: ${errorText(err)}`);
+            return false;
         }
+    }
+
+    function clearFailedSave(): void {
+        save.clearSectionFailure(RUN_SAVE_SECTION);
     }
 
     function enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -530,12 +582,29 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
             finished() {
                 if (called || token !== generation) return;
                 called = true;
-                void enqueue(() => advanceAfterFinish(partId, token, false));
+                return enqueue(async () => {
+                    const outcome = await advanceAfterFinish(partId, token);
+                    if ((outcome.kind === 'save-failed' || outcome.kind === 'missing-part') && token === generation && active === partId) {
+                        called = false;
+                        return false;
+                    }
+                    return true;
+                }).catch((err: unknown) => {
+                    driver.onError?.(`story-run: ${errorText(err)}`);
+                    if (token === generation && active === partId) {
+                        called = false;
+                        return false;
+                    }
+                    return true;
+                });
             }
         };
     }
 
     async function openPart(partId: string, resumed: boolean): Promise<void> {
+        if (!driver.hasPart(partId)) {
+            throw new Error(`story-run: part "${partId}" has no code in this copy`);
+        }
         const token = ++generation;
         const handle = makeHandle(partId, token, resumed);
         active = partId;
@@ -551,92 +620,149 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         }
     }
 
-    async function advanceAfterFinish(partId: string, expectedToken: number, stopFirst: boolean): Promise<void> {
-        if (expectedToken !== generation || active !== partId) return;
+    async function advanceAfterFinish(
+        partId: string,
+        expectedToken: number
+    ): Promise<
+        | { readonly kind: 'advanced' | 'save-failed' | 'skipped' }
+        | { readonly kind: 'missing-part'; readonly nextId: string }
+    > {
+        if (expectedToken !== generation || active !== partId) return { kind: 'skipped' };
         const saved = readSaved();
         const done = uniquePartIds([...(saved?.done ?? []), partId]);
         const nextId = nextAfter(partId, new Set(done));
         const order = playableList();
 
-        if (stopFirst) {
-            await stopActive();
-        } else {
-            active = null;
-            activeResumed = false;
+        if (nextId !== null && !driver.hasPart(nextId)) {
+            driver.onError?.(`story-run: next part "${nextId}" has no code in this copy`);
+            return { kind: 'missing-part', nextId };
         }
 
-        // Save BEFORE starting the next part (or going back to the title).
-        await persist(makeRunSave(nextId, done, order));
+        // Save BEFORE stopping the finished part and BEFORE starting the next part (or returning to the title).
+        // If saving fails, stay in the finished part so the save notice offers Try again and reload stays consistent.
+        const retryAdvance = (): Promise<void> =>
+            enqueue(async () => {
+                await advanceAfterFinish(partId, expectedToken);
+            }).then(() => undefined);
+        if (!(await persist(makeRunSave(nextId, done, order, saveVersion), retryAdvance))) {
+            return { kind: 'save-failed' };
+        }
+
+        ++generation;
+        await stopActive();
 
         if (nextId === null) {
+            await driver.toTitle();
+            return { kind: 'advanced' };
+        }
+        await openPart(nextId, false);
+        return { kind: 'advanced' };
+    }
+
+    async function runStartNew(): Promise<void> {
+        assertPlayableReady('start a new game');
+        const order = playableList();
+        const first = order[0] ?? null;
+        if (first === null) {
+            clearFailedSave();
             ++generation;
+            await stopActive();
             await driver.toTitle();
             return;
         }
-        await openPart(nextId, false);
+        const expectedToken = generation;
+        const retryStart = (): Promise<void> =>
+            enqueue(async () => {
+                if (expectedToken !== generation) return;
+                await runStartNew();
+            });
+        if (!(await persist(makeRunSave(first, [], order, saveVersion), retryStart))) return;
+        ++generation;
+        await stopActive();
+        await openPart(first, false);
+    }
+
+    async function runKeepPlaying(): Promise<void> {
+        assertPlayableReady('keep playing');
+        const order = playableList();
+        const { target, saved } = resolvedSavedPart();
+        if (target === null) {
+            const first = order[0] ?? null;
+            if (first === null) {
+                clearFailedSave();
+                ++generation;
+                await stopActive();
+                await driver.toTitle();
+                return;
+            }
+            const expectedToken = generation;
+            const retryKeep = (): Promise<void> =>
+                enqueue(async () => {
+                    if (expectedToken !== generation) return;
+                    await runKeepPlaying();
+                });
+            if (!(await persist(makeRunSave(first, [], order, saveVersion), retryKeep))) return;
+            ++generation;
+            await stopActive();
+            await openPart(first, false);
+            return;
+        }
+        // Heal the saved current/order if an older save named a part that was removed.
+        if (saved && (saved.current !== target || JSON.stringify(saved.order) !== JSON.stringify(order))) {
+            const expectedToken = generation;
+            const retryKeep = (): Promise<void> =>
+                enqueue(async () => {
+                    if (expectedToken !== generation) return;
+                    await runKeepPlaying();
+                });
+            if (!(await persist(makeRunSave(target, saved.done, order, saveVersion), retryKeep))) return;
+        } else {
+            clearFailedSave();
+        }
+        ++generation;
+        await stopActive();
+        await openPart(target, true);
+    }
+
+    async function runJump(id: string): Promise<void> {
+        if (!byId.has(id)) throw new Error(`story-run: unknown part "${id}"`);
+        if (!driver.hasPart(id)) throw new Error(`story-run: part "${id}" has no code in this copy`);
+        assertPlayableReady(`jump to "${id}"`);
+        const saved = readSaved();
+        const order = playableList();
+        const expectedToken = generation;
+        const retryJump = (): Promise<void> =>
+            enqueue(async () => {
+                if (expectedToken !== generation) return;
+                await runJump(id);
+            });
+        if (!(await persist(makeRunSave(id, saved?.done ?? [], order.length > 0 ? order : allIds, saveVersion), retryJump))) return;
+        ++generation;
+        await stopActive();
+        await openPart(id, false);
     }
 
     return {
         playable: playableList,
         canContinue: () => resolvedSavedPart().target !== null,
         state: snapshot,
-        startNew() {
-            return enqueue(async () => {
-                ++generation;
-                await stopActive();
-                const order = playableList();
-                const first = order[0] ?? null;
-                if (first === null) {
-                    await driver.toTitle();
-                    return;
-                }
-                await persist(makeRunSave(first, [], order));
-                await openPart(first, false);
-            });
-        },
-        keepPlaying() {
-            return enqueue(async () => {
-                ++generation;
-                await stopActive();
-                const order = playableList();
-                const { target, saved } = resolvedSavedPart();
-                if (target === null) {
-                    const first = order[0] ?? null;
-                    if (first === null) {
-                        await driver.toTitle();
-                        return;
-                    }
-                    await persist(makeRunSave(first, [], order));
-                    await openPart(first, false);
-                    return;
-                }
-                // Heal the saved current/order if an older save named a part that was removed.
-                if (saved && (saved.current !== target || JSON.stringify(saved.order) !== JSON.stringify(order))) {
-                    await persist(makeRunSave(target, saved.done, order));
-                }
-                await openPart(target, true);
-            });
-        },
+        startNew: () => enqueue(runStartNew),
+        keepPlaying: () => enqueue(runKeepPlaying),
         finish() {
+            const partId = active;
+            const expectedToken = generation;
             return enqueue(async () => {
-                if (active === null) return;
-                await advanceAfterFinish(active, generation, true);
+                if (partId === null) return;
+                const outcome = await advanceAfterFinish(partId, expectedToken);
+                if (outcome.kind === 'missing-part') {
+                    throw new Error(`story-run: next part "${outcome.nextId}" has no code in this copy`);
+                }
             });
         },
-        jump(id) {
-            return enqueue(async () => {
-                if (!byId.has(id)) throw new Error(`story-run: unknown part "${id}"`);
-                if (!driver.hasPart(id)) throw new Error(`story-run: part "${id}" has no code in this copy`);
-                ++generation;
-                await stopActive();
-                const saved = readSaved();
-                const order = playableList();
-                await persist(makeRunSave(id, saved?.done ?? [], order.length > 0 ? order : allIds));
-                await openPart(id, false);
-            });
-        },
+        jump: (id) => enqueue(() => runJump(id)),
         quit(quitOptions = {}) {
             return enqueue(async () => {
+                clearFailedSave();
                 ++generation;
                 await stopActive();
                 if (quitOptions.goTitle !== false) {
@@ -646,6 +772,7 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         },
         reset() {
             return enqueue(async () => {
+                clearFailedSave();
                 ++generation;
                 await stopActive();
             });

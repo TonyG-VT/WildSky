@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:19 PM (to the world thread, in its question box, shown the finished way in beside its design: the dock, and the crate steps), answering "Does the way in pass?": "Fix the crate steps (Recommended)"
+  - Claude's note: the option wording is Claude's; the pick is the user's. As the box put it: the dock passes; the crate steps get rebuilt wide and chunky like the design, then come back to the user; the grey walls get the new town stone.
+
 - About 2:09 PM (to the world thread, answering "Does the clock tower pass?", shown the finished tower in the game page, in Blender and beside the design): "I don't know why we're back on this again, but no, it doesn't pass. Look at the top of the fucking tower. It's all straight, good-looking stone, and then in the middle and towards the bottom, it's all janky and wobbly. Also, why is it going to look different in the game versus Blender?"
   - Claude's note: the tower's top stone (straight, good-looking) is the owner's reference; the middle and bottom must match it. That goes to the town-stone job, with the map room and the houses.
 

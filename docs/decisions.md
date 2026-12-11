@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 2:37 AM (to the world thread, a typed message, while Claude compared Gale's redrawn hands): "I2-2 looks perfectly fine. Just go with it."
+  - Claude's note: the comparison picture labelled hand 12's second redraw "12 try 2", and its font drew 12 like "I2". Hand 12 keeps that redraw; the other eleven hands keep their first redraw, and a second shortening pass was stopped. At 2:38 AM the redrawn hands went into new copies of both sheets (coloured and plain); nothing else on the sheets changed, and all twelve hands have four fingers and a thumb.
 - About 2:04 to 2:06 AM (to the world thread, three typed messages, after Gale's drawing sheets showed in the thread while Claude counted her fingers): "Yes, approved" / "For gale" / "The hand finger length looks weird, aside from that."
   - Claude's note: Gale's five drawing sheets (outfit, body, bald head, faces, mouth shapes) pass, except her fingers' length. All 12 of her hands have four fingers and a thumb. The fingers get fixed on the sheets that show hands, and the fixed hands go back to the user before her body is built.
 - About 2:01 AM (to the world thread, a typed message): "Something else has to do the windmill. Codex is up, and the reset disappeared, so it won't be available for a week."

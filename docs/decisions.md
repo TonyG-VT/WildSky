@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:57 PM (to the world thread, shown Mara with loose wavy hair in brown, auburn and blonde, asked which becomes her design): "I say brown is the right choice, but you also pick the face with the bigger, flatter Black person's nose."
+  - Claude's note: brown hair is the user's pick. Claude had picked face B (brown eyes, broader flatter nose) on its own; face A (blue eyes) has the narrower nose. Two redraws are being made: brown hair on face A, and the brown version with A's nose and its brown eyes kept, for the user to pick.
+
 - About 2:52 PM (to the world thread, shown Mara redrawn as a white woman, A with blue eyes and B with brown eyes, asked which becomes her design): "She's a white woman. She can't have black hair."
   - Claude's note: A and B kept her tight curls. Claude is having B redrawn with loose, wavy hair in the same high bun and headband, in three colours (medium brown, auburn red, honey blonde), for the user to pick from. The eye colour (A or B) was not answered.
   - Then, typed, about 2:53 PM: "I mean, Black person's hair."

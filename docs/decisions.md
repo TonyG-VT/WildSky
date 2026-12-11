@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 3:13 AM (to the world thread, a second message): "And that goes with all the houses."
+- About 3:12 AM (to the world thread, about the map room's new wall stone, sent for a pass at 3:00 AM): "It still looks like shit because there are too many little bricks and too many variations of color."
+  - Claude's note: the map room's new wall stone does not pass, and the same is true of all the houses. Claude's reading and the builders' words go to the user first; nothing changes before their yes.
 - About 2:58 AM (to the demo thread, about the boy's voice): "Use "youthful" as a possible descriptor."
 - About 2:54 AM (to the demo thread, about the boy's voice): "Can you not create a voice? with 11 laps"
   - Claude's note: "11 laps" is ElevenLabs. The demo lead sends the job words for new ElevenLabs voices made with "youthful" to the user for a yes before anything starts; that job uses Grok and ElevenLabs credits, nothing on the key.

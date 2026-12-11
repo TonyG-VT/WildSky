@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:26 PM (to the world thread, in its question box, shown the crawler Gearling beside its Look C design), answering "Does it pass, or does it get the same polished, shiny metal fix?": "Same shiny fix (Recommended)"
+  - Claude's note: the option wording is Claude's; the pick is the user's. The crawler's shell and metal get polished and shiny like the passed Gearlings; nothing else changes; then back to the user.
+
 - About 2:25 PM (to the world thread, shown the tow tractor Gearling beside its Look C design, asked "Does ours pass?"): "The metal hall looks dull and not like the more polished, shiny metal that the rest of the Gearlings have."
   - Claude's note: read "hall" as "hull" (the purple shell). Not passed yet: the shell gets the polished, shiny metal of the passed Gearlings, then comes back to the user.
 

@@ -6,6 +6,11 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 2:01 AM (to the world thread, a typed message): "Something else has to do the windmill. Codex is up, and the reset disappeared, so it won't be available for a week."
+  - Claude's note: Codex's week now shows its reset on 17 December at 2:50 AM. At 2:03 AM Grok took over the windmill at its second change, the mill's wood: it finishes the art director's second fix list, which Codex had started (it saved version 10 but wrote no report), and then Gemini checks it.
+- About 2:00 AM (to the world thread, in its question box, ticking all three), answering "Which of these should start now?": "Gearlings 6 to 9 (Recommended)", "Child's clothes and hair (Recommended)", "Gale's drawings for your pass"
+  - Claude's note: the option wording is Claude's; the picks are the user's. As the box put them: the rover, hopper, paddle boat and flyer (asked for on 10 December), Fable on the key at $300 each, up to $1,200, starting once a cleanup frees disk space; the child's clothes and hair, starting now from his passed drawings, with Tripo making the pieces and Fable fitting them to his body, Fable on the key at about $150 each; Gale's drawings sent for the user's pass, then Mara's, then Plum's head.
+- About 1:56 AM (to the world thread): "What all are you doing, how far until completion them. / What more can we start doing now? / We have to get more work done"
 - About 1:22 AM (to the world thread), answering "Should the town's grass and trees get the warmer, sunnier greens everywhere?" (the buttons were "Yes, warmer everywhere" and "No, keep today's"; the picture showed the greens now, the warmer try of one view, and the design picture): "No, keep today's"
   - Claude's note: the third round's greens stay locked (plants-v34.blend); the warmer try (plants-v35.blend) is not used. The plants went on to their last change, the game copy, at 1:22 AM.
 - About 12:50 AM (to the demo thread, a typed message sent instead of answering its question box, which asked whether to send the climbs job words as written, run as Claude Opus 5.5 on the Gemini account's Claude allowance): "A- Send it as written / Is the max thinking level then use Gemini, if not then use the Key"

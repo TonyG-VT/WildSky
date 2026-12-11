@@ -34,11 +34,19 @@ export class AmmoWorld {
         this.q0 = new A.btQuaternion(0, 0, 0, 1);
         this.t0 = new A.btTransform();
         this.t1 = new A.btTransform();
+        // Bullet's query callbacks retain their last hit. Each world owns its scratch
+        // objects, and every new query resets both the hit pointer and fraction.
+        this.sweepHit = new A.ClosestConvexResultCallback(this.v0, this.v1);
+        this.rayHit = new A.ClosestRayResultCallback(this.v0, this.v1);
+        this.rayHit.set_m_flags(8); // GJK raycast keeps box edges accurate to a millimetre.
+        this.sweepHit.set_m_collisionFilterGroup(ALL);
+        this.rayHit.set_m_collisionFilterGroup(ALL);
         this.bodies = [];          // index = user index; { obj, shape, group, tag, kinematic, info }
         this.capsules = new Map(); // `${r}|${h}` -> btCapsuleShape
         this.spheres = new Map();
         this.probe = new Map();    // contact-test objects by capsule size
         this.queries = 0;
+        this.contactHit = this.createContactCallback();
     }
 
     // ---- shapes ----
@@ -133,16 +141,16 @@ export class AmmoWorld {
 
     // ---- queries ----
     _sweep(shape, from, to, mask) {
-        const A = this.A;
         this.queries++;
         const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
         if (dx * dx + dy * dy + dz * dz < 1e-14) return { hit: false, fraction: 1 };
         this.setTr(this.t0, from, [0, 0, 0, 1]);
         this.setTr(this.t1, to, [0, 0, 0, 1]);
-        const a = new A.btVector3(from[0], from[1], from[2]);
-        const b = new A.btVector3(to[0], to[1], to[2]);
-        const cb = new A.ClosestConvexResultCallback(a, b);
-        cb.set_m_collisionFilterGroup(ALL);
+        const cb = this.sweepHit;
+        cb.set_m_convexFromWorld(this.t0.getOrigin());
+        cb.set_m_convexToWorld(this.t1.getOrigin());
+        cb.set_m_closestHitFraction(1);
+        cb.set_m_hitCollisionObject(null);
         cb.set_m_collisionFilterMask(mask);
         this.world.convexSweepTest(shape, this.t0, this.t1, cb, 0);
         let out = { hit: false, fraction: 1 };
@@ -153,7 +161,6 @@ export class AmmoWorld {
             const l = Math.hypot(out.normal[0], out.normal[1], out.normal[2]) || 1;
             out.normal = [out.normal[0] / l, out.normal[1] / l, out.normal[2] / l];
         }
-        A.destroy(cb); A.destroy(a); A.destroy(b);
         return out;
     }
     sweepCapsule(from, to, r, h, mask = ALL) { return this._sweep(this.capsuleShape(r, h), from, to, mask); }
@@ -161,16 +168,15 @@ export class AmmoWorld {
     sweepShape(shape, from, to, mask = ALL) { return this._sweep(shape, from, to, mask); }
 
     ray(from, to, mask = ALL) {
-        const A = this.A;
         this.queries++;
-        const a = new A.btVector3(from[0], from[1], from[2]);
-        const b = new A.btVector3(to[0], to[1], to[2]);
-        const cb = new A.ClosestRayResultCallback(a, b);
-        cb.set_m_collisionFilterGroup(ALL);
+        const a = this.v0, b = this.v1, cb = this.rayHit;
+        a.setValue(from[0], from[1], from[2]);
+        b.setValue(to[0], to[1], to[2]);
+        cb.set_m_rayFromWorld(a);
+        cb.set_m_rayToWorld(b);
+        cb.set_m_closestHitFraction(1);
+        cb.set_m_collisionObject(null);
         cb.set_m_collisionFilterMask(mask);
-        // Bullet's default ray against a convex shape (the sub-simplex cast) was off by up to 1 cm here; the GJK
-        // convex cast (kF_UseGjkConvexCastRaytest = 1 << 3) is exact to a fraction of a millimetre
-        cb.set_m_flags(8);
         this.world.rayTest(a, b, cb);
         let out = { hit: false, fraction: 1 };
         if (cb.hasHit()) {
@@ -178,8 +184,33 @@ export class AmmoWorld {
             const obj = cb.get_m_collisionObject();
             out = { hit: true, fraction: cb.get_m_closestHitFraction(), normal: [n.x(), n.y(), n.z()], point: [p.x(), p.y(), p.z()], id: obj ? obj.getUserIndex() : -1 };
         }
-        A.destroy(cb); A.destroy(a); A.destroy(b);
         return out;
+    }
+
+    // contactTest invokes this synchronously. The active probe supplies its mask and output array.
+    createContactCallback() {
+        const A = this.A;
+        const callback = new A.ConcreteContactResultCallback();
+        callback.addSingleResult = (cpPtr, w0Ptr, p0, i0, w1Ptr, p1, i1) => {
+            const cp = A.wrapPointer(cpPtr, A.btManifoldPoint);
+            const w0 = A.wrapPointer(w0Ptr, A.btCollisionObjectWrapper);
+            const w1 = A.wrapPointer(w1Ptr, A.btCollisionObjectWrapper);
+            const o0 = w0.getCollisionObject(), o1 = w1.getCollisionObject();
+            const mine0 = A.getPointer(o0) === this.contactProbe;
+            const other = mine0 ? o1 : o0;
+            const id = other.getUserIndex();
+            const b = this.bodies[id];
+            if (!b || b.off || !(b.group & this.contactMask)) return 0;
+            const d = cp.getDistance();
+            const n = cp.get_m_normalWorldOnB();
+            const p = cp.get_m_positionWorldOnB();
+            // normalWorldOnB points from B toward A; we want it pointing toward us
+            let nx = n.x(), ny = n.y(), nz = n.z();
+            if (!mine0) { nx = -nx; ny = -ny; nz = -nz; }
+            this.contactResults.push({ id, depth: -d, normal: [nx, ny, nz], point: [p.x(), p.y(), p.z()] });
+            return 0;
+        };
+        return callback;
     }
 
     /** Every contact of a shape placed at pos: [{ id, depth (> 0 inside), normal (out of the other thing, toward us), point }]. */
@@ -193,32 +224,14 @@ export class AmmoWorld {
             if (key !== null) this.probe.set(key, probe);
         }
         probe.setWorldTransform(this.setTr(this.t0, pos, [0, 0, 0, 1]));
-        const me = A.getPointer(probe);
         const found = [];
-        const cb = new A.ConcreteContactResultCallback();
-        cb.addSingleResult = (cpPtr, w0Ptr, p0, i0, w1Ptr, p1, i1) => {
-            const cp = A.wrapPointer(cpPtr, A.btManifoldPoint);
-            const w0 = A.wrapPointer(w0Ptr, A.btCollisionObjectWrapper);
-            const w1 = A.wrapPointer(w1Ptr, A.btCollisionObjectWrapper);
-            const o0 = w0.getCollisionObject(), o1 = w1.getCollisionObject();
-            const mine0 = A.getPointer(o0) === me;
-            const other = mine0 ? o1 : o0;
-            const id = other.getUserIndex();
-            const b = this.bodies[id];
-            if (!b || b.off || !(b.group & mask)) return 0;
-            const d = cp.getDistance();
-            const n = cp.get_m_normalWorldOnB();
-            const p = cp.get_m_positionWorldOnB();
-            // normalWorldOnB points from B toward A; we want it pointing toward us
-            let nx = n.x(), ny = n.y(), nz = n.z();
-            if (!mine0) { nx = -nx; ny = -ny; nz = -nz; }
-            found.push({ id, depth: -d, normal: [nx, ny, nz], point: [p.x(), p.y(), p.z()] });
-            return 0;
-        };
+        this.contactProbe = A.getPointer(probe);
+        this.contactMask = mask;
+        this.contactResults = found;
         // the callback's own filter is the default (group 1, every mask): colliders that are off have mask 0 and
         // are skipped by it; the group mask is applied above, in JavaScript
-        this.world.contactTest(probe, cb);
-        A.destroy(cb);
+        this.world.contactTest(probe, this.contactHit);
+        this.contactResults = null;
         if (key === null) A.destroy(probe);
         return found;
     }

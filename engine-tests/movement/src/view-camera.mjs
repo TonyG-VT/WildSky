@@ -11,14 +11,23 @@
 // it finishes easing back even if the child stops on the way. If the child's facing jumps (a climb or a task sets
 // it), the camera eases round to it instead of jumping.
 //
-// Walls, the deck's level frame, the height spring and the crane steps are the follow camera's own
-// (engine-tests/movement/src/camera.mjs), unchanged, except that looking up never cranes: the boom just comes in
-// along the ground.
+// Solid walls shorten the arm. A deck uses its level reference frame. A low overhead or
+// close side wall can displace the eye while the lens still keeps a view of the way ahead.
+import { G } from './ammo-world.mjs';
 import { CAM_MASK } from './camera.mjs';
-import { add, mul, norm, dirOf, toWorld, toLocal, qYaw, headingOfQ, wrapDeg, angleBetween, DEG, clamp, IDENTITY } from './math.mjs';
+import { add, sub, dot, len, mul, norm, dirOf, toWorld, toLocal, qYaw, headingOfQ, wrapDeg, angleBetween, DEG, clamp, IDENTITY } from './math.mjs';
 
 export const DISTANCES = [3.5, 4.25, 5.0];
+const PULL_SPEED = 4.4; // metres per second
+const BEAM_LEVEL_SPEED = 96; // degrees per second as the view returns from under cover
 const TILT = 18.7;   // degrees down from the camera to the aim point at the default tilt
+// The lens is 0.18 m across and the child's body is about 0.26 m. An eye closer
+// than this sits inside the hood. 0.52 m leaves the lens outside the body.
+const EYE_CLEAR = 0.52;
+const LOOK_UP_CAP = 38; // degrees. The most the close walking view is allowed to tip up.
+// 0.52 m from the chest still sits in the shoulder, and from there a 38° look
+// puts the hood above the picture. Step out along the open rail when it is clear.
+const CLOSE_CLEAR = 0.66;
 
 export class ViewCamera {
     constructor(world, opts = {}) {
@@ -86,16 +95,53 @@ export class ViewCamera {
     levelAt(F, framePose) { return !F || F.id === 'world' ? IDENTITY : { pos: framePose.pos, rot: qYaw(headingOfQ(framePose.rot)) }; }
 
     /** Starts behind the child. */
-    reset(target) {
+    reset(target, preserveLook = false) {
         this.fallLedge = false;
+        this.edgeTime = this.edgeMix = this.edgeVel = this.edgeSide = 0;
         this.fallAim = 0;
+        this.dropSide = this.dropOffset = this.dropVelocity = 0;
         this.frameId = target.frame?.id ?? 'world';
         const lv = this.levelAt(target.frame, target.framePose);
         const l = toLocal(lv, target.pos);
         this.baseYaw = wrapDeg(target.yaw - (this.frameId === 'world' ? 0 : headingOfQ(lv.rot)));
         this.baseVel = 0;
         this.charPrev = null;
-        this.lookYaw = 0; this.lookVel = 0; this.tilt = 0; this.tiltVel = 0; this.settling = false;
+        if (!preserveLook) {
+            this.lookYaw = this.lookVel = this.tilt = this.tiltVel = 0;
+            this.settling = false;
+        }
+        this.previousMotion = null;
+        this.lowForecast = null;
+        this.lowForecastAge = 0;
+        this.pose = null;
+        this.pitchExtra = this.pitchVel = this.distVel = 0;
+        this.releaseLimit = Infinity;
+        this.slide = [0, 0, 0];
+        this.slideVel = [0, 0, 0];
+        this.wallVel = 0;
+        this.lastLensGoal = null;
+        this.postOffset = [0, 0, 0];
+        this.postRelease = 0;
+        this.lateralStep = null;
+        this.wallOffset = 0;
+        this.bootPitch = this.bootGoal = this.bootSpeed = this.bootHold = 0;
+        this.cornerHold = this.cornerMix = this.cornerSpeed = this.cornerWeight = 0;
+        this.wallSurvey = null;
+        this.framingCorner = false;
+        this.nearFixture = false;
+        this.flank = this.flankWant = this.flankSample = this.flankVel = this.flankPan = 0;
+        this.openReach = this.openWant = 0;
+        this.bootSample = 0;
+        this.wallFill = this.fillWant = 1;
+        this.appliedWallOffset = 0;
+        this.wallOffsetLimited = false;
+        this.displayPan = 0;
+        this.lowMix = this.lowVel = this.lowHold = 0;
+        this.rescuePos = null;
+        this.rescueFeet = null;
+        this.coverPitch = null;
+        this.thinSide = null;
+        this.eyeVelocity = null;
         this.hy = l[1];
         this.hv = 0;
         this.dist = Math.hypot(this.o.distance, this.o.height - this.o.look);
@@ -115,46 +161,862 @@ export class ViewCamera {
         return { step, vel };
     }
 
-    // The wide sweep gives the existing distance spring time to pull in before a
-    // corner or a projecting sign crosses the narrow safety sweep. Forecast the
-    // current arc for half a second, without steering the player or the camera.
-    clearanceAhead(look, yaw, pitch, full, dt, turningInPlace) {
-        const previous = this.previousMotion;
-        const spin = previous ? clamp(angleBetween(previous.yaw, yaw) / dt, -this.o.vmax, this.o.vmax) : 0;
-        this.previousMotion = { look, yaw, spin };
-        if (!previous) return full;
-        const velocity = look.map((value, i) => (value - previous.look[i]) / dt);
-        if (Math.hypot(...velocity) <= 0.05 && Math.abs(spin) <= 1) return full;
+    // Broad solids block the whole arm. Thin posts are handled separately at the lens.
+    boomClearance(look, direction, full, radius) {
+        const end = add(look, mul(direction, full));
+        const hit = this.w.sweepSphere(look, end, radius, CAM_MASK);
+        return hit.hit ? { distance: Math.max(0, full * hit.fraction), normal: hit.normal } : { distance: full };
+    }
 
-        // When turning in cramped quarters, the ordinary 0.8 m forecast floor
-        // can hold the eye outside an approaching beam until the hard cast hits.
-        const tightPivot = turningInPlace && this.dist < 0.85 && Math.abs(spin) > 1 &&
-            Math.hypot(velocity[0], velocity[2]) < 0.05;
-        const forecastFloor = tightPivot ? 0.55 : 0.8;
-        const acceleration = clamp((spin - previous.spin) / dt, -720, 720);
-        const limit = Math.max(120, Math.abs(spin));
-        const interval = 1 / 12;
-        const source = [...look];
-        let angle = 0, omega = spin, clearance = full;
-        for (let i = 0; i < 6; i++) {
-            const next = clamp(omega + acceleration * interval, -limit, limit);
-            angle += (omega + next) * interval / 2;
-            omega = next;
-            const c = Math.cos(angle * DEG), s = Math.sin(angle * DEG);
-            source[0] += (c * velocity[0] + s * velocity[2]) * interval;
-            source[1] += velocity[1] * interval;
-            if (this.fallLedge) source[1] -= 9.81 * (i + 0.5) * interval * interval;
-            source[2] += (c * velocity[2] - s * velocity[0]) * interval;
-            const back = mul(dirOf(yaw + angle), -Math.cos(pitch * DEG));
-            const direction = add(back, [0, Math.sin(pitch * DEG), 0]);
-            const end = add(source, mul(direction, full));
-            const hit = this.w.sweepSphere(source, end, this.o.radius + 0.14, CAM_MASK);
-            if (hit.hit) {
-                clearance = Math.min(clearance, Math.max(forecastFloor, hit.fraction * full - this.o.margin));
-                if (clearance === forecastFloor) break;
+    clearanceAhead(look, yaw, pitch, full, dt, onStairs, jumping = false) {
+        const previous = this.previousMotion;
+        const spin = previous && dt > 0 ? clamp(angleBetween(previous.yaw, yaw) / dt, -this.o.vmax, this.o.vmax) : 0;
+        const motion = { look, yaw, spin, jumping };
+        this.previousMotion = motion;
+        if (!previous || !dt) return full;
+        const velocity = mul(sub(look, previous.look), 1 / dt);
+        const travelSpeed = Math.hypot(velocity[0], velocity[2]);
+        const remember = (clear) => {
+            motion.velocity = velocity;
+            motion.pitch = pitch;
+            motion.full = full;
+            motion.onStairs = onStairs;
+            motion.clear = clear;
+        };
+        // Standing still is not proof the path is clear. Leave motion.clear
+        // unset, the same as before, so a later skip cannot start from a stand.
+        if (travelSpeed < 0.05 && Math.abs(spin) < 1 && !this.fallLedge) return full;
+        // A parked turn used to forget that the path was clear, so the skip
+        // lasted one tick and the eight samples came back. Keep the skip
+        // while the child is still turning on that same clear path. A straight
+        // walk keeps the old one-tick skip: chaining it walked the eye into
+        // an eave the next samples would have seen. The live lens still sweeps.
+        if (dt <= 1 / 60 + 1e-8 && previous.clear && previous.velocity && !this.fallLedge &&
+            jumping === previous.jumping && onStairs === previous.onStairs && full === previous.full &&
+            Math.abs(pitch - previous.pitch) < 0.2 && Math.abs(spin - previous.spin) < 1 &&
+            len(sub(velocity, previous.velocity)) < 0.15) {
+            if (Math.abs(spin) >= 1) {
+                remember(true);
+                return full;
+            }
+            return full;
+        }
+        // Turning in place under a beam. The radial cast still sees the timber
+        // every tick. Reuse a short forecast for three ticks, and only look at
+        // the near part of the arc on the fourth. A stale short arm stays out
+        // of the solid. A walk into a new obstacle still forecasts the full arc.
+        const parkedLow = this.lowMix > 0.5 && travelSpeed < 0.3 && !this.fallLedge;
+        if (!parkedLow) this.lowForecast = null;
+        else if (this.lowForecast != null) {
+            this.lowForecastAge = (this.lowForecastAge + 1) % 4;
+            if (this.lowForecastAge !== 0) {
+                remember(false);
+                return this.lowForecast;
             }
         }
-        return clearance;
+
+        // Travel on the arc the child is following. A distant obstacle permits a
+        // longer arm today; each forecast sample budgets time to reach its limit.
+        // Along the continuous stair ramp the bank fills the far end of the
+        // arc with dense triangles. A near sweep covers the lens width, and
+        // the remaining predictions raycast the known grade with clearance.
+        const descendingStairs = onStairs && !this.fallLedge && velocity[1] < -0.12;
+        // The downward speed of a jump is not the gradient of the stream bed
+        // ahead. Carry this through the landing tick, whose velocity still
+        // includes the descent. A real drop from a ledge remains ballistic.
+        const minRise = jumping || previous.jumping ? 0 : -0.65 * travelSpeed;
+        const rise = this.fallLedge ? velocity[1] : clamp(velocity[1], minRise, 0.65 * travelSpeed);
+        const interval = 0.1;
+        const source = [...look];
+        let clearance = full;
+        const samples = parkedLow ? 2 : 8;
+        for (let i = 1; i <= samples; i++) {
+            const angle = i * interval * spin, c = Math.cos(angle * DEG), s = Math.sin(angle * DEG);
+            source[0] += (c * velocity[0] + s * velocity[2]) * interval;
+            source[1] += rise * interval;
+            if (this.fallLedge) source[1] -= 9.81 * (i - 0.5) * interval * interval;
+            source[2] += (c * velocity[2] - s * velocity[0]) * interval;
+            const d = this.direction(yaw + angle, pitch);
+            let distance;
+            if (descendingStairs && i !== 2) {
+                const hit = this.w.ray(source, add(source, mul(d, full)), CAM_MASK);
+                distance = hit.hit ? Math.max(0, full * hit.fraction - 0.36) : full;
+            } else distance = this.boomClearance(source, d, full, this.o.radius + 0.22).distance;
+            if (distance < full && !this.fallLedge) {
+                // A landing or the start of a hill can put the extrapolated chest
+                // inside the ground. Cast again from standing height at that point.
+                // An unassisted drop stays ballistic until the child reaches support.
+                const maxGround = look[1] - this.o.look + 0.30 + travelSpeed * i * interval * 0.70;
+                const from = [source[0], Math.max(maxGround, source[1]) + 0.01, source[2]];
+                const to = [source[0], source[1] - this.o.look, source[2]];
+                const floor = this.w.ray(from, to, CAM_MASK);
+                // The stair ramp lies over an uneven hillside, whose local normal
+                // may be steeper than the ramp supporting the child's feet.
+                const minUp = onStairs ? 0.5 : 0.7;
+                if (floor.hit && floor.normal[1] > minUp && floor.point[1] + this.o.look > source[1] + 0.005) {
+                    const chest = [source[0], floor.point[1] + this.o.look, source[2]];
+                    distance = this.boomClearance(chest, d, full, this.o.radius + 0.22).distance;
+                }
+            }
+            if (distance >= full) continue;
+            clearance = Math.min(clearance, Math.max(0.9, distance - this.o.margin) + Math.max(0, i * interval - 0.37) * 2.1);
+        }
+        const clear = !parkedLow && !this.fallLedge && clearance >= full;
+        remember(clear);
+        if (parkedLow) this.lowForecast = Math.min(clearance, this.lowForecast ?? clearance);
+        return parkedLow ? this.lowForecast : clearance;
+    }
+
+    // Along an overhang's open edge, the camera can keep its distance on the
+    // clear shoulder. A vertical ray distinguishes that edge from solid cover.
+    openShoulder(pos, look, right, heading, pitch, full, ahead, hard, dt, enabled) {
+        if (!this.pose || dt <= 0) return pos;
+        if (!enabled) {
+            this.edgeTime = this.edgeMix = this.edgeVel = 0;
+            return pos;
+        }
+        if (ahead >= full - 0.18 && this.edgeTime <= 0 && this.edgeMix < 0.001) return pos;
+        const r = this.o.radius;
+        const motion = sub(look, this.previousLook);
+        // A straight climb cannot round an eave. A previously blocked
+        // shoulder should not start moving sideways when it clears overhead.
+        if (this.edgeMix < 0.001 && motion[1] > 0.08 * dt && Math.hypot(motion[0], motion[2]) < 0.05 * dt) {
+            this.edgeTime = this.edgeVel = 0;
+            return pos;
+        }
+        const sample = add(look, mul(motion, Math.min(0.367 / dt, 1.3 / Math.max(0.001, len(motion)))));
+        const edge = this.w.sweepSphere(sample, add(sample, [0, 1.15, 0]), r + 0.19, CAM_MASK);
+        if (edge.hit && edge.normal[1] < -0.35 && !this.w.ray(sample, add(sample, [0, 2.5, 0]), CAM_MASK).hit) {
+            if (this.edgeTime <= 0) this.edgeSide = Math.sign(dot(edge.normal, right)) || 1;
+            this.edgeTime = 0.85;
+        }
+        if (this.edgeTime <= 0 && this.edgeMix < 0.001) return pos;
+        const goal = add(add(look, mul(this.direction(heading, pitch), full)), mul(right, this.edgeSide * 0.65));
+        const reachable = (eye, margin) => !this.w.sweepSphere(look, eye, r + margin, CAM_MASK).hit &&
+            !this.w.sweepSphere(this.pose.pos, eye, r, CAM_MASK | G.THIN).hit;
+        const clear = reachable(goal, 0.035) && !this.w.ray(goal, add(goal, [0, 1.3, 0]), CAM_MASK).hit;
+        const resumed = clear && hard >= full && ahead >= full - 0.05 && this.lowMix < 0.08;
+        if (this.edgeTime > 0 && this.edgeTime <= dt && resumed) {
+            // Resume ordinary follow at the clear arm's length. Its old radial
+            // spring may still be short because the shoulder bypassed an obstacle.
+            this.dist = this.releaseLimit = full;
+            this.distVel = this.edgeTime = 0;
+        } else if (!clear || this.edgeTime > dt) this.edgeTime -= dt;
+        const goalMix = clear && this.edgeTime > 0 ? 1 : 0;
+        this.edgeVel += (100 * (goalMix - this.edgeMix) - 20 * this.edgeVel) * dt;
+        this.edgeMix += this.edgeVel * dt;
+        if (!clear) return pos;
+        const arm = sub(add(pos, mul(sub(goal, pos), this.edgeMix)), look);
+        const next = add(look, mul(arm, Math.min(1, (this.pose.dist + 1.65 * dt) / Math.max(0.001, len(arm)))));
+        return reachable(next, 0) ? next : pos;
+    }
+
+    // A timber can hold the eye on one side while the child turns under it.
+    // On release, take a clear arc around the child instead of crossing their head.
+    compactOrbitStep(step, goal, look, dt) {
+        if (this.lowMix <= 0.8) return step;
+        const previous = sub(this.pose.pos, this.previousLook);
+        const wanted = sub(goal, look);
+        const bearing = Math.atan2(previous[0], previous[2]) / DEG;
+        const angle = angleBetween(bearing, Math.atan2(wanted[0], wanted[2]) / DEG);
+        const radius = Math.min(Math.hypot(previous[0], previous[2]), Math.hypot(wanted[0], wanted[2]));
+        if (Math.abs(angle) <= 20 || radius <= 0.2) return step;
+        const next = (bearing + clamp(angle, -180 * dt, 180 * dt)) * DEG;
+        const shoulder = Math.max(0.72, radius);
+        const arc = add(look, [shoulder * Math.sin(next), wanted[1], shoulder * Math.cos(next)]);
+        const mask = CAM_MASK | G.THIN;
+        if (this.w.sweepSphere(look, arc, this.o.radius, mask).hit ||
+            this.w.sweepSphere(this.pose.pos, arc, this.o.radius, mask).hit) return step;
+        return arc;
+    }
+
+    // A rail across the short arm used to accept any sweep fraction, which put
+    // the eye on the child's chest. Slide along the rail, onto the open deck,
+    // until the lens is outside the body and the crown still fits a 38° look.
+    outsideChild(pos, look, heading) {
+        // A hair past the floor, so the last bit of a square root cannot land inside it.
+        if (len(sub(pos, look)) >= EYE_CLEAR + 0.001) return pos;
+        const r = this.o.radius;
+        const dropped = clamp(Math.min(pos[1] - look[1], -0.1), -0.36, 0.05);
+        const previous = this.pose ? this.pose.pos : null;
+        const prev = previous ? sub(previous, look) : null;
+        const prevFlat = prev ? Math.hypot(prev[0], prev[2]) : 0;
+        const prevBear = prevFlat > 0.05 ? Math.atan2(prev[0], prev[2]) : (heading + 180) * DEG;
+        const want = sub(pos, look);
+        const wantFlat = Math.hypot(want[0], want[2]);
+        const wantBear = wantFlat > 0.05 ? Math.atan2(want[0], want[2]) : prevBear;
+        const previousOutside = prev ? len(prev) >= EYE_CLEAR : false;
+        const place = (bearing, yOff) => {
+            const rise = (1.46 - this.o.look) - yOff;
+            let ring = Math.sqrt(Math.max(0.04, (EYE_CLEAR + 0.004) * (EYE_CLEAR + 0.004) - yOff * yOff));
+            if (Math.atan2(rise, ring) / DEG > 63) ring = Math.min(1.05, rise / Math.tan(63 * DEG));
+            const candidate = [look[0] + ring * Math.sin(bearing), look[1] + yOff, look[2] + ring * Math.cos(bearing)];
+            if (len(sub(candidate, look)) < EYE_CLEAR - 1e-4) return null;
+            if (this.w.sweepSphere(look, candidate, r, CAM_MASK).hit) return null;
+            if (previous && this.w.sweepSphere(previous, candidate, r, CAM_MASK | G.THIN).hit) return null;
+            return candidate;
+        };
+        const heights = [dropped, clamp(dropped + 0.18, -0.2, 0.12), 0];
+        const pick = (limit) => {
+            for (const yOff of heights) {
+                for (let turn = 0; turn <= 180; turn += 8) {
+                    if (limit !== null && turn > limit) break;
+                    for (const sign of turn === 0 ? [0] : [1, -1]) {
+                        const bearing = wantBear + sign * turn * DEG;
+                        if (previousOutside && limit !== null && Math.abs(angleBetween(bearing / DEG, prevBear / DEG)) > limit) continue;
+                        const found = place(bearing, yOff);
+                        if (found) return found;
+                    }
+                }
+            }
+            return null;
+        };
+        // Prefer a short slide along the rail. If that arc is blocked, take the
+        // nearest clear point rather than stay inside the child.
+        return pick(24) || pick(null) || pos;
+    }
+
+    // A point on the ring around the chest. Reject it when the lens would sit
+    // in a solid or the sight line from the child would cross one. A jump from
+    // an eye already inside the body does not have to sweep from that eye:
+    // the sweep starts inside the brace and can never leave.
+    rescueAt(chest, bearing, yOff, ring, from, allowJump) {
+        const horiz = Math.sqrt(Math.max(0.04, ring * ring - yOff * yOff));
+        const candidate = [chest[0] + horiz * Math.sin(bearing), chest[1] + yOff, chest[2] + horiz * Math.cos(bearing)];
+        if (len(sub(candidate, chest)) < EYE_CLEAR - 1e-3) return null;
+        const r = this.o.radius;
+        if (this.w.sweepSphere(chest, candidate, r, CAM_MASK).hit) return null;
+        const nudge = [candidate[0], candidate[1] + 0.002, candidate[2]];
+        const embedded = this.w.sweepSphere(candidate, nudge, r, CAM_MASK);
+        if (embedded.hit && embedded.fraction < 0.05) return null;
+        if (!allowJump && from && this.w.sweepSphere(from, candidate, r, CAM_MASK).hit) return null;
+        if (!allowJump && this.pose && this.w.sweepSphere(this.pose.pos, candidate, r, CAM_MASK).hit) return null;
+        return candidate;
+    }
+
+    // Horizontal distance from the body axis. The chest point can be 0.52 m
+    // away while the eye is still beside the hood, so the head fills the picture.
+    bodyFlat(pos, feet) {
+        return Math.hypot(pos[0] - feet[0], pos[2] - feet[2]);
+    }
+
+    // Where a point lands in a 16:9 frame. y is 0 at the top. Null when it is behind the lens.
+    screenOf(eye, look, point) {
+        const f = sub(look, eye);
+        const fl = len(f) || 1;
+        const fx = f[0] / fl, fy = f[1] / fl, fz = f[2] / fl;
+        const rl = Math.hypot(-fz, fx) || 1;
+        const rx = -fz / rl, rz = fx / rl;
+        const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        const dx = point[0] - eye[0], dy = point[1] - eye[1], dz = point[2] - eye[2];
+        const cz = dx * fx + dy * fy + dz * fz;
+        if (cz <= 0.05) return null;
+        const tanHalf = Math.tan(this.o.fov * DEG / 2);
+        const x = 0.5 + 0.5 * ((dx * rx + dz * rz) / (cz * tanHalf * (16 / 9)));
+        const y = 0.5 - 0.5 * ((dx * ux + dy * uy + dz * uz) / (cz * tanHalf));
+        return { x, y };
+    }
+
+    // A short arm beside the brake row shifts the aim onto the open deck, and the
+    // hood leaves the top of the picture. Slide the aim back toward the child at
+    // the same pitch, only as far as the hood needs. A long arm already fits, so
+    // the open-wall shift is left alone.
+    keepHead(eye, look, feet) {
+        const crown = [feet[0], feet[1] + 1.46, feet[2]];
+        const fits = (at) => {
+            const seen = this.screenOf(eye, at, crown);
+            return Boolean(seen && seen.y >= 0.05 && seen.y <= 0.98 && seen.x >= 0.02 && seen.x <= 0.98);
+        };
+        if (fits(look)) return look;
+        const flat = Math.max(0.05, this.bodyFlat(eye, feet));
+        const horiz = Math.hypot(eye[0] - look[0], eye[2] - look[2]);
+        const pitch = Math.atan2(look[1] - eye[1], Math.max(0.05, horiz));
+        const capped = Math.max(-0.6, Math.min(LOOK_UP_CAP * DEG, pitch));
+        const centered = [feet[0], eye[1] + flat * Math.tan(capped), feet[2]];
+        let lo = 0;
+        let hi = 1;
+        for (let n = 0; n < 10; n++) {
+            const mid = (lo + hi) / 2;
+            if (fits(add(look, mul(sub(centered, look), mid)))) hi = mid;
+            else lo = mid;
+        }
+        const kept = add(look, mul(sub(centered, look), hi));
+        if (!fits(kept)) return look;
+        const shift = Math.hypot(kept[0] - look[0], kept[2] - look[2]);
+        const seen = this.screenOf(eye, look, crown);
+        // A small slide toward the child aims the crown further out, so the
+        // search is not monotonic: a crown a hair outside the frame makes it
+        // jump almost onto the child to buy a fraction of a percent. That is
+        // the climb hop. A crown that is clearly outside still slides.
+        const wellOut = seen && (seen.y <= 0.04 || seen.y >= 0.99 || seen.x <= 0.01 || seen.x >= 0.99);
+        if (shift > 0.12 && seen && !wellOut) return look;
+        return kept;
+    }
+
+    // The brake braces stand just behind the child. The radial arm stops on
+    // them, inside the hood, and a sweep from that eye can never leave. Slide
+    // along the row until the eye is far enough sideways to hold the head, and
+    // keep that eye while the spring itself is still in the shoulder. Once the
+    // spring is clear, this lets go. An open low view, whose straight step is
+    // clear, is left to the beam's own ease.
+    rescueEye(pos, feet) {
+        const chest = [feet[0], feet[1] + this.o.look, feet[2]];
+        const raw = sub(pos, chest);
+        const gap = len(raw);
+        const flat = this.bodyFlat(pos, feet);
+        // 38° of look-up plus most of the 55° lens. Steeper than this, the
+        // hood leaves the picture. A beam whose crown already fits is left alone.
+        const geometric = Math.atan2(feet[1] + 1.46 - pos[1], Math.max(0.05, flat)) / DEG;
+        const inside = gap < EYE_CLEAR;
+        // A walking low view keeps its own ease. The hood leaves the picture
+        // on a turn in place, from about 59° up. The beam's low view peaks
+        // near 58° and is left alone.
+        const stood = this.rescueFeet;
+        const standing = !stood || Math.hypot(feet[0] - stood[0], feet[2] - stood[2]) < 0.004;
+        this.rescueFeet = [feet[0], feet[1], feet[2]];
+        const crownWontFit = standing && geometric > 58.2;
+        if (gap < 0.05 || (!inside && !crownWontFit)) {
+            // The spring can see the child again. Ease back to it. Letting go
+            // in one tick throws the eye out at the speed the wall had held in.
+            if (this.rescuePos && gap >= 0.05) {
+                const back = sub(pos, this.rescuePos);
+                const span = len(back);
+                if (span > 0.05) {
+                    const step = add(this.rescuePos, mul(back, Math.min(1, 0.06 / span)));
+                    const blocked = this.w.sweepSphere(this.rescuePos, step, this.o.radius, CAM_MASK).hit
+                        || this.w.sweepSphere(chest, step, this.o.radius, CAM_MASK).hit;
+                    if (!blocked) {
+                        this.rescuePos = step;
+                        return step;
+                    }
+                }
+            }
+            this.rescuePos = null;
+            return pos;
+        }
+        const bear = Math.atan2(raw[0] || 0.001, raw[2] || 0.001);
+        const yOff = clamp(pos[1] - chest[1], -0.35, 0.45);
+        // A held eye is any rescue that is already outside the chest. The
+        // crown case grows that hold. It does not start over from the spring,
+        // or the growth never leaves the hood.
+        const held = this.rescuePos;
+        const heldFlat = held ? this.bodyFlat(held, feet) : 0;
+        const have = Boolean(held) && heldFlat >= 0.44 && len(sub(held, chest)) >= EYE_CLEAR - 1e-3;
+        if (crownWontFit) {
+            const goal = 0.74;
+            const from = have ? held : pos;
+            const fromFlat = this.bodyFlat(from, feet);
+            // Step out. Never follow the spring back into the shoulder.
+            const ringFlat = fromFlat < goal ? Math.min(goal, fromFlat + 0.045) : fromFlat;
+            const fromAway = sub(from, chest);
+            const fromBear = Math.atan2(fromAway[0] || 0.001, fromAway[2] || 0.001);
+            const wantTurn = angleBetween(fromBear / DEG, bear / DEG);
+            const turn = Math.max(-10, Math.min(10, wantTurn));
+            const place = (sweep, jump) => this.rescueAt(
+                chest, fromBear + (turn + sweep) * DEG, yOff, Math.hypot(ringFlat, yOff), from, jump);
+            let moved = place(0, false);
+            if (!moved || len(sub(moved, from)) > 0.14) {
+                moved = null;
+                // Behind is the brace row. Take the nearest clear bearing on
+                // the open deck, close enough that the picture does not whip.
+                for (const lift of [0, 0.16]) {
+                    if (moved) break;
+                    const y = clamp(yOff + lift, -0.35, 0.5);
+                    for (let sweep = 0; sweep <= 180 && !moved; sweep += 10) {
+                        for (const sign of sweep === 0 ? [0] : [1, -1]) {
+                            const found = this.rescueAt(
+                                chest, fromBear + (turn + sign * sweep) * DEG, y,
+                                Math.hypot(ringFlat, y), from, false);
+                            if (!found || len(sub(found, from)) > 0.16) continue;
+                            if (this.bodyFlat(found, feet) < ringFlat - 0.06) continue;
+                            moved = found;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (moved) {
+                this.rescuePos = moved;
+                return moved;
+            }
+            if (have) return from;
+        }
+        if (!inside) return pos;
+        for (const lift of [0, 0.16, 0.32, 0.48]) {
+            for (let sweep = 0; sweep <= 180; sweep += 12) {
+                for (const sign of sweep === 0 ? [0] : [1, -1]) {
+                    const found = this.rescueAt(chest, bear + sign * sweep * DEG, yOff + lift, Math.hypot(0.6, yOff + lift), pos, true);
+                    if (!found) continue;
+                    this.rescuePos = found;
+                    return found;
+                }
+            }
+        }
+        return pos;
+    }
+
+    // The capsule floor is 0.52 m. The hoodie is wider than that, so a low eye
+    // on the rail still sits in the shoulder. Ease a short step further out,
+    // and stop at 0.66 m so the beam's low view stays inside its 0.70 m arm.
+    // Two sweeps, and only while the view is already low and too close.
+    clearOfShoulder(pos, look, heading) {
+        if (this.lowMix <= 0.5) return pos;
+        const away = sub(pos, look);
+        const gap = len(away);
+        if (gap >= CLOSE_CLEAR || gap < 0.2) return pos;
+        const step = Math.min(0.02, CLOSE_CLEAR - gap);
+        const candidate = add(look, mul(away, (gap + step) / gap));
+        const r = this.o.radius;
+        if (this.w.sweepSphere(look, candidate, r, CAM_MASK).hit) return pos;
+        if (this.w.sweepSphere(pos, candidate, r, CAM_MASK).hit) return pos;
+        return candidate;
+    }
+
+    // A roof over the child. The upward ray is the gate: an open alley has no
+    // ceiling, so this stays quiet there. The low view already frames the crown
+    // on its own, and skipping it here keeps that path's ray count unchanged.
+    roofOver(look) {
+        if (this.lowMix > 0.001 || this.pitchExtra <= 4) return false;
+        if (Math.abs(this.tilt) > 0.01 || Math.abs(this.lookYaw) > 0.01) return false;
+        const up = this.w.ray(look, [look[0], look[1] + 2.6, look[2]], CAM_MASK);
+        return Boolean(up.hit && up.normal[1] < -0.35);
+    }
+
+    // The lens can tip up only 96°/s. Under a roof, refuse an eye move whose
+    // crown would need more than that this frame, and keep the part that fits.
+    holdCrown(pos, look, feet, dt, held) {
+        // The low view is already under a roof, so it counts without another ray.
+        // A corner guard later in the frame looks down to catch the feet; the
+        // pitch fit needs this flag afterwards or that look-down wins.
+        const manual = held || Math.abs(this.tilt) > 0.01 || Math.abs(this.lookYaw) > 0.01;
+        this.raisedCover = !manual && this.pitchExtra > 4 && (this.lowMix > 0.001 || this.roofOver(look));
+        const parked = this.previousLook
+            ? Math.hypot(look[0] - this.previousLook[0], look[2] - this.previousLook[2]) < 0.004 : false;
+        // A turn in place under the low view. Walking shots keep the sweep's own line.
+        if ((!this.raisedCover || !this.pose || !(dt > 0)) && parked && this.pitchExtra < 0
+            && this.lowMix > 0.8 && this.pose && dt > 0 && !manual)
+            return this.easeDrop(pos, look, feet, dt);
+        if (!this.raisedCover || !this.pose || !(dt > 0)) return pos;
+        const half = Math.tan(this.o.fov * DEG / 2);
+        const margin = Math.atan(0.84 * half) / DEG - (this.fallAim || 0);
+        const allowed = Math.max(-LOOK_UP_CAP, -this.pose.pitch - (this.fallAim || 0) - BEAM_LEVEL_SPEED * dt);
+        const fits = (p) => {
+            const flat = Math.max(0.001, Math.hypot(p[0] - feet[0], p[2] - feet[2]));
+            const crownAngle = Math.atan2(feet[1] + 1.46 - p[1], flat) / DEG;
+            return margin - crownAngle >= allowed - 0.05;
+        };
+        const chest = [feet[0], feet[1] + this.o.look, feet[2]];
+        const outside = (p) => len(sub(p, chest)) >= EYE_CLEAR + 1e-4;
+        if (fits(pos) && outside(pos)) return pos;
+        const from = this.pose.pos;
+        const clearOf = (sample) => outside(sample)
+            && !this.w.sweepSphere(look, sample, this.o.radius, CAM_MASK).hit
+            && !this.w.sweepSphere(from, sample, this.o.radius, CAM_MASK).hit;
+        if (!fits(from)) {
+            let lifted = pos;
+            const top = Math.min(feet[1] + 1.2, Math.max(pos[1], from[1]) + 0.45);
+            for (let n = 1; n <= 6; n++) {
+                const sample = [pos[0], pos[1] + (top - pos[1]) * n / 6, pos[2]];
+                if (!clearOf(sample)) break;
+                lifted = sample;
+                if (fits(lifted)) return lifted;
+            }
+            return pos;
+        }
+        let lo = 0;
+        let hi = 1;
+        for (let n = 0; n < 8; n++) {
+            const mid = (lo + hi) / 2;
+            const sample = add(from, mul(sub(pos, from), mid));
+            if (clearOf(sample) && fits(sample)) lo = mid;
+            else hi = mid;
+        }
+        const kept = add(from, mul(sub(pos, from), lo));
+        return clearOf(kept) ? kept : from;
+    }
+
+    // The low view drops the eye in one tick while the lens may only tip 96°/s.
+    // Keep that drop on the sweep's own line, and only as far as the crown allows.
+    easeDrop(pos, look, feet, dt) {
+        const half = Math.tan(this.o.fov * DEG / 2);
+        const margin = Math.atan(0.84 * half) / DEG - (this.fallAim || 0);
+        const allowed = Math.max(-LOOK_UP_CAP, -this.pose.pitch - (this.fallAim || 0) - BEAM_LEVEL_SPEED * dt);
+        const fits = (p) => {
+            const flat = Math.max(0.001, Math.hypot(p[0] - feet[0], p[2] - feet[2]));
+            const crownAngle = Math.atan2(feet[1] + 1.46 - p[1], flat) / DEG;
+            return margin - crownAngle >= allowed - 0.05;
+        };
+        if (fits(pos)) return pos;
+        const from = this.pose.pos;
+        if (!fits(from)) return pos;
+        let lo = 0;
+        let hi = 1;
+        for (let n = 0; n < 8; n++) {
+            const mid = (lo + hi) / 2;
+            const sample = add(from, mul(sub(pos, from), mid));
+            if (fits(sample)) lo = mid;
+            else hi = mid;
+        }
+        const kept = add(from, mul(sub(pos, from), lo));
+        const blocked = this.w.sweepSphere(look, kept, this.o.radius, CAM_MASK).hit
+            || this.w.sweepSphere(from, kept, this.o.radius, CAM_MASK).hit;
+        return blocked ? from : kept;
+    }
+
+    // A narrow platform can catch the descending eye after the child has already
+    // stepped off it. Find a side with room below and hold it through the landing.
+    roundLedge(pos, look, heading, right, moving, manual, dt) {
+        if (manual) {
+            this.dropSide = this.dropOffset = this.dropVelocity = 0;
+            return pos;
+        }
+        if (!this.fallLedge) this.dropSide = 0;
+        if (!this.fallLedge && Math.abs(this.dropOffset) < 0.001 && Math.abs(this.dropVelocity) < 0.001) {
+            this.dropOffset = this.dropVelocity = 0;
+            return pos;
+        }
+        const rear = add(add(look, mul(dirOf(heading), -2)), [0, 0.48, 0]);
+        const r = this.o.radius;
+        if (this.fallLedge && this.dropSide === 0 && moving) {
+            const room = eye => {
+                const down = this.w.sweepSphere(eye, add(eye, [0, -3, 0]), r + 0.06, CAM_MASK);
+                return down.hit ? down.fraction : 1;
+            };
+            let best = room(rear);
+            if (best < 0.84) {
+                for (const side of [-1.6, 1.6]) {
+                    const eye = add(rear, mul(right, side));
+                    const gap = room(eye);
+                    if (gap > best + 0.18 && !this.w.sweepSphere(look, eye, r, CAM_MASK).hit) {
+                        this.dropSide = side;
+                        best = gap;
+                    }
+                }
+            }
+        }
+        const rate = this.fallLedge ? 10 : 3;
+        this.dropVelocity += (rate * rate * (this.dropSide - this.dropOffset) - 2 * rate * this.dropVelocity) * dt;
+        this.dropOffset += this.dropVelocity * dt;
+        if (Math.abs(this.dropOffset) < 0.001) return pos;
+        const shoulder = add(rear, mul(right, Math.sign(this.dropOffset) * 1.6));
+        const next = add(pos, mul(sub(shoulder, pos), Math.min(1, Math.abs(this.dropOffset) / 1.6)));
+        const arm = sub(next, look);
+        const hit = this.w.sweepSphere(look, next, r, CAM_MASK);
+        return hit.hit ? add(look, mul(arm, Math.max(0, hit.fraction - 0.012))) : next;
+    }
+
+    // A clear radial endpoint can be across a solid from the previous eye.
+    // Budget the child's translation, orbit chord and radial travel separately.
+    sweepEyeStep(goal, look, heading, dt, manualPitch) {
+        const previous = this.pose.pos;
+        const radius = Math.hypot(previous[0] - this.previousLook[0], previous[2] - this.previousLook[2]);
+        const yaw = Math.abs(angleBetween(this.pose.yaw, heading)) * DEG;
+        const orbit = 2 * radius * Math.sin(yaw / 2);
+        const tilt = manualPitch ? this.pose.full * Math.abs(this.pose.tilt - this.tilt) * DEG : 0;
+        const budget = len(sub(look, this.previousLook)) + PULL_SPEED * dt + orbit + tilt;
+        const wanted = sub(goal, previous);
+        let step = mul(wanted, Math.min(1, budget / Math.max(1e-8, len(wanted))));
+        if ((this.fallLedge || Math.abs(this.dropOffset) > 0.01) && this.eyeVelocity) {
+            // Walking off a platform brings the eye across its top and around its lip.
+            // Brake before contact and accelerate back into the fall after clearing it.
+            const prior = mul(this.eyeVelocity, dt);
+            const change = sub(step, prior);
+            step = add(prior, mul(change, Math.min(1, 120 * dt * dt / Math.max(1e-8, len(change)))));
+            step = mul(step, Math.min(1, budget / Math.max(1e-8, len(step))));
+            const distance = len(step);
+            if (Math.abs(this.dropOffset) > 0.03 && distance > 0.005) {
+                // Brake perpendicular to a nearby face while the eye can still
+                // travel along it. The final physical sweep remains authoritative.
+                const direction = mul(step, 1 / distance);
+                const lead = distance + 0.32;
+                const ahead = this.w.sweepSphere(previous, add(previous, mul(direction, lead)),
+                    this.o.radius + 0.004, CAM_MASK | G.THIN);
+                if (ahead.hit) {
+                    const approach = Math.max(0, -dot(direction, ahead.normal));
+                    const gap = Math.max(0, lead * ahead.fraction * approach - 0.004);
+                    const allowed = gap * gap / (gap + 0.224);
+                    step = add(step, mul(ahead.normal, Math.max(0, distance * approach - allowed)));
+                }
+            }
+            if (step[1] < 0) {
+                const depth = this.o.margin - step[1];
+                const floor = this.w.sweepSphere(previous, add(previous, [0, -depth, 0]), this.o.radius, CAM_MASK);
+                if (floor.hit && floor.normal[1] > 0.5) {
+                    const gap = floor.fraction * depth;
+                    step[1] = Math.max(step[1], -gap * gap / (gap + this.o.margin));
+                }
+            }
+        }
+        const next = add(previous, step);
+        const mask = CAM_MASK | G.THIN;
+        const hit = this.w.sweepSphere(previous, next, this.o.radius, mask);
+        if (!hit.hit) return next;
+
+        const fraction = Math.max(0, hit.fraction - 0.001 / Math.max(0.001, len(step)));
+        const contact = add(previous, mul(step, fraction));
+        const rest = sub(next, contact);
+        const tangent = sub(rest, mul(hit.normal, Math.min(0, dot(rest, hit.normal))));
+        const slide = add(contact, tangent);
+        return this.w.sweepSphere(previous, slide, this.o.radius, mask).hit ? contact : slide;
+    }
+
+    // A hillside or a ladder and its landing can shorten the arm like an alley.
+    // Keep the climb visible and let the bank use its own ground clearance.
+    besideOpenWall(look) {
+        if (!this.w.ray) return false;
+        if (this.wallSurvey && this.wallSurvey.distance === this.o.distance &&
+            len(sub(look, this.wallSurvey.look)) < 0.65) return this.wallSurvey.level;
+
+        // Decks, worktables and their posts interrupt the view on several sides.
+        // The camera can use a wall shoulder again once the arm clears those solids.
+        this.nearFixture = this.w.bodies?.some(body => {
+            if (body.off || (body.tag !== 'fixture' && body.tag !== 'trellis' && body.tag !== 'roof')) return false;
+            return len(sub(look, body.pos)) < this.o.distance + 0.75;
+        }) ?? false;
+        let level = false;
+        if (!this.nearFixture) {
+            const support = this.w.ray(add(look, [0, 0.05, 0]), add(look, [0, -1.20, 0]), CAM_MASK);
+            level = !support.hit || support.normal[1] > Math.cos(16 * DEG);
+        }
+        this.wallSurvey = { look: look.slice(), distance: this.o.distance, level };
+        return level;
+    }
+
+    // A wall beside the child can fill the foreground without touching the boom.
+    // Measure both sides of the path, then keep the lens on the open shoulder.
+    wallShoulder(pos, look, right, heading, dt, enabled, ahead) {
+        const r = this.o.radius;
+        if (!enabled || !this.w.ray) {
+            this.flankWant = 0;
+            this.flankSample = 0;
+            this.openWant = 0;
+        } else if (this.frames % 4 === 0 || !this.pose) {
+            const rear = add(look, mul(dirOf(heading), -0.65));
+            const sideRange = sign => {
+                const offset = mul(right, sign * 3.1);
+                const clearance = origin => {
+                    const h = this.w.ray(origin, add(origin, offset), CAM_MASK);
+                    return h.hit && Math.abs(h.normal[1]) < 0.55 ? h.fraction * 3.1 : 3.1;
+                };
+                return Math.min(clearance(look), clearance(rear));
+            };
+            const a = sideRange(-1), b = sideRange(1);
+            const near = Math.min(a, b);
+            const roof = near < 2.65 && this.w.ray(look, add(look, [0, 1.1, 0]), CAM_MASK);
+            const covered = roof && roof.hit && roof.normal[1] < -0.35;
+            // A peripheral post or short facade can touch the side probes without
+            // blocking the street. Keep the full response for wall surfaces that
+            // actually enter the inner third of the unconstrained view.
+            let fill = 1;
+            const range = Math.hypot(look[0] - pos[0], look[2] - pos[2]);
+            if (!covered && near < 2.65 && range > 1.25) {
+                const front = norm([look[0] - pos[0], 0, look[2] - pos[2]]);
+                const lateral = mul([front[2], 0, -front[0]], Math.sign(a - b) * 1.76);
+                const slope = clamp((look[1] - pos[1]) / range, -0.4, 0.1);
+                const sight = add(add(pos, mul(front, 5.5)), add(lateral, [0, 5.5 * slope, 0]));
+                const wall = this.w.ray(pos, sight, CAM_MASK);
+                if (!wall.hit || Math.abs(wall.normal[1]) >= 0.65)
+                    fill = Math.max(0.25, clamp((2.4 - range) / 1.15, 0, 1));
+            }
+            this.fillWant = fill;
+            let sampled = covered ? 0 : Math.sign(b - a) * clamp((2.65 - near) / 1.25, 0, 1) *
+                clamp(Math.abs(b - a) - 0.5, 0, 1);
+            if (sampled) {
+                const rear = add(look, mul(dirOf(heading), -2.25));
+                const goal = add(add(rear, [0, 0.66, 0]), mul(right, Math.sign(sampled) * 0.68));
+                if (this.w.sweepSphere(look, goal, r + 0.08, CAM_MASK).hit ||
+                    (this.pose && this.w.sweepSphere(this.pose.pos, goal, r, CAM_MASK | G.THIN).hit)) sampled = 0;
+            }
+            this.flankSample = sampled;
+            // A long facade on one side and open grass on the other. The aim
+            // may shift further toward the grass. Anywhere else this stays off.
+            const strongOpen = !covered && Math.max(a, b) > 3.0 && Math.min(a, b) < 1.7;
+            this.openWant = strongOpen ? 1 : 0;
+        }
+        this.openReach += ((this.openWant || 0) - (this.openReach || 0)) * (1 - Math.exp(-4 * dt));
+        // The side rays stay on every fourth frame. The goal they feed eases
+        // on every frame, so a new sample cannot yank the shoulder.
+        if (enabled && this.pose)
+            this.flankWant += clamp((this.flankSample ?? 0) - this.flankWant, -8 * dt, 8 * dt);
+        else if (enabled) this.flankWant = this.flankSample ?? 0;
+        this.wallFill += (this.fillWant - this.wallFill) * (1 - Math.exp(-7.5 * dt));
+        if (!this.pose) this.flank = this.flankWant * this.wallFill;
+        // An approaching corner shortens the arm. Use the visible side now to
+        // avoid steering toward the wall as the arm contracts.
+        const approach = clamp((3.0 - ahead) / 0.7, 0, 1);
+        const fill = this.wallFill + (this.fillWant - this.wallFill) * approach;
+        const accel = 70 * (this.flankWant * fill - this.flank) - 17 * this.flankVel;
+        const limit = 25 * (this.pose?.dist ?? this.o.distance);
+        this.flankVel += clamp(accel, -limit, limit) * dt;
+        this.flank += this.flankVel * dt;
+        if (!enabled || !this.pose || Math.abs(this.flank) < 0.004) return pos;
+        const rear = add(look, mul(dirOf(heading), -Math.min(2.25, this.o.distance)));
+        const goal = add(add(rear, [0, 0.66, 0]), mul(right, Math.sign(this.flank) * 0.68));
+        const clear = eye => !this.w.sweepSphere(look, eye, r, CAM_MASK).hit &&
+            !this.w.sweepSphere(this.pose.pos, eye, r, CAM_MASK | G.THIN).hit;
+        if (!clear(goal)) return pos;
+        const next = add(pos, mul(sub(goal, pos), Math.abs(this.flank)));
+        return clear(next) ? next : pos;
+    }
+
+    // A turning child can expose the near and far faces of an alley corner in
+    // succession. Keep one shoulder and arm length while the eye rounds it.
+    turnAtCorner(pos, look, heading, limited, enabled, dt) {
+        const angular = this.pose && dt > 0 ? Math.abs(wrapDeg(heading - this.pose.yaw)) / dt : 0;
+        if (enabled && this.lowMix < 0.05 && limited && angular > 18 && this.w.ray &&
+            !this.w.ray(look, add(look, [0, 1.25, 0]), CAM_MASK).hit) this.cornerHold = 0.72;
+        this.cornerHold = enabled && this.lowMix < 0.05 ? Math.max(0, this.cornerHold - dt) : 0;
+        const wanted = this.cornerHold > 0 ? 1 : 0;
+        this.cornerSpeed += (74 * (wanted - this.cornerMix) - 18 * this.cornerSpeed) * dt;
+        this.cornerMix += this.cornerSpeed * dt;
+        // The established shoulder already holds an uninterrupted single wall.
+        const wantedWeight = enabled ? (1 - this.lowMix) * this.cornerMix * clamp((0.90 - Math.abs(this.flank)) / 0.16, 0, 1) : 0;
+        if (this.pose)
+            this.cornerWeight += clamp(wantedWeight - this.cornerWeight, -6.8 * dt, 6.8 * dt);
+        else this.cornerWeight = wantedWeight;
+        if (this.cornerWeight < 0.002) return pos;
+        const goal = add(add(look, mul(dirOf(heading), -2.35)), [0, 0.66, 0]);
+        const hit = this.w.sweepSphere(look, goal, this.o.radius, CAM_MASK);
+        const arm = mul(sub(goal, look), hit.hit ? Math.max(0, hit.fraction - 0.012) : 1);
+        const next = add(pos, mul(sub(add(look, arm), pos), this.cornerWeight));
+        return this.w.sweepSphere(look, next, this.o.radius, CAM_MASK).hit ? pos : next;
+    }
+
+    // Keep a clear sightline to the boots over a waist-high lip. Rotating an
+    // otherwise clear arm upward preserves its selected length through takeoff.
+    frameBoots(look, pos, heading, full, pitch, target, dt, enabled) {
+        if (!enabled || !this.w.ray) {
+            this.bootPitch = this.bootGoal = this.bootSample = this.bootSpeed = this.bootHold = 0;
+            return pos;
+        }
+        const o = this.o;
+        if (!this.pose || this.frames % 4 === 0) {
+            const back = dirOf(heading), side = dirOf(heading + 90);
+            const soles = add(add(target.pos, [0, 0.035, 0]), mul(back, -0.14));
+            const hidden = eye => [-0.13, 0.13].some(offset => {
+                const end = add(soles, mul(side, offset));
+                const h = this.w.ray(eye, end, CAM_MASK);
+                if (!h.hit || h.normal[1] <= 0.75 || len(sub(h.point, end)) <= 0.24 ||
+                    h.point[1] <= target.pos[1] + 0.16) return false;
+                if (h.normal[1] < 0.985) {
+                    const floor = this.w.ray(add(target.pos, [0, 0.20, 0]), add(target.pos, [0, -0.65, 0]), CAM_MASK);
+                    if (floor.hit && floor.id === h.id) return false;
+                }
+                return true;
+            });
+            const eye = angle => add(look, mul(this.direction(heading, angle), full));
+            const standard = eye(pitch);
+            let goal = 0;
+            if (hidden(standard) && !this.w.sweepSphere(look, standard, o.radius, CAM_MASK).hit) {
+                for (const angle of [30, 40, 48, 54]) {
+                    const next = eye(angle);
+                    if (!hidden(next) && !this.w.sweepSphere(look, next, o.radius, CAM_MASK).hit) {
+                        goal = angle - pitch;
+                        break;
+                    }
+                }
+            }
+            if (goal > 0) {
+                this.bootSample = goal;
+                this.bootHold = 0.66;
+            } else if (this.bootHold <= 0) this.bootSample = 0;
+        }
+        this.bootHold = Math.max(0, this.bootHold - dt);
+        if (this.bootHold <= 0) this.bootSample = 0;
+        if (!this.pose) this.bootGoal = this.bootSample ?? 0;
+        else this.bootGoal += clamp((this.bootSample ?? 0) - this.bootGoal, -90 * dt, 90 * dt);
+        if (!this.pose) this.bootPitch = this.bootGoal;
+        this.bootSpeed += (72 * (this.bootGoal - this.bootPitch) - 17 * this.bootSpeed) * dt;
+        this.bootPitch += this.bootSpeed * dt;
+        if (this.bootPitch < 0.03) return pos;
+        const elevated = add(look, mul(this.direction(heading, pitch + this.bootPitch), full));
+        return !this.w.sweepSphere(look, elevated, o.radius, CAM_MASK).hit ? elevated : pos;
+    }
+
+    direction(yaw, pitch) {
+        return add(mul(dirOf(yaw), -Math.cos(pitch * DEG)), [0, Math.sin(pitch * DEG), 0]);
+    }
+
+    // A thin board across the middle of the picture hardly obscures the child.
+    // If the lens is actually headed into it, find a clear parallel path around
+    // the edge before contact. This also works when walking straight toward a
+    // hanging sign: merely sliding along its normal would leave the eye pinned.
+    avoidPost(look, goal, dt) {
+        const prior = this.lastLensGoal;
+        this.lastLensGoal = goal;
+        if (!prior || !dt) return goal;
+        const motion = sub(goal, prior);
+        const lead = mul(motion, Math.min(0.5 / dt, 2.7 / Math.max(0.001, len(motion))));
+        const future = add(goal, lead);
+        const collision = this.w.sweepSphere(this.pose.pos, future, this.o.radius + 0.08, G.THIN);
+        let offset = [0, 0, 0];
+        if (collision.hit) {
+            const side = norm([lead[2], 0, -lead[0]]);
+            const candidates = [this.postOffset];
+            for (const reach of [0.45, 0.85, 1.25])
+                candidates.push([0, -reach, 0], mul(side, reach), mul(side, -reach), [0, reach, 0]);
+            for (const candidate of candidates) {
+                if (len(candidate) < 0.01) continue;
+                const near = add(goal, candidate), far = add(future, candidate);
+                if (!this.w.sweepSphere(near, far, this.o.radius + 0.06, G.THIN).hit &&
+                    !this.w.sweepSphere(look, near, this.o.radius + 0.01, CAM_MASK).hit &&
+                    !this.w.sweepSphere(this.pose.pos, near, this.o.radius, CAM_MASK | G.THIN).hit) {
+                    offset = candidate;
+                    break;
+                }
+            }
+        }
+        const delta = sub(offset, this.postOffset);
+        const gap = len(delta);
+        // Catching the post stays quick. Letting go starts from rest and
+        // speeds up, so the eye cannot shed the whole offset in one tick.
+        let rate;
+        if (gap < 1e-5) {
+            rate = 0;
+            this.postRelease = 0;
+        } else if (collision.hit) {
+            rate = 3.3;
+            this.postRelease = 0;
+        } else {
+            const coast = Math.min(0.85, Math.sqrt(2 * 2.2 * gap));
+            this.postRelease = Math.min(coast, (this.postRelease || 0) + 1.5 * dt);
+            rate = this.postRelease;
+        }
+        if (gap >= 1e-5)
+            this.postOffset = add(this.postOffset, mul(delta, Math.min(1, rate * dt / gap)));
+        if (len(this.postOffset) < 0.001) return goal;
+        const next = add(goal, this.postOffset);
+        return this.w.sweepSphere(look, next, this.o.radius, CAM_MASK).hit ? goal : next;
+    }
+
+    slideLens(previous, next, look, dt) {
+        const r = this.o.radius;
+        const hit = this.w.sweepSphere(previous, next, r, G.THIN);
+        if (!hit.hit) { this.thinSide = null; return next; }
+        const delta = sub(next, previous);
+        const t = Math.max(0, hit.fraction - 0.004 / Math.max(0.004, len(delta)));
+        const contact = add(previous, mul(delta, t));
+        const rest = sub(next, contact);
+        const tangent = sub(rest, mul(hit.normal, Math.min(0, dot(rest, hit.normal))));
+        // At joined faces on a carved sign, one side can have no room at all.
+        // Keep the last clear direction when possible, then probe *both* edges
+        // and under the board. Separate slightly from the first face as we slide.
+        const side = norm([hit.normal[2], 0, -hit.normal[0]]);
+        const preferred = this.thinSide?.id === hit.id ? this.thinSide.dir : side;
+        const candidates = [preferred, mul(preferred, -1), [0, -1, 0], [0, 1, 0]];
+        for (const axis of candidates) {
+            const across = norm(sub(axis, mul(hit.normal, dot(axis, hit.normal))));
+            if (len(across) < 0.01) continue;
+            const guide = add(contact, add(mul(hit.normal, 0.016), mul(across, 0.35)));
+            if (this.w.sweepSphere(contact, guide, r, CAM_MASK | G.THIN).hit) continue;
+            const travel = add(tangent, add(mul(hit.normal, 0.008), mul(across, 2.6 * dt)));
+            const candidate = add(contact, travel);
+            if (this.w.sweepSphere(contact, candidate, r, CAM_MASK | G.THIN).hit ||
+                this.w.sweepSphere(look, candidate, r, CAM_MASK).hit) continue;
+            this.thinSide = { id: hit.id, dir: across };
+            return candidate;
+        }
+        return contact;
     }
 
     /** One drawn frame. target: { pos (drawn feet, world), yaw (world), moving, turning, frame, framePose };
@@ -164,7 +1026,7 @@ export class ViewCamera {
         const F = target.frame;
         const fid = F?.id ?? 'world';
         const lv = this.levelAt(F, target.framePose);
-        if (this.pose === null) this.reset(target);
+        if (this.hy === null) this.reset(target);
         if (fid !== this.frameId) {
             // a new frame: keep the camera's world heading and height where they were
             const oldH = this.frameId === 'world' ? 0 : this.lastHeading ?? 0;
@@ -181,7 +1043,8 @@ export class ViewCamera {
         const charYaw = wrapDeg(target.yaw - this.lastHeading);
         // the target's height: on a deck, eased over the heave's time constant; on the ground, a quick critically
         // damped spring, so a landing or a sudden stop never jolts the picture
-        if (o.heave > 0 && fid !== 'world') { this.hy += (l[1] - this.hy) * (1 - Math.exp(-dt / o.heave)); this.hv = 0; }
+        if (target.sharedHeight) { this.hy = l[1]; this.hv = 0; }
+        else if (o.heave > 0 && fid !== 'world') { this.hy += (l[1] - this.hy) * (1 - Math.exp(-dt / o.heave)); this.hv = 0; }
         else {
             const w = 12;
             this.hv = this.hv ?? 0;
@@ -224,89 +1087,429 @@ export class ViewCamera {
         // and the view past it is open; at the default tilt it stays on the chest
         const upShare = clamp(-this.tilt / (o.up + base), 0, 1);
         const lookL = [l[0], this.hy + o.look + 0.9 * upShare, l[2]];
-        const back = mul(dirOf(yaw), -1);
         const pitch0 = base + this.tilt;
         const full = Math.hypot(o.distance, o.height - o.look);
-        this.frames = (this.frames ?? 0) + 1;
+        const first = !this.pose;
+        this.frames = (this.frames ?? 0) + Number(dt > 0);
+        this.raisedCover = false;
         const lookW = toWorld(lv, lookL);
-        // keep out of things: a sphere swept from the look point outward (the follow camera's rules)
-        const boomAt = (p) => {
-            const d = norm(add(mul(back, Math.cos(p * DEG)), [0, Math.sin(p * DEG), 0]));
-            const wantA = toWorld(lv, add(lookL, mul(d, full)));
-            const hard = this.w.sweepSphere(lookW, wantA, o.radius, CAM_MASK);
-            const soft = this.w.sweepSphere(lookW, wantA, o.radius + 0.14, CAM_MASK);
-            const softLen = soft.hit ? soft.fraction * full - o.margin : full;
-            return { d, hard: hard.hit ? Math.max(0, hard.fraction * full - o.margin) : Infinity, soft: Math.max(0.3, softLen) };
-        };
-        // a wall or a hill at the child's back: crane up rather than come close, unless the player is looking up
-        const lookingUp = this.tilt < -0.5;
-        let extraWant = 0;
-        const need = Math.min(o.minBoom, full);
-        const checkedPitch = pitch0 + this.pitchExtra;
-        let pick = boomAt(checkedPitch);
-        if (!lookingUp && Math.min(pick.soft, pick.hard) < need) {
-            let best = null;
-            for (const add2 of [0, 12, 24, 36, 48]) {
-                const pp = Math.min(78, pitch0 + add2);
-                const b2 = pp === checkedPitch ? pick : boomAt(pp);
-                if (!best || Math.min(b2.soft, b2.hard) > Math.min(best.b.soft, best.b.hard) + 0.05) best = { add2: pp - pitch0, b: b2 };
-                if (Math.min(b2.soft, b2.hard) >= need) { best = { add2: pp - pitch0, b: b2 }; break; }
+        const heading = wrapDeg(yaw + this.lastHeading);
+        const cast = (pitch, radius) => this.boomClearance(lookW, this.direction(heading, pitch), full, radius);
+        const basePath = cast(pitch0, o.radius);
+        let extra = 0;
+        // A low ceiling wants a lower eye. A bank can be cleared with a higher
+        // eye. Change the arm's elevation independently of the lens direction.
+        if (basePath.distance < full - 0.1 && Math.abs(this.tilt) < 0.5) {
+            const levels = basePath.normal?.[1] < -0.4 || basePath.distance < 1.40
+                ? [-12, -24, -36, 10, 20, 30] : [10, 20, 30];
+            let best = basePath.distance;
+            for (const lift of levels) {
+                const distance = cast(pitch0 + lift, o.radius).distance;
+                if (distance > best + 0.20) { best = distance; extra = lift; }
+                if (best >= full - 0.1) break;
             }
-            extraWant = best.add2;
-        } else if (!lookingUp && this.pitchExtra > 0) {
-            const lower = boomAt(pitch0 + Math.max(0, this.pitchExtra - 12));
-            extraWant = Math.min(lower.soft, lower.hard) >= need ? 0 : this.pitchExtra;
         }
-        const wp = 6;
-        this.pitchVel += (-2 * wp * this.pitchVel - wp * wp * (this.pitchExtra - extraWant)) * dt;
-        this.pitchExtra = Math.max(0, this.pitchExtra + this.pitchVel * dt);
+        if (first) this.pitchExtra = extra;
+        const pitchAccel = 42 * (extra - this.pitchExtra) - 13 * this.pitchVel;
+        this.pitchVel += clamp(pitchAccel, -210, 210) * dt;
+        this.pitchExtra += clamp(this.pitchVel, -45, 45) * dt;
         const pitch = pitch0 + this.pitchExtra;
-        // Most frames keep the same crane angle. Reuse both solved sphere casts.
-        if (pitch !== checkedPitch) pick = boomAt(pitch);
-        const dirL = pick.d;
-        const hardLen = pick.hard, softLen = pick.soft;
+        const dir = this.direction(heading, pitch);
+        const hard = this.pitchExtra ? this.boomClearance(lookW, dir, full, o.radius) : basePath;
+        const soft = this.boomClearance(lookW, dir, full, o.radius + 0.14);
         this.fallLedge = this.leavingLedge(target);
-        const turningInPlace = target.turning && !target.moving && !held && !this.settling;
-        const rawAhead = this.clearanceAhead(lookW, wrapDeg(yaw + this.lastHeading), pitch, full, dt, turningInPlace);
-        // A grazing wide sweep can briefly lose the wall at a triangle joint.
-        // Confirm that it is clear for a second sample before releasing the spring.
-        const soft = softLen >= full - 1e-4 ? Math.min(softLen, this.prevSoft ?? softLen) : softLen;
-        const forecast = !target.moving && rawAhead >= full - 1e-4
-            ? (rawAhead + (this.prevAhead ?? rawAhead)) / 2 : rawAhead;
-        this.prevSoft = softLen;
-        this.prevAhead = rawAhead;
-        const boomTo = Math.min(Math.max(soft, Math.min(0.8, full)), hardLen, forecast);
+        const ahead = this.clearanceAhead(lookW, heading, pitch, full, dt, target.onStairs, target.jumping);
+        const stop = hard.distance >= full ? full : Math.max(0.02, hard.distance - 0.008);
+        const resting = !target.moving && !target.turning && !held && !this.settling;
+        const roomy = hard.distance >= full && resting;
+        const preferred = Math.min(stop, roomy ? full :
+            Math.max(0.82, soft.distance >= full ? full : soft.distance - o.margin), ahead);
+        if (first) this.dist = preferred;
 
-        // With the boom extended, turning around a wall can swing the eye
-        // several metres into its path. Pull into a forecast obstruction faster
-        // than the usual half-second extension, keeping the hard sweep authoritative.
-        const closing = (Math.abs(this.previousMotion.spin) > 25 || this.fallLedge) && forecast < soft - 0.1 &&
-            this.dist > 0.6 * full && this.dist > boomTo + 0.1;
-        const wk = closing ? 14 : 7;
-        this.distVel = this.distVel ?? 0;
-        const acceleration = -2 * wk * this.distVel - wk * wk * (this.dist - boomTo);
-        this.distVel += (closing ? Math.max(-95, acceleration) : acceleration) * dt;
-        this.dist += this.distVel * dt;
-        // The reference allowed 12 cm beyond an 8 cm margin. On Haven that put the
-        // camera ball 3.56 cm into a wall. Retain its spring until the last centimetre.
-        const hardStop = hardLen + o.margin - 0.01;
-        if (this.dist > hardStop) { this.dist = hardStop; this.distVel = Math.min(0, this.distVel); }
-        // On a short boom, lift above the head only as far as both the eye's
-        // upward path and the raised boom clear the world (including low beams).
-        const pos = toWorld(lv, add(lookL, mul(dirL, this.dist)));
-        if (this.dist < 0.6) {
-            const lift = 0.6 - this.dist;
-            const raised = [pos[0], pos[1] + lift, pos[2]];
-            const ceiling = this.w.sweepSphere(pos, raised, o.radius, CAM_MASK);
-            if (ceiling.hit) raised[1] = pos[1] + Math.max(0, lift * ceiling.fraction - 0.01);
-            if (raised[1] > pos[1] && !this.w.sweepSphere(lookW, raised, o.radius, CAM_MASK).hit)
-                pos[1] = raised[1];
+        // A corner clearing for one frame must not start an outward rebound.
+        // Raise the available distance slowly, and cap actual radial speed both
+        // ways. These quantities are per second, independent of drawing rate.
+        const outSpeed = roomy ? 3.3 : 1.65;
+        this.releaseLimit = Math.min(preferred, this.releaseLimit + outSpeed * dt);
+        const error = this.releaseLimit - this.dist;
+        const pullSpeed = this.fallLedge ? 9 : PULL_SPEED;
+        const wantedSpeed = clamp(error * 10, -pullSpeed, outSpeed);
+        this.distVel += clamp(wantedSpeed - this.distVel, -(this.fallLedge ? 85 : 24) * dt, 24 * dt);
+        // A falling focus needs the eye inside the ledge before it passes the lip.
+        // Allow the faster inward stroke to brake later on that approach.
+        const braking = this.fallLedge && error < 0 ? 65 : 20;
+        if (Math.sign(this.distVel) === Math.sign(error))
+            this.distVel = Math.sign(error) * Math.min(Math.abs(this.distVel), Math.sqrt(2 * braking * Math.abs(error)));
+        this.dist = clamp(this.dist + this.distVel * dt, 0.02, full);
+        const distance = Math.min(this.dist, stop);
+        let pos = add(lookW, mul(dir, distance));
+
+        // Close to a wall the radial stop alone can put the lens inside the
+        // silhouette. Continue partway along the same wall instead. Keep the
+        // previous tangent at a head-on contact, so a tiny turn cannot swap
+        // shoulders. Sweep the offset itself at corners.
+        const wall = hard.normal;
+        let shoulder = [0, 0, 0];
+        if (wall && Math.abs(wall[1]) < 0.65 && stop < 1.30) {
+            const tangent = norm([wall[2], 0, -wall[0]]);
+            const along = dot(tangent, dir);
+            let sign = Math.sign(along);
+            if (Math.abs(along) < 0.25) sign = Math.sign(dot(tangent, this.slide)) || sign || 1;
+            shoulder = mul(tangent, sign * Math.min(0.82, Math.max(0, 1.30 - stop)));
         }
-        const manual = input.held || Math.abs(this.tilt) >= 0.5 || Math.abs(this.lookYaw) >= 0.5;
-        const tightFall = this.fallLedge && target.fallSpeed > 1.25 && Math.min(this.dist, forecast) < 0.97 * full;
-        const aim = this.fallLook(dt, pos, lookW, target.pos[1] + o.look, tightFall, manual);
-        this.pose = { pos, look: aim, up: [0, 1, 0], fov: o.fov, yaw: wrapDeg(yaw + this.lastHeading), pitch: -(pitch + this.fallAim),
-            dist: this.dist, full, tilt: this.tilt, lookYaw: this.lookYaw, settling: this.settling, baseVel: this.baseVel,
+        if (first) this.slide = shoulder;
+        const slideAccel = sub(mul(sub(shoulder, this.slide), 100), mul(this.slideVel, 20));
+        this.slideVel = add(this.slideVel, mul(slideAccel, dt));
+        this.slide = add(this.slide, mul(this.slideVel, dt));
+        if (len(this.slide) > 0.001) {
+            const offset = add(pos, this.slide);
+            const edge = this.w.sweepSphere(pos, offset, o.radius, CAM_MASK | G.THIN);
+            const wanted = edge.hit ? add(pos, mul(this.slide, Math.max(0, edge.fraction - 0.01))) : offset;
+            const ray = this.w.sweepSphere(lookW, wanted, o.radius, CAM_MASK);
+            pos = ray.hit ? add(lookW, mul(sub(wanted, lookW), Math.max(0, ray.fraction - 0.004))) : wanted;
+        }
+
+        // When the upper arm is trapped under a lintel or beam, fit the lens
+        // below it on the same heading, at shoulder height. This preserves
+        // framing without increasing field of view or turning away from play.
+        const lowReach = 0.59;
+        const low = add(lookW, mul(dirOf(heading), -lowReach));
+        low[1] -= 0.33;
+        let lowWant = 0;
+        let lowPos = low;
+        const tight = Math.min(basePath.distance, hard.distance, ahead);
+        if ((tight < 1.9 || this.lowMix > 0.001) && Math.abs(this.tilt) < 0.5) {
+            const hit = this.w.sweepSphere(lookW, low, o.radius, CAM_MASK);
+            const frac = hit.hit ? Math.max(0, hit.fraction - 0.012) : 1;
+            lowPos = add(lookW, mul(sub(low, lookW), frac));
+            if (hit.hit && Math.abs(hit.normal[1]) < 0.6 && len(this.slide) > 0.001) {
+                const side = add(lowPos, this.slide);
+                const h = this.w.sweepSphere(lookW, side, o.radius, CAM_MASK);
+                if (!h.hit) lowPos = side;
+            }
+            lowPos = this.outsideChild(lowPos, lookW, heading);
+            lowPos = this.clearOfShoulder(lowPos, lookW, heading);
+            // Look for overhead timber at the pivot and on the near half of
+            // the arm. A small vertical clearance around that whole area is
+            // a much more stable signal than a single forward-facing ray.
+            const overhead = (source) => {
+                const h = this.w.sweepSphere(add(source, [0, -0.05, 0]), add(source, [0, 0.83, 0]), o.radius + 0.24, CAM_MASK);
+                return h.hit && h.normal[1] < -0.45;
+            };
+            let covered = overhead(lookW) || overhead(add(lookW, mul(dirOf(heading), -0.55)));
+            // A high canopy may leave the short upward sweep clear while a rail blocks the arm.
+            if (!covered && (basePath.distance < 1.3 || this.lowHold > 0)) {
+                const roof = this.w.ray(lookW, add(lookW, [0, 2.18, 0]), CAM_MASK);
+                covered = roof.hit && roof.normal[1] < -0.45;
+            }
+            // Stopping under a beam can leave a clear path above a nearby rail.
+            // Keep the low view until the regular arm can clear the rail too.
+            const raisedOverRail = this.lowRelease > 0.5 && this.pitchExtra > 12 && basePath.distance < 1.9;
+            if (covered && frac > 0.70 && (!roomy || basePath.distance < 1.3 || raisedOverRail)) lowWant = 1;
+        }
+        // A single clear tick between timbers cannot reverse the spring. When
+        // the forecast still finds a narrow exit, allow up to 1.25 s to clear it.
+        const narrowExit = !held && !this.settling && ahead < 1.6 && Math.abs(this.tilt) < 0.5;
+        const holdDecay = narrowExit ? 0.08 : roomy ? 3 : 1;
+        this.lowHold = lowWant ? 0.10 : Math.max(0, this.lowHold - holdDecay * dt);
+        if (this.lowHold > 0) lowWant = 1;
+        this.lowRelease = first ? lowWant : Math.max(lowWant, (this.lowRelease ?? 0) - (roomy ? 12 : 1.3) * dt);
+        lowWant = this.lowRelease;
+        if (first) this.lowMix = lowWant;
+        this.lowVel += (100 * (lowWant - this.lowMix) - 20 * this.lowVel) * dt;
+        this.lowMix += this.lowVel * dt;
+        if (this.lowMix > 0.001) {
+            const blended = add(pos, mul(sub(lowPos, pos), this.lowMix));
+            const hit = this.w.sweepSphere(lookW, blended, o.radius, CAM_MASK);
+            pos = hit.hit ? add(lookW, mul(sub(blended, lookW), Math.max(0, hit.fraction - 0.003))) : blended;
+            pos = this.outsideChild(pos, lookW, heading);
+            pos = this.clearOfShoulder(pos, lookW, heading);
+        }
+
+        // Give a close wall on either side of the near foreground space. Keep
+        // the horizontal aim parallel to the approved heading in the open.
+        const right = dirOf(heading + 90);
+        let wallWant = 0;
+        if (distance > 1.1) {
+            const forward = mul(dirOf(heading), 0.8);
+            for (const sign of [-1, 1]) {
+                const side = add(pos, add(forward, mul(right, sign * 1.15)));
+                const hit = this.w.sweepSphere(pos, side, o.radius, CAM_MASK);
+                if (hit.hit && Math.abs(hit.normal[1]) < 0.55) wallWant -= sign * (1 - hit.fraction) * 0.92;
+            }
+        }
+        wallWant *= 1 - this.lowMix;
+        if (first) this.wallOffset = wallWant;
+        this.wallVel += (64 * (wallWant - this.wallOffset) - 16 * this.wallVel) * dt;
+        this.wallOffset += this.wallVel * dt;
+        let pan = 0;
+        let recovering = this.wallOffsetLimited;
+        let limited = false;
+        const offsetStep = 1.05 * dt;
+        if (Math.abs(this.wallOffset) > 0.001) {
+            const offset = mul(right, this.wallOffset);
+            const shift = this.w.sweepSphere(pos, add(pos, offset), o.radius, CAM_MASK | G.THIN);
+            const amount = shift.hit ? Math.max(0, shift.fraction - 0.01) : 1;
+            // A thin sign may block the whole shoulder for just a few ticks.
+            // Accept a tighter physical limit immediately, then ease back across.
+            const desiredOffset = this.wallOffset * amount;
+            const allowed = Math.abs(desiredOffset);
+            const sign = Math.sign(desiredOffset);
+            const previous = Math.max(0, this.appliedWallOffset * sign);
+            const travel = this.wallOffsetLimited && !first ? Math.min(allowed, previous + offsetStep) : allowed;
+            const board = shift.hit && this.w.groupOf(shift.id) === G.THIN;
+            recovering ||= board;
+            limited = board || travel < allowed;
+            const usedOffset = sign * travel;
+            const next = add(pos, mul(right, usedOffset));
+            if (!this.w.sweepSphere(lookW, next, o.radius, CAM_MASK).hit) {
+                pos = next;
+                pan = usedOffset;
+            }
+        }
+
+        this.appliedWallOffset = pan;
+        pos = this.openShoulder(pos, lookW, right, heading, pitch0, full, ahead, hard.distance, dt,
+            !held && !target.onStairs && !this.fallLedge && Math.abs(this.tilt) < 0.5 && Math.abs(this.lookYaw) < 0.5);
+        const freeFollow = !held && !target.onStairs && !this.fallLedge &&
+            Math.abs(this.tilt) < 0.5 && Math.abs(this.lookYaw) < 0.5;
+        const followWall = freeFollow && this.besideOpenWall(lookW);
+        const freeShoulder = followWall && this.lowMix < 0.05;
+        pos = this.wallShoulder(pos, lookW, right, heading, dt, freeShoulder, ahead);
+        pos = this.turnAtCorner(pos, lookW, heading, basePath.distance < 2.55 || ahead < 2.15, followWall, dt);
+        if (this.coverPitch !== null && this.coverPitch < 0 && !held && !this.settling) {
+            // While the compact view levels out, keep the upper chest inside
+            // the same field of view. Release the eye's height with the lens.
+            const radius = Math.hypot(pos[0] - lookW[0], pos[2] - lookW[2]);
+            const high = target.pos[1] + 0.95 + radius * Math.tan((this.coverPitch + BEAM_LEVEL_SPEED * dt) * DEG);
+            const band = 0.16;
+            const blend = Math.max(0, band - Math.abs(pos[1] - high));
+            const y = Math.max(low[1], Math.min(pos[1], high) - blend * blend / (4 * band));
+            if (pos[1] > y + 0.001) {
+                const lower = [pos[0], y, pos[2]];
+                if (!this.w.sweepSphere(lookW, lower, o.radius, CAM_MASK | G.THIN).hit) pos = lower;
+            }
+        }
+        pos = this.frameBoots(lookW, pos, heading, full, pitch0, target, dt,
+            freeFollow && !this.nearFixture && this.lowMix < 0.05 && this.cornerWeight < 0.05);
+        pos = this.roundLedge(pos, lookW, heading, right, target.moving,
+            held || this.settling || Math.abs(this.lookYaw) > 0.5 || Math.abs(this.tilt) > 0.5, dt);
+        const compactGoal = pos;
+        pos = this.avoidPost(lookW, pos, dt);
+        if (this.pose) {
+            // A rapid turn can put the new radial line around a corner. First
+            // shorten on the old clear line. The moving focus may rule out that
+            // line too, in which case the current swept line is authoritative.
+            if (dt > 0 && !held && !this.settling) {
+                const previousArm = sub(this.pose.pos, this.previousLook);
+                const spin = this.previousMotion.spin * dt * DEG;
+                const c = Math.cos(spin), s = Math.sin(spin);
+                const carried = add(lookW, [c * previousArm[0] + s * previousArm[2], previousArm[1],
+                    c * previousArm[2] - s * previousArm[0]]);
+                let delta = sub(pos, carried);
+                let speed = pullSpeed;
+                if (lowWant > 0.99 && this.lowMix > 0.75) {
+                    const distance = len(delta);
+                    if (dot(delta, previousArm) < 0)
+                        speed = Math.min(pullSpeed, Math.sqrt(2 * 8 * distance));
+                    // Translation carries the pivot sideways past the timber.
+                    // Keep clearance to move out, but brake the remaining lateral
+                    // correction even when it just crosses the arm's radial line.
+                    const travel = Math.hypot(lookW[0] - this.previousLook[0], lookW[2] - this.previousLook[2]);
+                    // The sideways correction used to switch on once the child
+                    // moved at all. It now grows by a few millimetres a tick.
+                    const blend = clamp(travel / (0.6 * dt), 0, 1);
+                    if (blend > 0) {
+                        const direction = norm(sub(carried, lookW));
+                        const outward = mul(direction, Math.max(0, dot(delta, direction)));
+                        const tangent = sub(delta, outward);
+                        const length = len(tangent);
+                        const braking = Math.min(1, Math.sqrt(2 * 8 * length) * dt / Math.max(1e-8, length));
+                        const want = length * braking;
+                        // A smooth approach keeps its own step. A sudden release,
+                        // such as clearing the brake post, may grow only 6 mm a tick.
+                        const prev = this.lateralStep;
+                        const grown = prev == null ? want : (want > prev ? Math.min(want, prev + 0.006) : want);
+                        this.lateralStep = grown;
+                        const finish = add(outward, length > 1e-6 ? mul(tangent, grown / length) : [0, 0, 0]);
+                        const stationary = mul(delta, Math.min(1, speed * dt / Math.max(1e-8, distance)));
+                        delta = add(stationary, mul(sub(finish, stationary), blend));
+                        pos = add(carried, delta);
+                        speed = pullSpeed;
+                    } else this.lateralStep = null;
+                } else this.lateralStep = null;
+                const limit = speed * dt;
+                if (len(delta) > limit) {
+                    const next = add(carried, mul(delta, limit / len(delta)));
+                    const obstruction = this.w.sweepSphere(lookW, next, o.radius, CAM_MASK);
+                    if (!obstruction.hit) pos = next;
+                    else {
+                        // Approach the new radial limit from the last clear eye.
+                        // The final sphere sweep also checks the path between them.
+                        const safe = add(lookW, mul(sub(next, lookW), Math.max(0, obstruction.fraction - 0.003)));
+                        const toward = sub(safe, this.pose.pos);
+                        const travel = len(sub(lookW, this.previousLook)) + limit + Math.abs(spin) * len(previousArm);
+                        // Under a beam, and while stepping off a ledge, the eye
+                        // still has to arrive. The ledge keeps its own 9 m/s
+                        // stroke. In the open, and in an alley, the turn's chord
+                        // only swings around the child. The pull-in stays at
+                        // 4.4 m/s on its own.
+                        if (this.fallLedge || this.lowMix > 0.5 || this.pitchExtra < -4) {
+                            pos = add(this.pose.pos, mul(toward, Math.min(1, travel / Math.max(0.001, len(toward)))));
+                        } else {
+                            const arm = sub(this.pose.pos, this.previousLook);
+                            const armLen = Math.max(1e-6, len(arm));
+                            const inwardDir = mul(arm, -1 / armLen);
+                            const inwardAmt = Math.max(0, dot(toward, inwardDir));
+                            const around = sub(toward, mul(inwardDir, inwardAmt));
+                            const aroundLen = len(around);
+                            const chord = Math.abs(spin) * armLen + len(sub(lookW, this.previousLook));
+                            const inwardStep = Math.min(inwardAmt, PULL_SPEED * dt);
+                            const aroundStep = aroundLen > 1e-6 ? mul(around, Math.min(1, chord / aroundLen)) : around;
+                            pos = add(this.pose.pos, add(mul(inwardDir, inwardStep), aroundStep));
+                        }
+                    }
+                }
+            }
+            pos = this.slideLens(this.pose.pos, pos, lookW, dt);
+        } else {
+            const thin = this.w.sweepSphere(lookW, pos, o.radius, G.THIN);
+            if (thin.hit) pos = add(lookW, mul(sub(pos, lookW), Math.max(0, thin.fraction - 0.005)));
+        }
+        if (this.pose && dt > 0) {
+            if (!held && !this.settling) pos = this.compactOrbitStep(pos, compactGoal, lookW, dt);
+            pos = this.sweepEyeStep(pos, lookW, heading, dt, held || this.settling);
+            pos = this.outsideChild(pos, lookW, heading);
+            pos = this.holdCrown(pos, lookW, target.pos, dt, held);
+            this.eyeVelocity = mul(sub(pos, this.pose.pos), 1 / dt);
+            pos = this.rescueEye(pos, target.pos);
+        } else {
+            this.holdCrown(pos, lookW, target.pos, dt, held);
+            pos = this.rescueEye(pos, target.pos);
+        }
+        // Compose from the eye that actually cleared the wall. The radial
+        // cast may clear in one tick while the swept eye moves continuously.
+        const eyeDistance = len(sub(pos, lookW));
+        const wantedPan = pan * clamp(eyeDistance - 2.3, 0, 1);
+        // On contact the eye must move, but its aim can finish the shift smoothly.
+        if (recovering && !first && !held && !this.settling)
+            this.displayPan += clamp(wantedPan - this.displayPan, -offsetStep, offsetStep);
+        else this.displayPan = wantedPan;
+        this.wallOffsetLimited = limited || Math.abs(this.displayPan - wantedPan) > 0.001;
+        // A displaced low eye looks along the child’s heading instead of swivelling toward their belt.
+        const compact = this.lowMix * clamp((1.45 - eyeDistance) / 0.65, 0, 1);
+        // A nearby wall can push the eye sideways. Keep both shoulders inside a tablet-width shot.
+        const lean = clamp(dot(sub(pos, lookW), right), -0.32, 0.32);
+        const sightPan = this.displayPan + (lean - this.displayPan) * compact;
+        // Turn the picture toward open ground without a one-frame aim shift.
+        const baseLimit = Math.min(1.10, eyeDistance * 0.445);
+        // Only a long arm beside a long facade gets the extra shift. A short
+        // arm would slide the child out of the picture.
+        const openLimit = Math.min(1.35, Math.max(baseLimit, eyeDistance * 0.50));
+        const reach = eyeDistance > 2.8 ? (this.openReach || 0) : 0;
+        const panLimit = baseLimit + (openLimit - baseLimit) * reach;
+        const flank = freeShoulder ? this.flank : 0;
+        const desiredPan = sightPan * (1 - Math.abs(flank)) + panLimit * flank;
+        const frameWall = Math.abs(flank) > 0.001;
+        const turnStep = this.pose ? Math.abs(wrapDeg(heading - this.pose.yaw)) * DEG : 0;
+        const panStep = 1.08 * dt + Math.min(1.4, eyeDistance) * turnStep;
+        if (first || (!frameWall && !this.wasFramingWall) || held) this.flankPan = desiredPan;
+        else this.flankPan += clamp(desiredPan - this.flankPan, -panStep, panStep);
+        this.wasFramingWall = frameWall || Math.abs(this.flankPan - desiredPan) > 0.001;
+        const offset = this.flankPan * (1 - this.cornerWeight);
+        const handoff = freeShoulder && this.cornerWeight > 0.001 && Math.abs(this.flank) > 0.6;
+        if (!this.pose || held || (!handoff && !this.framingCorner)) this.framePan = offset;
+        else this.framePan += clamp(offset - this.framePan, -panStep, panStep);
+        this.framingCorner = handoff || Math.abs(this.framePan - offset) > 0.001;
+        const fallInfluence = clamp(Math.abs(this.dropOffset) / 0.45, 0, 1);
+        // Keep most of the open-side displacement in the aim. The child
+        // remains framed while the camera continues to face along the drop.
+        const fallPan = fallInfluence > 0 ? dot(sub(pos, lookW), right) * 0.88 * fallInfluence : 0;
+        const focus = add(lookW, mul(right, this.framePan + fallPan));
+        const horizontal = Math.hypot(pos[0] - focus[0], pos[2] - focus[2]);
+        // Hold a visible horizon even when the arm cranes over ground. Under a
+        // beam, keeping the view centred on the torso buys room for head and feet.
+        // As the arm shortens, compose the torso at the same point on screen.
+        // At full extension this is the approved chest aim. Near a wall the
+        // lens can stay above level and the child remains in the bottom half.
+        const manualAim = held || Math.abs(this.tilt) > 0.01 || Math.abs(this.lookYaw) > 0.01;
+        const chest = focus[1] - (manualAim ? 0 : 0.22 * clamp(1 - horizontal / o.distance, 0, 1));
+        const torsoPitch = Math.atan2(pos[1] - chest, Math.max(horizontal, 0.001)) / DEG;
+        let lensPitch = manualAim ? pitch0 : torsoPitch;
+        if (!manualAim && torsoPitch > 20) lensPitch = 20 + 4 * (1 - Math.exp(-(torsoPitch - 20) / 4));
+        if (!manualAim && torsoPitch < -5) lensPitch = -5 - 5 * (1 - Math.exp((torsoPitch + 5) / 5));
+        if (!manualAim && this.lowMix > 0.001) {
+            // Frame the workshop model’s 1.46 m head marker from the swept eye.
+            const crown = target.pos[1] + 1.46;
+            const crownPitch = Math.atan2(pos[1] - crown, Math.max(horizontal, 0.001)) / DEG;
+            const safePitch = crownPitch + Math.atan(Math.tan(o.fov * DEG / 2) * 0.89) / DEG;
+            lensPitch = Math.min(lensPitch, safePitch);
+        }
+        // Ease into a look-up as well as out of it, and never tip the automatic
+        // view past the cap. A held mouse look keeps its own 30° range.
+        const rawLookUp = !manualAim && lensPitch < -5;
+        if (!manualAim) lensPitch = Math.max(lensPitch, -LOOK_UP_CAP);
+        if (!manualAim && (this.lowMix > 0.001 || this.coverPitch !== null || rawLookUp)) {
+            const desired = lensPitch;
+            const previous = this.coverPitch ?? (this.pose ? -this.pose.pitch : desired);
+            if (dt > 0 && this.pose)
+                lensPitch = clamp(lensPitch, previous - BEAM_LEVEL_SPEED * dt, previous + BEAM_LEVEL_SPEED * dt);
+            lensPitch = Math.max(lensPitch, -LOOK_UP_CAP);
+            const catchingUp = Math.abs(lensPitch - desired) > 0.01;
+            this.coverPitch = this.lowMix > 0.001 || catchingUp ? lensPitch : null;
+        } else this.coverPitch = null;
+        if (!manualAim && this.cornerWeight > 0.002) {
+            // Retain the lower legs inside the bottom 89% as the rear wall
+            // forces the lens above its ordinary height.
+            const solePitch = Math.atan2(pos[1] - target.pos[1], Math.max(0.01, horizontal)) / DEG;
+            const lowerField = Math.atan(0.78 * Math.tan(o.fov * DEG / 2)) / DEG;
+            lensPitch += Math.max(0, solePitch - lowerField - lensPitch) * clamp(this.cornerWeight / 0.12, 0, 1);
+        }
+        if (!manualAim && this.bootPitch > 0)
+            lensPitch += (torsoPitch - lensPitch) * clamp(this.bootPitch / 12, 0, 1);
+        if (!manualAim && this.raisedCover) {
+            // Under that roof, do not look down past the crown. The arm shortens
+            // slowly above, so this target stays within the ease.
+            const arm = sub(pos, target.pos);
+            const crownFlat = Math.max(0.001, Math.hypot(arm[0], arm[2]));
+            const crownAngle = Math.atan2(target.pos[1] + 1.46 - pos[1], crownFlat) / DEG;
+            const half = Math.tan(o.fov * DEG / 2);
+            const fitted = Math.atan(0.84 * half) / DEG - crownAngle - (this.fallAim || 0);
+            lensPitch = Math.min(lensPitch, fitted);
+        }
+        // Rising over a rack looks too high once the soft cap holds the lens
+        // near 24°. The corner weight is 0 there, so bring the knees back
+        // without spending the crown.
+        if (!manualAim && !this.raisedCover && this.pitchExtra > 0.5 && this.cornerWeight <= 0.002) {
+            // Measure to the child, not to the shifted aim. A wall can move the
+            // aim aside, and that longer line made this guard think the knees
+            // were already in the picture.
+            const childFlat = Math.max(0.01, Math.hypot(pos[0] - target.pos[0], pos[2] - target.pos[2]));
+            const solePitch = Math.atan2(pos[1] - target.pos[1], childFlat) / DEG;
+            const lowerField = Math.atan(0.78 * Math.tan(o.fov * DEG / 2)) / DEG;
+            const weight = clamp((this.pitchExtra - 0.5) / 1.5, 0, 1);
+            const want = lensPitch + Math.max(0, solePitch - lowerField - lensPitch) * weight;
+            const crownPitch = Math.atan2(pos[1] - (target.pos[1] + 1.46), childFlat) / DEG;
+            const maxDown = crownPitch + Math.atan(0.84 * Math.tan(o.fov * DEG / 2)) / DEG;
+            const room = Math.max(lensPitch, maxDown);
+            lensPitch = Math.min(Math.max(lensPitch, want), room);
+        }
+        // The corner and boot additions sit after the look-up ease. Run the
+        // finished pitch through the same 96°/s limit, both ways.
+        if (!manualAim && this.pose && dt > 0) {
+            const previous = -this.pose.pitch - (this.fallAim || 0);
+            lensPitch = clamp(lensPitch, previous - BEAM_LEVEL_SPEED * dt, previous + BEAM_LEVEL_SPEED * dt);
+        }
+        if (!manualAim) lensPitch = Math.max(lensPitch, -LOOK_UP_CAP);
+        const lensLook = Math.abs(torsoPitch - lensPitch) < 1e-8 ?
+            [focus[0], chest, focus[2]] : [focus[0], pos[1] - horizontal * Math.tan(lensPitch * DEG), focus[2]];
+        const manual = held || Math.abs(this.tilt) >= 0.5 || Math.abs(this.lookYaw) >= 0.5;
+        const tightFall = this.fallLedge && target.fallSpeed > 1.25 && distance < 0.97 * full;
+        const aim = this.fallLook(dt, pos, lensLook, target.pos[1] + o.look, tightFall, manual);
+        const framed = manual ? aim : this.keepHead(pos, aim, target.pos);
+        this.previousLook = lookW;
+        this.pose = { pos, look: framed, up: [0, 1, 0], fov: o.fov, yaw: heading, pitch: -(lensPitch + this.fallAim),
+            dist: eyeDistance, full, tilt: this.tilt, lookYaw: this.lookYaw, settling: this.settling, baseVel: this.baseVel,
             behind: wrapDeg(this.baseYaw + this.lastHeading), dt, frame: this.frames };
         return this.pose;
     }

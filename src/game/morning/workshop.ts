@@ -3,8 +3,9 @@ import { walkInput, type WalkPad } from './walk-input.ts';
 import { IslandWalk, type WalkFrame } from './island-walk.mjs';
 import { morningCompanions } from './companions.ts';
 import { createMorningWorld } from './movement-world.ts';
-import { inPlaceClip } from './child-clip.ts';
+import { inPlaceClip, JUMP_CYCLE_SECONDS, landingBlend } from './child-clip.ts';
 import { displayPose } from './display-pose.mjs';
+import { skeletonPose } from './skeleton-pose.ts';
 import { createTassel } from '../../actors/tassel/index.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import {
@@ -281,26 +282,34 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     player.root.addChild(body);
     body.setLocalEulerAngles(0, -90, 0);
     body.addComponent('anim', { activate: true });
+    const hipParent = body.findByName('Hip')!.parent!.getWorldTransform().data;
+    const upAxis = [hipParent[1], hipParent[5], hipParent[9]];
     for (const a of (childContainer as unknown as { animations: Asset[] }).animations) {
         const track = a.resource as AnimTrack;
         if (!['idle', 'walk', 'run', 'jump', 'mantle', 'climb_up', 'climb_down'].includes(track.name)) continue;
-        const clip = inPlaceClip(track);
-        body.anim!.assignAnimation(track.name, clip);
+        const clip = inPlaceClip(track, track.name === 'jump' ? upAxis : undefined);
+        body.anim!.assignAnimation(track.name, clip, undefined, 1, track.name !== 'jump');
         if (track.name === 'walk' || track.name === 'run') {
             body.anim!.assignAnimation(track.name + '_back', clip, undefined, -1);
-            const matrix = body.findByName('Hip')!.parent!.getWorldTransform().data;
-            const stairs = inPlaceClip(track, [matrix[1], matrix[5], matrix[9]]);
+            const stairs = inPlaceClip(track, upAxis);
             body.anim!.assignAnimation('stairs_' + track.name, stairs);
             body.anim!.assignAnimation('stairs_' + track.name + '_back', stairs, undefined, -1);
         }
     }
     body.anim!.baseLayer!.transition('idle', 0);
-    body.anim!.playing = false; // Sample each pose once on the same fixed game step as the capsule.
+    body.anim!.playing = false; // Advance clips only on the fixed step.
+    const tracing = shell.params.bot || shell.params.still;
+    const rig = body.findByName('BoneRoot')!;
+    const skeleton = tracing ? null : skeletonPose(rig);
+    const landing = landingBlend(rig);
     let playing = 'idle';
     const crown = group(player.root, 'Head height', 0, 1.46, 0);
     const palm = body.findByName('R_PalmSocket') as Entity;
     const hip = body.findByName('Hip') as Entity,
         headBone = body.findByName('Head') as Entity;
+    const hipSamples = Array.from({length: 4}, () => hip.getLocalPosition().clone());
+    const blendedHip = new Vec3();
+    let sampledHip = false;
     const footBones = ['L_Foot', 'R_Foot'].map(name => body.findByName(name) as Entity);
     let minBoneMargin = 1;
     const friend = gearling(root, make);
@@ -838,6 +847,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     }
     function pose(dt: number, frame: WalkFrame) {
         const ch = frame.child;
+        skeleton?.restore();
         player.root.setPosition(...frame.drawn);
         player.root.setLocalEulerAngles(0, ch.facing, 0);
         const speed = Math.hypot(ch.velocity[0], ch.velocity[2]);
@@ -847,17 +857,39 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         const clip = ch.mode === 'climb' ? (ch.velocity[1] < 0 ? 'climb_down' : 'climb_up') :
             ch.mode === 'mantle' ? 'mantle' : ch.jumping ? 'jump' :
             speed > 0.04 ? gait + (backward ? '_back' : '') : 'idle';
+        const playbackRate = clip.includes('walk') ? speed / 0.8 : 1;
         if (clip !== playing) {
             // Backward playback enters at the other end of the stride. Give the
             // idle pose time to blend into it without snapping the visible hip.
             let blend = 0.14;
-            if (clip === 'idle') blend = 0.28;
+            if (playing === 'jump') {
+                landing.start();
+                blend = 0;
+            } else if (clip === 'idle') blend = 0.28;
             else if (playing === 'idle' && clip.endsWith('_back')) blend = 0.35;
-            body.anim!.baseLayer!.transition(clip, blend);
+            // The component scales its transition clock along with the gait.
+            // Keep the blend in real game seconds when a walk plays faster.
+            body.anim!.baseLayer!.transition(clip, blend * playbackRate);
             playing = clip;
         }
-        body.anim!.speed = clip.includes('walk') ? speed / 0.8 : 1;
+        body.anim!.speed = playbackRate;
+        if (clip === 'jump' && frame.jumpPhase !== undefined)
+            body.anim!.baseLayer!.activeStateCurrentTime = Math.max(0, JUMP_CYCLE_SECONDS * frame.jumpPhase - dt);
         body.anim!.update(dt);
+        landing.apply(dt);
+        // A clip interrupted in the middle of its blend can reverse the hip's
+        // velocity in one tick. Filter its local translation over 50 ms. The
+        // root and the capsule still move immediately with the player's input.
+        if (!sampledHip || dt === 0) {
+            hipSamples.forEach(p => p.copy(hip.getLocalPosition()));
+            sampledHip = true;
+        } else {
+            const oldest = hipSamples.shift()!;
+            hipSamples.push(oldest.copy(hip.getLocalPosition()));
+            blendedHip.add2(hipSamples[1], hipSamples[2]).mulScalar(3);
+            hip.setLocalPosition(blendedHip.add(hipSamples[0]).add(hipSamples[3]).mulScalar(1 / 8));
+        }
+        skeleton?.capture();
         if (ch.mode === 'climb') {
             carried.setLocalPosition(0.12, 0.72, -0.17);
             carried.setLocalEulerAngles(0, 0, 58);
@@ -983,7 +1015,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     // A test drains the ring by frame number. An ordinary visit pays for no visibility probes.
     const trace: ReturnType<typeof sample>[] = [];
     const traceCapacity = 60 * 120;
-    const tracing = shell.params.bot || shell.params.still;
     function movementLog(after = -1) {
         const out = [];
         for (let i = Math.max(0, after + 1, frameNumber - traceCapacity + 1); i <= frameNumber; i++) {
@@ -1018,10 +1049,14 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     function renderBetween(fraction: number) {
         if (!previous || !last) return false;
         const display = displayPose(previous, last, fraction, world);
-        if (!display) previous = null;
+        if (display) skeleton?.draw(fraction);
+        else {
+            previous = null;
+            skeleton?.restore();
+        }
         player.root.setPosition(...(display?.drawn ?? last.drawn));
         player.root.setLocalEulerAngles(0, display?.facing ?? last.child.facing, 0);
-        // The carried object and its anchors are children of this root. Their fixed palm pose follows it.
+        if (last.child.mode !== 'climb') carried.setPosition(palm.getPosition());
         cameraAt.set(...(display?.eye ?? last.camera.pos));
         cam.setPosition(cameraAt);
         cam.lookAt(...(display?.look ?? last.camera.look));

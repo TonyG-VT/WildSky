@@ -4,6 +4,7 @@ import type { walkInput } from './walk-input.ts';
 export interface WalkFrame {
     child: ChildPose;
     drawn: Point3;
+    jumpPhase?: number;
     turnRate: number;
     held: boolean;
     capsuleDepth: number;

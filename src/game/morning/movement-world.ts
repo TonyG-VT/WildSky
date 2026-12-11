@@ -156,7 +156,8 @@ export async function createMorningWorld(root: Entity, installed: Entity[], town
     if (!response.ok) throw new Error('The island buildings could not load');
     const [ammo, bytes] = await Promise.all([factory.call({}, { locateFile: () => ammoWasm }), response.arrayBuffer()]);
     const island = installed[0].findComponents('render') as RenderComponent[];
-    const terrain = island.filter((r) => r.entity.name.endsWith('.collision')).flatMap((r) => surfaces(r));
+    const terrain = island.filter((r) => r.entity.name.endsWith('.collision') || r.entity.name === 'island.beds.soil')
+        .flatMap((r) => surfaces(r));
     const trees = (town.findComponents('render') as RenderComponent[])
         .filter((r) => /^(?:tree|orchard)\..+\.(?:trunk\.collision|crown)$/.test(r.entity.name))
         .flatMap((r) => surfaces(r));

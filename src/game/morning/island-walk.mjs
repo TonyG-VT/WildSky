@@ -1,45 +1,70 @@
 // The same capsule, body springs, input and camera served to the game and exercised in Node.
 import { Controller } from '../../../engine-tests/movement/src/controller.mjs';
+import { angleBetween, wrapDeg, clamp } from '../../../engine-tests/movement/src/math.mjs';
+import { G } from '../../../engine-tests/movement/src/ammo-world.mjs';
 import { CAM_MASK, visibleShare } from '../../../engine-tests/movement/src/camera.mjs';
 import { ViewCamera, DISTANCES } from '../../../engine-tests/movement/src/view-camera.mjs';
-import { turnAndWalk } from '../../../engine-tests/movement/src/player.mjs';
+import { MANUAL_TURN_ACCEL, MANUAL_TURN_SPEED, turnAndWalk } from '../../../engine-tests/movement/src/player.mjs';
 
 export class IslandWalk {
     constructor(world) {
         this.world = world;
-        this.child = new Controller(world);
+        // The installed run clip swings a hand 0.394 m from the root. Its walk
+        // stays inside the ordinary 0.28 m capsule, including in narrow doorways.
+        this.child = new Controller(world, { runningArms: { radius: 0.40, height: 0.73, walkSpeed: 1.81 } });
         this.camera = new ViewCamera(world);
+        this.facing = this.child.yaw;
+        this.facingRate = 0;
         this.turnRate = 0;
         this.fallTime = 0;
         this.jumping = false;
         this.respawned = false;
     }
 
-    place(position, yaw) {
+    place(position, yaw, preserveLook = false) {
         const ch = this.child;
         ch.place(position, yaw);
         ch.leftAt = ch.pressedAt = -1e9;
         this.safe = { position: [...ch.pos], yaw };
         this.turnRate = this.fallTime = 0;
+        this.facing = ch.yaw;
+        this.aligningHeading = false;
+        this.facingRate = 0;
         this.jumping = false;
         this.drawSpring = null;
-        this.camera = new ViewCamera(this.world, { distance: this.camera.o.distance });
+        this.flightHeights = null;
+        this.placement = { preserveLook };
     }
 
     // The kit already glides over discrete steps. At the ends of a continuous
     // ramp or a landing, carry its drawn vertical velocity into a damped
     // spring. At constant speed the drawing meets the capsule again.
-    bodyY(height, dt, onStairs) {
+    bodyY(height, dt, onStairs, airborne) {
         const last = this.drawSpring;
         if (!last || dt <= 0) {
             this.drawSpring = { height, speed: 0, offset: 0, relativeSpeed: 0, stairsTime: onStairs ? 0 : -1, entryOffset: 0, drawn: height };
             return height;
         }
+        // Present a jump or drop two ticks behind the capsule. A symmetric
+        // five-sample filter rounds both ends of the arc and cannot overshoot
+        // the floor on landing, even after a long fall.
+        if (airborne || this.flightHeights) {
+            const heights = this.flightHeights ?? Array(5).fill(last.drawn);
+            heights.shift();
+            heights.push(height);
+            const drawn = (heights[0] + 2 * heights[1] + 3 * heights[2] + 2 * heights[3] + heights[4]) / 9;
+            this.landedTicks = airborne ? 0 : this.landedTicks + 1;
+            this.flightHeights = this.landedTicks < 6 ? heights : null;
+            this.drawSpring = { height, speed: (height - last.height) / dt, offset: drawn - height,
+                relativeSpeed: (drawn - last.drawn - height + last.height) / dt,
+                stairsTime: -1, entryOffset: 0, drawn };
+            return drawn;
+        }
         const speed = (height - last.height) / dt;
         const relative = last.relativeSpeed + last.speed - speed;
         // Hold onto uphill velocity when coming to rest, then settle back to
         // the tread. Travelling uses the kit's faster body response.
-        const w = onStairs && Math.abs(speed) < 0.1 ? 12 : 28;
+        const w = onStairs && Math.abs(speed) >= 0.1 ? 28 : 12;
         const decay = Math.exp(-w * dt);
         const b = relative + w * last.offset;
         const offset = (last.offset + b * dt) * decay;
@@ -61,6 +86,37 @@ export class IslandWalk {
         return drawn;
     }
 
+    // Lining up walks the capsule to the rung. Its instantaneous path direction
+    // can swing while centering on that narrow point. Keep the player's turn
+    // through the approach, then turn the drawing onto the actual climbing face.
+    // A mantle also sets its physical heading to the ledge face at takeoff.
+    bodyHeading(dt) {
+        const ch = this.child;
+        const climbing = ch.task?.kind === 'climb' || ch.task?.kind === 'mantle';
+        if (dt <= 0) return this.facing;
+        if (ch.liningUp || climbing) this.aligningHeading = true;
+        if (!this.aligningHeading) {
+            this.facingRate = -this.turnRate;
+            return ch.yaw;
+        }
+        const rateChange = MANUAL_TURN_ACCEL * dt;
+        if (ch.liningUp && this.turnRate !== 0) {
+            this.facingRate += clamp(-this.turnRate - this.facingRate, -rateChange, rateChange);
+            return wrapDeg(this.facing + this.facingRate * dt);
+        }
+        const target = climbing ? ch.task.yaw : ch.yaw;
+        const gap = angleBetween(this.facing, target);
+        const speed = Math.min(MANUAL_TURN_SPEED, Math.sqrt(MANUAL_TURN_ACCEL * Math.abs(gap)));
+        this.facingRate += clamp(Math.sign(gap) * speed - this.facingRate, -rateChange, rateChange);
+        const change = this.facingRate * dt;
+        if (Math.sign(change) === Math.sign(gap) && Math.abs(change) >= Math.abs(gap)) {
+            this.facingRate = 0;
+            this.aligningHeading = !!(climbing || ch.liningUp);
+            return target;
+        }
+        return wrapDeg(this.facing + change);
+    }
+
     step(dt, sample, carried) {
         this.respawned = false;
         const ch = this.child;
@@ -80,7 +136,7 @@ export class IslandWalk {
             } else if (ch.mode === 'air') {
                 this.fallTime += dt;
                 if (this.fallTime >= 1.95 && ch.pos[1] < this.safe.position[1] - 0.8) {
-                    this.place(this.safe.position, this.safe.yaw);
+                    this.place(this.safe.position, this.safe.yaw, true);
                     // place() is also how a visit puts the child down. Only a fall sets this, and only for this step.
                     this.respawned = true;
                     previous.splice(0, 3, ...ch.pos);
@@ -91,17 +147,26 @@ export class IslandWalk {
 
         const floorSkin = ch.grounded && ch.mode === 'ground' ? ch.o.skin : 0;
         const onStairs = ch.grounded && this.world.tagOf(ch.groundId) === 'stairs';
-        const drawn = [ch.pos[0], this.bodyY(ch.pos[1] + ch.visOff - floorSkin, dt, onStairs), ch.pos[2]];
-        const target = [ch.pos[0], ch.pos[1] + ch.camOff - floorSkin, ch.pos[2]];
+        const drawn = [ch.pos[0], this.bodyY(ch.pos[1] + ch.visOff - floorSkin, dt, onStairs, ch.mode === 'air'), ch.pos[2]];
         this.camera.setDistance(DISTANCES[sample.distanceIndex]);
-        const camera = this.camera.update(dt || 1 / 60, {pos: target, yaw: ch.yaw,
+        const facing = this.bodyHeading(dt);
+        this.facing = facing;
+        const target = {pos: drawn, yaw: facing, sharedHeight: true, onStairs, jumping: this.jumping,
             fallSpeed: ch.mode === 'air' && !this.jumping ? Math.max(0, -this.velocity[1]) : 0,
             moving: Math.hypot(ch.vel[0], ch.vel[2]) > 0.15, turning: Math.abs(this.turnRate) > 0.5,
-            frame: ch.frame, framePose: ch.frame.pose }, sample);
+            frame: ch.frame, framePose: ch.frame.pose };
+        if (this.placement) {
+            this.camera.reset(target, this.placement.preserveLook);
+            this.placement = null;
+        }
+        const camera = this.camera.update(dt, target, sample);
         return {
-            child: {position: ch.pos.slice(), velocity: this.velocity, facing: ch.yaw,
+            child: {position: ch.pos.slice(), velocity: this.velocity, facing,
                 grounded: ch.grounded, onStairs,
                 jumping: this.jumping, mode: ch.mode, carried: carried ? {...carried} : null },
+            // Match a single take-off and landing pose to the capsule's flight.
+            jumpPhase: this.jumping ? Math.max(0, Math.min(1,
+                0.5 - ch.vel[1] / (2 * Math.sqrt(2 * ch.o.gravity * ch.o.jumpHeight)))) : undefined,
             drawn, camera: {...camera, distance: this.camera.o.distance}, turnRate: this.turnRate,
             held: sample.held, capsuleDepth: ch.depth,
         };
@@ -109,11 +174,11 @@ export class IslandWalk {
 
     sight(frame, aspect) {
         const w = this.world, c = frame.camera;
-        const contacts = w.contactsOf(w.sphereShape(0.18), c.pos, CAM_MASK, 'view');
+        const contacts = w.contactsOf(w.sphereShape(0.18), c.pos, CAM_MASK | G.THIN, 'view');
         return {
             cameraDepth: contacts.reduce((n, hit) => Math.max(n, hit.depth), 0),
-            visibleShare: visibleShare(w, c, frame.drawn, { aspect }),
-            headBlocked: w.ray(c.pos, [frame.drawn[0], frame.drawn[1] + 1.15, frame.drawn[2]], CAM_MASK).hit,
+            visibleShare: visibleShare(w, c, frame.drawn, { aspect, mask: CAM_MASK | G.THIN }),
+            headBlocked: w.ray(c.pos, [frame.drawn[0], frame.drawn[1] + 1.15, frame.drawn[2]], CAM_MASK | G.THIN).hit,
         };
     }
 }

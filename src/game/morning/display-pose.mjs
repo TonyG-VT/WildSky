@@ -1,6 +1,7 @@
 // The display can refresh between physics steps. Draw the previous-to-current interval;
 // neither the capsule, animation clock nor the fixed-step camera consumes this sample.
 import { CAM_MASK } from '../../../engine-tests/movement/src/camera.mjs';
+import { G } from '../../../engine-tests/movement/src/ammo-world.mjs';
 import { CHAR_MASK, DEFAULTS } from '../../../engine-tests/movement/src/controller.mjs';
 import { angleBetween, clamp, wrapDeg } from '../../../engine-tests/movement/src/math.mjs';
 
@@ -14,7 +15,10 @@ export function displayPose(previous, current, fraction, world) {
     const eyeTravel = distance(previous.camera.pos, current.camera.pos);
     if (eyeTravel < 1e-7 && distance(previous.drawn, current.drawn) < 1e-7 &&
         distance(previous.camera.look, current.camera.look) < 1e-7 &&
-        Math.abs(angleBetween(previous.child.facing, current.child.facing)) < 1e-7) return null;
+        Math.abs(angleBetween(previous.child.facing, current.child.facing)) < 1e-7) {
+        // An idle skeleton still moves between ticks even if the rig stays put.
+        return { drawn: current.drawn, facing: current.child.facing, eye: current.camera.pos, look: current.camera.look };
+    }
     const t = clamp(fraction, 0, 1);
     const foot = mix(previous.child.position, current.child.position, t);
     const center = [foot[0], foot[1] + DEFAULTS.height / 2, foot[2]];
@@ -24,7 +28,7 @@ export function displayPose(previous, current, fraction, world) {
     // At a corner the straight chord between two solved poses may cut a wall. In that case
     // the caller draws the current physics result for the rest of this interval.
     if (world.depth(center, radius, DEFAULTS.height, CHAR_MASK) > 0.01 ||
-        (t * eyeTravel > 1e-7 && world.sweepSphere(previous.camera.pos, eye, 0.18, CAM_MASK).hit) ||
+        (t * eyeTravel > 1e-7 && world.sweepSphere(previous.camera.pos, eye, 0.18, CAM_MASK | G.THIN).hit) ||
         world.sweepSphere(look, eye, 0.18, CAM_MASK).hit) return null;
     return {
         drawn: mix(previous.drawn, current.drawn, t),

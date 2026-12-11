@@ -15,7 +15,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { AmmoWorld, G, glbColliders, readGlb } from '../../engine-tests/movement/src/ammo-world.mjs';
 import { Controller } from '../../engine-tests/movement/src/controller.mjs';
-import { dirToWorld, qYaw, toLocal, toWorld } from '../../engine-tests/movement/src/math.mjs';
+import { turnAndWalk } from '../../engine-tests/movement/src/player.mjs';
+import { IslandWalk } from '../../src/game/morning/island-walk.mjs';
+import { angleBetween, dirToWorld, qYaw, toLocal, toWorld } from '../../engine-tests/movement/src/math.mjs';
 
 type V3 = [number, number, number];
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -115,6 +117,38 @@ describe('the trellis climb over the top, on a trellis standing on something (pa
 });
 
 describe('the climb down from the roof lines the child up on the trellis first', () => {
+    it('turns the body and camera together through a half-turn as the feet line up and mount', () => {
+        const { w, at, ch } = trellisWorld(0);
+        const walk = new IslandWalk(w);
+        const start = at([0.2, TOP + 0.01, -0.72]);
+        walk.place(start, 0);
+        ch.place(start, 0);
+        const sample = { walk: 0, turn: 0, run: false, jump: false, held: false,
+            lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
+        let frame = walk.step(0, sample, null);
+        let total = 0, turnRate = 0, peakRawJump = 0, mounted = false;
+        for (let i = 0; i < 210; i++) {
+            const before = frame.child.facing, raw = ch.yaw;
+            const input = { ...sample, walk: i >= 15 ? 1 : 0, turn: i >= 15 ? -1 : 0 };
+            const control = turnAndWalk(STEP, ch, input, turnRate);
+            turnRate = control.turnRate;
+            ch.step(STEP, control.input);
+            frame = walk.step(STEP, input, null);
+            expect(frame.child.position).toEqual(ch.pos);
+            expect(frame.child.mode).toBe(ch.mode);
+            const change = angleBetween(before, frame.child.facing);
+            total += change;
+            peakRawJump = Math.max(peakRawJump, Math.abs(angleBetween(raw, ch.yaw)));
+            mounted ||= frame.child.mode === 'climb';
+            expect(Math.abs(change)).toBeLessThanOrEqual(2.000001);
+            expect(angleBetween(frame.child.facing, frame.camera.yaw)).toBeCloseTo(0, 6);
+        }
+        expect(mounted).toBe(true);
+        expect(peakRawJump).toBeGreaterThan(70);
+        expect(total).toBeCloseTo(180, 6);
+        expect(angleBetween(frame.child.facing, ch.yaw)).toBeCloseTo(0, 6);
+    });
+
     for (const [off, back] of [[0.09, 0.3], [0.2, 0.3], [-0.4, 0.2], [0.3, -0.1]] as const) {
         it(`walking to the edge ${off} m off the trellis's middle (${back} m back from where the climb ends at the top): never through a rail`, () => {
             const world = trellisWorld(0.03, -20);
@@ -154,4 +188,33 @@ describe('the climb down from the roof lines the child up on the trellis first',
         expect(ch.events.some((e: { type: string }) => e.type === 'climb')).toBe(false);
         expect(ch.mode).toBe('ground');
     });
+});
+
+it('turns the drawing and camera onto a ledge without changing the mantle path', () => {
+    const world = new AmmoWorld(Ammo);
+    world.add(world.box([4, 0.1, 4]), { pos: [0, -0.1, 0], tag: 'ground' });
+    world.add(world.box([2, 0.4, 1]), { pos: [0, 0.4, 2], tag: 'fixture' });
+    const walk = new IslandWalk(world), physical = new Controller(world);
+    const start: V3 = [0, 0.01, 0];
+    walk.place(start, 14);
+    physical.place(start, 14);
+    const input = { walk: 1, turn: 0, run: false, jump: false, held: false,
+        lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
+    let frame = walk.step(0, input, null);
+    let began = false, finished = false, largestForcedYaw = 0;
+    for (let i = 0; i < 160; i++) {
+        const previous = frame.child.facing, raw = physical.yaw;
+        physical.step(STEP, turnAndWalk(STEP, physical, input, 0).input);
+        frame = walk.step(STEP, input, null);
+        began ||= frame.child.mode === 'mantle';
+        finished ||= began && frame.child.mode === 'ground';
+        largestForcedYaw = Math.max(largestForcedYaw, Math.abs(angleBetween(raw, physical.yaw)));
+        expect(frame.child.position).toEqual(physical.pos);
+        expect(frame.child.mode).toBe(physical.mode);
+        expect(Math.abs(angleBetween(previous, frame.child.facing))).toBeLessThanOrEqual(2.000001);
+        expect(angleBetween(frame.child.facing, frame.camera.yaw)).toBeCloseTo(0, 6);
+    }
+    expect(finished).toBe(true);
+    expect(largestForcedYaw).toBeGreaterThan(12);
+    expect(angleBetween(frame.child.facing, physical.yaw)).toBeCloseTo(0, 6);
 });

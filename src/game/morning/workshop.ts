@@ -2,7 +2,6 @@ import { publishChildPose, type Point3 } from '../../core/child-pose.ts';
 import { walkInput, type WalkPad } from './walk-input.ts';
 import { IslandWalk, type WalkFrame } from './island-walk.mjs';
 import { morningCompanions } from './companions.ts';
-import { morningCompanionSettings } from './companion-settings.ts'; // COMPANIONS-2: companion settings only.
 import { createMorningWorld } from './movement-world.ts';
 import { inPlaceClip, JUMP_CYCLE_SECONDS, landingBlend } from './child-clip.ts';
 import { displayPose } from './display-pose.mjs';
@@ -313,23 +312,19 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     let sampledHip = false;
     const footBones = ['L_Foot', 'R_Foot'].map(name => body.findByName(name) as Entity);
     let minBoneMargin = 1;
-    // COMPANIONS-2: begin companion block; movement and camera code is unchanged.
-    const companionSettings = morningCompanionSettings(window.location.search);
+    const friend = gearling(root, make);
     const tassel = createTassel(await containerFor(app, base + 'tassel.glb'), {
         seed: 'morning',
         position: [gx, 1, gz],
     });
     root.addChild(tassel.entity);
-    const gearlings = Array.from({ length: companionSettings.gearlingCount }, () => gearling(root, make));
+    const gearlings = [friend];
     const companions = morningCompanions(gearlings, tassel);
-    companions.setCount(companionSettings.gearlingCount);
     function testGearlings(count: 1 | 10) {
         if (!(shell.params.bot || shell.params.still) || (count !== 1 && count !== 10)) return;
         while (gearlings.length < count) gearlings.push(gearling(root, make));
         while (gearlings.length > count) gearlings.pop()!.destroy();
-        companions.setCount(count);
     }
-    // COMPANIONS-2: end companion block.
     sky.addWorldMaterials(root);
     const sails = root.findByName('windmill_sails') as Entity | null,
         wheel = root.findByName('windmill_wheel') as Entity | null;
@@ -423,7 +418,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     }
     function place(position: Point3, yaw: number) {
         input.reset();
-        companions.reset(); // COMPANIONS-2: recreate follower history after a scene placement.
         walk.place(position, yaw);
     }
     const node = (key: string, e: Entity) => {
@@ -1043,13 +1037,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
             target: guideTarget && positionOf(guideTarget),
             secondTarget: secondTarget && positionOf(secondTarget),
             fetchedTool: fetchTool && positionOf(fetchTool),
-            // COMPANIONS-2: the actual fixed-tick camera and projection.
-            camera: {
-                pos: [...movement.camera.pos],
-                look: [...movement.camera.look],
-                viewProj: screenMatrix.data,
-                depth: app.graphicsDevice.isWebGPU ? 'zero' : 'gl',
-            },
         });
         const costMs = tracing ? controllerMs + performance.now() - companionStart : 0;
         if (dt > 0) frameNumber++;
@@ -1073,7 +1060,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         cameraAt.set(...(display?.eye ?? last.camera.pos));
         cam.setPosition(cameraAt);
         cam.lookAt(...(display?.look ?? last.camera.look));
-        companions.renderBetween(fraction); // COMPANIONS-2: interpolate outputs, never advance brains here.
         updateProjection();
         return true;
     }

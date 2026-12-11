@@ -6,7 +6,7 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
-- About 2:49 AM (to the world thread, the answer button "Yes, they pass", to Claude's question "Do Gale's new hands pass?"): "Yes, they pass"
+- About 2:48 AM (to the world thread, the answer button "Yes, they pass", to Claude's question "Do Gale's new hands pass?"): "Yes, they pass"
   - Claude's note: Gale's new hands pass, on both sheets (coloured: out/look_v5.png; plain: out/base_v6.png). With the five sheets passed at 2:04 to 2:06 AM, all of Gale's drawings now pass.
 - About 2:37 AM (to the world thread, a typed message, while Claude compared Gale's redrawn hands): "I2-2 looks perfectly fine. Just go with it."
   - Claude's note: the comparison picture labelled hand 12's second redraw "12 try 2", and its font drew 12 like "I2". Hand 12 keeps that redraw; the other eleven hands keep their first redraw, and a second shortening pass was stopped. At 2:38 AM the redrawn hands went into new copies of both sheets (coloured and plain); nothing else on the sheets changed, and all twelve hands have four fingers and a thumb.

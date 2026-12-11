@@ -1,0 +1,738 @@
+import {
+    STEP, add, angleDelta, clamp, DEG, dirOf, distance, distanceH, dot, headingOf, lengthH,
+    lerp3, moveAngle, mul, seeded, spring, sub, toLocal, toWorld, unitH, wrapDeg,
+} from './math.mjs';
+import { ChildTrail, PoseHistory, sampleSpeed } from './history.mjs';
+import { gearlingOptions, GEARLING_TYPES, MAX_GEARLINGS } from './settings.mjs';
+import { validateChild } from './types.mjs';
+import { assertWorld, sphereClear, walkableGround } from './world.mjs';
+import { findRejoinSpot, visibilityOf } from './visibility.mjs';
+import { Controller } from '../../engine-tests/movement/src/controller.mjs';
+import { NavGrid } from '../../engine-tests/movement/src/nav.mjs';
+
+function slotsFor(count) {
+    const out = [];
+    const inner = Math.min(count, 5);
+    const angles = count === 1 ? [-35] : count === 2 ? [-42, 42] : Array.from({ length: inner }, (_, i) => -60 + 120 * i / Math.max(1, inner - 1));
+    for (let i = 0; i < count; i++) out.push({ angle: angles[i % angles.length], radiusFactor: i >= 5 ? 1 : 0 });
+    return out;
+}
+
+function rotateH(v, degrees) {
+    const c = Math.cos(degrees * DEG), s = Math.sin(degrees * DEG);
+    return [v[0] * c + v[2] * s, 0, -v[0] * s + v[2] * c];
+}
+
+function arcPoint(slot, child, settings) {
+    const direction = dirOf(child.yaw + 180 + slot.angle);
+    const radius = settings.followRadius + slot.radiusFactor * settings.outerArcExtra;
+    return add(child.pos, mul(direction, radius));
+}
+
+function groundPoint(world, point, aroundY, settings) {
+    const ground = walkableGround(world, point[0], point[2], aroundY, settings.maxSlopeDeg);
+    if (!ground || ground.y < aroundY - settings.maxDrop || ground.y > aroundY + settings.maxStep) return null;
+    return { pos: [point[0], ground.y, point[2]], ground };
+}
+
+function bodyClear(world, point, settings) {
+    return sphereClear(world, point, settings.capsuleRadius);
+}
+
+function followPoint(world, slot, child, settings, alternatives = false) {
+    const radius = settings.followRadius + slot.radiusFactor * settings.outerArcExtra;
+    const groundBelow = child.grounded ? null : world.groundAt(child.pos[0], child.pos[2], child.pos[1]);
+    const referenceY = groundBelow?.y ?? child.pos[1];
+    const out = [];
+    const scan = (angles) => {
+        for (const angle of angles) {
+            for (const extra of [0, 0.35, -0.25]) {
+                const direction = dirOf(child.yaw + 180 + slot.angle + angle);
+                const point = add(child.pos, mul(direction, Math.max(0.8, radius + extra)));
+                const grounded = groundPoint(world, point, referenceY, settings);
+                if (grounded && bodyClear(world, [point[0], grounded.ground.y + settings.capsuleHeight / 2, point[2]], settings)) {
+                    if (!alternatives) return grounded.pos;
+                    out.push(grounded.pos);
+                }
+            }
+        }
+        return null;
+    };
+    return scan([0, 15, -15, 30, -30, 45, -45, 60, -60])
+        ?? (sampleSpeed(child) <= 0.1 ? scan([90, -90, 120, -120, 180]) : null)
+        ?? (alternatives ? out : null);
+}
+
+function sweepCapsule(world, from, to, settings, lift = 0) {
+    const h = settings.capsuleHeight;
+    const offset = Array.isArray(lift) ? lift : [0, lift, 0];
+    const a = add(add(from, [0, h / 2 + settings.collisionSkin, 0]), offset);
+    const b = add(add(to, [0, h / 2 + settings.collisionSkin, 0]), offset);
+    return world.sweepCapsule(a, b, settings.capsuleRadius, h);
+}
+
+export function directMove(world, from, to, settings, stepAllow = 0, liftHint = 0) {
+    const remaining = distanceH(from, to);
+    if (remaining > settings.skillProbeDistance) {
+        const direction = unitH(sub(to, from));
+        to = add(from, mul(direction, settings.skillProbeDistance));
+    }
+    const ground = world.groundAt(to[0], to[2], from[1]);
+    if (!ground) return { ok: false, why: 'ground' };
+    const target = [to[0], ground.y, to[2]];
+    const rise = ground.y - from[1];
+    const localIncrement = distanceH(from, to) <= settings.capsuleRadius * 2 + settings.collisionSkin;
+    if (localIncrement && (rise > settings.maxStep + stepAllow || -rise > settings.maxDrop + stepAllow)) return { ok: false, why: 'height', ground, target, rise };
+    const lift = stepAllow > 0 ? Math.max(0, rise, liftHint, settings.maxStep) + settings.collisionSkin : 0;
+    let hit = sweepCapsule(world, from, target, settings, lift);
+    const hitNormalLength = hit.normal ? Math.hypot(...hit.normal) || 1 : 1;
+    const walkableContact = hit.normal && Math.acos(clamp(hit.normal[1] / hitNormalLength, -1, 1)) / DEG <= settings.maxSlopeDeg;
+    if (hit.hit && ((hit.id !== undefined && hit.id === ground.id) || walkableContact)) {
+        const normal = hit.id === ground.id ? ground.normal : hit.normal;
+        const clearance = add([0, lift, 0], mul(normal, settings.groundQueryClearance));
+        hit = sweepCapsule(world, from, target, settings, clearance);
+    } else if (hit.hit && stepAllow > 0 && rise >= 0.025 && rise <= settings.maxStep + stepAllow) {
+        hit = sweepCapsule(world, from, target, settings, [0, lift, 0]);
+    }
+    return { ok: !hit.hit, why: hit.hit ? 'solid' : null, ground, target, rise, hit };
+}
+
+function riseAhead(world, pos, direction, settings) {
+    if (lengthH(direction) < 1e-8) return 0;
+    const probeStep = settings.trailSpacing * 2;
+    for (let distance = probeStep; distance <= settings.skillProbeDistance + 1e-9; distance += probeStep) {
+        const point = add(pos, mul(direction, distance));
+        const ground = world.groundAt(point[0], point[2], pos[1] + settings.maxStep);
+        if (!ground) continue;
+        const rise = ground.y - pos[1];
+        if (rise > 0.075) return rise;
+    }
+    return 0;
+}
+
+function watchingPoint(work, index, settings) {
+    if (work.watchingSpots?.[index]) return work.watchingSpots[index].slice();
+    const centre = work.pos;
+    const angle = (index - 4.5) * settings.watchSpacing;
+    return [centre[0] + Math.sin(angle) * settings.watchRadius, centre[1], centre[2] - Math.cos(angle) * settings.watchRadius];
+}
+
+function ladderPoint(ladder, index, settings, hoist) {
+    if (hoist && ladder.hoist) {
+        const local = ladder.hoist.spots?.[index] ?? [((index % 5) - 2) * 0.55, 0, -0.85 - Math.floor(index / 5) * 0.65];
+        return toWorld(ladder.hoist.frame.pose, local);
+    }
+    const foot = ladder.foot;
+    return [foot[0] + ((index % 5) - 2) * settings.peerClearance * 1.25, foot[1], foot[2] + 0.8 + Math.floor(index / 5) * 0.65];
+}
+
+function typeFor(kind) {
+    return GEARLING_TYPES[kind] ?? GEARLING_TYPES.wheel;
+}
+
+export class GearlingFlock {
+    constructor(options) {
+        this.world = assertWorld(options.world);
+        const resolved = gearlingOptions(options);
+        this.steps = resolved.steps;
+        this.ladders = resolved.ladders;
+        this.settings = resolved.settings;
+        this.seed = options.seed ?? 'gearlings';
+        this.count = options.count ?? 1;
+        if (!Number.isInteger(this.count) || this.count < 0 || this.count > MAX_GEARLINGS) throw new Error(`count must be 0 to ${MAX_GEARLINGS}`);
+        this.history = new PoseHistory(this.world);
+        this.trail = new ChildTrail(this.settings);
+        this.now = null;
+        this.initialised = false;
+        this.headingAnchor = null;
+        this.headingSince = null;
+        this.slots = slotsFor(this.count);
+        const random = seeded(this.seed);
+        const kinds = options.kinds ?? ['wheel', 'hopper', 'crawler', 'tractor'];
+        this.agents = Array.from({ length: this.count }, (_, index) => {
+            const kind = kinds[index % kinds.length];
+            return {
+                id: options.ids?.[index] ?? `gearling-${index + 1}`,
+                index, kind, type: typeFor(kind),
+                reaction: clamp((this.settings.reactionMinS + random() * (this.settings.reactionMaxS - this.settings.reactionMinS)) * (typeFor(kind).reactionFactor ?? 1), this.settings.reactionMinS, this.settings.reactionMaxS),
+                clipPhase: random() * 4,
+                slot: index,
+                pos: [0, 0, 0], yaw: 0, frame: null,
+                commandSpeed: 0, wheelTurn: 0, wheelSpeed: 0,
+                bodyPitch: 0, bodyRoll: 0, bodyLift: 0,
+                bodyPitchVelocity: 0, bodyRollVelocity: 0, bodyLiftVelocity: 0,
+                state: 'wait', clip: 'idle', target: null, route: [], trailMode: false,
+                outSince: null, teleported: false, wasVisible: false, visible: true,
+                hop: null, skillNow: null, carried: false, unfoldUntil: -1,
+            };
+        });
+        if (options.starts && options.starts.length !== this.count) throw new Error('starts must match count');
+        this.starts = options.starts ?? null;
+    }
+
+    initialise(child) {
+        this.history.push(child);
+        this.trail.note(child);
+        this.agents.forEach((agent) => {
+            const point = this.starts?.[agent.index] ?? arcPoint(this.slots[agent.slot], child, this.settings);
+            const ground = this.world.groundAt(point[0], point[2], child.pos[1]);
+            agent.pos = [point[0], ground?.y ?? child.pos[1], point[2]];
+            agent.yaw = child.yaw;
+            agent.frame = ground?.frame ?? null;
+            if (!agent.controller && typeof this.world.world?.contacts === 'function' && typeof this.world.world?.depth === 'function') {
+                agent.controller = new Controller(this.world.world, {
+                    radius: this.settings.capsuleRadius,
+                    height: this.settings.capsuleHeight,
+                    stepUp: this.settings.maxStep,
+                    stepDown: this.settings.maxDrop,
+                    maxSlope: this.settings.maxSlopeDeg,
+                });
+                agent.controller.setFrames([...this.world.frames.values()], this.world.frameOf);
+                agent.controller.place(agent.pos, agent.yaw, agent.frame?.id ?? null);
+            }
+            agent.target = agent.pos.slice();
+        });
+        this.headingAnchor = this.history.at(Math.max(...this.agents.map((a) => a.reaction), 0))?.yaw ?? child.yaw;
+        this.now = child.t;
+        this.initialised = true;
+    }
+
+    reassign(pose) {
+        if (!pose || this.count < 2) return;
+        const difference = Math.abs(angleDelta(this.headingAnchor, pose.yaw));
+        if (difference <= this.settings.headingReassignDeg) {
+            this.headingSince = null;
+            return;
+        }
+        if (this.headingSince === null) this.headingSince = this.now;
+        if (this.now - this.headingSince < this.settings.headingReassignHoldS) return;
+        const remaining = new Set(this.slots.map((_, i) => i));
+        const ordered = this.agents.slice().sort((a, b) => {
+            const da = distanceH(a.pos, arcPoint(this.slots[a.slot], pose, this.settings));
+            const db = distanceH(b.pos, arcPoint(this.slots[b.slot], pose, this.settings));
+            return da - db || a.index - b.index;
+        });
+        for (const agent of ordered) {
+            let best = null, bestDistance = Infinity;
+            for (const slot of remaining) {
+                const d = distanceH(agent.pos, arcPoint(this.slots[slot], pose, this.settings));
+                if (d < bestDistance) { best = slot; bestDistance = d; }
+            }
+            agent.slot = best;
+            remaining.delete(best);
+        }
+        this.headingAnchor = pose.yaw;
+        this.headingSince = null;
+    }
+
+    carryFrame(agent) {
+        const frame = agent.frame;
+        if (!frame || frame.prev === frame.pose) return;
+        agent.pos = toWorld(frame.pose, toLocal(frame.prev, agent.pos));
+        agent.yaw = wrapDeg(agent.yaw + frame.turn());
+    }
+
+    goalFor(agent, delayed, context) {
+        if (agent.unfoldUntil >= this.now) return { point: agent.pos.slice(), state: 'react', clip: 'unfold' };
+        if (context.ladder) {
+            const hoist = this.ladders === 'hoist' && !!context.ladder.hoist?.frame;
+            return { point: ladderPoint(context.ladder, agent.index, this.settings, hoist), state: hoist ? 'work' : 'wait', clip: hoist ? 'ride' : 'idle', look: context.ladder.top };
+        }
+        if (context.work && context.work.active !== false) {
+            return { point: watchingPoint(context.work, agent.index, this.settings), state: 'watch', clip: context.work.holdStill ? 'count' : 'watch', look: context.work.pos, hold: !!context.work.holdStill };
+        }
+        if (agent.goalOverride && agent.goalOverride.until >= this.now) return { point: agent.goalOverride.point.slice(), state: null, clip: null, look: null, hold: false };
+        if (agent.goalCache && this.now < agent.nextGoalAt) return { point: agent.goalCache.slice(), state: null, clip: null, look: null, hold: false };
+        const point = followPoint(this.world, this.slots[agent.slot], delayed, this.settings)
+            ?? this.trail.behindAt(delayed.pos, this.settings.childClearance + 0.25)
+            ?? delayed.pos.slice();
+        agent.goalCache = point.slice();
+        agent.nextGoalAt = this.now + 0.1;
+        return { point, state: null, clip: null, look: null, hold: false };
+    }
+
+    startHop(agent, direction) {
+        for (const distanceToLanding of this.settings.hopDistances) {
+            const landing = add(agent.pos, mul(direction, distanceToLanding));
+            const ground = this.world.groundAt(landing[0], landing[2], agent.pos[1] + this.settings.maxStep);
+            if (!ground) continue;
+            const rise = ground.y - agent.pos[1];
+            if (rise <= 0.025 || rise > this.settings.maxStep + 0.06) continue;
+            agent.hop = {
+                from: agent.pos.slice(),
+                to: [landing[0], ground.y, landing[2]],
+                elapsed: 0,
+                height: Math.max(this.settings.hopHeight, rise + 0.1),
+            };
+            agent.waypoint = agent.hop.to.slice();
+            agent.skillNow = 'hop';
+            return true;
+        }
+        return false;
+    }
+
+    moveHop(agent, dt) {
+        const hop = agent.hop;
+        hop.elapsed += dt;
+        const u = clamp(hop.elapsed / this.settings.hopDurationS, 0, 1);
+        const target = lerp3(hop.from, hop.to, u);
+        target[1] += 4 * hop.height * u * (1 - u);
+        const hit = sweepCapsule(this.world, agent.pos, target, this.settings);
+        let allowed = target;
+        if (hit.hit) {
+            const d = sub(target, agent.pos);
+            const fraction = Math.max(0, hit.fraction - this.settings.collisionSkin / Math.max(1e-6, lengthH(d)));
+            allowed = add(agent.pos, mul(d, fraction));
+        }
+        agent.proposed = allowed;
+        agent.commandSpeed = distanceH(allowed, agent.pos) / Math.max(dt, 1e-9);
+        if (u >= 1) {
+            agent.proposed = hop.to.slice();
+            agent.hop = null;
+            agent.commandSpeed = 0;
+        }
+        return true;
+    }
+
+    trailPoint(agent, delayed = null) {
+        if (delayed && agent.controller) return this.trail.behindAt(delayed.pos, this.settings.childClearance + 0.01) ?? delayed.pos.slice();
+        const points = this.trail.points;
+        if (!points.length) return null;
+        const latest = points.at(-1).pos;
+        const from = agent.trailIndex === undefined ? 0 : Math.max(0, agent.trailIndex - 24);
+        const to = agent.trailIndex === undefined ? points.length : Math.min(points.length, agent.trailIndex + 240);
+        const nearest = this.trail.nearestIndex(agent.pos, from, to);
+        let index = nearest, left = this.settings.trailLookAhead;
+        while (index < points.length - 1 && left > 0) {
+            left -= distanceH(points[index].pos, points[index + 1].pos);
+            index++;
+        }
+        const candidate = points[index].pos;
+        const skill = this.steps === 'skills' ? 0.06 : 0;
+        const clear = (point) => distanceH(point, latest) >= this.settings.childClearance + 0.01 && (agent.controller
+            ? this.world.groundAt(point[0], point[2], agent.pos[1] + this.settings.maxStep) !== null
+            : directMove(this.world, agent.pos, point, this.settings, skill, skill ? this.settings.maxStep : 0).ok);
+        if (clear(candidate)) {
+            agent.trailIndex = index;
+            return candidate.slice();
+        }
+        for (let i = nearest; i >= 0; i--) {
+            const point = points[i].pos;
+            if (distanceH(point, agent.pos) > this.settings.arriveRadius && clear(point)) {
+                agent.trailIndex = i;
+                return point.slice();
+            }
+        }
+        const reverse = add(agent.pos, mul(dirOf(points[nearest].yaw), -this.settings.trailLookAhead));
+        return clear(reverse) ? reverse : null;
+    }
+
+    planAround(agent, target, delayed) {
+        const candidates = [target, ...followPoint(this.world, this.slots[agent.slot], delayed, this.settings, true)
+            .filter((point) => distanceH(point, target) > 0.01)].slice(0, 8);
+        let best = null;
+        agent.navUntil = this.now + 1;
+        for (const candidate of candidates) {
+            const margin = 2.5;
+            const bounds = {
+                minX: Math.min(agent.pos[0], candidate[0]) - margin,
+                maxX: Math.max(agent.pos[0], candidate[0]) + margin,
+                minZ: Math.min(agent.pos[2], candidate[2]) - margin,
+                maxZ: Math.max(agent.pos[2], candidate[2]) + margin,
+            };
+            const nav = new NavGrid(this.world.world, {
+                bounds, cell: 0.2, radius: this.settings.capsuleRadius, height: this.settings.capsuleHeight,
+                stepUp: this.settings.maxStep, maxSlope: this.settings.maxSlopeDeg,
+                mantle: [1e9, 1e9 + 1], drop: this.settings.maxDrop, mask: agent.controller?.mask ?? this.world.mask,
+            });
+            const path = nav.findPath(
+                { x: agent.pos[0], y: agent.pos[1], z: agent.pos[2] },
+                { x: candidate[0], y: candidate[1], z: candidate[2] },
+                { maxOpen: 5000 },
+            );
+            if (!path?.corners?.length) continue;
+            const end = path.corners.at(-1);
+            const score = distanceH([end.x, 0, end.z], candidate);
+            if (!best || score < best.score) best = { path, candidate, score };
+            if (path.reachedGoal) {
+                best = { path, candidate, score: 0 };
+                break;
+            }
+        }
+        if (!best) return false;
+        if (best.candidate !== target && best.path.reachedGoal) agent.goalOverride = { point: best.candidate.slice(), until: this.now + 2 };
+        agent.route = best.path.corners.map((p) => [p.x, p.y, p.z]);
+        agent.trailMode = false;
+        return true;
+    }
+
+    propose(agent, delayed, child, context, dt) {
+        const settings = this.settings;
+        if (agent.hop && this.moveHop(agent, dt)) return;
+        let goal = this.goalFor(agent, delayed, context);
+        agent.skillNow = null;
+        if (this.steps === 'ramp' && agent.route.length && distanceH(agent.route.at(-1), goal.point) > 1.5) agent.route = [];
+        if (agent.route.length && distanceH(agent.pos, agent.route[0]) < 0.14) agent.route.shift();
+        if (agent.route.length) goal = { ...goal, point: agent.route[0] };
+
+        const originalGoal = goal.point.slice();
+        const belowTrail = agent.pos[1] < delayed.pos[1] - settings.maxStep;
+        let direct = agent.directResult && this.now < agent.directUntil && distanceH(agent.directGoal, originalGoal) < 1e-9
+            ? agent.directResult
+            : agent.controller ? { ok: true, ground: null, target: originalGoal } : directMove(this.world, agent.pos, originalGoal, settings);
+        if (agent.directResult !== direct) {
+            agent.directResult = direct;
+            agent.directGoal = originalGoal.slice();
+            agent.directUntil = this.now + 0.05;
+        }
+        if ((!direct.ok || (belowTrail && !agent.route.length)) && this.steps === 'ramp' && this.world.rampPath) {
+            const route = this.world.rampPath(agent.pos, originalGoal);
+            if (route?.length) {
+                agent.route = route;
+                goal = { ...goal, point: agent.route[0] };
+                direct = directMove(this.world, agent.pos, goal.point, settings);
+            }
+        }
+
+        let toGoal = unitH(sub(goal.point, agent.pos));
+        let localRise = riseAhead(this.world, agent.pos, toGoal, settings);
+        let canSkill = this.steps === 'skills' && localRise > 0.025 && localRise <= settings.maxStep + 0.06;
+        const stairsMoving = (child.onStairs || delayed.onStairs) && (lengthH(child.vel) > 0.05 || lengthH(delayed.vel) > 0.05);
+        if ((!direct.ok && !canSkill && (this.steps === 'skills' || !agent.route.length)) || (this.steps === 'skills' && (stairsMoving || belowTrail) && !goal.state)) {
+            if (this.steps === 'skills') agent.route = [];
+            agent.trailMode = true;
+        }
+        if (agent.trailMode) {
+            const trailPoint = this.trailPoint(agent, delayed);
+            if (trailPoint) goal = { ...goal, point: trailPoint };
+            if (!stairsMoving && !belowTrail && direct.ok && distanceH(agent.pos, originalGoal) < settings.catchupDistance) {
+                agent.trailMode = false;
+                goal = { ...goal, point: originalGoal };
+            }
+        }
+        toGoal = unitH(sub(goal.point, agent.pos));
+        localRise = riseAhead(this.world, agent.pos, toGoal, settings);
+        canSkill = this.steps === 'skills' && localRise > 0.025 && localRise <= settings.maxStep + 0.06;
+
+        if (canSkill && agent.type.stepSkill === 'hop' && !direct.ok && !agent.controller) {
+            if (this.startHop(agent, toGoal)) { this.moveHop(agent, dt); return; }
+        }
+        if (canSkill) agent.skillNow = agent.controller ? agent.type.stepSkill : agent.type.stepSkill === 'winch' ? 'winch' : 'bump';
+        agent.waypoint = goal.point.slice();
+
+        const spotDistance = distanceH(agent.pos, originalGoal);
+        let goalDistance = distanceH(agent.pos, goal.point);
+        const childSpeed = sampleSpeed(delayed);
+        let maxSpeed = Math.max(settings.referenceSpeed, childSpeed);
+        if (childSpeed <= 0.05) maxSpeed = Math.max(maxSpeed, settings.settleSpeed * agent.type.settleFactor);
+        if (spotDistance > settings.catchupDistance) maxSpeed *= settings.catchupFactor * (agent.type.speedFactor ?? 1);
+        maxSpeed = Math.min(settings.maxSpeed, maxSpeed);
+        if (agent.skillNow === 'winch') maxSpeed = Math.min(maxSpeed, settings.winchSpeed);
+        if (agent.skillNow === 'bump') maxSpeed *= settings.bumpSpeedFactor;
+        const arrive = agent.trailMode ? 0.18 : settings.arriveSlowRadius;
+        const arriveU = clamp((goalDistance - settings.arriveRadius) / Math.max(1e-6, arrive - settings.arriveRadius), 0, 1);
+        let wanted = goalDistance <= settings.arriveRadius || goal.hold ? 0 : maxSpeed * arriveU ** settings.arriveExponent;
+        if (goalDistance > arrive) wanted = maxSpeed;
+        if (!goal.hold) wanted = Math.min(wanted, Math.sqrt(2 * settings.stopAcceleration * Math.max(0, goalDistance - settings.arriveRadius)));
+        if (agent.route.length) for (const other of this.agents) {
+            if (other === agent || !other.route.length || distanceH(other.route[0], agent.route[0]) > 1e-6) continue;
+            const otherDistance = distanceH(other.pos, agent.route[0]);
+            if (otherDistance < goalDistance - 1e-6 && distanceH(other.pos, agent.pos) < settings.peerClearance + settings.queueGap) wanted = 0;
+        }
+        for (const other of this.agents) {
+            if (other === agent || distanceH(other.pos, agent.pos) >= settings.peerClearance + settings.queueGap) continue;
+            const climbing = agent.route.length || other.route.length || agent.trailMode || other.trailMode || agent.skillNow || other.skillNow;
+            const otherBusy = other.commandSpeed > 0.05 || !!other.hop;
+            const ahead = dot(unitH(sub(other.pos, agent.pos)), toGoal) > 0.1;
+            if (climbing && otherBusy && ahead && other.pos[1] >= agent.pos[1] - 0.05 && distanceH(other.pos, goal.point) < goalDistance - 1e-6) wanted = 0;
+        }
+        const acceleration = agent.type.acceleration * (wanted < agent.commandSpeed ? settings.stopAcceleration / settings.maxAcceleration : 1);
+        agent.commandSpeed += clamp(wanted - agent.commandSpeed, -acceleration * dt, acceleration * dt);
+
+        let direction = toGoal;
+        if (goalDistance > settings.arriveRadius && !goal.hold) {
+            const steer = direction.slice();
+            const fromChild = sub(agent.pos, child.pos);
+            const childDistance = lengthH(fromChild);
+            if (childDistance < settings.childClearance + 0.35 && childDistance > 1e-6) {
+                const away = mul(unitH(fromChild), (settings.childClearance + 0.35 - childDistance) * 2);
+                steer[0] += away[0]; steer[2] += away[2];
+            }
+            for (const other of this.agents) {
+                if (other === agent) continue;
+                const apart = sub(agent.pos, other.pos), d = lengthH(apart);
+                if (d < settings.peerClearance + 0.05 && d > 1e-6) {
+                    const away = mul(unitH(apart), (settings.peerClearance + 0.05 - d) * 1.5);
+                    steer[0] += away[0]; steer[2] += away[2];
+                }
+            }
+            direction = unitH(steer);
+        }
+
+        agent.moveFailure = null;
+        if (agent.controller) {
+            if (agent.progressAt === undefined || distanceH(agent.progressTarget ?? originalGoal, originalGoal) > 1) {
+                agent.progressAt = this.now;
+                agent.progressDistance = spotDistance;
+                agent.progressTarget = originalGoal.slice();
+            } else if (this.now - agent.progressAt >= 1) {
+                if (spotDistance > 0.5 && agent.progressDistance - spotDistance < 0.05 && agent.commandSpeed > 0.1) agent.needsPlan = true;
+                agent.progressAt = this.now;
+                agent.progressDistance = spotDistance;
+                agent.progressTarget = originalGoal.slice();
+            }
+            const expectedMove = agent.commandSpeed * dt;
+            const stuck = expectedMove > 0.005 && agent.controller.lastMove < expectedMove * 0.2;
+            if ((stuck || agent.needsPlan) && !agent.route.length && goalDistance > 0.3 && this.now >= (agent.navUntil ?? -1)) {
+                if (this.planAround(agent, originalGoal, delayed)) agent.needsPlan = false;
+            }
+            if (agent.route.length) {
+                goalDistance = distanceH(agent.pos, agent.route[0]);
+                direction = unitH(sub(agent.route[0], agent.pos));
+                agent.waypoint = agent.route[0].slice();
+            } else if (stuck) {
+                agent.avoidUntil = this.now + 0.6;
+                agent.avoidSign ??= agent.index % 2 ? 1 : -1;
+            } else if (this.now > (agent.avoidUntil ?? -1)) agent.avoidSign = null;
+            if (!agent.route.length && agent.avoidSign && goalDistance > 0.2) direction = rotateH(direction, agent.avoidSign * 65);
+            const period = 1;
+            const due = (Math.round(this.now / STEP) + agent.index) % period === 0;
+            if (dt > 0 && due) agent.controller.step(dt * period, {
+                wish: [direction[0] * agent.commandSpeed, direction[2] * agent.commandSpeed],
+                yaw: null, jump: false, climb: 0, release: false,
+            });
+            agent.proposed = agent.controller.pos.slice();
+            agent.goalState = goal.state;
+            agent.goalClip = goal.clip;
+            agent.look = goal.look;
+            agent.originalTarget = originalGoal;
+            return;
+        }
+        let chosen = null;
+        const stepAllow = agent.skillNow ? 0.06 : 0;
+        const angles = agent.trailMode || agent.skillNow ? [0] : [0, 40, -40, 80, -80, 135, -135];
+        for (const angle of angles) {
+            const d = angle === 0 ? direction : rotateH(direction, angle);
+            const raw = add(agent.pos, mul(d, Math.min(agent.commandSpeed * dt, goalDistance)));
+            const result = directMove(this.world, agent.pos, raw, settings, stepAllow, Math.max(0, localRise));
+            if (!result.ok) {
+                agent.moveFailure = { angle, why: result.why, rise: result.rise ?? null, probeRise: localRise, skill: agent.skillNow, groundY: result.ground?.y ?? null, hitId: result.hit?.id ?? null, normal: result.hit?.normal ?? null };
+                continue;
+            }
+            if (!goal.state && childSpeed > 0.1) {
+                const relative = sub(result.target, child.pos);
+                const front = dot(unitH(relative), dirOf(child.yaw)) > Math.cos(settings.frontHalfAngleDeg * DEG);
+                const current = sub(agent.pos, child.pos);
+                const currentAlignment = dot(unitH(current), dirOf(child.yaw));
+                const nextAlignment = dot(unitH(relative), dirOf(child.yaw));
+                const alreadyFront = currentAlignment > Math.cos(settings.frontHalfAngleDeg * DEG) && lengthH(current) < settings.frontCheckRadius;
+                const grace = this.now - (agent.turnRoundAt ?? -Infinity) <= settings.turnRoundGraceS;
+                const leaving = alreadyFront && nextAlignment < currentAlignment;
+                if (lengthH(relative) < settings.frontCheckRadius && front && !leaving && (!alreadyFront || !grace) && distanceH(agent.pos, child.pos) >= settings.childClearance) continue;
+            }
+            chosen = result.target;
+            break;
+        }
+        agent.proposed = chosen ?? agent.pos.slice();
+        if (!chosen) agent.commandSpeed = 0;
+        agent.goalState = goal.state;
+        agent.goalClip = goal.clip;
+        agent.look = goal.look;
+        agent.originalTarget = originalGoal;
+    }
+
+    perhapsRejoin(agent, child, camera, seen) {
+        const offset = sub(agent.pos, child.pos);
+        const behind = dot(offset, dirOf(child.yaw)) < 0;
+        agent.visible = seen(add(agent.pos, [0, 0.25, 0]), this.settings.rejoinRadius);
+        if (distanceH(agent.pos, child.pos) > this.settings.rejoinDistance && behind && !agent.visible) {
+            if (agent.outSince === null) agent.outSince = this.now;
+        } else agent.outSince = null;
+        if (agent.outSince === null || this.now - agent.outSince <= this.settings.rejoinOutOfViewS) return;
+        const point = findRejoinSpot({
+            world: this.world, child: child.pos, camera,
+            radius: this.settings.rejoinRadius,
+            reaches: this.settings.rejoinReaches, ways: this.settings.rejoinWays,
+            lift: this.settings.capsuleHeight / 2, maxSlopeDeg: this.settings.maxSlopeDeg,
+            maxDrop: this.settings.maxDrop,
+            reserved: [
+                { pos: child.pos, gap: this.settings.childClearance },
+                ...this.agents.filter((other) => other !== agent).map((other) => ({ pos: other.pos, gap: this.settings.peerClearance })),
+            ],
+            middle: camera?.middle ?? { x: child.pos[0] + dirOf(child.yaw)[0] * 2, z: child.pos[2] + dirOf(child.yaw)[2] * 2 },
+        });
+        if (!point) return;
+        agent.wasVisible = agent.visible;
+        agent.pos = point;
+        agent.frame = this.world.groundAt(point[0], point[2], child.pos[1])?.frame ?? null;
+        agent.commandSpeed = 0;
+        agent.route = [];
+        agent.trailMode = false;
+        agent.outSince = null;
+        agent.teleported = true;
+        agent.goalState = 'rejoin';
+        agent.goalClip = 'rejoin';
+    }
+
+    constrain(agent, child) {
+        if (agent.carried) return;
+        const settings = this.settings;
+        const apart = sub(agent.proposed, child.pos), d = lengthH(apart);
+        if (d < settings.childClearance) {
+            const away = d > 1e-6 ? unitH(apart) : dirOf(child.yaw + 180);
+            const point = add(child.pos, mul(away, settings.childClearance + settings.capsuleRadius * 0.25));
+            const ground = this.world.groundAt(point[0], point[2], agent.proposed[1]);
+            if (ground) agent.proposed = [point[0], agent.hop ? agent.proposed[1] : ground.y, point[2]];
+        }
+    }
+
+    separate() {
+        const settings = this.settings;
+        for (let pass = 0; pass < 8; pass++) for (let i = 0; i < this.agents.length; i++) for (let j = i + 1; j < this.agents.length; j++) {
+            const a = this.agents[i], b = this.agents[j];
+            if (a.carried || b.carried) continue;
+            const delta = sub(a.proposed, b.proposed), d = lengthH(delta);
+            if (d >= settings.peerClearance) continue;
+            const away = d > 1e-6 ? unitH(delta) : dirOf((i * 73 + j * 31) % 360);
+            const aFront = distanceH(a.proposed, a.originalTarget ?? a.pos) < distanceH(b.proposed, b.originalTarget ?? b.pos);
+            const movers = aFront ? [[b, -1]] : [[a, 1]];
+            const correction = (settings.peerClearance - d) / movers.length;
+            for (const [agent, sign] of movers) {
+                const point = add(agent.proposed, mul(away, Math.min(correction, settings.maxSpeed * STEP) * sign));
+                const result = directMove(this.world, agent.proposed, point, settings);
+                if (!result.ok) continue;
+                const drop = agent.proposed[1] - result.ground.y;
+                if (!agent.hop && Math.abs(drop) > 0.04) continue;
+                agent.proposed = agent.hop ? [result.target[0], agent.proposed[1], result.target[2]] : result.target;
+            }
+        }
+    }
+
+    finalise(agent, child, dt) {
+        const settings = this.settings;
+        const previous = agent.previousPos;
+        const ownBefore = agent.ownBefore;
+        const physical = agent.proposed.slice();
+        const travel = distance(ownBefore, physical);
+        const allowed = settings.maxSpeed * dt;
+        agent.proposed = dt > 0 && !agent.teleported && !agent.carried && travel > allowed
+            ? add(ownBefore, mul(sub(physical, ownBefore), allowed / travel))
+            : physical;
+        agent.pos = agent.proposed;
+        if (agent.controller) agent.controller.pos = physical;
+        let groundY = null;
+        if (!agent.hop && !agent.carried) {
+            const groundHere = this.world.groundAt(agent.pos[0], agent.pos[2], agent.pos[1]);
+            if (groundHere) {
+                agent.frame = groundHere.frame;
+                groundY = groundHere.y;
+                if (!agent.controller && dt > 0 && !agent.teleported) {
+                    const verticalAllowance = Math.sqrt(Math.max(0, allowed * allowed - Math.min(allowed, distanceH(ownBefore, agent.pos)) ** 2));
+                    agent.proposed[1] = ownBefore[1] + clamp(groundY - ownBefore[1], -verticalAllowance, verticalAllowance);
+                    agent.pos = agent.proposed;
+                }
+            }
+        }
+        const grounded = !agent.hop && !agent.carried && groundY !== null && Math.abs(agent.pos[1] - groundY) <= 0.02;
+        const worldTravel = dt > 0 ? distance(previous, agent.pos) / dt : 0;
+        const ownTravel = dt > 0 ? distanceH(ownBefore, agent.pos) / dt : 0;
+        agent.wheelSpeed = agent.carried || agent.hop ? 0 : ownTravel;
+        agent.wheelTurn += dt > 0 && !agent.carried && !agent.hop ? distanceH(ownBefore, agent.pos) / settings.wheelRadius : 0;
+        agent.speed = worldTravel;
+        agent.vel = dt > 0 ? mul(sub(agent.pos, previous), 1 / dt) : [0, 0, 0];
+        agent.groundSpeed = ownTravel;
+        if (!agent.carried) {
+            if (!agent.tiltSamples || this.now >= agent.nextTiltAt) {
+                const forward = dirOf(agent.yaw), right = dirOf(agent.yaw + 90);
+                const leftPoint = add(agent.pos, mul(right, -settings.wheelTrack / 2));
+                const rightPoint = add(agent.pos, mul(right, settings.wheelTrack / 2));
+                const frontPoint = add(agent.pos, mul(forward, settings.wheelBase / 2));
+                const backPoint = add(agent.pos, mul(forward, -settings.wheelBase / 2));
+                const ground = (p) => this.world.groundAt(p[0], p[2], agent.pos[1] + settings.maxStep)?.y ?? agent.pos[1];
+                agent.tiltSamples = { left: ground(leftPoint), rightY: ground(rightPoint), front: ground(frontPoint), back: ground(backPoint) };
+                agent.nextTiltAt = this.now + 0.05;
+            }
+            const { left, rightY, front, back } = agent.tiltSamples;
+            const pitchTarget = clamp(Math.atan2(front - back, settings.wheelBase) / DEG, -settings.maxBodyTiltDeg, settings.maxBodyTiltDeg);
+            const rollTarget = clamp(Math.atan2(rightY - left, settings.wheelTrack) / DEG, -settings.maxBodyTiltDeg, settings.maxBodyTiltDeg);
+            const liftTarget = (left + rightY + front + back) / 4 - agent.pos[1];
+            [agent.bodyPitch, agent.bodyPitchVelocity] = spring(agent.bodyPitch, agent.bodyPitchVelocity, pitchTarget, settings.bodySpringHz, dt);
+            [agent.bodyRoll, agent.bodyRollVelocity] = spring(agent.bodyRoll, agent.bodyRollVelocity, rollTarget, settings.bodySpringHz, dt);
+            [agent.bodyLift, agent.bodyLiftVelocity] = spring(agent.bodyLift, agent.bodyLiftVelocity, liftTarget, settings.bodySpringHz, dt);
+        }
+        let facing = agent.yaw;
+        if (agent.look) facing = headingOf(agent.look[0] - agent.pos[0], agent.look[2] - agent.pos[2]);
+        else if (ownTravel > 0.04) facing = headingOf(agent.vel[0], agent.vel[2]);
+        agent.yaw = wrapDeg(moveAngle(agent.yaw, facing, settings.turnRateDeg * dt));
+        let state = agent.goalState ?? (agent.trailMode ? 'rejoin' : 'follow');
+        let clip = agent.goalClip ?? 'drive';
+        if (agent.carried) { state = 'work'; clip = 'fold'; }
+        else if (agent.skillNow === 'hop') { state = 'react'; clip = 'hop'; }
+        else if (agent.skillNow === 'winch') { state = 'work'; clip = 'winch'; }
+        else if (agent.skillNow === 'bump') { state = 'react'; clip = 'bump'; }
+        else if (agent.trailMode) { state = 'catchup'; clip = 'drive'; }
+        else if (!agent.goalState && distanceH(agent.pos, agent.originalTarget ?? agent.pos) > settings.catchupDistance) { state = 'catchup'; clip = 'drive'; }
+        else if (!agent.goalState && ownTravel <= 0.025) { state = 'wait'; clip = 'idle'; }
+        agent.state = state;
+        agent.clip = clip;
+        return {
+            id: agent.id, kind: agent.kind,
+            pos: agent.pos.slice(), yaw: agent.yaw, speed: agent.speed, groundSpeed: agent.groundSpeed,
+            driveSpeed: agent.commandSpeed, groundY,
+            vel: agent.vel.slice(), state, clip, clipTime: this.now + agent.clipPhase,
+            wheelTurn: agent.wheelTurn, wheelSpeed: agent.wheelSpeed,
+            body: { pitch: agent.bodyPitch, roll: agent.bodyRoll, lift: agent.bodyLift },
+            target: agent.originalTarget?.slice() ?? agent.target,
+            waypoint: agent.waypoint?.slice() ?? agent.originalTarget?.slice() ?? null,
+            moveFailure: agent.moveFailure ?? null,
+            reactionS: agent.reaction, slot: agent.slot, trailFollowing: agent.trailMode,
+            grounded, frame: agent.frame?.id ?? 'world',
+            teleported: agent.teleported, wasVisible: agent.wasVisible, visible: agent.visible,
+            carried: agent.carried,
+        };
+    }
+
+    step(child, context = {}) {
+        validateChild(child);
+        if (!this.initialised) this.initialise(child);
+        const dt = this.now === child.t ? 0 : child.t - this.now;
+        if (dt !== 0 && Math.abs(dt - STEP) > 1e-7) throw new Error(`GearlingFlock.step needs a fixed ${STEP} s step`);
+        this.now = child.t;
+        this.history.push(child);
+        this.trail.note(child);
+        this.reassign(this.history.at(Math.max(...this.agents.map((a) => a.reaction), 0)));
+        const seen = visibilityOf(context.camera);
+        for (const agent of this.agents) {
+            agent.teleported = false;
+            agent.wasVisible = false;
+            agent.previousPos = agent.pos.slice();
+            this.carryFrame(agent);
+            agent.ownBefore = agent.pos.slice();
+            const carry = context.carry;
+            if (carry?.id === agent.id && child.carrying) {
+                agent.carried = true;
+                agent.proposed = carry.pos.slice();
+                agent.vel = [0, 0, 0];
+                agent.goalState = 'work';
+                agent.goalClip = 'fold';
+                agent.originalTarget = carry.pos.slice();
+                continue;
+            }
+            if (agent.carried) {
+                agent.carried = false;
+                const ground = this.world.groundAt(agent.pos[0], agent.pos[2], agent.pos[1]);
+                if (ground) agent.pos[1] = ground.y;
+                agent.unfoldUntil = this.now + 0.3;
+            }
+            if (agent.childYaw !== undefined && Math.abs(angleDelta(agent.childYaw, child.yaw)) > 45) agent.turnRoundAt = this.now;
+            agent.childYaw = child.yaw;
+            this.perhapsRejoin(agent, child, context.camera, seen);
+            const delayed = this.history.at(agent.reaction);
+            this.propose(agent, delayed, child, context, dt);
+        }
+        for (const agent of this.agents) this.constrain(agent, child);
+        this.separate();
+        for (const agent of this.agents) this.constrain(agent, child);
+        return this.agents.map((agent) => this.finalise(agent, child, dt));
+    }
+}

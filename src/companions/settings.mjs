@@ -1,0 +1,151 @@
+import { STEP } from './math.mjs';
+
+export { STEP };
+export const MAX_GEARLINGS = 10;
+export const STEP_METHODS = Object.freeze(['ramp', 'skills']);
+export const LADDER_METHODS = Object.freeze(['hoist', 'wait']);
+
+export const GEARLING_SETTINGS = Object.freeze({
+    followRadius: 1.6,
+    outerArcExtra: 0.6,
+    arriveSlowRadius: 0.8,
+    arriveRadius: 0.055,
+    arriveExponent: 0.35,
+    childClearance: 0.7,
+    peerClearance: 0.6,
+    queueGap: 0.12,
+    reactionMinS: 0.15,
+    reactionMaxS: 0.45,
+    catchupDistance: 3,
+    catchupFactor: 1.5,
+    referenceSpeed: 0.8,
+    settleSpeed: 4.4,
+    maxSpeed: 5.25,
+    maxAcceleration: 5.5,
+    stopAcceleration: 7,
+    turnRateDeg: 300,
+    wheelRadius: 0.11,
+    wheelTrack: 0.28,
+    wheelBase: 0.32,
+    bodySpringHz: 5,
+    maxBodyTiltDeg: 28,
+    maxStep: 0.3,
+    maxDrop: 0.3,
+    maxSlopeDeg: 35,
+    capsuleRadius: 0.22,
+    capsuleHeight: 0.5,
+    collisionSkin: 0.012,
+    groundQueryClearance: 0.08,
+    skillProbeDistance: 0.65,
+    trailSpacing: 0.05,
+    trailCapacity: 2400,
+    trailLookAhead: 0.35,
+    trailExitClearance: 0.2,
+    rejoinDistance: 8,
+    rejoinOutOfViewS: 1,
+    rejoinRadius: 0.35,
+    rejoinReaches: [1.8, 2.4, 3.2, 4],
+    rejoinWays: 12,
+    headingReassignDeg: 90,
+    headingReassignHoldS: 0.5,
+    frontHalfAngleDeg: 60,
+    frontCheckRadius: 2,
+    turnRoundGraceS: 1.5,
+    watchRadius: 1.25,
+    watchSpacing: 0.65,
+    hopHeight: 0.28,
+    hopDistances: [0.35, 0.5, 0.65],
+    hopDurationS: 0.46,
+    winchSpeed: 0.65,
+    bumpSpeedFactor: 0.95,
+});
+
+export const GEARLING_TYPES = Object.freeze({
+    wheel: Object.freeze({ acceleration: 5.5, speedFactor: 1, settleFactor: 1, stepSkill: 'bump' }),
+    tractor: Object.freeze({ acceleration: 3.2, speedFactor: 0.9, settleFactor: 1, stepSkill: 'bump' }),
+    hopper: Object.freeze({ acceleration: 8, speedFactor: 1.05, settleFactor: 0.9, stepSkill: 'hop' }),
+    crawler: Object.freeze({ acceleration: 3.8, speedFactor: 0.85, settleFactor: 0.95, reactionFactor: 0.85, stepSkill: 'winch' }),
+});
+
+/** @type {Record<string, number | number[] | boolean>} */
+export const TASSEL_SETTINGS = Object.freeze({
+    initialSide: 1,
+    childHeight: 1.25,
+    hoverSide: 0.45,
+    hoverAboveHead: 0.3,
+    hoverTowardCamera: 0.22,
+    hoverSideSwapS: 0.5,
+    reactionS: 0.3,
+    followS: 0.4,
+    stopFollowS: 0.2,
+    followVelocityLeadS: 0,
+    heightFilterS: 0.6,
+    stopHeightFilterS: 0.25,
+    jumpDelayS: 0.12,
+    jumpHeightShare: 0.3,
+    referenceRunSpeed: 3.5,
+    runSpeedFactor: 1.3,
+    maxSpeed: 4.55,
+    radius: 0.08,
+    collisionSkin: 0.012,
+    groundClearance: 0.45,
+    leadDistance: 4.2,
+    leadGroundClearance: 0.9,
+    leadArriveRadius: 0.22,
+    leadEngageDeg: 65,
+    leadAbandonDeg: 105,
+    leadStartS: 0.45,
+    leadWrongWayS: 0.35,
+    idleBeforeLeadS: 0.35,
+    returnCatchupS: 0.55,
+    returnReach: 0.2,
+    lookBackSpeed: 0.6,
+    lookBackTargetRadius: 0.3,
+    turnRateDeg: 360,
+    turnFilterS: 0.12,
+    bankMaxDeg: 25,
+    bankPerAcceleration: 6,
+    bankFilterS: 0.05,
+    pitchMaxDeg: 12,
+    pitchPerAcceleration: 0.025,
+    pitchPerSpeed: 2,
+    pitchFilterS: 0.18,
+    floatBobM: 0.006,
+    floatBobS: 2,
+    floatRollDeg: 2.5,
+    floatRollS: 4,
+    floatPitchDeg: 1.5,
+    floatPitchS: 2,
+    floatPitchPhaseRad: 0.8,
+    faceRadius: 0.42,
+    faceBelowHead: 0.35,
+    faceAboveHead: 0.5,
+    cameraMinDistance: 0.6,
+    workPointClearance: 0.35,
+    avoidanceLift: 0.9,
+    avoidanceSide: 0.85,
+    avoidanceHoldS: 0.55,
+    avoidanceReach: 0.12,
+    errandStandOff: 0.3,
+    errandReach: 0.08,
+    errandHoldS: 0.6,
+    errandMaxS: 6,
+    tailLength: 0.3,
+    perchEnabled: false,
+    perchAfterS: 4,
+    perchReach: 0.06,
+    perchTakeoffMove: 1,
+});
+
+export function gearlingOptions(options = {}) {
+    if (!STEP_METHODS.includes(options.steps)) throw new Error("Gearlings need an explicit steps setting: 'ramp' or 'skills'");
+    if (!LADDER_METHODS.includes(options.ladders)) throw new Error("Gearlings need an explicit ladders setting: 'hoist' or 'wait'");
+    const settings = { ...GEARLING_SETTINGS, ...(options.settings ?? {}) };
+    return { steps: options.steps, ladders: options.ladders, settings };
+}
+
+/** @returns {Record<string, any>} */
+export function tasselOptions(options = {}) {
+    if (typeof options.perchEnabled !== 'boolean') throw new Error('Tassel needs an explicit perchEnabled setting');
+    return { ...TASSEL_SETTINGS, ...options };
+}

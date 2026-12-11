@@ -14,6 +14,7 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 - About 12:13 AM (to the world thread, instead of answering the question box "Who should check the town's changes from now on?", which had been open since about 11:12 PM): "I don't understand what the results of that picture are supposed to be telling me. In order to make a choice"
   - Claude's note: answered in the chat in plain words, with the choice asked again. The open question box kept the world thread from sending the 11:55 PM hourly update; it went out at about 12:15 AM.
 - 12:09 AM (to the demo thread, in a question box), answering "Which rule should decide when a math stop in Aetherwild is done?" with a question: "Should we have a done point at all (i.e., 4 out of the last 5 or whatever), or should it just be that everything needs to be answered regardless?"
+
 ## 2026-12-10
 
 - About 10:57 PM (to the demo thread, in its question box), answering "The ideas for where each Gearling's own tool helps the child came only from Gemini and Grok, and then my picks. Should the studio team (the game designer, learning designer and math checker) work on them too?" (the other choice was "Start now"): "After the depth decision (Recommended)"

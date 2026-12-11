@@ -860,9 +860,12 @@ def rocker_parts(crew, cs):
     two rows of side plates 10 to 15 mm apart, four links of 14 mm in each from a stud on its collar, the first
     link leaning out toward the leg; between the rows a fat brass roller at the first pin and at the foot and a
     roller at each pin between, each about six tenths of the pitch across as the picture's fat roller is (8 of
-    13.5 pixels); behind them a guard plate in shaded brass (the picture's slot between the rows is a warm dark
-    brown, never black and never the backdrop); and from the outer row's last pin a short crank arm to the hip
-    joint's pin, so the run ends in the leg's joint. Each pin's place is the picture's, through the fitted camera.
+    13.5 pixels); behind them, from the top pins down, a guard plate in shaded brass whose edges hide behind both
+    rows (the picture's slot between the rows is a warm dark brown, never black and never the backdrop); above the
+    top pins the two studs are the rails, and between them the picture has a dark recess under the barrel: a saddle
+    block in the same shaded brass round the barrel's lower half between the collars, the studs coming out of its
+    face (deep in its pocket it renders about a third as bright as the guard, which is the picture's recess); and
+    from the outer row's last pin a short crank arm to the hip joint's pin, so the run ends in the leg's joint. Each pin's place is the picture's, through the fitted camera.
     What the chain works, the picture does not settle (FRAMES-PENDING 5)."""
     seg = crew.seg
     brass, shade = crew.mat('brass'), own_plain(crew, 'shade-brass', SHADE_BRASS, 0.66)
@@ -903,9 +906,11 @@ def rocker_parts(crew, cs):
         parts.append(CK.xform(CK.disc('roller', r, y0 + eye - lap, y1 - eye + lap, segs=seg(16, 8), mat=brass,
                                       edge=min(0.0009, r * 0.3)), T(x1, 0.0, z) @ R('X', -90.0)))
     inner, outer = rows
-    parts.append(plate('chain-guard', [(inner[0][0], 0.1795)] + list(inner[:4]) + [(inner[4][0], inner[4][1] - 0.001),
-                                       (outer[4][0], outer[4][1] - 0.001)] + list(outer[3::-1])
-                       + [(outer[0][0], 0.1795)], x0 - 0.0028, x0 - 0.0016, shade, round_by=0.0))
+    parts.append(plate('chain-guard', list(inner[:4]) + [(inner[4][0], inner[4][1] - 0.001),
+                                       (outer[4][0], outer[4][1] - 0.001)] + list(outer[3::-1]),
+                       x0 - 0.0028, x0 - 0.0016, shade, round_by=0.0))
+    parts.append(plate('chain-saddle', [(0.0466, ROCKER_Z - 0.0001), (0.0466, 0.1600), (0.0588, 0.1600),
+                                        (0.0588, ROCKER_Z - 0.0001)], -0.0080, 0.0080, shade, round_by=0.0))
     # the crank: from the outer row's last pin to the hip joint's pin, just in front of that joint's stud
     foot, cx = outer[4], 0.0140
     parts += [

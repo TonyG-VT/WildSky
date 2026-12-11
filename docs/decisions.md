@@ -7,6 +7,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:22 PM (to the world thread, shown the sky ferry beside the design picked on 6 December, asked "Does ours pass, or does it go back to be rebuilt closer to the design?"): "It needs to be fixed closer to the image rendering. Bigger balloon, the fans should be like that brushed copper brass. The balloon is way too small. It's not attaching at the right places. More. It needs more work done to it."
+
 - About 2:20 PM (to the world thread, right after the way in box, correcting the click): "That's not what I meant to click. Said, \"Leave the crates alone. They're fucking fine. The grass is overgrown.\""
   - Claude's note: so the "Fix the crate steps" pick above is withdrawn: the crates stay as they are, and the dock passes. The way in's last change is now the grass: cut back around the crate steps, their base and the path, then back to the user. The crate rebuild was stopped about 2 minutes in.
 

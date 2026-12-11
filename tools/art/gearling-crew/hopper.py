@@ -818,27 +818,34 @@ ROCKER_Z = 0.1776
 CHAIN_X = 0.030
 
 
-def chain_link(name, a, b, half, across, mat, cs, thick=0.0016):
-    """One link of a hanging strand: a pressed link from pin a to pin b ((r, z) in a leg's side view), `half` wide
-    each side, its middle plane `across` from the leg's, a shallow panel pressed into each face."""
-    d, length = unit2(a, b)
-    inset = half + 0.0012
-    slots = []
-    if length > 2.0 * inset + 0.004:
-        slots.append(slot_loop(tuple(_v2(a) + d * inset), tuple(_v2(b) - d * inset), half - 0.0021, half - 0.0021))
-    link = pressed_link(name, [a, b], [half, half], thick, mat, cs, slots=slots, depth=0.0007)
-    return CK.xform(link, T(across, 0.0, 0.0))
+def oval_link(name, a, b, half, across, mat, cs, waist=0.70, rim=0.0012, web=0.0006, nest=0.0):
+    """An oval roller link from pin a to pin b ((r, z) in a leg's side view), its middle plane `across` from the
+    leg's: `half` wide each side at its two round eyes and `waist` of that half way between (1 is a plain oval,
+    less a figure of eight). A thin web with a round bar `rim` thick for its edge, which is what makes it read as
+    a link and not a flat bar; with `nest`, a second oval of slimmer bar inside, that far each side of the middle
+    line."""
+    ts = [i / 8.0 for i in range(9)]
+    line = [tuple(_v2(a) + (_v2(b) - _v2(a)) * t) for t in ts]
+    width = [half * (waist + (1.0 - waist) * (0.5 + 0.5 * math.cos(2.0 * math.pi * t))) for t in ts]
+    bar = lambda pts, r: CK.sweep(name, [(across, y, z) for y, z in pts], r, segs=6, mat=mat, closed=True)
+    edge = outline_along(line, [w - rim for w in width], cs)
+    parts = [plate(name, edge, across - web, across + web, mat, round_by=0.0), bar(edge, rim)]
+    if nest:
+        parts.append(bar(outline_along(line, [nest] * len(ts), cs), rim * 0.68))
+    return CK.join(parts, name)
 
 
 def rocker_parts(crew, cs):
     """What Look C draws between the core and the front left leg, in that leg's frame (x across, y out from the
     body's axis, z up). A level rocker shaft from the cage out to that leg's strut, ROCKER_Z up, with a ringed collar
     at each end of its barrel (the picture: collars 18 mm across from 38.8 to 46.6 mm and from 58.8 to 68.4 mm out,
-    the barrel 15 mm across between them). Two strands of two pressed links hang in front of it, their broad faces
-    to the camera: one from a stud on the shaft's inner boss, down in front of the drum's flank (the picture's
-    column hides the drum's edge, so it hangs nearer the camera than the drum: CHAIN_X in front of the leg's plane
-    clears the ribbed collar by 2.5 mm), one from a stud under the outer collar. Each pin's place is the picture's,
-    through the fitted camera. What the strands work, the picture does not settle (FRAMES-PENDING 5)."""
+    the barrel 15 mm across between them). In front of it hang oval roller links, their broad faces to the camera
+    (the picture's links hide the drum's edge, so they hang nearer the camera than the drum: CHAIN_X in front of
+    the leg's plane clears the ribbed collar by 2.5 mm): beside the hub one oval link from the plate down, the stud
+    of the shaft's inner boss through it; under the collars a roller chain, two columns of three waisted links,
+    each column from a stud on its collar, a roller between the columns where the first links end and at the
+    foot. Each pin's place is the picture's, through the fitted camera. What the chain works, the picture does not
+    settle (FRAMES-PENDING 5)."""
     seg = crew.seg
     brass = crew.mat('brass')
     along = T(0.0, 0.0, ROCKER_Z) @ R('X', -90.0)
@@ -851,19 +858,26 @@ def rocker_parts(crew, cs):
         CK.xform(CK.lathe('rocker', barrel, segs=seg(28, 16), mat=brass), along),
         CK.xform(CK.disc('rocker-axle', 0.0034, 0.0282, 0.0792, segs=seg(14, 8), mat=brass), along),
         CK.xform(CK.disc('rocker-boss', 0.0056, 0.0292, 0.0333, segs=seg(18, 10), mat=brass, edge=0.0008), along)]
-    x0, x1 = CHAIN_X, CHAIN_X + 0.0032                      # the upper links' middle plane, and the lower links'
-    strands = (((0.03125, 0.1825), (0.0412, 0.15365), (0.0417, 0.1143), 0.0046),
-               ((0.0592, 0.1692), (0.0593, 0.1433), (0.0594, 0.1146), 0.0056))
-    for top, mid, low, half in strands:
-        parts += [
-            chain_link('link-upper', top, mid, half, x0, brass, cs),
-            chain_link('link-lower', mid, low, half, x1, brass, cs),
-            pin(crew, 'stud', top, 0.0026, (x0 + 0.0052) / 2, 'brass', segs=seg(12, 8), shift=(x0 - 0.0008) / 2),
-            pin(crew, 'stud-head', top, 0.0034, 0.0007, 'brass', segs=seg(14, 8), shift=x0 + 0.0023),
-            pin(crew, 'link-pin', mid, 0.0019, 0.0034, 'steel', segs=seg(10, 6), shift=(x0 + x1) / 2 - 0.0002),
-            pin(crew, 'link-head', mid, 0.0032, 0.0006, 'brass', segs=seg(12, 8), shift=x1 + 0.0022),
-            pin(crew, 'link-pin', low, 0.0019, 0.0020, 'steel', segs=seg(10, 6), shift=x1 - 0.0002),
-            pin(crew, 'link-head', low, 0.0032, 0.0006, 'brass', segs=seg(12, 8), shift=x1 + 0.0022)]
+    x0, x1 = CHAIN_X, CHAIN_X + 0.0030                      # the middle planes of a column's links, turn about
+    stud = lambda at: pin(crew, 'stud', at, 0.0026, (x0 + 0.0072) / 2, 'brass', segs=seg(12, 8),
+                          shift=(x0 + 0.0012) / 2)
+    boss = (0.0322, 0.1825)
+    parts += [
+        oval_link('bracket', (0.0328, 0.2040), (0.0328, 0.1781), 0.0070, x0, brass, cs, waist=0.94),
+        stud(boss),
+        pin(crew, 'stud-head', boss, 0.0036, 0.0008, 'brass', segs=seg(14, 8), shift=x0 + 0.0020)]
+    columns = (((0.0431, 0.1727), (0.0482, 0.1550), (0.0482, 0.1346), (0.0482, 0.1151)),
+               ((0.0612, 0.1736), (0.0612, 0.1559), (0.0612, 0.1346), (0.0612, 0.1151)))
+    for pins in columns:
+        parts += [oval_link('link', a, b, 0.0048, x1 if i % 2 else x0, brass, cs, waist=0.70, rim=0.0011)
+                  for i, (a, b) in enumerate(zip(pins, pins[1:]))]
+        parts.append(stud(pins[0]))
+        parts += [pin(crew, 'link-pin', p, 0.0017, 0.0034, 'steel', segs=seg(10, 6), shift=(x0 + x1) / 2)
+                  for p in pins[1:]]
+        parts += [pin(crew, 'link-head', p, 0.0026, 0.0007, 'brass', segs=seg(12, 8), shift=x1 + 0.0019)
+                  for p in pins]
+    parts += [rod('roller', columns[0][i], columns[1][i], 0.0021, crew.mat('steel'), segs=seg(10, 6),
+                  x=(x0 + x1) / 2) for i in (1, 3)]
     return parts
 
 
@@ -872,13 +886,14 @@ def works_parts(crew, frames):
     picture, each height from the picture's rows on the body's axis. From the plate down: a hub of fine upright
     brass flutes on a dark core (its right edge is 23 mm from the body's axis through the fitted camera, about 40
     flutes round), with a flange at its head and foot, standing on a brass platter; round the hub a cage of four
-    pressed yokes, one in each leg's plane 26.5 mm out, each from the plate down to a round foot on the platter
-    (Look C: the front right leg's yoke stands face-on in front of the hub's left side, the others edge-on); beside
-    three of them a slim link hangs the dark iron disc below, and on the front left leg's side the rocker shaft and
-    its strands (rocker_parts); a spindle runs down the axis through stepped washers to that disc, which has a
+    oval roller links, one in each leg's plane 26.5 mm out, each hung from the plate, a smaller oval nested in it
+    and a rivet in its lower eye (Look C: the front right leg's link stands face-on in front of the hub's left
+    side, 12 mm wide, the others edge-on); beside three of them a slim link hangs the dark iron disc below, and on
+    the front left leg's side the rocker shaft and its links (rocker_parts), which stand in front of the hub's
+    other side; a spindle runs down the axis through stepped washers to that disc, which has a
     deep-ribbed collar round its rim; under it a plain drum on a plain base rim with a dark gap between; a pinion
     against that rim between the two right legs (Look C shows its teeth beside the front right leg's hood); a
-    spoked gear with five open windows turns on a hanger just behind the rear right leg's strut."""
+    stack of three gears on a hanger just behind the rear right leg's strut."""
     seg = crew.seg
     brass, steel, gun, dark = (crew.mat(k) for k in ('brass', 'steel', 'gunmetal', 'dark'))
     cs = seg(8, 5)
@@ -919,9 +934,12 @@ def works_parts(crew, frames):
         CK.sweep('pinion-arm', [(px * 0.74, py * 0.74, 0.1168), (px, py, 0.1168)], 0.0022, segs=seg(8, 6),
                  mat=brass)]
     for key, m in frames.items():
-        # a yoke of the cage: a pressed strap that faces outward, its round foot on the platter
-        yoke = pressed_link('yoke', [(0.0, 0.2105), (0.0, 0.1700)], [0.0047, 0.0047], 0.0016, brass, cs,
-                            slots=[slot_loop((0.0, 0.2030), (0.0, 0.1700), 0.0022, 0.0022)], depth=0.0008)
+        # a link of the cage: an oval roller link that faces outward, hung from the plate (Look C's stands 1.6 mm
+        # to one side of its leg's line)
+        yoke = CK.join([
+            oval_link('yoke', (0.0016, 0.2040), (0.0016, 0.1716), 0.0066, 0.0, brass, cs, waist=0.94, nest=0.0022),
+            pin(crew, 'yoke-rivet', (0.0016, 0.1716), 0.0013, 0.0012, 'brass', segs=seg(10, 6), shift=0.0008)],
+            'yoke')
         own = [CK.xform(yoke, T(0.0, 0.0266, 0.0) @ R('Z', 90.0))]
         if key != 'fl':                                     # the rocker shaft has this link's place on that side
             own.append(CK.extrude('disc-link', outline_along([(0.0095, 0.2105), (0.0095, 0.1500)],
@@ -932,23 +950,30 @@ def works_parts(crew, frames):
     parts.append(CK.xform(CK.join(rocker_parts(crew, cs), 'rocker'), frames['fl']))
     crew.part('works', CK.join(parts, 'works'), 'works')
 
-    # the spoked gear: 35 mm across, a slim rim of fine teeth on five thin spokes with an open window between each
-    # pair, and a hub
-    at = (0.060, 0.1727)
-    spot = lambda deg, r: (at[0] + r * math.cos(math.radians(deg)), at[1] + r * math.sin(math.radians(deg)))
-    r_in, r_out, half = 0.0054, 0.0142, 0.0011
+    # the gear stack, each place the picture's through the fitted camera: a brass gear 31 mm across with a broad
+    # rim of fine teeth and five windows round its hub (one straight down, where Look C shows the wall through it);
+    # riveted on its face, up and outward, a small gear with five round holes; behind its top a dark iron gear
+    at, small, back = (0.05905, 0.1693), (0.0643, 0.1794), (0.0515, 0.1784)
+    spot = lambda c, deg, r: (c[0] + r * math.cos(math.radians(deg)), c[1] + r * math.sin(math.radians(deg)))
+    toothed = lambda c, teeth, root, tip: [(c[0] + x, c[1] + y) for x, y in CK.gear_outline(teeth, root, tip)]
+    r_in, r_out, half = 0.0036, 0.0092, 0.0012
     lo, hi = math.degrees(math.asin(half / r_in)), math.degrees(math.asin(half / r_out))
     holes = []
     for i in range(5):
         a0 = 72.0 * i + 18.0
-        holes.append([spot(a0 + hi + (72.0 - 2.0 * hi) * j / 5, r_out) for j in range(6)]
-                     + [spot(a0 + 72.0 - lo - (72.0 - 2.0 * lo) * j / 2, r_in) for j in range(3)])
-    outline = [(at[0] + x, at[1] + y) for x, y in CK.gear_outline(seg(54, 36), 0.0164, 0.0176)]
+        holes.append([spot(at, a0 + hi + (72.0 - 2.0 * hi) * j / 5, r_out) for j in range(6)]
+                     + [spot(at, a0 + 72.0 - lo - (72.0 - 2.0 * lo) * j / 2, r_in) for j in range(3)])
+    bores = [[spot(spot(small, 72.0 * i + 54.0, 0.0031), 45.0 * j, 0.0011) for j in range(8)] for i in range(5)]
     crew.template('gear', CK.join([
-        holed_plate('gear', outline, holes, 0.0062, 0.0086, brass),
-        pin(crew, 'gear-hub', at, 0.0042, 0.0026, 'brass', segs=seg(14, 8), shift=0.0074),
-        pin(crew, 'gear-axle', at, 0.0020, 0.0050, 'steel', segs=seg(10, 6), shift=0.0085),
-        plate('gear-hanger', outline_along([(at[0], 0.2105), at], [0.0048, 0.0048], cs), 0.0100, 0.0122, brass)],
+        holed_plate('gear', toothed(at, seg(60, 36), 0.0142, 0.0154), holes, 0.0062, 0.0086, brass),
+        pin(crew, 'gear-hub', at, 0.0030, 0.0022, 'brass', segs=seg(14, 8), shift=0.0072),
+        pin(crew, 'gear-axle', at, 0.0016, 0.0046, 'steel', segs=seg(10, 6), shift=0.0080),
+        holed_plate('gear-small', toothed(small, seg(22, 16), 0.0050, 0.0058), bores, 0.0026, 0.0044, brass),
+        pin(crew, 'gear-small-hub', small, 0.0017, 0.0024, 'brass', segs=seg(12, 8), shift=0.0040),
+        plate('gear-back', toothed(back, seg(30, 20), 0.0078, 0.0088), 0.0126, 0.0144, gun, round_by=0.0),
+        pin(crew, 'gear-back-hub', back, 0.0024, 0.0016, 'brass', segs=seg(12, 8), shift=0.0124),
+        plate('gear-hanger', outline_along([(at[0], 0.2105), at], [0.0048, 0.0036], cs), 0.0100, 0.0122, brass),
+        plate('gear-arm', outline_along([at, back], [0.0030, 0.0030], cs), 0.0100, 0.0122, brass)],
         'gear'))
     crew.place('gear', 'works', frames['rr'], name='gear')
 

@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 5:58 AM (to the world thread, the answer button "Yes, start it", to Claude's question "Start the hair job as written, Fable on the key with a $150 limit?", after the job's words were shown in the chat): "Yes, start it"
+  - Claude's note: the hair job (Fable 5.2 on the key, limit $150) started at 5:58 AM in ~/ai-runs/char-child/hair-curves/build. It learns the courses' hair-curve lessons first, then builds the boy's hair in Blender, with a blind check by Grok or Kimi at each stage. The Tripo-hair job was stopped at 5:58 AM; its fitted Tripo hair stays as the shape guide.
 - About 5:57 AM (to the world thread, the answer button "Yes, rebuild it", to Claude's question "Rebuild the boy's hair in Blender the lessons' way?"): "Yes, rebuild it"
   - Claude's note: the boy's hair is to be rebuilt in Blender with the courses' hair curves (guides on his scalp, clumps, then a game piece), with Tripo's fitted hair used only as a guide to its overall shape. As promised, Claude shows the job's exact words before it starts; the current Tripo-hair job keeps running until the user says yes to those words.
 - About 5:55 AM (to the world thread, after Claude recommended rebuilding the boy's hair in Blender the lessons' way, while the question box "Rebuild the boy's hair in Blender the lessons' way?" was open): "I'm pretty sure you don't sculpt hair, from the lessons I've seen."

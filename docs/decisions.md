@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 3:53 PM (to the demo thread; logged by the world lead at the demo lead's request), answering "Which theme do you want for Haven?", after hearing Themes 1 to 3 and the six new Themes 4 to 9: "Theme 4 during the day, theme 9 at night in the game"
+  - Claude's note: the files are ai-runs/aetherwild-demo/themes-more-2026-12-11/music/theme-4.wav and theme-9.wav. Nothing is wired into the game yet, because of the owner's pause.
 - About 3:46 PM (to the world thread): "Lets pause everything safely and save all work and progress that is being run on the key / I just got a new Codex account and signed into it / They just Released Astra 5.3 and its amazing at everyhing we are needing to do / I want to have all the complex work sent there after we have paused"
   - Claude's note: at 3:47 PM all 16 jobs on the key were told to stop at a safe point, save their files and bring their hand-overs up to date; the four town builders stop as each finishes its current step. The demo and studio threads were given these words for their own jobs. Nothing moves to Codex until the user says yes to the plan and the job words.
 - About 3:36 PM (to the world thread, in its question box, which said the hair job had read all 15 hair lessons but not built that way, and showed the new job words in its preview), answering "Send it these words instead (shown in the preview), so it follows the lessons in the teacher's order?": "Send as written (Recommended)"

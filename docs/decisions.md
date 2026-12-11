@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 3:03 PM (to the world thread, in its question box, shown three close-ups of Mara with brown hair: the broad, flat nose from before, the narrower nose with blue eyes and freckles, and the brown-eyed face with its nose made narrower), answering "which one becomes her design?": "Right: brown eyes"
+  - Claude's note: Mara's new design picture is ~/ai-runs/char-mara/white/brown-noseA-1.jpg (a white woman, loose wavy brown hair in a high bun with the rust headband, brown eyes, the narrower nose; outfit and everything else as before). Her five drawing sheets get redrawn to match it, then go to the user for a pass before her build.
+
 - About 2:57 PM (to the world thread, shown Mara with loose wavy hair in brown, auburn and blonde, asked which becomes her design): "I say brown is the right choice, but you also pick the face with the bigger, flatter Black person's nose."
   - Claude's note: brown hair is the user's pick. Claude had picked face B (brown eyes, broader flatter nose) on its own; face A (blue eyes) has the narrower nose. Two redraws are being made: brown hair on face A, and the brown version with A's nose and its brown eyes kept, for the user to pick.
 

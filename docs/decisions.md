@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:06 PM (to the world thread, asked again by mistake whether the town's grass and leaves should take the warmer try, which they had answered at about 1:22 AM): "I already answered this way previously. Why was this answer not recorded? Keep the current. Darker looks better."
+  - Claude's note: the 1:22 AM answer was recorded (below); Claude asked again without checking the record first. The greens stay as they are.
+
 - About 2:03 PM (to the world thread, on the map room's wall stone, redone after their 3:12 AM words; shown before, now and the design): "It still doesn't look right, and this goes for all the other houses. It just basically looks like little pills, varied colors making up the bricks. Doesn't visually look right. The color patterning doesn't look right."
 - About 6:35 AM (to the world thread, right after the 9:45 AM update request): "I say tommorow, but I mean today after I wake up"
   - Claude's note: "since the Demo can't be ready by tomorrow" means it can't be ready by today, after the user wakes. So the showcase films are for the user to show the CTO today, and they come with the 9:45 AM update (films due 9:10 AM).

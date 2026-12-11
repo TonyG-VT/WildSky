@@ -6,6 +6,7 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 6:20 PM, asked in a question box whether the tow tractor's new shine passes (pictures: the design beside ours, the purple shell before and after, and the turning film): "It passes"
 - About 5:25 PM (to the world thread, after switching the thread to Bypass permissions): "Okay, now you can restart and resume the necessary task and what I told you to do, now that you have bypass permission."
   - Claude's note: at 5:27 PM the demo thread's four paused jobs restarted (the Gearlings rework and companions round 5 on Codex GPT-6.3 Astra; the boards blind re-check on Gemini and the c14-shelf sweep on Kimi, both checks). At 5:28 PM the last six world jobs went to GPT-6.3 Astra too: Plum, Mara's new sheets, the flyer, rover and tractor, and the lesson spots. Fifteen world jobs, four town builders and the demo's four now run. Free watchers wake the world lead only for a problem or low disk; the two recurring checks the user cancelled stay off.
 - About 5:21 PM (to the world thread): "Restart what the demo thread was working on as well"

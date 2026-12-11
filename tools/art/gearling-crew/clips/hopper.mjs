@@ -203,9 +203,21 @@ export function makeClips(rig, extra) {
   }
 
   // ---------------------------------------------------------------- body, cover, lids, hooks
+  // The web copy keeps a translation key to 12 bits of its own size (meshopt's exponential filter, one exponent a
+  // key): from 0.25 m its step is 0.24 mm and from 0.5 m 0.49 mm, more than the read-back allows (0.1 mm). A joint
+  // that goes that far (the body near the top of the jump) is keyed on that grid, so the plain copy and the web
+  // copy hold exactly the numbers given here.
+  function held(v) {
+    const big = Math.max(Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2]));
+    if (big < 0.25) return v;
+    const step = 2 ** (Math.floor(Math.log2(big)) - 10);
+    return v.map((x) => Math.round(x / step) * step);
+  }
   // The whole body moves on `core`; the cover rides it on `cowl` (it lags a few millimetres and turns on its spindle).
   function body(pose, { y = 0, yaw = 0, pitch = 0, roll = 0 } = {}) {
-    pose.core = { translation: plus('core', [0, y, 0]), rotation: quat.mul(ry(yaw), quat.mul(rx(pitch), rz(roll))) };
+    pose.core = {
+      translation: held(plus('core', [0, y, 0])), rotation: quat.mul(ry(yaw), quat.mul(rx(pitch), rz(roll))),
+    };
     return pose;
   }
   function cover(pose, { y = 0, yaw = 0, pitch = 0, roll = 0 } = {}) {

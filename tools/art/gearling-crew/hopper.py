@@ -327,6 +327,38 @@ def rod(name, p0, p1, r, mat, segs=10, x=0.0):
     return CK.sweep(name, [P3(p0, x), P3(p1, x)], r, segs=segs, mat=mat)
 
 
+def mapped_wire(name, pts, radius, segs, mat, strip):
+    """CK.sweep's round wire with a map of its own, in metres (for uv='keep'): along a strip is along the wire, down
+    it is round the wire; the wire is cut into strips of `strip` steps set one above the other, and its two ends are
+    small round patches under them. A coil's turns lie over each other in every projection, so the finish cannot
+    unwrap one by itself."""
+    ob = CK.sweep(name, pts, radius, segs=segs, mat=mat)
+    me, n = ob.data, len(pts)
+    run = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        run.append(run[-1] + math.dist(a, b))
+    around = 2.0 * math.pi * radius
+    uvs = [None] * len(me.loops)
+    for poly in me.polygons:
+        f = poly.index
+        if f < (n - 1) * segs:                              # the tube: ring i to ring i + 1, side j to side j + 1
+            i, j = divmod(f, segs)
+            q = i // strip
+            for li in poly.loop_indices:
+                ring, side = divmod(me.loops[li].vertex_index, segs)
+                if side == 0 and j == segs - 1:
+                    side = segs
+                uvs[li] = (run[ring] - run[q * strip], around * (1.25 * q + 1.0 - side / segs))
+        else:                                               # an end
+            end = f - (n - 1) * segs
+            for li in poly.loop_indices:
+                a = 2.0 * math.pi * (me.loops[li].vertex_index % segs) / segs
+                uvs[li] = (radius * (1.5 + 3.0 * end + math.cos(a)),
+                           -radius * (1.5 + (-1.0 if end else 1.0) * math.sin(a)))
+    CK.set_loop_uv(me, uvs)
+    return ob
+
+
 def _v2(p):
     return np.array(p, dtype=np.float64)
 
@@ -511,9 +543,10 @@ def leg_parts(crew):
     cr, cw, turns, coil_top = SPRING_COIL
     frame = CP.mat_from_frame(tuple(P3(SPRING_TOP, SPRING_X)), (1.0, 0.0, 0.0),
                               tuple(np.cross((0.0, along[0], along[1]), (1.0, 0.0, 0.0))), (0.0, along[0], along[1]))
+    crew.template('spring-wire', CK.xform(mapped_wire(
+        'spring-wire', CK.helix_pts(cr, coil_top, coil_len, turns, per_turn=seg(16, 9)), cw, seg(8, 5), coil_steel,
+        seg(16, 9)), frame), uv='keep')
     crew.template('spring', CK.xform(CK.join([
-        CK.sweep('spring', CK.helix_pts(cr, coil_top, coil_len, turns, per_turn=seg(16, 9)), cw, segs=seg(8, 5),
-                 mat=coil_steel),
         CK.disc('spring-neck', 0.0029, -0.0005, 0.0066, segs=seg(12, 8), mat=brass),
         CK.disc('spring-cap', cr + cw + 0.0008, 0.0060, 0.0086, segs=seg(18, 10), mat=brass, edge=0.0008),
         CK.disc('spring-cap-neck', cr - 0.0012, 0.0084, 0.0102, segs=seg(18, 10), mat=brass),
@@ -1253,6 +1286,7 @@ def build(lite=False, tex=None):
         crew.place('foot', 'foot.' + k, m, name='foot-' + k)
         crew.place('pad', 'pad.' + k, m, name='pad-' + k)
         crew.place('spring', 'spring.%s.coil' % k, m, name='spring-' + k)
+        crew.place('spring-wire', 'spring.%s.coil' % k, m, name='spring-wire-' + k)
         crew.place('spring-rod', 'spring.%s.rod' % k, m, name='spring-rod-' + k)
         crew.place('stay-barrel', 'stay.%s.barrel' % k, m, name='stay-barrel-' + k)
         crew.place('stay-rod', 'stay.%s.rod' % k, m, name='stay-rod-' + k)

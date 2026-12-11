@@ -87,11 +87,14 @@ BRIM = (0.006, 0.002)
 # the pupil's top), so the rest look is raised until the lid's edge covers the iris's top (iris_gap_deg below zero
 # in the rig map; the game's lids then keep that cover as the eyes move). The picture's lids also slant 4 px lower at
 # the outer corners; the kit's are level and stay so. The digger's rest look is 5 degrees below its bezel's line,
-# which leaves a band of white under the lid here: the first check's "sad" read.
+# which leaves a band of white under the lid here: the first check's "sad" read. EYE_GAZE_IN is each eye's own turn
+# toward the other (below zero: outward): Look C's two eyes do not sit alike (rows across each eye at 8x: the near
+# eye's outer white is 59 px wide and its pupil's middle 138 px from the opening's outer edge; the far eye's 52 and
+# 125), so each eye takes the turn that gives its own white and pupil. The two rest looks then meet 7 m ahead.
 EYE_X, EYE_Y, EYE_Z = 0.0455, -0.08743, 0.25616
 EYE_TILT = 8.0
 EYE_GAZE_UP = 5.5
-EYE_GAZE_IN = 2.5
+EYE_GAZE_IN = {'L': -0.8, 'R': 1.5}
 # The kit's bezel eye at the size Look C draws on this body: the opening 42 mm across (32 px wide in the crop, seen
 # 38.6 degrees round) in a slim collar 5 mm wide, the iris 0.62 of the opening and the pupil half the iris (the
 # digger's proportions are 0.6 and a half), the lids resting at the same 12.8%, the lower lid's rim only just
@@ -129,6 +132,12 @@ EYE_TUBE = (0.007, 0.0038, 0.0117, 0.002, 0.0125, 0.00125)
 LAP_Y = (-0.040, 0.0565)
 LAP_BOW = (6.48, 2.5)
 LAP_RIVET = (0.0024, 0.0015, 0.0062, 0.0187, 0.007)
+# Look C stands in a pale room. The studio's floor is a 0.30 grey and its backdrop 0.42, which leaves the works under
+# the cover in a dark, sky-blue shade the picture does not have: for the design shots alone the floor (first: it is
+# what lights those parts from below) and the backdrop (second) are as pale as the picture's. The light is still the
+# studio's sun and blue sky, which the paint's colour is set under (in a white light this paint reads grey), so a
+# dark part in the shade still reads a little blue here.
+DESIGN_ROOM = (0.80, 0.78)
 DESIGN_SUN = (-12.0, 52.0, 35.0)   # the picture's light: degrees round from the camera toward the front, up, wide
 
 # The four legs. Each lies in the upright plane through the body's axis and its footpad; (r, z) below is how far out
@@ -614,11 +623,12 @@ def eye_frames(warp, geo):
     return places, axes, proud
 
 
-def turn_eyes_in(crew, eyes, deg):
-    """Rest each eye turned `deg` in toward the other about its own up line, as Look C draws them (the two rest
-    looks then meet about a metre ahead). The kit's eyes rest side by side: this turns the ball's copies on each
-    eye joint and the rig map's forward line, which is the pose the game itself makes for a point that near."""
+def turn_eyes_in(crew, eyes, turns):
+    """Rest each eye turned in toward the other about its own up line by its own angle in `turns` (degrees; below
+    zero is out), as Look C draws them. The kit's eyes rest side by side: this turns the ball's copies on each eye
+    joint and the rig map's forward line, which is the pose the game itself makes for a point at that spot."""
     for side, sx in (('L', 1.0), ('R', -1.0)):
+        deg = turns[side]
         own = [inst for inst in crew.instances + crew.glass if inst.joint == 'eye.' + side]
         at, up = own[0].matrix.translation.copy(), own[0].matrix.col[2].xyz.normalized()
         turn = Matrix.Translation(at) @ Matrix.Rotation(math.radians(-sx * deg), 4, up) @ Matrix.Translation(-at)
@@ -804,38 +814,91 @@ def holed_plate(name, outline, holes, x0, x1, material):
     return K.mesh_obj(name, verts, faces, [material])
 
 
+ROCKER_Z = 0.1776
+CHAIN_X = 0.030
+
+
+def chain_link(name, a, b, half, across, mat, cs, thick=0.0016):
+    """One link of a hanging strand: a pressed link from pin a to pin b ((r, z) in a leg's side view), `half` wide
+    each side, its middle plane `across` from the leg's, a shallow panel pressed into each face."""
+    d, length = unit2(a, b)
+    inset = half + 0.0012
+    slots = []
+    if length > 2.0 * inset + 0.004:
+        slots.append(slot_loop(tuple(_v2(a) + d * inset), tuple(_v2(b) - d * inset), half - 0.0021, half - 0.0021))
+    link = pressed_link(name, [a, b], [half, half], thick, mat, cs, slots=slots, depth=0.0007)
+    return CK.xform(link, T(across, 0.0, 0.0))
+
+
+def rocker_parts(crew, cs):
+    """What Look C draws between the core and the front left leg, in that leg's frame (x across, y out from the
+    body's axis, z up). A level rocker shaft from the cage out to that leg's strut, ROCKER_Z up, with a ringed collar
+    at each end of its barrel (the picture: collars 18 mm across from 38.8 to 46.6 mm and from 58.8 to 68.4 mm out,
+    the barrel 15 mm across between them). Two strands of two pressed links hang in front of it, their broad faces
+    to the camera: one from a stud on the shaft's inner boss, down in front of the drum's flank (the picture's
+    column hides the drum's edge, so it hangs nearer the camera than the drum: CHAIN_X in front of the leg's plane
+    clears the ribbed collar by 2.5 mm), one from a stud under the outer collar. Each pin's place is the picture's,
+    through the fitted camera. What the strands work, the picture does not settle (FRAMES-PENDING 5)."""
+    seg = crew.seg
+    brass = crew.mat('brass')
+    along = T(0.0, 0.0, ROCKER_Z) @ R('X', -90.0)
+    ring = lambda y0, y1: [(0.0078, y0), (0.0090, y0 + 0.0012), (0.0090, (y0 + y1) / 2 - 0.0008),
+                           (0.0083, (y0 + y1) / 2), (0.0090, (y0 + y1) / 2 + 0.0008), (0.0090, y1 - 0.0012),
+                           (0.0078, y1)]
+    barrel = ([(0.0, 0.0388)] + ring(0.0388, 0.0466) + [(0.0075, 0.0470), (0.0075, 0.0584)] + ring(0.0588, 0.0684)
+              + [(0.0, 0.0684)])
+    parts = [
+        CK.xform(CK.lathe('rocker', barrel, segs=seg(28, 16), mat=brass), along),
+        CK.xform(CK.disc('rocker-axle', 0.0034, 0.0282, 0.0792, segs=seg(14, 8), mat=brass), along),
+        CK.xform(CK.disc('rocker-boss', 0.0056, 0.0292, 0.0333, segs=seg(18, 10), mat=brass, edge=0.0008), along)]
+    x0, x1 = CHAIN_X, CHAIN_X + 0.0032                      # the upper links' middle plane, and the lower links'
+    strands = (((0.03125, 0.1825), (0.0412, 0.15365), (0.0417, 0.1143), 0.0046),
+               ((0.0592, 0.1692), (0.0593, 0.1433), (0.0594, 0.1146), 0.0056))
+    for top, mid, low, half in strands:
+        parts += [
+            chain_link('link-upper', top, mid, half, x0, brass, cs),
+            chain_link('link-lower', mid, low, half, x1, brass, cs),
+            pin(crew, 'stud', top, 0.0026, (x0 + 0.0052) / 2, 'brass', segs=seg(12, 8), shift=(x0 - 0.0008) / 2),
+            pin(crew, 'stud-head', top, 0.0034, 0.0007, 'brass', segs=seg(14, 8), shift=x0 + 0.0023),
+            pin(crew, 'link-pin', mid, 0.0019, 0.0034, 'steel', segs=seg(10, 6), shift=(x0 + x1) / 2 - 0.0002),
+            pin(crew, 'link-head', mid, 0.0032, 0.0006, 'brass', segs=seg(12, 8), shift=x1 + 0.0022),
+            pin(crew, 'link-pin', low, 0.0019, 0.0020, 'steel', segs=seg(10, 6), shift=x1 - 0.0002),
+            pin(crew, 'link-head', low, 0.0032, 0.0006, 'brass', segs=seg(12, 8), shift=x1 + 0.0022)]
+    return parts
+
+
 def works_parts(crew, frames):
     """The clockwork under the cover, on the `works` joint. Look C leaves the core open: read at 7x and 14x on the
-    picture, each height from the picture's rows on the body's axis. From the plate down: a dark spring barrel of
-    wound turns, standing on a brass platter that hangs on four straps, one in each leg's plane; beside each strap
-    a slim link hangs the dark disc below; a spindle runs down the axis through stepped washers to that disc, which
-    has a deep-ribbed collar round its rim; under it a plain drum on a plain base rim with a dark gap between; a
-    pinion against that rim between the two right legs (Look C shows its teeth beside the front right leg's hood);
-    a spoked gear with five open windows turns on a hanger just behind the rear right leg's strut."""
+    picture, each height from the picture's rows on the body's axis. From the plate down: a hub of fine upright
+    brass flutes on a dark core (its right edge is 23 mm from the body's axis through the fitted camera, about 40
+    flutes round), with a flange at its head and foot, standing on a brass platter; round the hub a cage of four
+    pressed yokes, one in each leg's plane 26.5 mm out, each from the plate down to a round foot on the platter
+    (Look C: the front right leg's yoke stands face-on in front of the hub's left side, the others edge-on); beside
+    three of them a slim link hangs the dark iron disc below, and on the front left leg's side the rocker shaft and
+    its strands (rocker_parts); a spindle runs down the axis through stepped washers to that disc, which has a
+    deep-ribbed collar round its rim; under it a plain drum on a plain base rim with a dark gap between; a pinion
+    against that rim between the two right legs (Look C shows its teeth beside the front right leg's hood); a
+    spoked gear with five open windows turns on a hanger just behind the rear right leg's strut."""
     seg = crew.seg
     brass, steel, gun, dark = (crew.mat(k) for k in ('brass', 'steel', 'gunmetal', 'dark'))
     cs = seg(8, 5)
-    n_turn = seg(11, 6)
-    barrel = [(0.0, 0.1672)]
-    for k in range(n_turn):
-        z0, z1 = (0.1672 + 0.0196 * j / n_turn for j in (k, k + 1))
-        barrel += [(0.0195, z0), (0.0206, (z0 + z1) / 2)]
-    barrel += [(0.0195, 0.1868), (0.0, 0.1868)]
     parts = [
         CK.disc('platter', 0.0368, 0.1622, 0.1658, segs=seg(40, 24), mat=brass, edge=0.0008),
         CK.ring('platter-lip', 0.0346, 0.0368, 0.1658, 0.1668, segs=seg(40, 24), mat=brass, edge=0.0004),
-        CK.lathe('barrel', barrel, segs=seg(32, 20), mat=gun),
-        CK.disc('barrel-foot', 0.0222, 0.1658, 0.1676, segs=seg(32, 20), mat=brass, edge=0.0005),
-        CK.disc('barrel-cap', 0.0222, 0.1864, 0.1884, segs=seg(32, 20), mat=brass, edge=0.0005),
+        CK.disc('hub-core', 0.0209, 0.1676, 0.1990, segs=seg(40, 20), mat=dark),
+        CK.extrude('hub', CK.gear_outline(seg(40, 20), 0.0204, 0.0222, root_frac=0.72, tip_frac=0.16),
+                   0.1678, 0.1988, mat=brass),
+        CK.disc('hub-foot', 0.0246, 0.1658, 0.1680, segs=seg(32, 20), mat=brass, edge=0.0006),
+        CK.disc('hub-cap', 0.0246, 0.1986, 0.2008, segs=seg(32, 20), mat=brass, edge=0.0006),
         CK.disc('spindle', 0.0019, 0.1470, 0.2105, segs=seg(10, 6), mat=gun),
-        CK.disc('spindle-boss', 0.0120, 0.2000, 0.2105, segs=seg(20, 12), mat=gun, edge=0.0015),
+        CK.disc('spindle-boss', 0.0105, 0.2008, 0.2105, segs=seg(20, 12), mat=brass, edge=0.0012),
         CK.disc('washer-a', 0.0092, 0.1486, 0.1506, segs=seg(20, 12), mat=brass, edge=0.0006),
         CK.disc('washer-b', 0.0066, 0.1506, 0.1538, segs=seg(16, 10), mat=brass, edge=0.0006),
         CK.disc('washer-c', 0.0044, 0.1538, 0.1582, segs=seg(14, 8), mat=brass, edge=0.0006),
         CK.ring('rib-core', 0.0400, 0.0420, 0.1398, 0.1480, segs=seg(48, 28), mat=dark),
         CK.extrude('rib-collar', CK.gear_outline(seg(96, 56), 0.0416, 0.0438, root_frac=0.5, tip_frac=0.34),
                    0.1402, 0.1478, mat=brass),
-        CK.disc('disc', 0.0414, 0.1474, 0.1486, segs=seg(40, 24), mat=dark, edge=0.0004),
+        CK.disc('disc', 0.0414, 0.1474, 0.1486, segs=seg(40, 24), mat=gun, edge=0.0004),
         CK.ring('disc-rim', 0.0396, 0.0416, 0.1486, 0.1496, segs=seg(40, 24), mat=brass, edge=0.0004),
         CK.xform(CK.disc('disc-stud', 0.0042, 0.1480, 0.1548, segs=seg(12, 8), mat=steel, edge=0.0008),
                  T(-0.019, 0.015, 0.0)),
@@ -855,14 +918,18 @@ def works_parts(crew, frames):
         CK.xform(CK.disc('pinion-axle', 0.0018, 0.0950, 0.1190, segs=seg(10, 6), mat=steel), T(px, py, 0.0)),
         CK.sweep('pinion-arm', [(px * 0.74, py * 0.74, 0.1168), (px, py, 0.1168)], 0.0022, segs=seg(8, 6),
                  mat=brass)]
-    for m in frames.values():
-        strap = CK.extrude('platter-strap', outline_along([(0.0, 0.2105), (0.0, 0.1624)], [0.0045, 0.0045], cs),
-                           0.0366, 0.0388, mat=brass, axis='Y')
-        link = CK.extrude('disc-link', outline_along([(0.0095, 0.2105), (0.0095, 0.1500)], [0.0028, 0.0028], cs),
-                          0.0406, 0.0420, mat=brass, axis='Y')
-        heads = [CK.xform(CK.disc('link-pin', 0.0017, 0.0420, 0.0431, segs=seg(10, 6), mat=brass, edge=0.0004),
-                          T(0.0095, 0.0, z) @ R('X', -90.0)) for z in (0.1860, 0.1570)]
-        parts.append(CK.xform(CK.join([CK.bevel(strap, 0.0005, 1, 35.0), link] + heads, 'hanger'), m))
+    for key, m in frames.items():
+        # a yoke of the cage: a pressed strap that faces outward, its round foot on the platter
+        yoke = pressed_link('yoke', [(0.0, 0.2105), (0.0, 0.1700)], [0.0047, 0.0047], 0.0016, brass, cs,
+                            slots=[slot_loop((0.0, 0.2030), (0.0, 0.1700), 0.0022, 0.0022)], depth=0.0008)
+        own = [CK.xform(yoke, T(0.0, 0.0266, 0.0) @ R('Z', 90.0))]
+        if key != 'fl':                                     # the rocker shaft has this link's place on that side
+            own.append(CK.extrude('disc-link', outline_along([(0.0095, 0.2105), (0.0095, 0.1500)],
+                                                             [0.0028, 0.0028], cs), 0.0406, 0.0420, mat=brass, axis='Y'))
+            own += [CK.xform(CK.disc('link-pin', 0.0017, 0.0420, 0.0431, segs=seg(10, 6), mat=brass, edge=0.0004),
+                             T(0.0095, 0.0, z) @ R('X', -90.0)) for z in (0.1860, 0.1570)]
+        parts.append(CK.xform(CK.join(own, 'hanger'), m))
+    parts.append(CK.xform(CK.join(rocker_parts(crew, cs), 'rocker'), frames['fl']))
     crew.part('works', CK.join(parts, 'works'), 'works')
 
     # the spoked gear: 35 mm across, a slim rim of fine teeth on five thin spokes with an open window between each
@@ -1207,6 +1274,17 @@ def close_ups(sc, size, path, windows):
     sc.render.resolution_x, sc.render.resolution_y = keep
 
 
+def design_room(sc, crew, room):
+    """The floor's colour and the backdrop's for a shot (see DESIGN_ROOM); returns the pair they had."""
+    floor = crew._floor.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Base Color']
+    mix = next(n for n in sc.world.node_tree.nodes if n.type == 'MIX_SHADER')
+    back = mix.inputs[2].links[0].from_node.inputs['Color']
+    was = (floor.default_value[0], back.default_value[0])
+    floor.default_value = (room[0], room[0], room[0], 1.0)
+    back.default_value = (room[1], room[1], room[1], 1.0)
+    return was
+
+
 def design_shot(crew, camera_json, path, samples=40, windows=()):
     """One picture from a fitted design camera (a CAMERA.json with run/calibrate_camera.py's keys), at the picture's
     size, and close-ups of it (see close_ups)."""
@@ -1219,6 +1297,7 @@ def design_shot(crew, camera_json, path, samples=40, windows=()):
     d = Vector(cam['position']) - Vector(cam['target'])
     crew._aim(d, Vector(cam['target']), 0.4, size)
     studio_wide = design_light(crew, d)
+    studio_room = design_room(sc, crew, DESIGN_ROOM)
     crew._cam.matrix_world = Matrix(cam['cam_to_world'])
     crew._cam.data.sensor_width = cam['sensor_width_mm']
     crew._cam.data.lens = cam['lens_mm']
@@ -1228,6 +1307,7 @@ def design_shot(crew, camera_json, path, samples=40, windows=()):
     print('design shot', path)
     close_ups(sc, size, path, windows)
     crew._sun.data.angle = studio_wide
+    design_room(sc, crew, studio_room)
 
 
 def load_glb(glb, at=(0.0, 0.0, 0.0)):

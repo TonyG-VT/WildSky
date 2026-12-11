@@ -6,10 +6,14 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- 12:23 AM (to the demo thread, in its question box), answering "How should each math stop in Aetherwild end?" (the panel's research was in the question): "Whole list + done point (Recommended)"
+  - Claude's note: that option's wording is Claude's: "Every child answers every job in the stop, hardest last. Then the done point (4 of the last 5 right, first try, alone) decides if they need more of what they missed, up to about 10; if still stuck, Tassel helps finish and the skill comes back next visit. This is what the research supports." Still open, asked one or two at a time by the demo lead: which stops get the full climb in the demo, which answers count (yes-or-no, picks), staying within 10, and what counts as learned on later days. The seven held part jobs stay held until those are answered; the demo lead sends "go" then. Logged by the world lead at the demo lead's request.
 - About 12:19 AM (to the world thread), answering "Who should check the town's changes from now on?" (the buttons were "Opus, $300 more" and "Gemini, free"): "Gemini, free"
   - Claude's note: from now on the town's art director checks run on Gemini 4 Neon at its top level, not on the key. Two places are built by Gemini (the way in and the plants), so their checks go to Grok 4.7 at its top level instead, because no one grades their own work (the user's rule of 9 December). Each stopped place restarts at the check it stopped on.
+- 12:15 AM (to the demo thread, typed while the next question box was open): "I don't know how to answer. You didn't give me any feedback based off what we researched."
 - About 12:13 AM (to the world thread, instead of answering the question box "Who should check the town's changes from now on?", which had been open since about 11:12 PM): "I don't understand what the results of that picture are supposed to be telling me. In order to make a choice"
   - Claude's note: answered in the chat in plain words, with the choice asked again. The open question box kept the world thread from sending the 11:55 PM hourly update; it went out at about 12:15 AM.
+- 12:09 AM (to the demo thread, in a question box), answering "Which rule should decide when a math stop in Aetherwild is done?" with a question: "Should we have a done point at all (i.e., 4 out of the last 5 or whatever), or should it just be that everything needs to be answered regardless?"
 ## 2026-12-10
 
 - About 10:57 PM (to the demo thread, in its question box), answering "The ideas for where each Gearling's own tool helps the child came only from Gemini and Grok, and then my picks. Should the studio team (the game designer, learning designer and math checker) work on them too?" (the other choice was "Start now"): "After the depth decision (Recommended)"

@@ -40,26 +40,39 @@ import propkit as K  # noqa: E402
 import paint_kit as PK  # noqa: E402
 
 SLUG, GID = 'hopper', 'gearling.05'
-# Midnight blue (sRGB) as Look C paints body 5's cover: a dusty, greyed blue. The number is greyer than the
-# picture's pixels because the studio's light and the paint recipe show it bluer than it is (measured at nine
-# spots on the cover, picture against model, at the design camera).
-PAINT = (0.225, 0.230, 0.252)
+# Midnight blue (sRGB) as Look C paints body 5's cover: a dusty, greyed blue. Matched in the engine's own picture
+# at the design camera (run/shoot.zsh), over the pixels that are paint in the picture and in the model alike: the
+# picture's mean there is sRGB 75, 86, 98, and this number shows as the same. (A number matched in Blender's design
+# render, 0.225, 0.230, 0.252, came out grey in the engine: 67, 69, 74.)
+PAINT = (0.255, 0.2925, 0.3408)
 IRIS = (0.50, 0.33, 0.16)          # its amber-brown iris
-# The digger's paint and old-brass recipes (paint_kit.py; see digger.py for what each number does), with the paint
-# darkening low down toward its own blue-black in place of the digger's warm brown.
+# The digger's paint and old-brass recipes (paint_kit.py; see digger.py for what each number does), with three
+# things this body's picture shows differently. The paint darkens low down toward its own blue-black, not a warm
+# brown. Its wear is pale: Look C's scuffs and the worn edge of the band read sRGB 112, 116, 124 (the marks more
+# than 20 levels lighter than the paint round them), so the metal under the chips and scratches is a pale blue-grey
+# where the digger's is dark. And the shade in its creases is blue-black, where the kit's dirt is brown.
 LESSON_PAINT = dict(variation=0.2, var_scale=30.0, paint_rough=(0.46, 0.58), low_tint=(0.62, 0.64, 0.68, 1.0),
-                    low_amount=0.7, dirt_amount=1.3, dirt_low=0.35,
-                    metal=PK.srgb(68, 60, 52), metal_metallic=0.6, metal_rough=0.5, scratch_rough=0.5,
-                    scratch_amount=0.6, dirt_small=1.7, flat_margin=0.06, chip_scale=40.0, wear=1.1,
+                    low_amount=0.7, dirt=PK.srgb(34, 36, 44), dirt_amount=1.0, dirt_low=0.35,
+                    metal=PK.srgb(138, 141, 148), metal_metallic=0.6, metal_rough=0.5, scratch_rough=0.5,
+                    scratch_amount=0.45, dirt_small=1.7, flat_margin=0.06, chip_scale=40.0, wear=1.1,
                     chip_strength=2.4)
-LESSON_LID = dict(dirt_amount=0.0, scratch_amount=0.2, wear=0.0, chip_strength=0.0,
-                  variation=0.13, var_scale=120.0, paint_rough=(0.44, 0.60), grain=0.0, mottle=0.0, speck_amount=0.0)
-LID_PALE = 0.14
-# (the digger's old brass taken toward Look C's darker bronze on this body: its links read about 0.84, 0.75, 0.66
-# of the digger's brass in red, green and blue)
-LESSON_BRASS = dict(brass=PK.srgb(150, 116, 78), tarnish=PK.srgb(100, 82, 56), brass_rough=(0.48, 0.64),
-                    tarnish_rough=0.72, edge_bright=0.18, edge_rough=0.42, crease_amount=0.25,
-                    tarnish_amount=1.0, tarnish_base=0.62, tarnish_metallic=0.40, grime_metallic=0.30)
+# The digger's old brass taken to Look C's darker bronze on this body, matched in the engine's picture as the paint
+# is: the picture's bronze reads sRGB 104, 83, 58 over the pixels that are brass in both, and these show as 104, 84,
+# 58. They are greyer than the picture's pixels because the engine's tone curve deepens a colour's lowest channel.
+LESSON_BRASS = dict(brass=PK.srgb(160, 135, 108), tarnish=PK.srgb(107, 96, 79), grime=PK.srgb(43, 39, 34),
+                    brass_rough=(0.48, 0.64), tarnish_rough=0.72, edge_bright=0.18, edge_rough=0.42,
+                    crease_amount=0.25, tarnish_amount=1.0, tarnish_base=0.62, tarnish_metallic=0.40,
+                    grime_metallic=0.30)
+# The lids are the same brass, kept clean: a lid wipes itself with every blink, and grain or a patch on it reads
+# as a stain across the eye when it shuts.
+LESSON_LID = dict(LESSON_BRASS)
+# A little surface texture, as the digger has (the skill's references/texture.md): fine grain, soft patches and a
+# few specks, tone only, so the colours above stay. The paint's shares are half as much again as the digger's
+# because this paint is darker, and a share of a darker tone is fewer levels in the picture.
+LESSON_PAINT.update(grain=0.12, grain_scale=250.0, mottle=0.12, mottle_scale=75.0, speck_amount=1.0,
+                    speck_scale=130.0, speck_cut=0.72)
+LESSON_BRASS.update(grain=0.20, grain_scale=250.0, mottle=0.10, mottle_scale=75.0)
+METAL_GRAIN = {'worn-steel': (0.16, 220.0), 'dark-iron': (0.30, 220.0)}      # the polished rods stay smooth
 
 # Every size below is read from Look C's top panel at 1.040 mm a pixel (the digger as built against "2 . Digs" in
 # the same panel), through the camera fitted to the four footpads (run/examples/hopper/camera.json).
@@ -129,12 +142,17 @@ EYE_TUBE = (0.007, 0.0038, 0.0117, 0.002, 0.0125, 0.00125)
 # along each), and a level seam along each side between them, through the clasp plate's middle. The front lap bows
 # back over the crown: it lies LAP_BOW[0] * |x| ** LAP_BOW[1] in front of its middle (21 mm at the cover's sides,
 # so it comes down each side 61 mm in front of the body's middle; the picture's seam lies within 4 mm of that
-# curve all the way). Small pale steel rivets stand in pairs along the laps (sampled on the picture: greyer than
-# the paint round them and half as bright again; each head 5 mm across):
+# curve all the way). Small dull rivets stand in pairs along the laps (each head 5 mm across; six heads sampled
+# on the picture read sRGB 94, 97, 103 on average, grey beside the paint round them):
 # (radius, height, how far each row is from the seam, how far apart along it, the lowest one above the band).
 LAP_Y = (-0.040, 0.0565)
 LAP_BOW = (6.48, 2.5)
 LAP_RIVET = (0.0024, 0.0015, 0.0062, 0.0187, 0.007)
+# The heads' own dull iron and the seam line's own shade (sRGB). In the engine's light the kit's polished steel
+# heads came out nearly white (163, 177, 179 over the same six heads) and its black seam line read as drawn on: the
+# picture's line is the paint's own colour in deep shade.
+RIVET_IRON = (0.378, 0.385, 0.408)
+SEAM_SHADE = (0.13, 0.155, 0.21)
 # Look C stands in a pale room. The studio's floor is a 0.30 grey and its backdrop 0.42, which leaves the works under
 # the cover in a dark, sky-blue shade the picture does not have: for the design shots alone the floor (first: it is
 # what lights those parts from below) and the backdrop (second) are as pale as the picture's. The light is still the
@@ -747,11 +765,13 @@ def hasp_parts(crew, skin, clasp):
     clasp as the digger's do). Fixed to the plate: a squared frame round the hook's upper half, open at its top,
     where two squared blocks box in the kit's hinge knuckles; its foot is low where the hook crosses it. On the
     hook: a squared cap over its own knuckle, a raised latch and a round finger tab at its end. Up the plate from
-    its middle the frame's foot stands at -5.5 mm and the blocks' tops at 21.6 mm (Look C's hasp: its frame's foot 5
-    mm down, its hinge block 19 mm up, its tab 28 mm down). All of it stays inside the plate's recess."""
+    its middle the frame's foot stands at -3.1 mm and the blocks' tops at 21.0 mm: 24.1 mm in all, the length Look
+    C's hasp measures (its frame's foot 5 mm down, its hinge block 19 mm up, its tab 28 mm down), and it is 26 mm
+    wide, as the picture's is. The kit's hinge stands 18 mm up its plate and its knuckles are 5.4 mm across, so the
+    frame sits 2 to 4 mm higher than the picture's. All of it stays inside the plate's recess."""
     brass = crew.mat('brass')
     ha, hb, sink = CP.CLASP['hook_a'], CP.CLASP['hinge_b'], CP.CLASP['sink']
-    x0, x1, y0, y1, bar = ha - 0.0115, ha + 0.0115, -0.0055, hb - 0.0030, 0.0024
+    x0, x1, y0, y1, bar = ha - 0.0130, ha + 0.0130, -0.0031, hb - 0.0030, 0.0028
     z0, z1, z_low, n = 0.0004, 0.0035, 0.0011, 5
 
     def u_path(inset, r):
@@ -762,7 +782,7 @@ def hasp_parts(crew, skin, clasp):
         return ([(xa, y1)] + CK.arc_pts(xa + r, ya + r, r, 180.0, 270.0, n) + cut
                 + CK.arc_pts(xb - r, ya + r, r, 270.0, 360.0, n) + [(xb, y1)])
 
-    outer, inner = u_path(0.0, 0.0032), u_path(bar, 0.0008)
+    outer, inner = u_path(0.0, 0.0036), u_path(bar, 0.0008)
     m = len(outer)
     low = lambda q: z_low if q in (n + 3, n + 4) else z1
     verts = ([(x, y, z0) for x, y in outer] + [(x, y, low(q)) for q, (x, y) in enumerate(outer)]
@@ -772,8 +792,8 @@ def hasp_parts(crew, skin, clasp):
         j = i + 1
         faces += [(i, j, m + j, m + i), (2 * m + j, 2 * m + i, 3 * m + i, 3 * m + j),
                   (m + i, m + j, 3 * m + j, 3 * m + i), (j, i, 2 * m + i, 2 * m + j)]
-    blocks = [CK.rbox('hasp-block', (ha + a, hb - 0.0036, z0), (ha + b, hb + 0.0036, 0.0060), r=0.0008, segs=1,
-                      mat=brass) for a, b in ((-0.0115, -0.0059), (0.0059, 0.0115))]
+    blocks = [CK.rbox('hasp-block', (ha + a, hb - 0.0034, z0), (ha + b, hb + 0.0030, 0.0060), r=0.0008, segs=1,
+                      mat=brass) for a, b in ((-0.0130, -0.0059), (0.0059, 0.0130))]
     frame = CK.join([K.mesh_obj('hasp-frame', verts, faces, [brass])] + blocks, 'hasp-frame')
     crew.template('hasp-frame', CK.xform(frame, T(0.0, 0.0, -sink)), importance=2.0)
     cap = CK.rbox('hasp-cap', (ha - 0.0053, hb - 0.0026, 0.0028), (ha + 0.0053, hb + 0.0026, 0.0060), r=0.0008,
@@ -909,7 +929,8 @@ def oval_link(name, a, b, half, across, mat, cs, waist=0.70, rim=0.0012, web=0.0
 
 
 # the shade between the chain's two rows of plates in Look C: a warm dark brown (sRGB), its brass seen in shade
-SHADE_BRASS = (0.30, 0.21, 0.115)
+# (taken greyer with the brass when that was matched in the engine's picture: see LESSON_BRASS)
+SHADE_BRASS = (0.32, 0.245, 0.165)
 
 
 def own_plain(crew, key, rgb, rough, metal=0.0):
@@ -919,6 +940,18 @@ def own_plain(crew, key, rgb, rough, metal=0.0):
     mats = crew.mats
     if key not in mats.mats:
         mats.mats[key] = mats._plain(key, tuple(rgb), rough, metal)
+    return mats.mats[key]
+
+
+def own_lesson(crew, key, like, settings):
+    """One of this body's own recipe materials: the kit's old-brass recipe under a key of its own with its own
+    settings (paint_kit's arguments), entered in the kit's tables for this build alone as `own_plain` enters a
+    plain one. `like` is the kit key whose flat patch it shares."""
+    CM.NOMINAL.setdefault(key, CM.NOMINAL[like])
+    mats = crew.mats
+    mats.lesson[key] = dict(settings)
+    if key not in mats.mats:
+        mats.mats[key] = mats._lesson(key)
     return mats.mats[key]
 
 
@@ -1154,7 +1187,9 @@ def cover_seams(crew, skin):
     level seam along each side from lap to lap, through the clasp plate's middle. They show on the working body
     only: in the block they wait inside."""
     seg = crew.seg
-    paint, dark, steel = (crew.mat(k) for k in ('paint', 'dark', 'steel'))
+    paint = crew.mat('paint')
+    dark = own_plain(crew, 'seam-shade', SEAM_SHADE, 0.85)
+    steel = own_plain(crew, 'rivet-iron', RIVET_IRON, 0.55, metal=0.75)
     brim_top = COWL_C[2] - COWL_H[2] + BRIM[0]
     r, h, off, step, low = LAP_RIVET
     lines, heads = [], []
@@ -1204,11 +1239,13 @@ def build(lite=False, tex=None):
     atlas_size = 1024 if lite and tex is None else tex
     crew = CK.Crew(SLUG, GID, skill='jumps', colour='midnight blue', paint_rgb=PAINT, eye_rgb=IRIS, lite=lite,
                    tex=atlas_size, seed=5)
-    # the lids are brass, as Look C draws this body's (the same old brass as the collars round the eyes)
-    crew.mats.alias.update(paint='lesson-paint', lid='lesson-brass', steel='scoured-steel', gunmetal='dark-iron',
+    # the lids are brass, as Look C draws this body's (the same old brass as the collars round the eyes, kept clean)
+    crew.mats.alias.update(paint='lesson-paint', lid='lid-brass', steel='scoured-steel', gunmetal='dark-iron',
                            brass='lesson-brass')
     crew.mats.height_z = (COWL_C[2] - COWL_H[2], COWL_SHAPE['z_top'])            # darker low down on the cover
     crew.mats.lesson.update({'lesson-paint': LESSON_PAINT, 'lesson-brass': LESSON_BRASS})
+    crew.mats.grain.update(METAL_GRAIN)
+    own_lesson(crew, 'lid-brass', 'lesson-brass', LESSON_LID)
     eye_g = CP.bezel_geometry(EYE_GEO)
     crew.mats.eye_deg = (eye_g['iris_deg'], eye_g['pupil_deg'])     # before anything makes the eye material
     crew.shell_joints = ['cowl']
@@ -1316,7 +1353,8 @@ def build(lite=False, tex=None):
                                           'front (8.7 mm on this body, as the fold check measures the block)'),
                                  'min': [-0.1, 0.0, -0.1], 'max': [0.1, 0.2, 0.1087]},
                  'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]}},
-        'wet_eye': {'glint_up_deg': EYE_GAZE_UP + 12.0},       # the catchlight keeps its place over the pupil
+        # the kit's catchlight where the digger's sits: 7 degrees above the rest look (this body's is EYE_GAZE_UP)
+        'wet_eye': {'glint_up_deg': EYE_GAZE_UP + 7.0},
         'works': 'works',                                      # scaled down (and moved) to draw the legs in
         'legs': dict(leg_data, each={k: {
             'thigh': 'thigh.' + k, 'shin': 'shin.' + k, 'foot': 'foot.' + k, 'pad': 'pad.' + k,

@@ -7,6 +7,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 ## 2026-12-11
 
 
+- About 2:20 PM (to the world thread, right after the way in box, correcting the click): "That's not what I meant to click. Said, \"Leave the crates alone. They're fucking fine. The grass is overgrown.\""
+  - Claude's note: so the "Fix the crate steps" pick above is withdrawn: the crates stay as they are, and the dock passes. The way in's last change is now the grass: cut back around the crate steps, their base and the path, then back to the user. The crate rebuild was stopped about 2 minutes in.
+
 - About 2:19 PM (to the world thread, in its question box, shown the finished way in beside its design: the dock, and the crate steps), answering "Does the way in pass?": "Fix the crate steps (Recommended)"
   - Claude's note: the option wording is Claude's; the pick is the user's. As the box put it: the dock passes; the crate steps get rebuilt wide and chunky like the design, then come back to the user; the grey walls get the new town stone.
 

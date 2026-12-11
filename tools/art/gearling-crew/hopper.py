@@ -1353,8 +1353,10 @@ def build(lite=False, tex=None):
                                           'front (8.7 mm on this body, as the fold check measures the block)'),
                                  'min': [-0.1, 0.0, -0.1], 'max': [0.1, 0.2, 0.1087]},
                  'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]}},
-        # the kit's catchlight where the digger's sits: 7 degrees above the rest look (this body's is EYE_GAZE_UP)
-        'wet_eye': {'glint_up_deg': EYE_GAZE_UP + 7.0},
+        # the kit's catchlight 10 degrees above the rest look (this body's is EYE_GAZE_UP). The digger's sits 7 above,
+        # but there this body's lid does not cover it on a look 16 degrees down, which the engine's wetEyes check
+        # asks ("L down16: a spot 90 levels lighter"); at 8.5 a trace is left, at 10 none.
+        'wet_eye': {'glint_up_deg': EYE_GAZE_UP + 10.0},
         'works': 'works',                                      # scaled down (and moved) to draw the legs in
         'legs': dict(leg_data, each={k: {
             'thigh': 'thigh.' + k, 'shin': 'shin.' + k, 'foot': 'foot.' + k, 'pad': 'pad.' + k,

@@ -56,38 +56,64 @@ LESSON_BRASS = dict(brass=PK.srgb(172, 148, 112), tarnish=PK.srgb(116, 106, 84),
 
 # Every size below is read from Look C's top panel at 1.040 mm a pixel (the digger as built against "2 . Digs" in
 # the same panel), through the camera fitted to the four footpads (run/examples/hopper/camera.json).
-# the cover (work shape): a cushion-shaped pod, round-cornered in plan, with a broad rolled shoulder and a low crown
-COWL_C = (0.0, 0.0, 0.265)
-COWL_H = (0.105, 0.102, 0.047)
-COWL_SHAPE = dict(r_side=0.076, r_top=0.050, r_bottom=0.004, dome=0.008, z_shift=0.0, side_k=1.05, lift=1.5)
-BRIM = (0.012, 0.0045)             # the flared painted band round the cover's foot: its height, how far it stands out
-# The eyes: each bezel's painted-face centre on the cover's front at (+-EYE_X, EYE_Z), EYE_PROUD in front of the cover
-# there, looking straight ahead and EYE_TILT up; the ball looks EYE_GAZE_UP from that (the digger's look).
-EYE_X, EYE_Z = 0.045, 0.260
-EYE_PROUD = 0.002
+# The cover (work shape): a bowler-hat dome, round-cornered in plan, its wall rolling into a round crown. Fitted to
+# the picture's outline (run/examples/hopper/dome_fit.py: 1.5 px at worst, 0.6 px rms). One view cannot tell its
+# width from its depth, so three more readings settle them: the clasp plate's place (the wall at the sides), the
+# socket ring and the band round the foot (the middle, 6 mm behind the legs' axis) and the eyes' tubes (the front).
+COWL_C = (0.0, 0.006, 0.265)       # the plan's middle, at the clasp plates' height
+COWL_H = (0.101, 0.097, 0.047)     # half the width, half the depth, and from the centre down to the foot
+COWL_SHAPE = dict(r_front=0.0545, r_back=0.0565, z0=0.222, z_top=0.3248, p=4.02, q=2.0, lean=0.0096,
+                  side_k=1.05, lift=1.5)
+# The painted band round the cover's foot: how far its top stands above the foot, how far it stands out. Look C's is
+# a slim rolled lip (crop column 358: its pale top edge at 387.5 and its under edge at 394.7, so 0.2241 and 0.2166 m
+# up; at the outline it stands 2 px outside the wall), with 10 mm of wall between it and the clasp plate.
+BRIM = (0.006, 0.002)
+# The eyes: each ball's front (the pupil, looking straight) at (+-EYE_X, EYE_Y, EYE_Z), as the picture's two pupils
+# solve; the bezel looks straight ahead and EYE_TILT up; the ball looks EYE_GAZE_UP from that. Look C draws this
+# body's irises tucked under the upper lids with white below them only (the near eye, crop pixels: lid's edge 351,
+# iris 357 to 374, white to 379): a rest look 1 degree above the eye's own line. (The digger's is 5 degrees below
+# it, which leaves a band of white under the lid here: the first check's "sad" read.) The pupil sits a little
+# inside the ball, so from the picture's side it draws 4 px behind the ball's front: the numbers below are the ones
+# that put the drawn irises and openings on the picture's (all within a pixel).
+EYE_X, EYE_Y, EYE_Z = 0.0455, -0.1142, 0.2604
 EYE_TILT = 8.0
-EYE_GAZE_UP = -5.0
-# The kit's bezel eye at the size Look C draws on this body (collars 52 px across in the top panel against the
-# digger's 66 px): the ball, opening and collar are 0.71 of the digger's, the lids rest at the same 12.8%.
-EYE_GEO = dict(screws=0, rest_cover=0.128, lower_open=-39.3, lower_share=0.30, r=0.0271, open_r=0.0196, out_r=0.0265,
-               crest_above_lip=0.0045, iris_deg=26.6, pupil_deg=13.2, iris_depth=0.0026)
-CLASP_PAD = (0.0365, 0.050)
-DESIGN_SUN = (-12.0, 52.0, 14.0)   # the picture's light: degrees round from the camera toward the front, up, wide
+EYE_GAZE_UP = 1.0
+# The kit's bezel eye at the size Look C draws on this body: the opening 42 mm across (32 px wide in the crop, seen
+# 38.6 degrees round) in a slim collar 5 mm wide, the iris 0.62 of the opening and the pupil half the iris (the
+# digger's proportions are 0.6 and a half), the lids resting at the same 12.8%, the lower lid's rim only just
+# showing so that the ball fills its ring.
+EYE_GEO = dict(screws=0, rest_cover=0.128, lower_open=-47.0, lower_share=0.30, r=0.0271, open_r=0.0212, out_r=0.0265,
+               crest_above_lip=0.0024, crown_round=0.36, iris_deg=29.0, pupil_deg=15.5, iris_depth=0.0026)
+# The clasp plates (the kit's, 70 mm). The cover's side is upright at a plate's foot and has rolled 18 mm in at its
+# top, so each plate leans CLASP_LEAN with the wall (Look C's lean too) and its middle sits CLASP_IN inside the
+# cover's own surface: the flat pad under it then meets the cover within 3 mm at its top and foot, as a pressed
+# flat, instead of standing out as a brow over the plate. (At 13 degrees the pad's foot swelled 2 mm out through
+# the band round the cover's foot; at 11.5 it stays 0.7 mm out at most, inside the band.)
+CLASP_LEAN, CLASP_IN = 11.5, 0.0065
+CLASP_PAD = (0.0362, 0.062)
+DESIGN_SUN = (-12.0, 52.0, 35.0)   # the picture's light: degrees round from the camera toward the front, up, wide
 
 # The four legs. Each lies in the upright plane through the body's axis and its footpad; (r, z) below is how far out
-# from the axis and how high. The pads stand where the picture's four pads fit (camera.json, stance_m).
+# from the axis and how high, read on the picture's two side legs (run/examples/hopper/legplane.py). The pads stand
+# where the picture's four pads fit (camera.json, stance_m).
 STANCE = (0.1685, 0.1518)          # the pads' centres: +-x, +-y
 PAD_R, PAD_T = 0.0333, 0.008
 LEG_R = math.hypot(*STANCE)
-HIP = (0.0716, 0.1226)             # the thigh's pivot on the core's lower plate
+LUG = (0.0917, 0.1896)             # the strut's knuckle under the cover's rim
+HIP = (0.0716, 0.1226)             # the thigh's pivot at the strut's foot
 ELBOW = (0.1073, 0.0985)           # where the thigh's short and long links meet
 KNEE = (0.1751, 0.1674)
-LUG = (0.0917, 0.1896)             # the stay's pivot under the cover's rim
-SLEEVE = (0.2045, 0.0909)          # the lower end of the shin's brass sleeve
-ANKLE = (LEG_R, 0.027)
-SPRING_TOP = (0.1629, 0.1392)      # the spring's seat on the shin
-SPRING_LOW = (0.1862, 0.0821)      # its collar on the foot's second rod
-ROD_FOOT = (0.2045, 0.0377)        # that rod's end on the ankle bracket
+ANKLE = (LEG_R, 0.027)             # the footpad's pivot
+SHIN_LEN = 0.082                   # the shin's housing, from the knee toward the ankle
+STUD = (0.1548, 0.1467)            # on the long link, 0.7 of the way up: the spring hangs under it
+SPRING_TOP = (0.1629, 0.1392)      # the spring strut's upper pivot, at the long link's lower edge
+SPRING_LOW = (0.1862, 0.0821)      # its collar on its rod
+ROD_FOOT = (0.2045, 0.0377)        # that rod's pivot on the ankle bracket
+SPRING_X = -0.0035                 # the spring strut stands this far across from the leg's middle plane (the
+#                                    front leg shows its coil beside the shin and its rod beside the shin's)
+SPRING_COIL = (0.0092, 0.0013, 13.0)   # the coil: radius to the wire's middle, the wire's radius, turns
+STAY_IN = (0.0835, 0.1345)         # the stay's barrel pivots on the strut, just above the hip
+STAY_OUT = (0.1555, 0.1622)        # its rod's pivot on the long link's upper edge, beside the knee
 LEGS = {'fl': (1.0, -1.0), 'fr': (-1.0, -1.0), 'rl': (1.0, 1.0), 'rr': (-1.0, 1.0)}
 TRACE = {}
 
@@ -191,18 +217,220 @@ def rod(name, p0, p1, r, mat, segs=10, x=0.0):
     return CK.sweep(name, [P3(p0, x), P3(p1, x)], r, segs=segs, mat=mat)
 
 
-class Dome(CP.Loaf):
-    """The hopper's cover as a warp: Loaf's cushion, with the block's faces spread up it their own way (as the digger's
-    cowl spreads its own), so the flat pads under the clasp plates meet a cover that matches them.
+def _v2(p):
+    return np.array(p, dtype=np.float64)
 
+
+def unit2(a, b):
+    """The direction from a to b in a side view, and how far."""
+    d = _v2(b) - _v2(a)
+    n = float(np.linalg.norm(d))
+    return d / n, n
+
+
+def plate(name, outline, x0, x1, mat, round_by=0.0006):
+    """A flat plate: an (r, z) outline of a leg's side view, from x0 to x1 across."""
+    ob = CK.extrude(name, outline, x0, x1, mat=mat, axis='X')
+    return CK.bevel(ob, round_by, 1, 35.0) if round_by else ob
+
+
+def hull(circles, n=12):
+    """The outline stretched round some circles ((r, z) centre, radius), counter-clockwise."""
+    pts = sorted({(round(c[0] + r * math.cos(2 * math.pi * i / n), 6), round(c[1] + r * math.sin(2 * math.pi * i / n), 6))
+                  for c, r in circles for i in range(n)})
+    def half(points):
+        out = []
+        for p in points:
+            while len(out) >= 2 and ((out[-1][0] - out[-2][0]) * (p[1] - out[-2][1])
+                                     - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0])) <= 0:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+    return half(pts) + half(pts[::-1])
+
+
+def knuckle(crew, name, at, r, half, screw=0.0, mat='brass', turn=0.0):
+    """A pivot's barrel along X at a (r, z) point. `screw` is the radius of the slotted screw head on each of its
+    ends, the slot turned `turn` degrees."""
+    parts = [pin(crew, name, at, r, half, mat, segs=crew.seg(20, 12))]
+    if screw:
+        for side in (-1.0, 1.0):
+            head = CK.disc(name + '-screw', screw, 0.0, 0.0016, segs=crew.seg(14, 8), mat=crew.mat('brass'),
+                           edge=0.0005)
+            slot = CK.rbox(name + '-slot', (-screw * 0.9, -0.0007, 0.0010), (screw * 0.9, 0.0007, 0.00166),
+                           mat=crew.mat('dark'))
+            parts.append(CK.xform(CK.join([head, slot], name + '-screw'),
+                                  T(side * half, at[0], at[1]) @ R('Y', 90.0 * side) @ R('Z', turn)))
+    return CK.join(parts, name)
+
+
+def leg_parts(crew):
+    """The leg's parts as templates, each a side view in the leg's own frame (x across, y out from the body's axis,
+    z up): the strut (fixed under the cover), the thigh (a short and a long pressed link in one piece), the shin (a
+    forked housing the foot's rods slide in), the foot (twin rods and the ankle bracket), the pad, the spring strut
+    (coil and rod) from the thigh down to the ankle bracket, and the stay (barrel and rod) from the strut to the
+    knee. Returns what the clips need to know."""
+    seg = crew.seg
+    brass, steel, dark = (crew.mat(k) for k in ('brass', 'steel', 'dark'))
+    coil_steel = crew.mat('cast-iron')
+    cs = seg(8, 5)
+    knee, ankle = _v2(KNEE), _v2(ANKLE)
+    down, shin_len = unit2(KNEE, ANKLE)
+    outward = np.array([-down[1], down[0]])
+
+    def shin(s, o=0.0):
+        """The point s down the shin's line from the knee and o to its outer side."""
+        return tuple(knee + down * s + outward * o)
+
+    def strap(name, a, b, half, x0, x1, mat=brass):
+        return plate(name, outline_along([a, b], [half, half], cs), x0, x1, mat)
+
+    # the strut: hangs from the hub's flange, carries the hip and the stay's inner pivot
+    crew.template('strut', CK.join([
+        pressed_link('hanger', [(0.079, 0.2105), LUG], [0.0085, 0.0085], 0.004, brass, cs),
+        pressed_link('strut', [LUG, HIP], [0.0085, 0.0085], 0.0045, brass, cs),
+        knuckle(crew, 'lug', LUG, 0.009, 0.0065, screw=0.0045, turn=60.0),
+        pin(crew, 'stay-lug', STAY_IN, 0.0048, 0.0064, 'brass')], 'strut'))
+
+    # the thigh: hip to elbow to knee, with the spring's tab under the long link and the stay's ear on top of it
+    crew.template('thigh', CK.join([
+        pressed_link('thigh-short', [HIP, ELBOW], [0.0095, 0.0095], 0.006, brass, cs),
+        pressed_link('thigh-long', [ELBOW, KNEE], [0.0105, 0.0105], 0.006, brass, cs),
+        knuckle(crew, 'hip', HIP, 0.0105, 0.0085, screw=0.0052, turn=25.0),
+        knuckle(crew, 'elbow', ELBOW, 0.0125, 0.008, screw=0.0066, turn=-20.0),
+        knuckle(crew, 'knee', KNEE, 0.0135, 0.017, screw=0.0072, turn=40.0),
+        strap('spring-tab', STUD, SPRING_TOP, 0.0046, -0.0075, 0.0075),
+        pin(crew, 'stud', STUD, 0.0034, 0.0086, 'brass'),
+        pin(crew, 'spring-pin', SPRING_TOP, 0.0026, 0.0088, 'steel'),
+        pin(crew, 'stay-ear', STAY_OUT, 0.0045, 0.0076, 'brass')], 'thigh'))
+
+    # the shin: two pressed cheeks forked round the thigh at the knee, the slot window's floor between them on the
+    # outer face, the solid sleeve lower down and a band round its end
+    s1 = SHIN_LEN
+    wide = lambda s: 0.0105 + (0.0082 - 0.0105) * s / s1
+    def between(name, sa, sb, in_a, in_b, lip):
+        return plate(name, [shin(sa, in_a(sa)), shin(sb, in_a(sb)), shin(sb, in_b(sb)), shin(sa, in_b(sa))],
+                     -0.0066, 0.0066, brass)
+    crew.template('shin', CK.join(
+        [CK.xform(pressed_link('shin-cheek', [KNEE, shin(s1)], [wide(0.0), wide(s1)], 0.00275, brass, cs),
+                  T(sx * 0.00925, 0.0, 0.0)) for sx in (-1.0, 1.0)] + [
+        between('shin-window', 0.010, 0.037, lambda s: wide(s) - 0.0046, lambda s: wide(s) - 0.0030, 0.0),
+        between('shin-sleeve', 0.037, s1 + 0.002, lambda s: 0.0012 - wide(s), lambda s: wide(s) - 0.0012, 0.0),
+        plate('shin-band', [shin(s1 - 0.007, -0.0092), shin(s1 + 0.003, -0.0092), shin(s1 + 0.003, 0.0092),
+                            shin(s1 - 0.007, 0.0092)], -0.0131, 0.0131, brass, 0.001),
+        pin(crew, 'shin-screw', shin(s1 - 0.017), 0.0022, 0.0127, 'brass', segs=seg(10, 6))], 'shin'))
+
+    # the foot: twin rods sliding in the sleeve, their yoke, and the three-cornered bracket down to the pad's pivot
+    # with the spring rod's pivot on its inner corner
+    rod_top, rod_end = 0.070, shin_len - 0.014
+    crew.template('foot', CK.join(
+        [rod('foot-rod', shin(rod_top), shin(rod_end), 0.0042, steel, segs=seg(12, 8), x=sx * 0.00525)
+         for sx in (-1.0, 1.0)] + [
+        plate('foot-yoke', [shin(rod_end - 0.006, -0.0062), shin(rod_end + 0.004, -0.0062),
+                            shin(rod_end + 0.004, 0.0062), shin(rod_end - 0.006, 0.0062)], -0.0105, 0.0105, brass,
+              0.001),
+        plate('ankle-bracket', hull([(shin(rod_end), 0.0064), (ROD_FOOT, 0.0052), (ANKLE, 0.0076)]), -0.0078,
+              0.0078, brass, 0.0008),
+        pin(crew, 'spring-rod-pin', ROD_FOOT, 0.0027, 0.0087, 'steel', segs=seg(10, 6))], 'foot'))
+
+    # the pad: a round brass shoe, its clevis round the ankle bracket, five small holes round it
+    ears = [plate('pad-ear', hull([(ANKLE, 0.0078), ((LEG_R - 0.0105, PAD_T + 0.001), 0.0015),
+                                   ((LEG_R + 0.0105, PAD_T + 0.001), 0.0015)]), sx * 0.0095, sx * 0.0135, brass)
+            for sx in (-1.0, 1.0)]
+    holes = [CK.xform(CK.disc('pad-hole', 0.0021, PAD_T - 0.0005, PAD_T + 0.00015, segs=seg(10, 6), mat=dark),
+                      T(0.0258 * math.sin(math.radians(a)), LEG_R + 0.0258 * math.cos(math.radians(a)), 0.0))
+             for a in (36.0, 108.0, 180.0, 252.0, 324.0)]
+    crew.template('pad', CK.join([
+        CK.xform(CK.disc('pad', PAD_R, 0.0, PAD_T, segs=seg(32, 18), mat=brass, edge=0.0015), T(0.0, LEG_R, 0.0)),
+        CK.xform(CK.disc('pad-boss', 0.0165, PAD_T - 0.0005, PAD_T + 0.002, segs=seg(24, 14), mat=brass, edge=0.0008),
+                 T(0.0, LEG_R, 0.0)),
+        knuckle(crew, 'ankle-pin', ANKLE, 0.0036, 0.0142, screw=0.0, mat='steel')] + ears + holes, 'pad'))
+
+    # the spring strut: the coil with its cap (they squeeze along the strut), the rod with its collar
+    along, strut_len = unit2(SPRING_TOP, ROD_FOOT)
+    coil_len = unit2(SPRING_TOP, SPRING_LOW)[1]
+    cr, cw, turns = SPRING_COIL
+    frame = CP.mat_from_frame(tuple(P3(SPRING_TOP, SPRING_X)), (1.0, 0.0, 0.0),
+                              tuple(np.cross((0.0, along[0], along[1]), (1.0, 0.0, 0.0))), (0.0, along[0], along[1]))
+    coil_top = 0.0078
+    crew.template('spring', CK.xform(CK.join([
+        CK.sweep('spring', CK.helix_pts(cr, coil_top, coil_len, turns, per_turn=seg(14, 8)), cw, segs=seg(6, 4),
+                 mat=coil_steel),
+        CK.disc('spring-cap', cr + cw + 0.0006, 0.0032, coil_top, segs=seg(18, 10), mat=brass, edge=0.0008),
+        CK.disc('spring-neck', 0.0042, -0.0005, 0.0036, segs=seg(12, 8), mat=brass),
+        CK.disc('spring-core', cr - cw - 0.0014, coil_top - 0.0005, coil_len, segs=seg(12, 8), mat=dark)], 'spring'),
+        frame))
+    crew.template('spring-rod', CK.xform(CK.join([
+        CK.disc('spring-rod', 0.0042, coil_len - 0.020, strut_len, segs=seg(12, 8), mat=steel),
+        CK.disc('spring-collar', cr + cw + 0.0006, coil_len, coil_len + 0.0045, segs=seg(18, 10), mat=brass,
+                edge=0.0008),
+        CK.disc('spring-collar-neck', 0.0056, coil_len + 0.004, coil_len + 0.011, segs=seg(12, 8), mat=brass,
+                edge=0.0006)], 'spring-rod'), frame))
+
+    # the stay: a brass barrel on the strut and its thin rod to the long link
+    out, stay_len = unit2(STAY_IN, STAY_OUT)
+    at = lambda t: tuple(_v2(STAY_IN) + out * stay_len * t)
+    crew.template('stay-barrel', CK.join([
+        rod('stay-barrel', STAY_IN, at(0.45), 0.0047, brass, segs=seg(12, 8)),
+        rod('stay-gland', at(0.41), at(0.46), 0.0056, brass, segs=seg(12, 8))], 'stay-barrel'))
+    crew.template('stay-rod', rod('stay-rod', at(0.25), STAY_OUT, 0.002, steel, segs=seg(8, 6)))
+    return {'spring_rest_m': round(strut_len, 6), 'coil_rest_m': round(coil_len, 6),
+            'coil_shortest_m': round(turns * 2.0 * cw + coil_top, 6),
+            'spring_along': [round(float(v), 6) for v in (0.0, along[0], along[1])],
+            'foot_slide': [round(float(v), 6) for v in (0.0, down[0], down[1])],
+            'foot_slide_room_m': [round(rod_top - 0.039, 6), round(s1 - rod_top, 6)],
+            'stay_rest_m': round(stay_len, 6)}
+
+
+def plan_gauge(x, y, hx, hy, rf, rb):
+    """1 on the cover's plan outline (a rectangle hx by hy with round corners: rf in front, rb behind) and in
+    proportion inside it."""
+    ax, ay = np.abs(x), np.abs(y)
+    r = np.where(y < 0, rf, rb)
+    cx, cy = hx - r, hy - r
+    a, b, c = ax * ax + ay * ay, ax * cx + ay * cy, cx * cx + cy * cy - r * r
+    corner = a / np.maximum(b + np.sqrt(np.maximum(b * b - a * c, 0.0)), 1e-12)
+    return np.where(ay * hx <= cy * ax, ax / hx, np.where(ax * hy <= cx * ay, ay / hy, corner))
+
+
+class Dome(CP.Loaf):
+    """The hopper's cover as a warp: a bowler-hat dome.
+
+    The plan (half sizes h[0] by h[1] about the centre c, corner radii r_front and r_back) stands as a wall from
+    the foot (h[2] under c) and shrinks toward its own middle, in proportion, by G(u) = (1 - u^p)^(1/q) as u runs
+    from z0 to z_top: a shoulder that rolls into a round crown with no crease (an inward offset of the plan would
+    leave one along each diagonal). `lean` moves the plan's middle back by up to that much half way in: the front
+    shoulder slopes more than the back one, as the picture's does.
+
+    The block's faces are spread up the cover their own way (as the digger's cowl spreads its own), so the flat
+    pads under the clasp plates meet a cover that matches them:
     side_k   z' = d + k d (1 - d^2)^2: the middle band of each side lands (1 + k) times as tall
     lift     above the middle the rays climb up to `lift` times as fast: the block's top edge lands up on the crown
              and its side faces take the whole shoulder
     """
 
-    def __init__(self, *args, side_k=0.0, lift=1.0, **kw):
-        super().__init__(*args, **kw)
-        self.side_k, self.lift = side_k, lift
+    def __init__(self, c, h, r_front, r_back, z0, z_top, p, q, lean=0.0, side_k=0.0, lift=1.0):
+        super().__init__(c, h, r_front, 0.0, 0.0)
+        self.r_front, self.r_back, self.z0, self.z_top, self.p, self.q = r_front, r_back, z0, z_top, p, q
+        self.lean, self.side_k, self.lift = lean, side_k, lift
+
+    def shrink(self, z):
+        """G at the world height z: the plan's size there (1 on the wall, 0 at the crown's top)."""
+        u = np.clip((np.asarray(z, dtype=np.float64) - self.z0) / (self.z_top - self.z0), 0.0, 1.0)
+        return np.maximum(0.0, 1.0 - u ** self.p) ** (1.0 / self.q)
+
+    def middle_y(self, z):
+        """The plan's middle (world y) at the world height z."""
+        g = self.shrink(z)
+        return self.c[1] + self.lean * 4.0 * g * (1.0 - g)
+
+    def sdf(self, p):
+        """Negative inside the cover, positive outside (not a true distance; the rays only need its sign)."""
+        p = np.asarray(p, dtype=np.float64)
+        x, y, z = p[..., 0] - self.c[0], p[..., 1] - self.middle_y(p[..., 2]), p[..., 2]
+        hx, hy, hz = self.h
+        side = (plan_gauge(x, y, hx, hy, self.r_front, self.r_back) - self.shrink(z)) * hx
+        return np.maximum.reduce((side, z - self.z_top, self.c[2] - hz - z))
 
     def __call__(self, q):
         d = (np.asarray(q, dtype=np.float64) - CP.CB) / CP.F
@@ -227,24 +455,96 @@ def cowl_warp(**over):
     return Dome(COWL_C, COWL_H, **kw)
 
 
-def eye_frames(warp):
-    """Each bezel eye's place and axes on the cover (for the Skin's place and axes): its painted-face centre where
-    the cover's front crosses (+-EYE_X, EYE_Z), brought EYE_PROUD forward, z out of the eye (straight ahead, tilted
-    EYE_TILT up), y up, x to the Gearling's left."""
-    t = math.radians(EYE_TILT)
+def eye_frames(warp, geo):
+    """Each bezel eye's place and axes on the cover (for the Skin's place and axes): z out of the eye (straight
+    ahead, tilted EYE_TILT up), y up, x to the Gearling's left; its painted-face centre where the ball's front,
+    looking EYE_GAZE_UP from that, comes to (+-EYE_X, EYE_Y, EYE_Z). Also how far each face centre stands in front
+    of the cover (the tube the eye sits on)."""
+    t, look = math.radians(EYE_TILT), math.radians(EYE_TILT + EYE_GAZE_UP)
     x, y, z = (1.0, 0.0, 0.0), (0.0, math.sin(t), math.cos(t)), (0.0, -math.cos(t), math.sin(t))
-    places, axes = {}, {}
+    gaze = np.array([0.0, -math.cos(look), math.sin(look)])
+    places, axes, proud = {}, {}, {}
     for side, sx in (('L', 1.0), ('R', -1.0)):
-        lo, hi = 0.0, 0.4
+        ball = np.array([sx * EYE_X, EYE_Y, EYE_Z]) - gaze * geo['r']
+        o = ball + np.array(z) * geo['h_face']
+        lo, hi = 0.0, 0.2                    # back along the eye's own axis to the cover
         for _ in range(60):
             mid = (lo + hi) / 2
-            if warp.sdf(np.array([sx * EYE_X, COWL_C[1] - mid, EYE_Z])) < 0:
+            if warp.sdf(o - np.array(z) * mid) > 0:
                 lo = mid
             else:
                 hi = mid
-        o = np.array([sx * EYE_X, COWL_C[1] - (lo + hi) / 2, EYE_Z]) + np.array(z) * EYE_PROUD
-        places['eye.' + side], axes['eye.' + side] = tuple(o), (x, y, z)
+        places['eye.' + side], axes['eye.' + side], proud[side] = tuple(o), (x, y, z), (lo + hi) / 2
+    return places, axes, proud
+
+
+def clasp_frames(warp):
+    """Each clasp plate's place and axes on the cover's side (for the Skin's place and axes): x along the side
+    (toward the back on the left plate, as the block's own face runs), y up the plate, z out of it."""
+    t = math.radians(CLASP_LEAN)
+    places, axes = {}, {}
+    for side, sx in (('L', 1.0), ('R', -1.0)):
+        lo, hi = 0.0, 0.2                    # out from the cover's middle to its surface
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            if warp.sdf(np.array([sx * mid, COWL_C[1], COWL_C[2]])) < 0:
+                lo = mid
+            else:
+                hi = mid
+        z = np.array([sx * math.cos(t), 0.0, math.sin(t)])
+        places['clasp.' + side] = tuple(np.array([sx * lo, COWL_C[1], COWL_C[2]]) - z * CLASP_IN)
+        axes['clasp.' + side] = ((0.0, sx, 0.0), (-sx * math.sin(t), 0.0, math.cos(t)), tuple(z))
     return places, axes
+
+
+def round_rect(x0, y0, x1, y1, r_low, r_top, n=5):
+    """A rectangle's outline, counter-clockwise from its lower left corner's start, with round corners (r_low on
+    the two lower ones, r_top on the upper): the same count of points whatever the radii."""
+    pts = []
+    for cx, cy, r, a0 in ((x0, y0, r_low, 180.0), (x1, y0, r_low, 270.0), (x1, y1, r_top, 0.0), (x0, y1, r_top, 90.0)):
+        mx, my = cx + (r if cx == x0 else -r), cy + (r if cy == y0 else -r)
+        for k in range(n + 1):
+            a = math.radians(a0 + 90.0 * k / n)
+            pts.append((mx + r * math.cos(a), my + r * math.sin(a)))
+    return pts
+
+
+def hasp_parts(crew, skin, clasp):
+    """Look C's clasp on this body's plates, round the kit's own hook and keeper (which stay as they are, so
+    blocks clasp as the digger's do): a squared frame fixed to the plate round the hook, as tall as the hook and
+    low where the hook crosses its foot, and on the hook a raised latch and a round finger tab at its end. The
+    hook then reads as the latch down the frame's middle. All of it stays inside the plate's recess."""
+    brass = crew.mat('brass')
+    ha, hb, sink = CP.CLASP['hook_a'], CP.CLASP['hinge_b'], CP.CLASP['sink']
+    x0, x1, y0, y1, bar = ha - 0.0135, ha + 0.0135, -0.0175, hb + 0.0056, 0.0024
+    z0, z1, z_low = 0.0004, 0.0035, 0.0015
+    outer = round_rect(x0, y0, x1, y1, 0.0042, 0.0014)
+    inner = round_rect(x0 + bar, y0 + bar, x1 - bar, y1 - bar, 0.0018, 0.0004)
+    # the foot's middle (first corner's end to second corner's start) gets four more points: the step down
+    n = len(outer) // 4
+    cut = [ha - 0.0082, ha - 0.0068, ha + 0.0068, ha + 0.0082]
+    outer = outer[:n] + [(x, y0) for x in cut] + outer[n:]
+    inner = inner[:n] + [(x, y0 + bar) for x in cut] + inner[n:]
+    m = len(outer)
+    low = lambda q: z_low if (n + 1 <= q <= n + 2) else z1
+    verts = ([(x, y, z0) for x, y in outer] + [(x, y, low(q)) for q, (x, y) in enumerate(outer)]
+             + [(x, y, z0) for x, y in inner] + [(x, y, low(q)) for q, (x, y) in enumerate(inner)])
+    faces = []
+    for i in range(m):
+        j = (i + 1) % m
+        faces += [(i, j, m + j, m + i), (2 * m + j, 2 * m + i, 3 * m + i, 3 * m + j),
+                  (m + i, m + j, 3 * m + j, 3 * m + i), (j, i, 2 * m + i, 2 * m + j)]
+    frame = CK.xform(K.mesh_obj('hasp-frame', verts, faces, [brass]), T(0.0, 0.0, -sink))
+    crew.template('hasp-frame', frame, importance=2.0)
+    latch = CK.rbox('hasp-latch', (ha - 0.0042, -0.0065, 0.0040), (ha + 0.0042, 0.0025, 0.0056), r=0.0008, segs=1,
+                    mat=brass)
+    tab = CK.xform(CK.disc('hasp-tab', 0.0037, 0.0042, 0.0060, segs=crew.seg(16, 10), mat=brass, edge=0.0006),
+                   T(ha, -0.0262, 0.0))
+    crew.template('hasp-tab', CK.xform(CK.join([latch, tab], 'hasp-tab'), T(0.0, 0.0, -sink)), importance=2.0)
+    for side in ('L', 'R'):
+        M = skin.frame('clasp.' + side)
+        crew.place('hasp-frame', clasp['mounts'][side], M, name='hasp-frame-' + side.lower())
+        crew.place('hasp-tab', clasp['hooks'][side], M, name='hasp-tab-' + side.lower())
 
 
 def build(lite=False, tex=None):
@@ -254,7 +554,7 @@ def build(lite=False, tex=None):
     # the lids are brass, as Look C draws this body's (the same old brass as the collars round the eyes)
     crew.mats.alias.update(paint='lesson-paint', lid='lesson-brass', steel='scoured-steel', gunmetal='dark-iron',
                            brass='lesson-brass')
-    crew.mats.height_z = (COWL_C[2] - COWL_H[2], COWL_C[2] + COWL_H[2] + 0.008)   # darker low down on the cover
+    crew.mats.height_z = (COWL_C[2] - COWL_H[2], COWL_SHAPE['z_top'])            # darker low down on the cover
     crew.mats.lesson.update({'lesson-paint': LESSON_PAINT, 'lesson-brass': LESSON_BRASS})
     eye_g = CP.bezel_geometry(EYE_GEO)
     crew.mats.eye_deg = (eye_g['iris_deg'], eye_g['pupil_deg'])     # before anything makes the eye material
@@ -276,14 +576,24 @@ def build(lite=False, tex=None):
         crew.joint('foot.' + k, 'shin.' + k, m @ P3(ANKLE), extras={'what': 'foot rods: slide in the shin\'s sleeve'})
         crew.joint('pad.' + k, 'foot.' + k, m @ P3(ANKLE), extras={'what': 'footpad: stays level',
                                                                   'turns_about': across})
-        crew.joint('spring.' + k, 'shin.' + k, m @ P3(SPRING_TOP), extras={'what': 'spring: squeezed along its length'})
-        crew.joint('stay.%s.barrel' % k, 'core', m @ P3(LUG), extras={'what': 'stay barrel: aims at its rod'})
-        crew.joint('stay.%s.rod' % k, 'thigh.' + k, m @ P3(KNEE), extras={'what': 'stay rod: aims at its barrel'})
+        # The spring strut squeezes along its own leaning line. A joint scales along its own axes only and has no
+        # turn at rest, so two joints do it: `spring` is keyed with (the aim) x (the turn that lays z along the
+        # strut) and the squeeze as its z scale; `coil`, its child at the same pivot, is keyed with that turn undone.
+        crew.joint('spring.' + k, 'thigh.' + k, m @ P3(SPRING_TOP, SPRING_X),
+                   extras={'what': 'spring strut: aims at its rod\'s pivot; squeezed along z after the turn in legs.lay'})
+        crew.joint('spring.%s.coil' % k, 'spring.' + k, m @ P3(SPRING_TOP, SPRING_X),
+                   extras={'what': 'the coil and its cap: always keyed with the turn in legs.lay undone'})
+        crew.joint('spring.%s.rod' % k, 'foot.' + k, m @ P3(ROD_FOOT, SPRING_X),
+                   extras={'what': 'the spring strut\'s rod and collar: aims at the strut\'s upper pivot'})
+        crew.joint('stay.%s.barrel' % k, 'core', m @ P3(STAY_IN), extras={'what': 'stay barrel: aims at its rod'})
+        crew.joint('stay.%s.rod' % k, 'thigh.' + k, m @ P3(STAY_OUT), extras={'what': 'stay rod: aims at its barrel'})
 
     # ------------------------------------------------------------------ the cover: the shared skin, warped
     warp = cowl_warp()
-    eye_places, eye_axes = eye_frames(warp)
-    skin = CP.Skin(crew, warp, place=eye_places, axes=eye_axes, cap_hide=(COWL_C, 0.2), work_grooves=[])
+    eye_places, eye_axes, eye_proud = eye_frames(warp, eye_g)
+    clasp_places, clasp_axes = clasp_frames(warp)
+    skin = CP.Skin(crew, warp, place=dict(eye_places, **clasp_places), axes=dict(eye_axes, **clasp_axes),
+                   cap_hide=(COWL_C, 0.2), work_grooves=[])
     CP.bezel_fit(skin, EYE_GEO)
     for side in ('L', 'R'):
         skin.fit['clasp.' + side].pad0, skin.fit['clasp.' + side].pad1 = CLASP_PAD
@@ -294,68 +604,37 @@ def build(lite=False, tex=None):
         rivets.materials[i] = crew.mat('paint')
     eyes = CP.add_bezel_eyes(crew, skin, 'cowl', EYE_GEO, gaze_up=EYE_GAZE_UP)
     clasp = CP.add_clasps(crew, skin, 'cowl')
+    hasp_parts(crew, skin, clasp)
 
     # ------------------------------------------------------------------ the core (blocked in)
     foot_z = COWL_C[2] - COWL_H[2]
     core = CK.lathe('core', [(0.0, 0.098), (0.030, 0.098), (0.034, 0.112), (0.070, 0.116), (0.070, 0.126),
                              (0.036, 0.130), (0.048, 0.135), (0.048, 0.143), (0.030, 0.147), (0.030, 0.196),
-                             (0.050, 0.204), (0.092, foot_z - 0.008), (0.092, foot_z + 0.001), (0.0, foot_z + 0.001)],
+                             (0.050, 0.204), (0.084, foot_z - 0.008), (0.084, foot_z + 0.001), (0.0, foot_z + 0.001)],
                     segs=seg(40, 24), mat=brass)
     crew.part('core', core, 'core')
-    # the flared painted band round the cover's foot (blocked in)
+    # the painted band round the cover's foot (blocked in)
     e = BRIM[1]
-    hx, hy, rc = COWL_H[0] + e, COWL_H[1] + e, COWL_SHAPE['r_side'] + e
+    hx, hy = COWL_H[0] + e, COWL_H[1] + e
     plan = []
-    for cx, cy, a0 in ((hx - rc, hy - rc, 0.0), (rc - hx, hy - rc, 90.0), (rc - hx, rc - hy, 180.0),
-                       (hx - rc, rc - hy, 270.0)):
-        plan += CK.arc_pts(cx, cy, rc, a0, a0 + 90.0, seg(12, 7))[:-1]
-    brim = CK.bevel(CK.extrude('brim', plan, foot_z - 0.002, foot_z + BRIM[0], mat=paint), 0.002, 2)
+    for sx, sy, a0 in ((1.0, 1.0, 0.0), (-1.0, 1.0, 90.0), (-1.0, -1.0, 180.0), (1.0, -1.0, 270.0)):
+        rc = (COWL_SHAPE['r_front'] if sy < 0 else COWL_SHAPE['r_back']) + e
+        plan += CK.arc_pts(sx * (hx - rc), COWL_C[1] + sy * (hy - rc), rc, a0, a0 + 90.0, seg(12, 7))[:-1]
+    brim = CK.bevel(CK.extrude('brim', plan, foot_z - 0.002, foot_z + BRIM[0], mat=paint), 0.0008, 2)
     crew.part('brim', brim, 'cowl')
 
-    # ------------------------------------------------------------------ the four legs (blocked in)
-    thigh = CK.join([pressed_link('thigh-short', [HIP, ELBOW], [0.0085, 0.0085], 0.004, brass, seg(8, 5)),
-                     pressed_link('thigh-long', [ELBOW, KNEE], [0.0085, 0.0085], 0.004, brass, seg(8, 5)),
-                     pin(crew, 'elbow-pin', ELBOW, 0.006, 0.0065, 'brass'),
-                     pin(crew, 'knee-pin', KNEE, 0.0085, 0.0075, 'brass')], 'thigh')
-    crew.template('thigh', thigh)
-    strut = CK.join([pressed_link('strut', [LUG, HIP], [0.0075, 0.0075], 0.0035, brass, seg(8, 5)),
-                     pin(crew, 'lug-pin', LUG, 0.0075, 0.007, 'brass'),
-                     pin(crew, 'hip-pin', HIP, 0.0065, 0.0075, 'brass')], 'strut')
-    crew.template('strut', strut)
-    lug, knee = np.array(LUG), np.array(KNEE)
-    mid = lug + (knee - lug) * 0.55
-    crew.template('stay-barrel', rod('stay-barrel', LUG, tuple(mid), 0.0042, brass))
-    crew.template('stay-rod', rod('stay-rod', tuple(lug + (knee - lug) * 0.3), KNEE, 0.0024, steel))
-    crew.template('shin', pressed_link('shin', [KNEE, SLEEVE], [0.0085, 0.0075], 0.0045, brass, seg(8, 5)))
-    foot = CK.join([rod('shin-rod', tuple(np.array(KNEE) + (np.array(SLEEVE) - np.array(KNEE)) * 0.45), ANKLE, 0.0036,
-                        steel),
-                    rod('spring-rod', SPRING_TOP, ROD_FOOT, 0.0026, steel),
-                    pressed_link('ankle', [ROD_FOOT, ANKLE], [0.006, 0.008], 0.006, brass, seg(8, 5)),
-                    pin(crew, 'ankle-pin', ANKLE, 0.005, 0.0085, 'steel')], 'foot')
-    crew.template('foot', foot)
-    top, low = np.array(SPRING_TOP), np.array(SPRING_LOW)
-    length = float(np.linalg.norm(low - top))
-    coil = CK.sweep('spring', CK.helix_pts(0.0085, 0.0, length, 7.0, per_turn=seg(14, 8)), 0.0017, segs=seg(6, 4),
-                    mat=dark)
-    along = (low - top) / length
-    coil = CK.xform(coil, CP.mat_from_frame(tuple(P3(SPRING_TOP)), (1.0, 0.0, 0.0),
-                                            tuple(np.cross((0.0, along[0], along[1]), (1.0, 0.0, 0.0))),
-                                            (0.0, along[0], along[1])))
-    crew.template('spring', coil)
-    pad = CK.join([CK.xform(CK.disc('pad', PAD_R, 0.0, PAD_T, segs=seg(28, 16), mat=brass, edge=0.0015),
-                            T(0.0, LEG_R, 0.0)),
-                   CK.xform(CK.rbox('pad-bracket', (-0.0075, -0.012, PAD_T), (0.0075, 0.012, ANKLE[1] + 0.004), r=0.0015,
-                                    segs=1, mat=brass), T(0.0, LEG_R, 0.0))], 'pad')
-    crew.template('pad', pad)
+    # ------------------------------------------------------------------ the four legs
+    leg_data = leg_parts(crew)
     for k, m in frames.items():
-        crew.place('thigh', 'thigh.' + k, m, name='thigh-' + k)
         crew.place('strut', 'core', m, name='strut-' + k)
-        crew.place('stay-barrel', 'stay.%s.barrel' % k, m, name='stay-barrel-' + k)
-        crew.place('stay-rod', 'stay.%s.rod' % k, m, name='stay-rod-' + k)
+        crew.place('thigh', 'thigh.' + k, m, name='thigh-' + k)
         crew.place('shin', 'shin.' + k, m, name='shin-' + k)
         crew.place('foot', 'foot.' + k, m, name='foot-' + k)
-        crew.place('spring', 'spring.' + k, m, name='spring-' + k)
         crew.place('pad', 'pad.' + k, m, name='pad-' + k)
+        crew.place('spring', 'spring.%s.coil' % k, m, name='spring-' + k)
+        crew.place('spring-rod', 'spring.%s.rod' % k, m, name='spring-rod-' + k)
+        crew.place('stay-barrel', 'stay.%s.barrel' % k, m, name='stay-barrel-' + k)
+        crew.place('stay-rod', 'stay.%s.rod' % k, m, name='stay-rod-' + k)
 
     # ------------------------------------------------------------------ markers, collision, rig data
     top_z = float(skin.wrk[:, 2].max())
@@ -374,9 +653,15 @@ def build(lite=False, tex=None):
                  'block_box_m': {'note': 'the folded block as drawn: the cube to its caps, the bezel eyes proud of the front',
                                  'min': [-0.1, 0.0, -0.1], 'max': [0.1, 0.2, 0.1118]},
                  'sockets': {'top': [0.0, 0.2, 0.0], 'bottom': [0.0, 0.0, 0.0]}},
-        'legs': {k: {'thigh': 'thigh.' + k, 'shin': 'shin.' + k, 'foot': 'foot.' + k, 'pad': 'pad.' + k,
-                     'spring': 'spring.' + k} for k in LEGS},
-        'cylinders': [{'barrel': 'stay.%s.barrel' % k, 'rod': 'stay.%s.rod' % k} for k in LEGS],
+        'wet_eye': {'glint_up_deg': EYE_GAZE_UP + 12.0},       # the catchlight keeps its place over the pupil
+        'legs': dict(leg_data, each={k: {
+            'thigh': 'thigh.' + k, 'shin': 'shin.' + k, 'foot': 'foot.' + k, 'pad': 'pad.' + k,
+            'spring': 'spring.' + k, 'coil': 'spring.%s.coil' % k, 'spring_rod': 'spring.%s.rod' % k,
+            'stay_barrel': 'stay.%s.barrel' % k, 'stay_rod': 'stay.%s.rod' % k,
+            'across': [round(float(v), 6) for v in (frames[k] @ Vector((1.0, 0.0, 0.0, 0.0)))[:3]],
+            'out': [round(float(v), 6) for v in (frames[k] @ Vector((0.0, 1.0, 0.0, 0.0)))[:3]]} for k in LEGS}),
+        'cylinders': ([{'barrel': 'stay.%s.barrel' % k, 'rod': 'stay.%s.rod' % k} for k in LEGS]
+                      + [{'barrel': 'spring.' + k, 'rod': 'spring.%s.rod' % k} for k in LEGS]),
         'clips': clip_table(),
         'look': {'reference': 'reference.png', 'game_camera': None},
     })
@@ -451,9 +736,25 @@ def design_light(crew, d):
     return studio_wide
 
 
-def design_shot(crew, camera_json, path, samples=40):
+def close_ups(sc, size, path, windows):
+    """Close-ups of the shot that was just taken: each window (x0, y0, x1, y1 in the picture's pixels, then how
+    many times bigger) is rendered alone at that scale from the same camera, to PATH's name with -closeN added."""
+    keep = (sc.render.resolution_x, sc.render.resolution_y)
+    for n, (x0, y0, x1, y1, times) in enumerate(windows, 1):
+        sc.render.resolution_x, sc.render.resolution_y = int(round(size[0] * times)), int(round(size[1] * times))
+        sc.render.use_border, sc.render.use_crop_to_border = True, True
+        sc.render.border_min_x, sc.render.border_max_x = x0 / size[0], x1 / size[0]
+        sc.render.border_min_y, sc.render.border_max_y = 1.0 - y1 / size[1], 1.0 - y0 / size[1]
+        sc.render.filepath = '%s-close%d.png' % (os.path.splitext(path)[0], n)
+        bpy.ops.render.render(write_still=True)
+        print('close-up', sc.render.filepath)
+    sc.render.use_border, sc.render.use_crop_to_border = False, False
+    sc.render.resolution_x, sc.render.resolution_y = keep
+
+
+def design_shot(crew, camera_json, path, samples=40, windows=()):
     """One picture from a fitted design camera (a CAMERA.json with run/calibrate_camera.py's keys), at the picture's
-    size."""
+    size, and close-ups of it (see close_ups)."""
     with open(camera_json) as f:
         cam = json.load(f)
     size = (cam['width'], cam['height'])
@@ -469,8 +770,9 @@ def design_shot(crew, camera_json, path, samples=40):
     crew._floor.hide_render = False
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
-    crew._sun.data.angle = studio_wide
     print('design shot', path)
+    close_ups(sc, size, path, windows)
+    crew._sun.data.angle = studio_wide
 
 
 def load_glb(glb, at=(0.0, 0.0, 0.0)):
@@ -503,8 +805,9 @@ def beside_shot(crew, glb, path, gap=0.62, samples=40, size=(1500, 800)):
     print('beside shot', path)
 
 
-def other_shot(crew, glb, camera_json, path, samples=40):
-    """Another built Gearling alone, from its own fitted design camera, in this body's studio and light."""
+def other_shot(crew, glb, camera_json, path, samples=40, windows=()):
+    """Another built Gearling alone, from its own fitted design camera, in this body's studio and light, and
+    close-ups of it (see close_ups)."""
     with open(camera_json) as f:
         cam = json.load(f)
     size = (cam['width'], cam['height'])
@@ -522,22 +825,26 @@ def other_shot(crew, glb, camera_json, path, samples=40):
     crew._floor.hide_render = False
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
+    print('other shot', path)
+    close_ups(sc, size, path, windows)
     for o in other:
         bpy.data.objects.remove(o, do_unlink=True)
     for o in mine:
         o.hide_render = False
-    print('other shot', path)
 
 
 def main(argv):
     out_dir, raw, tex, poses, views, design, beside, other = None, None, None, None, None, None, None, None
+    close, other_close = [], []
     flags = set()
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a in ('--raw', '--tex', '--preview', '--views', '--design', '--beside'):
+        if a in ('--raw', '--tex', '--preview', '--views', '--design', '--beside', '--close', '--other-close'):
             i += 1
-            if a == '--raw':
+            if a in ('--close', '--other-close'):       # X0,Y0,X1,Y1,TIMES: a close-up of the design (other) shot
+                (close if a == '--close' else other_close).append([float(v) for v in argv[i].split(',')])
+            elif a == '--raw':
                 raw = argv[i]
             elif a == '--tex':
                 tex = int(argv[i])
@@ -569,11 +876,11 @@ def main(argv):
         return
     if design or beside or other:
         if design:
-            design_shot(crew, design, os.path.join(out_dir, 'hopper-design.png'))
+            design_shot(crew, design, os.path.join(out_dir, 'hopper-design.png'), windows=close)
         if beside:
             beside_shot(crew, beside, os.path.join(out_dir, 'hopper-beside.png'))
         if other:
-            other_shot(crew, other[0], other[1], os.path.join(out_dir, 'other-design.png'))
+            other_shot(crew, other[0], other[1], os.path.join(out_dir, 'other-design.png'), windows=other_close)
         return
     if poses:
         render_shots(crew, out_dir, poses)

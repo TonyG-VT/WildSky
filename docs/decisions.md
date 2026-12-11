@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 6:35 AM (to the world thread, right after the 9:45 AM update request): "I say tommorow, but I mean today after I wake up"
+  - Claude's note: "since the Demo can't be ready by tomorrow" means it can't be ready by today, after the user wakes. So the showcase films are for the user to show the CTO today, and they come with the 9:45 AM update (films due 9:10 AM).
 - About 6:32 AM (to the world thread, before sleeping): "For now give me one full update at 9:45am / With images and videos, Also the best looking short 30-60sec videos of the world and anything cool or beautiful, I'll need to have something to show my CTO, since the Demo can't be ready by tomorrow. / Its needs to be reviewed before its sent so another AI catches what the first creating it missed. / Now I'm going to sleep!"
   - Claude's note: the hourly updates pause; one full update goes out at 9:45 AM with pictures and films. A showcase job (Fable on the key) makes the best-looking 30-60 second films of the world and anything beautiful, for the user to show the CTO. A different AI reviews the films and the update before they're sent. The 20-minute health checks keep running.
 - About 6:27 AM (to the demo thread, adding to the stream answer): "And by "stream," I assume you mean, "Can a child go in the water?""

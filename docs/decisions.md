@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-10
 
+- About 10:57 PM (to the demo thread, in its question box), answering "The ideas for where each Gearling's own tool helps the child came only from Gemini and Grok, and then my picks. Should the studio team (the game designer, learning designer and math checker) work on them too?" (the other choice was "Start now"): "After the depth decision (Recommended)"
+  - Claude's note: the Gearling ideas went only to Gemini and Grok at 6:00 PM, and the demo lead picked one per Gearling (notes in the script since 6:42 PM). The user hasn't answered those notes, and none of their script edits tonight touch the Gearlings. After the depth decision, the demo lead shows the user the studio team's job words before anything starts. Logged by the world lead at the demo lead's request.
+- About 10:55 PM (to the demo thread): "Is the Gearling discussion still going on as well?" Then: "Was that question brought to the studio team?"
 - About 10:52 PM (to the world thread): "How is the light version done if it doesn't even look like the mold?"
   - Claude's note: a question, answered in the chat: it isn't done. Claude had called it done because its job ended. His body matches the mold (picture: pieces/_for-you/characters-2026-12-10/child-light-version-vs-mold.jpg), his face doesn't; the face match is now part of the eyes-and-mouth job, and the light version counts as done only when its face matches the mold in a picture the user sees.
 - About 10:47 PM (to the world thread): "Let me know what you think by what I mean to get this done: get this sculpting and this fucking character done. Because unless you're descriptive to me, I don't know if you're doing the right things or what you're going to do."

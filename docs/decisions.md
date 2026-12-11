@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 2:57 AM (to the world thread, the answer button "Yes, start both", to Claude's question "Start Bea's and Gale's bodies now, made the same way as the boy's?"): "Yes, start both"
+  - Claude's note: both bare bodies started at 3:00 AM, each its own Fable job on the key, the way the boy's body was made: Tripo pieces from each woman's passed sheets (Gale's with her fixed hands), sized, joined and given the lessons' low mesh in Blender, then a game copy that must match the mold. The boy's body job cost $120.39; each limit is $150, so neither is cut off just before it finishes.
 - About 2:48 AM (to the world thread, the answer button "Yes, they pass", to Claude's question "Do Gale's new hands pass?"): "Yes, they pass"
   - Claude's note: Gale's new hands pass, on both sheets (coloured: out/look_v5.png; plain: out/base_v6.png). With the five sheets passed at 2:04 to 2:06 AM, all of Gale's drawings now pass.
 - About 2:37 AM (to the world thread, a typed message, while Claude compared Gale's redrawn hands): "I2-2 looks perfectly fine. Just go with it."

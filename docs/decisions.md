@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 3:20 PM (to the world thread, after Claude's pictures of the boy's eyes, made at 3:07 PM, and his hair, made at 3:08 PM): "That image of the eyes is from yesterday. Where is the progress that's been made? Also again, that's from yesterday when it wasn't showing the lips. Where is the progress that's been made? / Where is the progress that's been made on the hair since the last update? What is it doing, because that does not look like hair?"
+  - Claude's note: the eyes picture was made at 3:07 PM on 11 December, but it had changed little since the 12:21 AM picture the user saw: the nose is rounder and the eyes look straight ahead; the lips still do not read as lips. The hair job spent the day on its first rough step and turned each clump into a smooth round tube. Claude told the face job to make the lips read the way the colour design draws them, and the hair job to show real strands first, then make hair cards from them, plus his eyebrows (its limit raised to $400).
 
 - About 3:23 PM (to the world thread, in its question box, shown the finished plants: the orchard lawn before and after the dark ground patches came out, and four views of the plants in the town), answering "Do the plants pass?": "Yes, they pass"
 

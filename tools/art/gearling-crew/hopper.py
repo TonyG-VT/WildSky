@@ -842,12 +842,15 @@ def rocker_parts(crew, cs):
     the barrel 15 mm across between them). In front of it hang oval roller links, their broad faces to the camera
     (the picture's links hide the drum's edge, so they hang nearer the camera than the drum: CHAIN_X in front of
     the leg's plane clears the ribbed collar by 2.5 mm): beside the hub one oval link from the plate down, the stud
-    of the shaft's inner boss through it; under the collars a roller chain, two columns of three waisted links,
-    each column from a stud on its collar, a roller between the columns where the first links end and at the
-    foot. Each pin's place is the picture's, through the fitted camera. What the chain works, the picture does not
-    settle (FRAMES-PENDING 5)."""
+    of the shaft's inner boss through it; under the collars one roller chain as Look C draws it at 28 times: its
+    two rows of side plates 10 to 15 mm apart, four links of 14 mm in each from a stud on its collar, the first
+    link leaning out toward the leg; between the rows a fat brass roller at the first pin and at the foot and a
+    slim one at the two pins between; behind them a dark guard plate (the picture's gap between the rows is black,
+    never the backdrop); and from the outer row's last pin a short crank arm to the hip joint's pin, so the run
+    ends in the leg's joint. All of it brass but the guard. Each pin's place is the picture's, through the fitted
+    camera. What the chain works, the picture does not settle (FRAMES-PENDING 5)."""
     seg = crew.seg
-    brass = crew.mat('brass')
+    brass, dark = crew.mat('brass'), crew.mat('dark')
     along = T(0.0, 0.0, ROCKER_Z) @ R('X', -90.0)
     ring = lambda y0, y1: [(0.0078, y0), (0.0090, y0 + 0.0012), (0.0090, (y0 + y1) / 2 - 0.0008),
                            (0.0083, (y0 + y1) / 2), (0.0090, (y0 + y1) / 2 + 0.0008), (0.0090, y1 - 0.0012),
@@ -866,18 +869,37 @@ def rocker_parts(crew, cs):
         oval_link('bracket', (0.0328, 0.2040), (0.0328, 0.1781), 0.0070, x0, brass, cs, waist=0.94),
         stud(boss),
         pin(crew, 'stud-head', boss, 0.0036, 0.0008, 'brass', segs=seg(14, 8), shift=x0 + 0.0020)]
-    columns = (((0.0431, 0.1727), (0.0482, 0.1550), (0.0482, 0.1346), (0.0482, 0.1151)),
-               ((0.0612, 0.1736), (0.0612, 0.1559), (0.0612, 0.1346), (0.0612, 0.1151)))
-    for pins in columns:
-        parts += [oval_link('link', a, b, 0.0048, x1 if i % 2 else x0, brass, cs, waist=0.70, rim=0.0011)
+    # the chain's pins, inner row then outer row, top to foot: Look C's at 28 times (crop pixels 481, 485, 480.5
+    # and 491, 497, 495.5 across at rows 431.5, 445, 458, 471.5 and 484.5)
+    rows = (((0.0466, 0.1718), (0.0508, 0.1577), (0.0461, 0.1437), (0.0461, 0.1297), (0.0461, 0.1159)),
+            ((0.0571, 0.1718), (0.0633, 0.1577), (0.0616, 0.1437), (0.0616, 0.1297), (0.0616, 0.1159)))
+    eye = 0.0034
+    for pins in rows:
+        parts += [oval_link('link', a, b, eye, x1 if i % 2 else x0, brass, cs, waist=0.72, rim=0.0010)
                   for i, (a, b) in enumerate(zip(pins, pins[1:]))]
         parts.append(stud(pins[0]))
-        parts += [pin(crew, 'link-pin', p, 0.0017, 0.0034, 'steel', segs=seg(10, 6), shift=(x0 + x1) / 2)
+        parts += [pin(crew, 'link-pin', p, 0.0016, 0.0034, 'brass', segs=seg(10, 6), shift=(x0 + x1) / 2)
                   for p in pins[1:]]
-        parts += [pin(crew, 'link-head', p, 0.0026, 0.0007, 'brass', segs=seg(12, 8), shift=x1 + 0.0019)
+        parts += [pin(crew, 'link-head', p, 0.0023, 0.0007, 'brass', segs=seg(12, 8), shift=x1 + 0.0017)
                   for p in pins]
-    parts += [rod('roller', columns[0][i], columns[1][i], 0.0021, crew.mat('steel'), segs=seg(10, 6),
-                  x=(x0 + x1) / 2) for i in (1, 3)]
+    for i, r in ((1, 0.0040), (2, 0.0022), (3, 0.0022), (4, 0.0040)):
+        (y0, z), (y1, _) = rows[0][i], rows[1][i]
+        lap = 0.0010 if r > 0.003 else 0.0004               # how far a roller's end laps over a plate's eye
+        parts.append(CK.xform(CK.disc('roller', r, y0 + eye - lap, y1 - eye + lap, segs=seg(16, 8), mat=brass,
+                                      edge=min(0.0009, r * 0.3)), T(x1, 0.0, z) @ R('X', -90.0)))
+    inner, outer = rows
+    parts.append(plate('chain-guard', [(inner[0][0], 0.1795)] + list(inner[:4]) + [(inner[4][0], inner[4][1] - 0.001),
+                                       (outer[4][0], outer[4][1] - 0.001)] + list(outer[3::-1])
+                       + [(outer[0][0], 0.1795)], x0 - 0.0028, x0 - 0.0016, dark, round_by=0.0))
+    # the crank: from the outer row's last pin to the hip joint's pin, just in front of that joint's stud
+    foot, cx = outer[4], 0.0140
+    parts += [
+        oval_link('crank', foot, HIP, 0.0042, cx, brass, cs, waist=0.82, rim=0.0011),
+        pin(crew, 'crank-pin', foot, 0.0016, (x1 + 0.0010 - cx + 0.0015) / 2, 'brass', segs=seg(10, 6),
+            shift=(x1 + 0.0010 + cx - 0.0015) / 2),
+        pin(crew, 'crank-hub', HIP, 0.0040, 0.0012, 'brass', segs=seg(14, 8), shift=cx - 0.0020),
+        pin(crew, 'crank-boss', HIP, 0.0052, 0.0011, 'brass', segs=seg(18, 10), shift=cx + 0.0022),
+        pin(crew, 'crank-head', HIP, 0.0030, 0.0008, 'brass', segs=seg(14, 8), shift=cx + 0.0039)]
     return parts
 
 

@@ -6,6 +6,16 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 3:55 PM (to the world thread): "Why are you fucking assuming things I didn't say?"
+- About 3:54 PM (to the world thread): "I did not say move the hair job to Fable. I clearly told you it needed to be on Codex astra"
+- About 3:52 PM (to the world thread), after Claude wrote that Fable couldn't take the hair because its two accounts with room were busy: "What the fuck are you talking about? Fable has plenty of fucking room. Do you not see the two other available fucking accounts for whatever it needs to run on Fable?"
+  - Claude's note: Claude's claim was wrong. One-word Fable tests at about 3:53 PM, never on the API key, gave these results:
+    - accounts 3 and 5 answer on Fable; account 3 has 54% of its week left, to Dec 19;
+    - account 8 is out of Fable until Dec 16, 7 PM;
+    - accounts 2, 4, 6 and 7 are at their weekly limits until Dec 14-16;
+    - the app's own account has 3% left until Dec 13, 11 PM.
+    An account can also run more than one job at once.
+  - Claude's note: Claude then read the correction as an order to move the hair, and began preparing to. Nothing was moved. The hair job stays on Codex (GPT-6.3 Astra), where the owner's words of 11 December put the hardest work.
 - About 3:45 PM (to the world thread): "Show the character with the hair, in some type of motion: how it moves, how it settles, how it would play in the game and look in cinematics. / Who are you using to build and learn from it? Which AI?"
   - Claude's note: an instruction and a question. The lessons make a still picture, so the hair job's words now add a motion stage after lesson 22.11:
     - physics on the guide strands in Blender, with the strands grown between them following;

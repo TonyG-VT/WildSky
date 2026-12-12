@@ -6,6 +6,13 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 3:08 PM (to the world thread): "Are we LEARNING FROM THE LESSONS and compare to how the instructors do it. / Are they just winging it?"
+  - Claude's note: a question. Claude checked every running job's words, records and newest stage at about 3:10 PM:
+    - **Following a course, with the teacher's result beside ours:** the great tree, the boy's hair, the skeletons for Mara, Bea and Gale, and the waterfall.
+    - **Studied a course but stopped comparing:** the town stone.
+    - **No course at all:** the ferry, the bakery's inside, the lesson pieces, and Plum's clean low mesh after his Tripo body.
+    - **Never named its course:** the boy's new face run.
+  - Claude's note: by about 3:15 PM each of those jobs had a note naming its lessons. The rule: follow them in the teacher's order, one per stage, with the teacher's result first beside ours and the design, judged at the teacher's level. Plum's job restarts with its note at its next hand-over.
 - About 3:05 PM (to the movement research thread, "Third-person game mechanics research"), after Claude said back its reading of the ask and quoted the exact words both jobs would get, answering "Send both research prompts as written?": "Yes, send them"
   - Claude's note: Gemini (its deep-research skill) and Codex (GPT-6.3 Astra at ultra) started at 3:08 PM. Their words and results are in ~/ai-runs/aetherwild-demo/movement-research-2026-12-12/ (gemini/ and codex/). Both measure and plan only; neither changes the game. When both are back, Claude compares them, checks the main numbers at their sources and brings the owner one plain answer: what we do right, what we do wrong, and the fixes. The fix plan goes to the demo thread, whose lanes own that code; anything that would change the 10 December controls or the camera that goes back behind the child goes to the owner as one question first.
 - About 3:01 PM (to the world thread, in its question box, after the boots and satchel from the side and from the front at 2 m and 4 m in the game, beside the design, and a turning film), asked "Are the boy's boots and satchel fixed now? The black splotches you saw are gone, and nothing else on his clothes changed (the two pictures and the turning film just sent).": "Yes, they pass"

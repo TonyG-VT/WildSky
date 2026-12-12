@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 8:27 PM (to the world thread), asked in a question box whether the way in's grass passes (picture: the way in from five angles, before and now, with the overgrown grass cut back along the boardwalk, stepping stones, gravel path and steps, and short tufts left at the edges): "It passes"
+  - Claude's note: this passes the way in's change 8, the grass the owner called overgrown at about 2:19 PM. The town builder's eight changes for the way in are done.
 - 8:09 PM (demo thread), lesson board 08 (the windmill's lamp gauge), asked in a question box how many sums should count before the child passes it (four buttons, plus the board's fifth answer, which could be typed under Other): "Five sums, one extra (Recommended)"
   - Claude's note: those option words are Claude's. The chosen option read: "Five sums in a row (4+3, 2+3, 5+2, 3+3, 5+3). If he hasn't got 4 of the last 5 right on the first try, on his own, one extra comes: 2 old braces and 2 new. A child who slips 1 time in 10 passes 94.48% of the time; a guesser, 0.08%. If he still hasn't, Tassel helps him finish and the gauge comes back later."
 - 8:07 PM (demo thread), lesson board 07 (Mara's rack at the windmill frame), asked in a question box whether the rack should hold six bars, so four could be the right one, or stay at five, where only three could be: "Six on the rack (Recommended)"

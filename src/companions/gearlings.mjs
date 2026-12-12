@@ -419,7 +419,7 @@ export class GearlingFlock {
         const packed = pose.onStairs && this.count > 5;
         const offsets = packed ? [0, -0.2, -0.4, -0.6, -0.7, 0.2, 0.4, 0.6, 0.8, 1, 1.2]
             : [0, -0.2, 0.2, 0.4, 0.6, 0.8, 1, 1.2];
-        for (let angle = -90; angle <= 90; angle += packed ? 6 : 5) {
+        for (let angle = -90; angle <= 90; angle += packed ? 9 : 5) {
             const direction = dirOf(pose.yaw + 180 + angle);
             for (const extra of offsets) {
                 const reach = s.followRadius + extra;
@@ -483,7 +483,11 @@ export class GearlingFlock {
         const catchup = clamp((remaining - 0.45) / 1.5, 0, 1);
         const turning = delayed.onStairs && this.now - agent.reverseAt < s.turnRoundGraceS + s.reactionMaxS + s.reactionMinS;
         const pace = walking ? speed * (1 + (turning ? 1.75 : 0.65) * catchup) : s.settleSpeed;
-        const braking = s.stopAcceleration * (walking ? 1 : s.catchupFactor + slot.radiusFactor * 0.5);
+        // On a packed landing the outer row has to clear the inner one
+        // before either can park. Brake later, still within the speed cap.
+        const packed = delayed.onStairs && this.count > 5;
+        const settle = (packed ? 2 : 1) * (s.catchupFactor + slot.radiusFactor * 0.5);
+        const braking = s.stopAcceleration * (walking ? 1 : settle);
         const wanted = Math.min(pace, Math.sqrt(2 * braking * gap), s.maxSpeed);
         const acceleration = walking && wanted >= agent.commandSpeed ? agent.type.acceleration : braking;
         agent.commandSpeed += clamp(wanted - agent.commandSpeed, -acceleration * dt, acceleration * dt);

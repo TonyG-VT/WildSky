@@ -180,10 +180,9 @@ it('lets the roof fit change without dropping the aim in one frame', async () =>
         const feet = frame.drawn as number[];
         const dy = i ? view.look[1] - prevLook : 0;
         steps.push(dy);
-        if (i > 40 && i < 110) {
-            maxDy = Math.max(maxDy, Math.abs(dy));
-            minCrown = Math.min(minCrown, crownOf(view, feet));
-        }
+        if (i > 40 && i < 110) maxDy = Math.max(maxDy, Math.abs(dy));
+        // The v32 ladder shortens the arm again after the aim check ends.
+        minCrown = Math.min(minCrown, crownOf(view, feet));
         prevLook = view.look[1];
         expect(Math.abs(view.pitch)).toBeLessThanOrEqual(38);
     }

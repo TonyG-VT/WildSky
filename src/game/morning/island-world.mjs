@@ -3,26 +3,35 @@ import { buildColliders, GreyWorld, trellisOf } from '../../../engine-tests/grey
 import { structureCollision } from '../../../engine-tests/greybox/src/world-collision.mjs';
 import { stairRamp } from './stair-ramp.mjs';
 
-// The v25 island draws eighteen separate, axis-aligned planted beds in one soil mesh.
-// Join faces across texture seams, then give each plot its own box so its paths stay open.
-function addPlantedBeds(world, soil) {
-    const { positions, indices } = soil;
-    const parent = new Int32Array(positions.length / 3);
-    const vertexAt = new Map();
+// Find each disconnected piece of a batched mesh. The soil also needs the
+// duplicate vertices at its texture seams joined before the flood.
+function connectedParts({ positions, indices }, weld = false) {
+    const parent = Int32Array.from({ length: positions.length / 3 }, (_, i) => i);
+    if (weld) {
+        const vertexAt = new Map();
+        for (let i = 0; i < parent.length; i++) {
+            const key = positions.subarray(i * 3, i * 3 + 3).join(',');
+            parent[i] = vertexAt.get(key) ?? i;
+            vertexAt.set(key, parent[i]);
+        }
+    }
     const root = (i) => {
         while (parent[i] !== i) i = parent[i] = parent[parent[i]];
         return i;
     };
-    for (let i = 0; i < parent.length; i++) {
-        const key = positions.subarray(i * 3, i * 3 + 3).join(',');
-        parent[i] = vertexAt.get(key) ?? i;
-        vertexAt.set(key, parent[i]);
-    }
     for (let i = 0; i < indices.length; i += 3) {
         const a = root(indices[i]);
         parent[root(indices[i + 1])] = a;
         parent[root(indices[i + 2])] = a;
     }
+    return root;
+}
+
+// The v25 island draws eighteen separate, axis-aligned planted beds in one soil mesh.
+// Join faces across texture seams, then give each plot its own box so its paths stay open.
+function addPlantedBeds(world, soil) {
+    const { positions, indices } = soil;
+    const root = connectedParts(soil, true);
     const beds = new Map();
     for (const i of indices) {
         const k = root(i);
@@ -49,6 +58,52 @@ function addPlantedBeds(world, soil) {
     }
 }
 
+// Each c18 triangle stays solid for the child. Keep the camera's different
+// treatment of hanging flags and narrow timbers within their packed meshes.
+function splitFaces(part, suffix, group, select) {
+    const { indices } = part;
+    const solid = [], selected = [];
+    for (let i = 0; i < indices.length; i += 3) {
+        const face = indices.subarray(i, i + 3);
+        (select(face) ? selected : solid).push(...face);
+    }
+    return [
+        { ...part, indices: Uint32Array.from(solid) },
+        { ...part, name: part.name + suffix, indices: Uint32Array.from(selected), group },
+    ];
+}
+
+function cameraGroups(part) {
+    const { positions } = part;
+    if (part.name === 'square.solid.dressing-rope') {
+        // Only the strings above the aisle fade at the lens. Preserve the lamp ties.
+        return splitFaces(part, '.overhead', 'walkOnly', face => face.every(i => positions[3 * i + 1] > 2));
+    }
+    if (part.name === 'windmill_scaffold_hewn_pine') {
+        // The upper ladder's rungs and east rail form a screen at the brake.
+        // Keep them solid for the camera arm. The spaced posts catch only the lens.
+        const root = connectedParts(part);
+        const ladder = new Set();
+        for (let i = 0; i < positions.length / 3; i++) {
+            const x = positions[3 * i], z = positions[3 * i + 2];
+            if (x > -92.5 && z > -46.2 && z < -45.9) ladder.add(root(i));
+        }
+        return splitFaces(part, '.posts', 'thin', face => !ladder.has(root(face[0])));
+    }
+    if (part.name === 'windmill_works_pine') {
+        // In v32 six diagonal braces start within half a metre above the brake
+        // deck. Their full lengths catch the lens. Both decks and joists are static.
+        const root = connectedParts(part);
+        const braces = new Set();
+        for (let i = 0; i < positions.length / 3; i++) {
+            const y = positions[3 * i + 1];
+            if (y > 15 && y < 15.5) braces.add(root(i));
+        }
+        return splitFaces(part, '.braces', 'thin', face => braces.has(root(face[0])));
+    }
+    return [part];
+}
+
 export function buildIslandWorld(Ammo, collision, bytes, island, extra, lanes) {
     const parts = structureCollision(collision, bytes).filter(
         (p) => lanes.includes(p.place) &&
@@ -64,7 +119,9 @@ export function buildIslandWorld(Ammo, collision, bytes, island, extra, lanes) {
     for (const surface of ramps) {
         parts.push({ ...surface, name: 'island.steps.ramp', col: 'trimesh', place: 'island', tag: 'stairs' });
     }
-    const obstacles = [...parts, ...extra].map(part =>
+    const obstacles = [...parts.flatMap(cameraGroups), ...extra].map(part =>
+        // Scaffold posts and lines should catch the lens but not retract the entire camera arm.
+        /^windmill_scaffold_(?:hewn_rope|v4_(?:pine|rope))$/.test(part.name) ||
         /^(?:square\.lamp\.|dock\.lamp-|map_room\.lamp_post$)|_sign_board$/.test(part.name)
             ? { ...part, group: 'thin' } : part);
     const world = new GreyWorld(Ammo);

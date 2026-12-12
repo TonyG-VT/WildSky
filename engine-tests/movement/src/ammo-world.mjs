@@ -13,7 +13,7 @@
 // Collision groups (bit masks): what each collider is, so a query can leave things out.
 // THIN: poles and rails the child bumps into but the camera passes (a jump in to miss a mast reads as a jolt,
 // and a pole that sweeps across the picture for a moment hides almost nothing)
-export const G = { STATIC: 1, FERRY: 2, BARREL: 4, TRELLIS: 8, DOCK: 16, CAMERA_ONLY: 32, THIN: 64 };
+export const G = { STATIC: 1, FERRY: 2, BARREL: 4, TRELLIS: 8, DOCK: 16, CAMERA_ONLY: 32, THIN: 64, WALK_ONLY: 128 };
 export const ALL = 0xffff;
 
 const CF_STATIC = 1, CF_KINEMATIC = 2, CF_NO_RESPONSE = 4;

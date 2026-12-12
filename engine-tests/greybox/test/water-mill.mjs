@@ -30,13 +30,23 @@ function ground(x, z, waterY) {
 assert.ok(!sim.parts.some(p => p.place === 'windmill' && p.name.startsWith('mill.')), 'Hidden grey mill must not collide');
 surface([-86,13,-43.4], [-86,13,-44.45], null); // the old solid drum covered this door recess
 surface([-86,13,-43.4], [-86,13,-44.9], 'windmill_tower_oak_frame');
-surface([-86,13,-53.7], [-86,13,-48], 'windmill_tower_fieldstone_shell');
+// v32 splits the old fieldstone shell. Test the mortar seam and the face beside it.
+surface([-86,13,-53.7], [-86,13,-48], 'windmill_tower_mortar');
+surface([-85.5,13,-53.7], [-85.5,13,-48], 'windmill_tower_stone');
+for (const x of [-88, -87, -86, -85, -84]) {
+    // Sweep from the capsule centre, clear of the sloping ground behind the mill.
+    const start = [x, 13.05, -53.7], end = [x, 13.05, -48];
+    const body = sim.w.sweepCapsule(start, end, 0.28, 1.25, CHAR_MASK);
+    assert.ok(body.hit && /^windmill_tower_(stone|mortar)$/.test(sim.w.infoOf(body.id).part), 'Open mill wall at ' + x);
+}
 const trough = surface([-80.9,20,-59], [-80.9,18.5,-59], 'windmill_works_oak_frame');
 assert.ok(Math.abs(trough[1] - 19.095) < 0.005, 'Trough floor, below the v10 water surface');
 surface([-80.75,11.7,-45.2], [-80.75,11.18,-45.2], 'windmill_works_stone');
 surface([-91.9,19.5,-48], [-91.9,15.1,-48], 'windmill_works_pine'); // Mara's upper scaffold deck
-surface([-93.99,13.3,-50.26], [-93.49,13.3,-50.26], null);         // occupied by the old square scaffold post
-surface([-93.99,13.3,-50.38], [-93.49,13.3,-50.38], 'windmill_works_pine'); // timber beside that clear ray
+// The broader hewn post now reaches z=-50.23. Check clear air and both sides of the post.
+surface([-93.99,13.3,-50.16], [-93.49,13.3,-50.16], null);
+surface([-93.99,13.3,-50.26], [-93.49,13.3,-50.26], 'windmill_scaffold_hewn_pine');
+surface([-93.99,13.3,-50.38], [-93.49,13.3,-50.38], 'windmill_scaffold_hewn_pine');
 
 // The spokes turn around the real axle. At this point there is air at rest and wood after 84 degrees.
 const from = [-80.10,17.2975,-47.4], to = [-81.70,17.2975,-47.4];

@@ -67,8 +67,8 @@
    }
   },
   "aw-haven-way-in": {
-   "version": "9.1.0",
-   "sha256": "d3eadfc164454088df2fff45e15f84696714cf173d3f192ead9a47ca12775185",
+   "version": "25.0.0",
+   "sha256": "ad1c41cec1cc826aadb74a9c658bc826d15529ef125072c285cca34206a4a619",
    "drawn": {
     "place": "anchor.roost",
     "lane": "way-in",
@@ -86,8 +86,8 @@
    }
   },
   "aw-haven-bakery-v6": {
-   "version": "7.0.0",
-   "sha256": "bfa2c988e112be8cd5b5ef9614474cf914a94cf6f3803e4a8466464b164bcbe5",
+   "version": "7.1.0",
+   "sha256": "0c9b0cba49b4b642336f43435c02f7354f224cebe30bc63c03f4ef82807233fa",
    "drawn": {
     "place": "anchor.roost",
     "lane": "bakery",
@@ -99,13 +99,13 @@
      "deg": 88
     },
     "replacedGrey": 51,
-    "high": "library/aw-haven-bakery-v6/bakery-v6.glb",
-    "low": "library/aw-haven-bakery-v6/bakery-v6-low.glb"
+    "high": "library/aw-haven-bakery-v6/bakery-v7.glb",
+    "low": "library/aw-haven-bakery-v6/bakery-v7-low.glb"
    }
   },
   "aw-haven-square-v16": {
-   "version": "16.0.0",
-   "sha256": "3662d9d9a4630bda7eb3eb241b0faba3bd590d902061ae54cfdffe14550d8518",
+   "version": "38.0.0",
+   "sha256": "8655409c437b56a52d0609f85e533715cb1f18739966c4d368dc60f464a28378",
    "drawn": {
     "place": "anchor.roost",
     "lane": "square",
@@ -113,8 +113,8 @@
      "square."
     ],
     "replacedGrey": 52,
-    "high": "library/aw-haven-square-v16/square-v16.glb",
-    "low": "library/aw-haven-square-v16/square-v16-low.glb"
+    "high": "library/aw-haven-square-v16/square-v38.glb",
+    "low": "library/aw-haven-square-v16/square-v38-low.glb"
    }
   },
   "aw-haven-houses-v19": {
@@ -132,8 +132,8 @@
    }
   },
   "aw-haven-clock-tower": {
-   "version": "13.0.0",
-   "sha256": "e6bd44b7def465ded7a9ad552c44e5ae5c4b18ba188971f2c2ed7eaabdc5b782",
+   "version": "23.0.0",
+   "sha256": "6b69d5e61c1fb8c2deecc478fea47f7229eb8a301894b75b5403af1c1310d611",
    "drawn": {
     "place": "anchor.roost",
     "lane": "clock-tower",
@@ -141,13 +141,13 @@
      "tower."
     ],
     "replacedGrey": 38,
-    "high": "library/aw-haven-clock-tower/clock-tower-v13-high.glb",
-    "low": "library/aw-haven-clock-tower/clock-tower-v13-low.glb"
+    "high": "library/aw-haven-clock-tower/clock-tower-v23-high.glb",
+    "low": "library/aw-haven-clock-tower/clock-tower-v23-low.glb"
    }
   },
   "aw-haven-map-room": {
-   "version": "4.0.0",
-   "sha256": "bc256020ad044685041c9987fb615de04341df6106318306b8bda5e67136d674",
+   "version": "15.0.0",
+   "sha256": "290bce542d31cdaf0e1f87ce49b488b3bc4c76c0e443b4a5897f95a426c8a397",
    "drawn": {
     "place": "anchor.roost",
     "lane": "map-room",
@@ -155,13 +155,13 @@
      "maproom."
     ],
     "replacedGrey": 7,
-    "high": "library/aw-haven-map-room/map-room-game-v4.glb",
-    "low": "library/aw-haven-map-room/map-room-v4-low.glb"
+    "high": "library/aw-haven-map-room/map-room-game-v15.glb",
+    "low": "library/aw-haven-map-room/map-room-v15-low.glb"
    }
   },
   "aw-haven-windmill-v2": {
-   "version": "2.0.0",
-   "sha256": "4f23e4432ac4efe6070bdd2486e3e1110a2bad742d9f55ff874a6ac3544d132d",
+   "version": "32.0.0",
+   "sha256": "3a96ac06cce5657ea7decef1e01626f91ef5b52fbb34f121b5aa7780124139a5",
    "drawn": {
     "place": "anchor.roost",
     "lane": "windmill",
@@ -169,8 +169,8 @@
      "mill."
     ],
     "replacedGrey": 32,
-    "high": "library/aw-haven-windmill-v2/windmill-v2.glb",
-    "low": "library/aw-haven-windmill-v2/windmill-v2-low.glb"
+    "high": "library/aw-haven-windmill-v2/windmill-v32.glb",
+    "low": "library/aw-haven-windmill-v2/windmill-v32-low.glb"
    }
   },
   "aw-haven-water-v10": {
@@ -522,8 +522,8 @@
   ],
   "collision": {
    "file": "haven-collision.bin",
-   "sha256": "90e8be3faaec3d881082b2d8920a3f55e901a54dfe0375e46316b42c1143c5e9",
-   "bytes": 5301384,
+   "sha256": "9944756eb5d697ad7ae0b84bafb35c01d835d440f298173be88ecfc0d01d8fd2",
+   "bytes": 13913700,
    "islandTiers": {
     "high": {
      "file": "haven-island-collision-high.bin",

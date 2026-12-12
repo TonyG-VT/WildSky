@@ -1,7 +1,7 @@
 import { DITHER_IGNNOISE, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL, StandardMaterial, type Entity } from 'playcanvas';
 
-// Square v16 batches the four lines and their flags with pole bindings and
-// bench cloth. On both tiers those end below 1.73 m and bunting starts at 2.47 m.
+// The square batches overhead flags and strings with lower ties and cloth.
+// The v38 rope pack has a clear gap between 1.713 m and 2.881 m.
 export const BUNTING_MESHES = new Set(['SQ_dressing_rope', 'SQ_dressing_cloth']);
 export const BUNTING_ABOVE = 2;
 

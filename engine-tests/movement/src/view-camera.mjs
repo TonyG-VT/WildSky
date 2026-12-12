@@ -668,10 +668,8 @@ export class ViewCamera {
     }
 
     // A roof over the child. The upward ray is the gate: an open alley has no
-    // ceiling, so this stays quiet there. The low view already frames the crown
-    // on its own, and skipping it here keeps that path's ray count unchanged.
+    // ceiling, so this stays quiet there.
     roofOver(look) {
-        if (this.lowMix > 0.001 || this.pitchExtra <= 4) return false;
         if (Math.abs(this.tilt) > 0.01 || Math.abs(this.lookYaw) > 0.01) return false;
         const up = this.w.ray(look, [look[0], look[1] + 2.6, look[2]], CAM_MASK);
         return Boolean(up.hit && up.normal[1] < -0.35);
@@ -684,10 +682,16 @@ export class ViewCamera {
         // A corner guard later in the frame looks down to catch the feet; the
         // pitch fit needs this flag afterwards or that look-down wins.
         const manual = held || Math.abs(this.tilt) > 0.01 || Math.abs(this.lookYaw) > 0.01;
-        this.raisedCover = !manual && this.pitchExtra > 4 && (this.lowMix > 0.001 || this.roofOver(look));
-        this.wasCovered = this.raisedCover;
         const parked = this.previousLook
             ? Math.hypot(look[0] - this.previousLook[0], look[2] - this.previousLook[2]) < 0.004 : false;
+        // At the mill brake the arm shortens before the lens tilts. Start
+        // checking at two metres so the lens can keep up with the turn.
+        // Stay with the roof until the ray clears, even as the low view fades.
+        const closeTurn = parked && (this.wasCovered || len(sub(pos, look)) < 2);
+        const raised = this.pitchExtra > 4;
+        this.raisedCover = !manual && ((raised && this.lowMix > 0.001)
+            || ((raised || closeTurn) && this.roofOver(look)));
+        this.wasCovered = this.raisedCover;
         // A turn in place under the low view. Walking shots keep the sweep's own line.
         if ((!this.raisedCover || !this.pose || !(dt > 0)) && parked && this.pitchExtra < 0
             && this.lowMix > 0.8 && this.pose && dt > 0 && !manual)
@@ -921,7 +925,7 @@ export class ViewCamera {
                     // aisle can swap shoulders and pump the arm. Suppress only
                     // that framing preference. All solid casts still see the stalls.
                     peripheralStall = near > inner && range >= this.o.distance - 0.01 &&
-                        /^square\.market\.[^.]+\.body$/.test(this.w.infoOf?.(nearest)?.part);
+                        /^square\.(?:market\.[^.]+\.body$|solid\.market-)/.test(this.w.infoOf?.(nearest)?.part);
                 }
             }
             this.fillWant = fill;

@@ -278,7 +278,7 @@ export async function extractWorld(root, lock) {
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
     const pieces = {}, meshes = [], shared = binaryPack(), islandTiers = {};
     const append = shared.append;
-    const trunks = [], houses = [];
+    const trunks = [], houses = [], millWalls = [];
     const plantsId = Object.keys(WORLD_PIECES).find(id => WORLD_PIECES[id].lane === 'plants');
     const plantsFile = lock.entries[plantsId].files.find(f => /plants-game-v\d+\.json$/.test(f.path));
     const plants = JSON.parse(fs.readFileSync(path.join(root, plantsFile.path)));
@@ -331,6 +331,16 @@ export async function extractWorld(root, lock) {
         }
         if (mill) {
             millCollisions(nodes, worldGeometry, compact).forEach(appendSolid);
+            // The v32 base moved out of fieldstone into three primitives. Both
+            // the projecting stones and the mortar between them stop a child.
+            for (const node of nodes) {
+                const name = node.getName();
+                if (!/^windmill_tower_(stone|mortar)$/.test(name)) continue;
+                for (const primitive of node.getMesh().listPrimitives()) {
+                    const { positions, indices } = worldGeometry(node, primitive);
+                    millWalls.push({ name, ...compact(positions, indices, false) });
+                }
+            }
             continue;
         }
         if (spec.lane === 'water') {
@@ -406,6 +416,11 @@ export async function extractWorld(root, lock) {
                 meshes.push({ lane: spec.lane, name: turf ? 'way.bank.turf' : yard ? 'roost.yard.bedding' : name.replace(/\.collision$/, ''), extras: (yard || turf) ? { collision_shape: 'mesh', tag: turf ? 'slide' : 'ground' } : node.getExtras(), positions: append(packed.positions), indices: append(packed.indices) });
             }
         }
+    }
+    // Keep the entire signed c18 pack and its offsets intact at the front.
+    for (const { name, positions, indices } of millWalls) {
+        meshes.push({ lane: 'windmill', name, extras: { tag: 'wall', collision_shape: 'mesh', supplemental: true },
+            positions: append(positions), indices: append(indices) });
     }
     // Where the roost pavement or bank turf overlaps the island, stand on the upper surface.
     for (const terrain of Object.values(islandTiers)) {

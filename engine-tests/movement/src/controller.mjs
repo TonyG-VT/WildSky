@@ -16,7 +16,7 @@ import {
 } from './math.mjs';
 import { WORLD_FRAME } from './frames.mjs';
 
-export const CHAR_MASK = G.STATIC | G.FERRY | G.BARREL | G.TRELLIS | G.DOCK | G.THIN;
+export const CHAR_MASK = G.STATIC | G.FERRY | G.BARREL | G.TRELLIS | G.DOCK | G.THIN | G.WALK_ONLY;
 
 export const DEFAULTS = {
     radius: 0.28,            // 0.56 m wide: M1's bakery check

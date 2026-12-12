@@ -191,7 +191,7 @@ export async function createMorningWorld(root: Entity, installed: Entity[], tier
     );
     const spring = root.findByName('AWST_Trunk') as Entity | null;
     if (spring?.render) trees.push(...surfaces(spring.render));
-    const lanes = ['windmill', 'clock-tower', 'houses', 'square', 'water', 'bakery', 'way-in'];
+    const lanes = ['windmill', 'clock-tower', 'houses', 'square', 'water', 'bakery', 'way-in', 'map-room'];
     const world = buildIslandWorld(
         ammo,
         structureIndex.collision,

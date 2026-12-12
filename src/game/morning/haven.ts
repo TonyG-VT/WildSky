@@ -1,4 +1,4 @@
-import { Entity, StandardMaterial, type RenderComponent } from 'playcanvas';
+import { Entity, Mesh, SEMANTIC_NORMAL, TYPE_INT8, StandardMaterial, type RenderComponent } from 'playcanvas';
 import { applyIslandLook } from '../../../engine-tests/greybox/page/island-look.mjs';
 import { createPorchMask, filterPorchTurf } from '../../../engine-tests/greybox/page/porch-mask.mjs';
 import { bindHavenWater, type HavenWaterData } from '../../../engine-tests/greybox/page/haven-water.ts';
@@ -9,7 +9,11 @@ import { Grass, groundDataOf } from '../../world/grass/index.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import type { Shell } from '../shell.ts';
 import { fadeBuntingAtLens } from './bunting.ts';
-import { loadModel } from './props.ts';
+import { containerFor, loadModel } from './props.ts';
+import { applyWorldAnisotropy } from '../../world/texture-filtering.ts';
+import { mountMarket } from '../../../engine-tests/greybox/library/aw-haven-square-v16/square-v38-game.mjs';
+import { bakeryJamb } from './bakery-depth.mjs';
+import { dressMarketEdge } from './market-edge.mjs';
 
 const base = import.meta.env.BASE_URL + 'morning-assets/';
 export interface Haven {
@@ -70,6 +74,46 @@ async function waterLook(shell: Shell, sky: Sky, root: Entity, river: Entity) {
         app.off('prerender', update);
         for (const material of water.materials) material.destroy();
     });
+    return water;
+}
+
+// v38 cuts only the displayed ground. Its new mesh uses separate vertex streams.
+// Unlike WebGPU, WebGL keeps v40's signed normals in a three-byte field. Expand
+// that field before the cut so each normal starts on an aligned boundary.
+function alignGroundNormals(island: Entity) {
+    const ground = island.findByName('island.ground') as Entity;
+    for (const render of ground.findComponents('render') as RenderComponent[]) {
+        for (const instance of render.meshInstances) {
+            const source = instance.mesh;
+            const fields = source?.vertexBuffer?.format.elements;
+            if (!source || !fields?.some(f => f.name === SEMANTIC_NORMAL && f.dataType === TYPE_INT8 && f.numComponents === 3))
+                continue;
+            const aligned = new Mesh(source.device);
+            for (const field of fields) {
+                const data: number[] = [];
+                source.getVertexStream(field.name, data);
+                if (field.name === SEMANTIC_NORMAL) aligned.setNormals(data.map(x => Math.max(-1, x / 127)));
+                else aligned.setVertexStream(field.name, data, field.numComponents, undefined, field.dataType, field.normalize, field.asInt);
+            }
+            const indices: number[] = [];
+            source.getIndices(indices);
+            aligned.setIndices(indices);
+            aligned.update();
+            instance.mesh = aligned;
+        }
+    }
+}
+
+function marketMaterials(root: Entity) {
+    for (const render of root.findComponents('render') as RenderComponent[]) {
+        for (const { material } of render.meshInstances) {
+            if (!material?.getParameter('marketResponse')) continue;
+            material.shaderChunksVersion = '2.24';
+            // The market declares this uniform for every receiver. Only the
+            // paving actually reads it and receives live values from the clock.
+            if (!material.getParameter('marketDawn')) material.setParameter('marketDawn', 0);
+        }
+    }
 }
 
 // The chooser and direct visits use the same scenery. Attach it only when all the pieces are ready.
@@ -88,24 +132,47 @@ export async function loadHaven(shell: Shell, sky: Sky): Promise<Haven> {
     try {
         // Keep the island first. Walking and the sight tests read it separately.
         const island = await add('island');
-        await add('tower', false);
-        await add('mill', false);
+        await add('tower');
+        await add('mill');
         const river = await add('water');
         const springTree = await add('tree', false);
-        const square = await add('square', false);
-        fadeBuntingAtLens(square);
+        const square = await containerFor(app, url('square'));
+        applyWorldAnisotropy(square, tier, app.graphicsDevice.maxAnisotropy);
+        const walk = await data('square-v38-walk.json');
         await add('houses');
         const lamp = await add('path-lamp-v37', false);
         const { ground } = await data('path-lamp-seats.json');
         lamp.translate(0, ground[tier].offsetY, 0);
-        const bakery = await add('bakery', false);
+        const bakery = await add('bakery');
+        bakeryJamb(bakery, tier);
         bakery.findByName('bakery.door')?.rotateLocal(0, 88, 0);
-        await add('wayIn', false);
+        await add('wayIn');
+        await add('map-room');
         await loadPlants(shell, root, springTree, url('plants'));
-        await waterLook(shell, sky, root, river);
+        const water = await waterLook(shell, sky, root, river);
         // Grass attaches to the live scene. Install its GLSL instancing shader
         // before yielding to the next frame, even during the loading cover.
         const grass = await groundLook(shell, sky, island, root);
+        // v38 fits the visible paving against island.ground by searching app.root.
+        // Give it the island synchronously, after grass sampling. The chooser
+        // takes ownership of the detached town. The walk floor stays in c18.
+        if (app.graphicsDevice.isWebGL2) alignGroundNormals(island);
+        app.root.addChild(root);
+        try {
+            const market = mountMarket(app, square, walk, () => sky.time());
+            market.entity.reparent(root);
+            if (!market.cut.surfaces.some(s => s.changed_triangles > 0)) throw new Error('Missing market ground fit');
+            installed.push(market.entity);
+            marketMaterials(market.entity);
+            dressMarketEdge(app, market.entity);
+            fadeBuntingAtLens(market.entity);
+            const wells = market.entity.find(n => /well.*water/i.test(n.name)) as Entity[];
+            for (const well of wells) {
+                if (well.render) water.add('still', well.render.meshInstances, () => ({ x: 1, z: 0 }));
+            }
+        } finally {
+            app.root.removeChild(root);
+        }
         installHavenGL(shell.stage.device, root, grass);
         return { root, installed };
     } catch (error) {

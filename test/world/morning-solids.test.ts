@@ -15,8 +15,14 @@ it('keeps the well cover and stone banks in the morning world, with clear paths 
     ], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
     const world = buildIslandWorld(await loadAmmo(), built.collision, built.collisionBytes,
         [bed], [], ['square', 'water']);
-    const well = world.ray([-56, 6.5, 17], [-56, 0.1, 17]);
+    // The v38 well has solid roof tiles and a winch above the shaft. Probe each layer separately.
+    const roof = world.ray([-56, 6.5, 17], [-56, 0.1, 17]);
+    expect(world.infoOf(roof.id)?.part).toBe('square.solid.well-terracotta');
+    const winch = world.ray([-56, 2, 17], [-56, 0.1, 17]);
+    expect(world.infoOf(winch.id)?.part).toBe('square.solid.well-winch-parts-wood-hewn');
+    const well = world.ray([-56, 1, 17], [-56, 0.1, 17]);
     expect(world.infoOf(well.id)?.part).toBe('square.well.keep-out');
+    expect(well.point[1]).toBeCloseTo(0.74, 2);
     const kerb = world.ray([-45, 0.23, -67], [-46.5, 0.23, -67]);
     expect(world.infoOf(kerb.id)?.part).toBe('water.hill.kerb');
     const spring = world.ray([-78.2828, 20.33, -72.8988], [-78.2828, 19.13, -72.8988]);

@@ -26,12 +26,12 @@ const built = JSON.parse(readFileSync(resolve(grey, 'data/built-pieces.json')));
 function model(name, id, entry, limit = 512) {
     assets.set(name + '.glb', () => browserModel(lockedFile(id, entry), entry.sha256, cache, limit));
 }
-function displays(name, id, paired = false) {
+function displays(name, id, limit = 512) {
     const files = lock.entries[id].files;
     const { high, low } = displayFiles(id, files.map(f => f.path));
-    if (paired && !low) throw new Error('Missing low tier for ' + id);
-    model(name, id, files.find(f => f.path === (paired ? high : low ?? high)));
-    if (paired) model(name + '-low', id, files.find(f => f.path === low));
+    if (name !== 'tree' && !low) throw new Error('Missing low tier for ' + id);
+    model(name, id, files.find(f => f.path === high), limit);
+    if (low) model(name + '-low', id, files.find(f => f.path === low));
 }
 function sidecar(id, name, output = name) {
     const entry = lock.entries[id].files.find(f => f.path.endsWith('/' + name));
@@ -44,14 +44,16 @@ const houses = 'aw-haven-houses-v19';
 const water = 'aw-haven-water-v10';
 model('child', 'aw-skywright', cast['aw-skywright']);
 model('tassel', 'aw-tassel', cast['aw-tassel']);
-displays('island', island, true);
-displays('houses', houses, true);
-displays('plants', plants, true);
-displays('water', water, true);
+displays('island', island);
+displays('houses', houses);
+displays('plants', plants);
+displays('water', water);
 displays('tree', 'aw-haven-spring-tree');
 displays('mill', 'aw-haven-windmill-v2');
 displays('tower', 'aw-haven-clock-tower');
-displays('square', 'aw-haven-square-v16');
+displays('square', 'aw-haven-square-v16', 2048);
+displays('map-room', 'aw-haven-map-room', 2048);
+sidecar('aw-haven-square-v16', 'square-v38-walk.json');
 displays('bakery', 'aw-haven-bakery-v6');
 displays('wayIn', 'aw-haven-way-in');
 sidecar(houses, 'path-lamp-v37.bin', 'path-lamp-v37.glb');

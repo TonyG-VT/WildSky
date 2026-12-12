@@ -68,6 +68,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
     }
     async function walk(xx, zz) {
         const [fromX, fromZ] = await player();
+        const atWell = zz > 16 && xx > -58;
         // From the roost, use the village lane between the closed houses, then the hill trail.
         // This is the playtester's itinerary. The game never drives the child along it.
         if (fromX > -15 && xx < -85) {
@@ -79,6 +80,8 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         } else if (fromZ < -35 && zz > 0 && xx < -55) {
             // Leave Mara's hill on the southern path, and come to Bea from the west of her stall.
             if (await page.evaluate(() => window.__game.morning.read().position[1] > 14)) {
+                // Pass the road arrow before rounding the v32 deck post.
+                await walkLeg(-91.59, -45.78);
                 await walkLeg(-91.32, -45.7);
                 await face(0);
                 await hold(0, 0.8, 850);
@@ -91,8 +94,19 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 [-68.4, -22.6], [-72.8, 1], [-72.8, 2.2], [-65.2, 4.6],
             ];
             for (const [x, z] of toMarket) await walkLeg(x, z);
+        } else if (fromZ < 8 && atWell) {
+            // From the scales, pass stand 4 on the way to stand 5. The
+            // straight line to the last stack cuts across the v38 well.
+            await walkLeg(-64.4, 7);
+            await walkLeg(-61.68, 11.88);
         }
         await walkLeg(xx, zz);
+        // Turn towards the stack on the lip. Arriving facing away backs
+        // the camera into the well and leaves the stack outside the view.
+        if (atWell) {
+            await face(115);
+            await wait(450);
+        }
     }
     async function walkLeg(xx, zz, { pullUp = false } = {}) {
         const read = () => page.evaluate(() => {
@@ -285,8 +299,11 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         } else if (back) {
             path.reverse();
         }
+        // Use the dial's standing point at the top of the ladder. The usual
+        // 36 cm approach puts the child's shoulder inside the v32 timber.
+        const reach = dest === 'Mill brake' && !back ? 0.56 : 0.36;
         for (const [i, point] of path.entries()) {
-            await walk(point[0], point[1] + (i === path.length - 1 ? 0.36 : 0));
+            await walk(point[0], point[1] + (i === path.length - 1 ? reach : 0));
         }
         await face(180);
         await wait(300);
@@ -454,9 +471,11 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 // Count from a view of the whole panel. A close camera can put the driver's shoulder
                 // between the mill and the screen, or leave some of the sockets outside the picture.
                 let braces = 0;
-                for (const yaw of [-75, -60, -120, -165, -150, -135, -105, 120]) {
+                // Look between the v32 ladder and the diagonal brace. Let the
+                // camera finish moving outward before reading the sockets.
+                for (const yaw of [150, 145, 155, 140, 160, 170, 180, 120]) {
                     await face(yaw);
-                    await wait(550);
+                    await wait(1200);
                     if (await page.locator('.morning-notch[data-on="installed"][hidden]').count()) continue;
                     if (!(await visible('dial')) || !(await visible('brake'))) continue;
                     if (!(await page.evaluate(() => window.__game.morning.read().picture.clear))) continue;

@@ -14,7 +14,7 @@ import { spotsOf } from './spots.mjs';
 
 export const STEP = 1 / 60;
 export const WHEEL_DEGREES_PER_SECOND = 14;
-export const GROUPS = { static: G.STATIC, thin: G.THIN, ferry: G.FERRY, trellis: G.TRELLIS, dock: G.DOCK };
+export const GROUPS = { static: G.STATIC, thin: G.THIN, walkOnly: G.WALK_ONLY, ferry: G.FERRY, trellis: G.TRELLIS, dock: G.DOCK };
 
 export class GreyWorld extends AmmoWorld {
     /** An indexed concave shape. The wheel moves its rigid transform around the axle. */

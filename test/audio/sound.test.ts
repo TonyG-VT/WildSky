@@ -20,6 +20,7 @@ function fakeMixer(): Mixer & { played: Played[]; muted: boolean; music: number;
     const m = {
         played, muted: false, music: 1, speakingNow: 0, woke: 0,
         running: () => running,
+        audioTime: () => 0,
         wake() { m.woke++; running = true; },
         onRunning() { /* not needed */ },
         load: async (url: string) => (url.includes('missing') ? null : ({ duration: 2, url } as unknown as AudioBuffer)),

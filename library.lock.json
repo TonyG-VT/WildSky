@@ -33,6 +33,56 @@
         }
       ]
     },
+    "aw-sound-music-haven-day": {
+      "version": "1.0.0",
+      "kind": "sound",
+      "title": "Highwind Haven by day (Theme 4)",
+      "record_sha256": "04ab3e550e3b681770a7b0d99e5258cbf7b57e267b4e3f5776ce38e0cf8e2392",
+      "library_commit": "34eb38eb78ed5ae4da04e392904dfbac4e09d0f8",
+      "library_dirty": false,
+      "used_at": "2026-12-12T02:37:48.685Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "unknown",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-sound-music-haven-day/theme-4.ogg",
+          "role": "game-ready",
+          "bytes": 573069,
+          "sha256": "8053e9fca76a82bbaf76280c57e42a731a060783ce15b2ac824adb7009ee643a",
+          "from": "library:entries/aw-sound-music-haven-day/files/theme-4.ogg"
+        }
+      ]
+    },
+    "aw-sound-music-haven-night": {
+      "version": "1.0.0",
+      "kind": "sound",
+      "title": "Highwind Haven by night (Theme 9)",
+      "record_sha256": "8601a5ab78b983b54017b995167102ded95d0bf38b40120b17c66c806142a169",
+      "library_commit": "34eb38eb78ed5ae4da04e392904dfbac4e09d0f8",
+      "library_dirty": false,
+      "used_at": "2026-12-12T02:37:49.373Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "unknown",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-sound-music-haven-night/theme-9.ogg",
+          "role": "game-ready",
+          "bytes": 454244,
+          "sha256": "c5f7a343e49b7afce07f62a1b5b32592b5dde5764b2b6e372705271999b36fef",
+          "from": "library:entries/aw-sound-music-haven-night/files/theme-9.ogg"
+        }
+      ]
+    },
     "aw-world-far-islands": {
       "version": "1.0.0",
       "kind": "model",

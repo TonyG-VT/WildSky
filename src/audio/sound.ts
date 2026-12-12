@@ -30,6 +30,8 @@ import { EMPTY_VOICE_INDEX, checkVoiceIndex, pickClip, wordsOf, type VoiceIndex 
 export type SoundKind = 'music' | 'voice' | 'sound';
 
 export interface PlayOptions {
+    /** Start at this audio time (seconds) when lining up preloaded recordings. */
+    readonly at?: number;
     /** The mixer's bus. Default: voice for a voice, beds for music, effects for a sound. */
     readonly bus?: Bus;
     readonly loop?: boolean;
@@ -47,7 +49,7 @@ export interface PlayOptions {
 export interface SoundHandle {
     stop(seconds?: number): void;
     /** Changes the sound's own level (the menu's volume stays on top). */
-    setGain(gain: number, seconds?: number): void;
+    setGain(gain: number, seconds?: number, at?: number): void;
 }
 
 /** A recorded voice starting or stopping, for whoever moves a mouth with it. */
@@ -96,6 +98,9 @@ export interface Sound {
     off(): boolean;
     /** Reads and decodes a recording (each address once). Null when it can't be played. */
     load(url: string): Promise<AudioBuffer | null>;
+    /** Schedule a decoded recording and its gain on the same audio clock. */
+    audioTime(): number;
+    start(buffer: AudioBuffer, kind: SoundKind, options: PlayOptions): SoundHandle | null;
     /** Plays a recording now, off the game clock (the menu's own sounds). Null while sound isn't running. */
     play(url: string, kind: SoundKind, options?: PlayOptions): Promise<SoundHandle | null>;
     /** Plays a recording on the game clock: pause, speed, a jump and a rewind reach it. */
@@ -123,7 +128,7 @@ export interface SoundOptions {
 }
 
 /** The clock speeds a recording can play at and still sound like itself; faster or slower is a bot or a skip: silent. */
-const canHear = (rate: number): boolean => rate >= 0.5 && rate <= 2;
+export const canHear = (rate: number): boolean => rate >= 0.5 && rate <= 2;
 const DEFAULT_BUS: Readonly<Record<SoundKind, Bus>> = { voice: 'voice', music: 'beds', sound: 'effects' };
 /** The line id a button's word is recorded under in the voice index. */
 export const wordLineId = (id: string): string => `screen.${id}`;
@@ -192,6 +197,7 @@ export function createSound(options: SoundOptions): Sound {
         let entry: Live | null = null;
         const playing = mixer.play(buffer, {
             bus: o.bus ?? DEFAULT_BUS[kind], loop: o.loop ?? false, gain: base * kindGain(kind), music: kind === 'music',
+            ...(o.at === undefined ? {} : { at: o.at }),
             ...(o.offset === undefined ? {} : { offset: o.offset }), ...(o.rate === undefined ? {} : { rate: o.rate }),
             ...(o.fadeIn === undefined ? {} : { fadeIn: o.fadeIn }), ...(o.pan === undefined ? {} : { pan: o.pan }),
             ...(o.highpass === undefined ? {} : { highpass: o.highpass }), ...(o.what === undefined ? {} : { what: o.what }),
@@ -203,7 +209,7 @@ export function createSound(options: SoundOptions): Sound {
         if (kind !== 'music') live.add(entry);
         return {
             stop(seconds) { if (entry) live.delete(entry); playing.stop(seconds); },
-            setGain(gain, seconds) { if (entry) entry.base = gain; playing.setGain(gain * kindGain(kind), seconds); }
+            setGain(gain, seconds, at) { if (entry) entry.base = gain; playing.setGain(gain * kindGain(kind), seconds, at); }
         };
     }
 
@@ -259,6 +265,8 @@ export function createSound(options: SoundOptions): Sound {
         },
         off: () => soundIsOff(settings, audible && mixer.running()),
         load: (url) => (audible ? mixer.load(url) : Promise.resolve(null)),
+        audioTime: () => mixer.audioTime(),
+        start: (buffer, kind, o) => audible ? start(buffer, kind, o) : null,
         async play(url, kind, o = {}) {
             if (!audible) return null;
             const buffer = await mixer.load(url);

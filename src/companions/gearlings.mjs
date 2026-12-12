@@ -2,6 +2,7 @@ import {
     STEP, add, angleDelta, clamp, DEG, dirOf, distance, distanceH, dot, headingOf, lengthH,
     lerp3, moveAngle, mul, seeded, spring, sub, toLocal, toWorld, unitH, wrapDeg,
 } from './math.mjs';
+import { fitFlock } from './footprints.mjs';
 import { ChildTrail, PoseHistory, sampleSpeed } from './history.mjs';
 import { gearlingOptions, GEARLING_TYPES, MAX_GEARLINGS } from './settings.mjs';
 import { validateChild } from './types.mjs';
@@ -13,8 +14,18 @@ import { NavGrid } from '../../engine-tests/movement/src/nav.mjs';
 function slotsFor(count) {
     const out = [];
     const inner = Math.min(count, 5);
-    const angles = count === 1 ? [-35] : count === 2 ? [-42, 42] : Array.from({ length: inner }, (_, i) => -60 + 120 * i / Math.max(1, inner - 1));
+    // In a single row of four the long tractor and boat need the two
+    // outside lanes to clear the benches. Keep the same four angles.
+    const angles = count === 1 ? [-35] : count === 2 ? [-42, 42]
+        : count === 4 ? [20, -20, 60, -60]
+        : Array.from({ length: inner }, (_, i) => -60 + 120 * i / Math.max(1, inner - 1));
     for (let i = 0; i < count; i++) out.push({ angle: angles[i % angles.length], radiusFactor: i >= 5 ? 1 : 0 });
+    // Leave the long boat between two smaller neighbors. The tractor and
+    // flyer start in the second row without changing the follower roster.
+    if (count === MAX_GEARLINGS) {
+        [out[2], out[7]] = [out[7], out[2]];
+        [out[4], out[9]] = [out[9], out[4]];
+    }
     return out;
 }
 
@@ -148,11 +159,13 @@ export class GearlingFlock {
         this.headingSince = null;
         this.slots = slotsFor(this.count);
         const random = seeded(this.seed);
+        const bodies = fitFlock(this.settings, this.count);
         const kinds = options.kinds ?? ['wheel', 'hopper', 'crawler', 'tractor'];
         this.agents = Array.from({ length: this.count }, (_, index) => {
             const kind = kinds[index % kinds.length];
             return {
                 id: options.ids?.[index] ?? `gearling-${index + 1}`,
+                body: bodies[index],
                 index, kind, type: typeFor(kind),
                 reaction: clamp((this.settings.reactionMinS + random() * (this.settings.reactionMaxS - this.settings.reactionMinS)) * (typeFor(kind).reactionFactor ?? 1), this.settings.reactionMinS, this.settings.reactionMaxS),
                 clipPhase: random() * 4,
@@ -176,15 +189,15 @@ export class GearlingFlock {
         this.agents.forEach((agent) => {
             let point = this.starts?.[agent.index] ?? arcPoint(this.slots[agent.slot], child, this.settings);
             let ground = this.world.groundAt(point[0], point[2], child.pos[1]);
-            const s = this.settings;
+            const s = agent.body;
             // A vertical ray at the ideal slot can land on top of a bench.
             // Start within a step of the child and leave room for later slots.
             if (!this.starts && this.world.staticGround && (!ground
                 || ground.y - child.pos[1] > s.maxStep || child.pos[1] - ground.y > s.maxDrop)) {
-                const occupied = this.agents.filter(other => other !== agent).map(other =>
+                const occupied = this.agents.map(other =>
                     other.index < agent.index ? other.pos : arcPoint(this.slots[other.slot], child, s));
                 const free = followPoint(this.world, this.slots[agent.slot], child, s, true)
-                    .find(candidate => occupied.every(p => distanceH(p, candidate) >= s.peerClearance));
+                    .find(candidate => occupied.every((p, i) => i === agent.index || distanceH(p, candidate) >= s.gaps[i]));
                 if (free) {
                     point = free;
                     ground = this.world.groundAt(point[0], point[2], child.pos[1]);
@@ -195,8 +208,8 @@ export class GearlingFlock {
             agent.frame = ground?.frame ?? null;
             if (!agent.controller && typeof this.world.world?.contacts === 'function' && typeof this.world.world?.depth === 'function') {
                 agent.controller = new Controller(this.world.world, {
-                    radius: this.settings.capsuleRadius,
-                    height: this.settings.capsuleHeight,
+                    radius: agent.body.capsuleRadius,
+                    height: agent.body.capsuleHeight,
                     stepUp: this.settings.maxStep,
                     stepDown: this.settings.maxDrop,
                     maxSlope: this.settings.maxSlopeDeg,
@@ -257,7 +270,7 @@ export class GearlingFlock {
         }
         if (agent.goalOverride && agent.goalOverride.until >= this.now) return { point: agent.goalOverride.point.slice(), state: null, clip: null, look: null, hold: false };
         if (agent.goalCache && this.now < agent.nextGoalAt) return { point: agent.goalCache.slice(), state: null, clip: null, look: null, hold: false };
-        const point = followPoint(this.world, this.slots[agent.slot], delayed, this.settings)
+        const point = followPoint(this.world, this.slots[agent.slot], delayed, agent.body)
             ?? this.trail.behindAt(delayed.pos, this.settings.childClearance + 0.25)
             ?? delayed.pos.slice();
         agent.goalCache = point.slice();
@@ -291,7 +304,7 @@ export class GearlingFlock {
         const u = clamp(hop.elapsed / this.settings.hopDurationS, 0, 1);
         const target = lerp3(hop.from, hop.to, u);
         target[1] += 4 * hop.height * u * (1 - u);
-        const hit = sweepCapsule(this.world, agent.pos, target, this.settings);
+        const hit = sweepCapsule(this.world, agent.pos, target, agent.body);
         let allowed = target;
         if (hit.hit) {
             const d = sub(target, agent.pos);
@@ -342,7 +355,7 @@ export class GearlingFlock {
     }
 
     planAround(agent, target, delayed) {
-        const candidates = [target, ...followPoint(this.world, this.slots[agent.slot], delayed, this.settings, true)
+        const candidates = [target, ...followPoint(this.world, this.slots[agent.slot], delayed, agent.body, true)
             .filter((point) => distanceH(point, target) > 0.01)].slice(0, 8);
         let best = null;
         agent.navUntil = this.now + 1;
@@ -355,7 +368,7 @@ export class GearlingFlock {
                 maxZ: Math.max(agent.pos[2], candidate[2]) + margin,
             };
             const nav = new NavGrid(this.world.world, {
-                bounds, cell: 0.2, radius: this.settings.capsuleRadius, height: this.settings.capsuleHeight,
+                bounds, cell: 0.2, radius: agent.body.capsuleRadius, height: agent.body.capsuleHeight,
                 stepUp: this.settings.maxStep, maxSlope: this.settings.maxSlopeDeg,
                 mantle: [1e9, 1e9 + 1], drop: this.settings.maxDrop, mask: agent.controller?.mask ?? this.world.mask,
             });
@@ -383,8 +396,8 @@ export class GearlingFlock {
     // One step limits the height change at the wheels, not the difference
     // in elevation between the child and a spot across a sloping formation.
     restingSpot(agent, pose, slot) {
-        const s = this.settings;
-        const reserved = this.agents.filter(a => a !== agent).map(a => a.restGoal ?? a.pos);
+        const s = agent.body;
+        const reserved = this.agents.map(a => a.restGoal ?? a.pos);
         const grade = Math.tan(s.maxSlopeDeg * DEG);
         const centreHeight = s.capsuleHeight / 2 + s.groundQueryClearance;
         let best = Infinity, spot = null;
@@ -395,7 +408,7 @@ export class GearlingFlock {
             for (const extra of [0, -0.2, 0.3, 0.6, 0.9, 1.2]) {
                 const reach = s.followRadius + extra;
                 const point = add(pose.pos, mul(direction, reach));
-                if (reserved.some(other => distanceH(point, other) < s.peerClearance)) continue;
+                if (reserved.some((other, i) => i !== agent.index && distanceH(point, other) < s.gaps[i] - 1e-6)) continue;
                 const slotPenalty = 0.18 * distanceH(point, slot);
                 if (distanceH(point, agent.pos) + slotPenalty >= best) continue;
                 const ground = walkableGround(this.world, point[0], point[2], pose.pos[1] + s.maxStep, s.maxSlopeDeg);
@@ -411,7 +424,7 @@ export class GearlingFlock {
     }
 
     proposeTerrain(agent, delayed, dt) {
-        const s = this.settings;
+        const s = agent.body;
         const speed = sampleSpeed(delayed);
         const walking = speed > 0.05;
         const slot = this.slots[agent.slot];
@@ -451,7 +464,6 @@ export class GearlingFlock {
         const s = this.settings;
         const front = dirOf(child.yaw), right = dirOf(child.yaw + 90);
         const clearance = s.childClearance + s.queueGap;
-        const exitRadius = s.frontCheckRadius + 0.35;
         const entryCos = Math.cos((s.frontHalfAngleDeg + 12) * DEG);
         for (let pass = 0; pass < 8; pass++) {
             let changed = false;
@@ -460,6 +472,10 @@ export class GearlingFlock {
                 const radius = lengthH(offset);
                 // Begin clearing the way before the child resumes walking.
                 // Near the rim, moving straight out is shorter than circling.
+                // With a step between them, the body can catch on the edge
+                // before it clears the child's path. Allow for its full reach.
+                const onSlope = Math.abs(a.pos[1] - child.pos[1]) > s.maxStep;
+                const exitRadius = s.frontCheckRadius + 0.35 + (onSlope ? a.body.capsuleRadius : 0);
                 const sinceTurn = this.now - (a.turnRoundAt ?? -Infinity);
                 const inFront = pass === 0 && sinceTurn > s.turnRoundGraceS - s.reactionMinS
                     && radius < exitRadius && dot(offset, front) > radius * entryCos;
@@ -478,8 +494,8 @@ export class GearlingFlock {
                     const b = this.agents[j];
                     const apart = sub(a.proposed, b.proposed);
                     const gap = lengthH(apart);
-                    if (gap >= s.peerClearance - 1e-6) continue;
-                    const push = mul(gap > 1e-8 ? unitH(apart) : right, (s.peerClearance - gap) / 2);
+                    if (gap >= a.body.gaps[j] - 1e-6) continue;
+                    const push = mul(gap > 1e-8 ? unitH(apart) : right, (a.body.gaps[j] - gap) / 2);
                     a.proposed = add(a.proposed, push);
                     b.proposed = sub(b.proposed, push);
                     changed = true;
@@ -492,7 +508,7 @@ export class GearlingFlock {
     }
 
     moveOnTerrain(agent, child, limit) {
-        const s = this.settings;
+        const s = agent.body;
         const move = sub(agent.proposed, agent.pos);
         agent.proposed = agent.pos.slice();
         if (lengthH(move) < 1e-8) return;
@@ -509,9 +525,9 @@ export class GearlingFlock {
             const childGap = distanceH(end, child.pos);
             if (childGap < s.childClearance + s.collisionSkin && childGap < distanceH(agent.pos, child.pos)) continue;
             // Reserve accepted moves and the old positions of peers that
-            // might still be blocked. Keep 1 cm beyond the 50 cm minimum.
+            // might still be blocked. Keep the original 51 cm floor for stand-ins.
             if (this.agents.some(other => other !== agent &&
-                distanceH(end, other.index < agent.index ? other.proposed : other.pos) < 0.51)) continue;
+                distanceH(end, other.index < agent.index ? other.proposed : other.pos) < Math.max(0.51, s.separation + other.body.separation))) continue;
             if (point[1] - agent.pos[1] > 0.01) agent.skillNow = agent.type.stepSkill;
             agent.proposed = end;
             return;
@@ -520,7 +536,11 @@ export class GearlingFlock {
     }
 
     propose(agent, delayed, child, context, dt) {
-        const settings = this.settings;
+        const settings = agent.body;
+        // The step probe asks where the wheels can land. Using the full
+        // bow here catches a stair before the wheels can climb its riser.
+        // The island controller and terrain sweep use the full body.
+        const footing = this.steps === 'skills' ? this.settings : settings;
         if (agent.hop && this.moveHop(agent, dt)) return;
         let goal = this.goalFor(agent, delayed, context);
         agent.skillNow = null;
@@ -532,7 +552,7 @@ export class GearlingFlock {
         const belowTrail = agent.pos[1] < delayed.pos[1] - settings.maxStep;
         let direct = agent.directResult && this.now < agent.directUntil && distanceH(agent.directGoal, originalGoal) < 1e-9
             ? agent.directResult
-            : agent.controller ? { ok: true, ground: null, target: originalGoal } : directMove(this.world, agent.pos, originalGoal, settings);
+            : agent.controller ? { ok: true, ground: null, target: originalGoal } : directMove(this.world, agent.pos, originalGoal, footing);
         if (agent.directResult !== direct) {
             agent.directResult = direct;
             agent.directGoal = originalGoal.slice();
@@ -590,10 +610,10 @@ export class GearlingFlock {
         if (agent.route.length) for (const other of this.agents) {
             if (other === agent || !other.route.length || distanceH(other.route[0], agent.route[0]) > 1e-6) continue;
             const otherDistance = distanceH(other.pos, agent.route[0]);
-            if (otherDistance < goalDistance - 1e-6 && distanceH(other.pos, agent.pos) < settings.peerClearance + settings.queueGap) wanted = 0;
+            if (otherDistance < goalDistance - 1e-6 && distanceH(other.pos, agent.pos) < settings.gaps[other.index] + settings.queueGap) wanted = 0;
         }
         for (const other of this.agents) {
-            if (other === agent || distanceH(other.pos, agent.pos) >= settings.peerClearance + settings.queueGap) continue;
+            if (other === agent || distanceH(other.pos, agent.pos) >= settings.gaps[other.index] + settings.queueGap) continue;
             const climbing = agent.route.length || other.route.length || agent.trailMode || other.trailMode || agent.skillNow || other.skillNow;
             const otherBusy = other.commandSpeed > 0.05 || !!other.hop;
             const ahead = dot(unitH(sub(other.pos, agent.pos)), toGoal) > 0.1;
@@ -614,8 +634,8 @@ export class GearlingFlock {
             for (const other of this.agents) {
                 if (other === agent) continue;
                 const apart = sub(agent.pos, other.pos), d = lengthH(apart);
-                if (d < settings.peerClearance + 0.05 && d > 1e-6) {
-                    const away = mul(unitH(apart), (settings.peerClearance + 0.05 - d) * 1.5);
+                if (d < settings.gaps[other.index] + 0.05 && d > 1e-6) {
+                    const away = mul(unitH(apart), (settings.gaps[other.index] + 0.05 - d) * 1.5);
                     steer[0] += away[0]; steer[2] += away[2];
                 }
             }
@@ -667,7 +687,7 @@ export class GearlingFlock {
         for (const angle of angles) {
             const d = angle === 0 ? direction : rotateH(direction, angle);
             const raw = add(agent.pos, mul(d, Math.min(agent.commandSpeed * dt, goalDistance)));
-            const result = directMove(this.world, agent.pos, raw, settings, stepAllow, Math.max(0, localRise));
+            const result = directMove(this.world, agent.pos, raw, footing, stepAllow, Math.max(0, localRise));
             if (!result.ok) {
                 agent.moveFailure = { angle, why: result.why, rise: result.rise ?? null, probeRise: localRise, skill: agent.skillNow, groundY: result.ground?.y ?? null, hitId: result.hit?.id ?? null, normal: result.hit?.normal ?? null };
                 continue;
@@ -697,20 +717,20 @@ export class GearlingFlock {
     perhapsRejoin(agent, child, camera, seen) {
         const offset = sub(agent.pos, child.pos);
         const behind = dot(offset, dirOf(child.yaw)) < 0;
-        agent.visible = seen(add(agent.pos, [0, 0.25, 0]), this.settings.rejoinRadius);
+        agent.visible = seen(add(agent.pos, [0, 0.25, 0]), agent.body.rejoinRadius);
         if (distanceH(agent.pos, child.pos) > this.settings.rejoinDistance && behind && !agent.visible) {
             if (agent.outSince === null) agent.outSince = this.now;
         } else agent.outSince = null;
         if (agent.outSince === null || this.now - agent.outSince <= this.settings.rejoinOutOfViewS) return;
         const point = findRejoinSpot({
             world: this.world, child: child.pos, camera,
-            radius: this.settings.rejoinRadius,
+            radius: agent.body.rejoinRadius,
             reaches: this.settings.rejoinReaches, ways: this.settings.rejoinWays,
-            lift: this.settings.capsuleHeight / 2, maxSlopeDeg: this.settings.maxSlopeDeg,
+            lift: 0.25, bodyRadius: agent.body.capsuleRadius, maxSlopeDeg: this.settings.maxSlopeDeg,
             maxDrop: this.settings.maxDrop,
             reserved: [
                 { pos: child.pos, gap: this.settings.childClearance },
-                ...this.agents.filter((other) => other !== agent).map((other) => ({ pos: other.pos, gap: this.settings.peerClearance })),
+                ...this.agents.filter((other) => other !== agent).map((other) => ({ pos: other.pos, gap: agent.body.gaps[other.index] })),
             ],
             middle: camera?.middle ?? { x: child.pos[0] + dirOf(child.yaw)[0] * 2, z: child.pos[2] + dirOf(child.yaw)[2] * 2 },
         });
@@ -729,7 +749,7 @@ export class GearlingFlock {
 
     constrain(agent, child) {
         if (agent.carried) return;
-        const settings = this.settings;
+        const settings = agent.body;
         const apart = sub(agent.proposed, child.pos), d = lengthH(apart);
         if (d < settings.childClearance) {
             const away = d > 1e-6 ? unitH(apart) : dirOf(child.yaw + 180);
@@ -745,14 +765,14 @@ export class GearlingFlock {
             const a = this.agents[i], b = this.agents[j];
             if (a.carried || b.carried) continue;
             const delta = sub(a.proposed, b.proposed), d = lengthH(delta);
-            if (d >= settings.peerClearance) continue;
+            if (d >= a.body.gaps[j]) continue;
             const away = d > 1e-6 ? unitH(delta) : dirOf((i * 73 + j * 31) % 360);
             const aFront = distanceH(a.proposed, a.originalTarget ?? a.pos) < distanceH(b.proposed, b.originalTarget ?? b.pos);
             const movers = aFront ? [[b, -1]] : [[a, 1]];
-            const correction = (settings.peerClearance - d) / movers.length;
+            const correction = (a.body.gaps[j] - d) / movers.length;
             for (const [agent, sign] of movers) {
                 const point = add(agent.proposed, mul(away, Math.min(correction, settings.maxSpeed * STEP) * sign));
-                const result = directMove(this.world, agent.proposed, point, settings);
+                const result = directMove(this.world, agent.proposed, point, agent.body);
                 if (!result.ok) continue;
                 const drop = agent.proposed[1] - result.ground.y;
                 if (!agent.hop && Math.abs(drop) > 0.04) continue;

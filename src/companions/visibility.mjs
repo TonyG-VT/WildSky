@@ -14,7 +14,7 @@ export function visibilityOf(camera) {
     return () => true;
 }
 
-export function findRejoinSpot({ world, child, camera, radius, reaches, ways, lift, maxSlopeDeg, maxDrop = Infinity, reserved = [], middle = null }) {
+export function findRejoinSpot({ world, child, camera, radius, bodyRadius = radius, reaches, ways, lift, maxSlopeDeg, maxDrop = Infinity, reserved = [], middle = null }) {
     const seen = visibilityOf(camera);
     const result = outOfView({
         from: { x: child[0], y: child[1], z: child[2] },
@@ -23,7 +23,8 @@ export function findRejoinSpot({ world, child, camera, radius, reaches, ways, li
         walkable: (x, z) => {
             const ground = walkableGround(world, x, z, child[1], maxSlopeDeg);
             return !!ground && Math.abs(ground.y - child[1]) <= maxDrop
-                && reserved.every((spot) => Math.hypot(x - spot.pos[0], z - spot.pos[2]) >= spot.gap);
+                && reserved.every((spot) => Math.hypot(x - spot.pos[0], z - spot.pos[2]) >= spot.gap)
+                && sphereClear(world, [x, ground.y + bodyRadius + 0.08, z], bodyRadius);
         },
         heightAt: (x, z) => world.groundAt(x, z, child[1])?.y ?? child[1],
         middle: middle ?? camera?.middle ?? null,
@@ -31,8 +32,5 @@ export function findRejoinSpot({ world, child, camera, radius, reaches, ways, li
         ways,
         lift,
     });
-    if (!result) return null;
-    const point = [result.x, result.y, result.z];
-    const centre = [point[0], point[1] + lift, point[2]];
-    return sphereClear(world, centre, radius) ? point : null;
+    return result ? [result.x, result.y, result.z] : null;
 }

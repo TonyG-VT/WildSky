@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { defineConfig } from 'vite';
+import { basisWorker } from './tools/morning/basis-static.mjs';
 import { morningAssets } from './tools/morning/world-assets.mjs';
 import { screenOverrides, wordsFor, type WordId } from './src/core/words.ts';
 
@@ -22,7 +23,7 @@ const build = { copy: process.env['AW_COPY'] ?? 'working copy', commit: commit()
 // vite.config.ts). Every asset stays its own file, so manifests and byte reports see it.
 export default defineConfig({
     base: './',
-    plugins: [morningAssets(), {
+    plugins: [morningAssets(), basisWorker(), {
         name: 'authored-loading-words',
         transformIndexHtml(html, { filename }) {
             const file = join(dirname(filename), 'content/lines/screen.json');

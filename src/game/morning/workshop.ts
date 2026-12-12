@@ -1,6 +1,7 @@
 import { publishChildPose, type Point3 } from '../../core/child-pose.ts';
 import { walkInput, type WalkPad } from './walk-input.ts';
 import { IslandWalk, type WalkFrame } from './island-walk.mjs';
+import { prepareFriends } from './gearlings.ts';
 import { morningCompanions } from './companions.ts';
 import { morningCompanionSettings } from './companion-settings.ts'; // COMPANIONS-2: companion settings only.
 import { createMorningWorld } from './movement-world.ts';
@@ -34,7 +35,6 @@ import {
     containerFor,
     cream,
     floorOf,
-    gearling,
     group,
     iron,
     loadModel,
@@ -58,7 +58,10 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         make = shapes();
     const base = import.meta.env.BASE_URL + 'morning-assets/';
     const installed: Entity[] = [];
+    const companionSettings = morningCompanionSettings(window.location.search);
+    let createFriend: Awaited<ReturnType<typeof prepareFriends>>;
     try {
+        createFriend = await prepareFriends(app, shell.params.tier, companionSettings.gearlingCount);
         for (const model of ['island', 'tower', 'mill', 'water', 'tree', 'square', 'houses', 'bakery', 'wayIn']) {
             const e = await loadModel(app, base + model + '.glb');
             root.addChild(e);
@@ -316,18 +319,26 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
     const footBones = ['L_Foot', 'R_Foot'].map(name => body.findByName(name) as Entity);
     let minBoneMargin = 1;
     // COMPANIONS-2: begin companion block; movement and camera code is unchanged.
-    const companionSettings = morningCompanionSettings(window.location.search);
     const tassel = createTassel(await containerFor(app, base + 'tassel.glb'), {
         seed: 'morning',
         position: [gx, 1, gz],
     });
     root.addChild(tassel.entity);
-    const gearlings = Array.from({ length: companionSettings.gearlingCount }, () => gearling(root, make));
+    const gearlings = Array.from({ length: companionSettings.gearlingCount }, (_, i) => createFriend(root, make, i));
     const companions = morningCompanions(gearlings, tassel);
-    companions.setCount(companionSettings.gearlingCount);
-    function testGearlings(count: 1 | 10) {
+    let revision = 0;
+    async function testGearlings(count: 1 | 10) {
         if (!(shell.params.bot || shell.params.still) || (count !== 1 && count !== 10)) return;
-        while (gearlings.length < count) gearlings.push(gearling(root, make));
+        const request = ++revision;
+        if (count > gearlings.length) {
+            const create = await prepareFriends(app, shell.params.tier, count);
+            if (request !== revision) return;
+            while (gearlings.length < count) {
+                const friend = create(root, make, gearlings.length);
+                sky.addWorldMaterials(friend.entity);
+                gearlings.push(friend);
+            }
+        }
         while (gearlings.length > count) gearlings.pop()!.destroy();
         companions.setCount(count);
     }
@@ -1131,6 +1142,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         publishChildPose(null);
         world.dispose();
         sky.hide();
+        revision++;
+        for (const friend of gearlings) friend.destroy();
         root.destroy();
         lettering.destroy();
         texture.destroy();

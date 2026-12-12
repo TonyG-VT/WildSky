@@ -1,0 +1,468 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.06",
+  "slug": "grabber",
+  "skill": "grips",
+  "colour": "poppy red",
+  "note": "Look C body 6, the grabber cart (grips), poppy red. Built on the shared Gearling parts (tools/art/gearling-crew/crew_parts.py): the cover is the 20 cm block's own skin warped.",
+  "root": "gearling.06",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.5784,
+  "block_edge_m": 0.2,
+  "size_working_m": {
+    "width": 0.3672,
+    "height": 0.5784,
+    "depth": 0.6358
+  },
+  "meshes": {
+    "body": "grabber-body",
+    "shell": "grabber-shell",
+    "glass": "grabber-glass"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "grabber-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "mount": "eye-mount.L",
+      "forward": [
+        -0.0,
+        0.247067,
+        0.968998
+      ],
+      "up": [
+        0.0,
+        0.968998,
+        -0.247067
+      ],
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "upper_shut_deg": 48.233,
+      "lower_shut_deg": -20.671,
+      "radius_m": 0.038,
+      "lid_in_m": 0.038079999999999996,
+      "lid_out_m": 0.039779999999999996,
+      "opening_m": 0.0275,
+      "lip_m": 0.028882,
+      "mount_forward": [
+        0.0,
+        0.190809,
+        0.981627
+      ],
+      "mount_up": [
+        0.0,
+        0.981627,
+        -0.190809
+      ],
+      "upper_open_deg": 28.904,
+      "lower_open_deg": -39.3,
+      "seam_deg": -18.979,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0335,
+      "gaze_up_deg": 3.3039999999999985,
+      "iris_deg": 26.6,
+      "pupil_deg": 11.0,
+      "iris_gap_deg": -1.0,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
+    },
+    "R": {
+      "joint": "eye.R",
+      "mount": "eye-mount.R",
+      "forward": [
+        -0.0,
+        0.247067,
+        0.968998
+      ],
+      "up": [
+        0.0,
+        0.968998,
+        -0.247067
+      ],
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "upper_shut_deg": 48.233,
+      "lower_shut_deg": -20.671,
+      "radius_m": 0.038,
+      "lid_in_m": 0.038079999999999996,
+      "lid_out_m": 0.039779999999999996,
+      "opening_m": 0.0275,
+      "lip_m": 0.028882,
+      "mount_forward": [
+        0.0,
+        0.190809,
+        0.981627
+      ],
+      "mount_up": [
+        0.0,
+        0.981627,
+        -0.190809
+      ],
+      "upper_open_deg": 28.904,
+      "lower_open_deg": -39.3,
+      "seam_deg": -18.979,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0335,
+      "gaze_up_deg": 3.3039999999999985,
+      "iris_deg": 26.6,
+      "pupil_deg": 11.0,
+      "iris_gap_deg": -1.0,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 6.0,
+      "loop": true,
+      "what": "stands working: the arm looks round slowly on its turntable, the claw fidgets"
+    },
+    "drive": {
+      "length": 4.233333333333333,
+      "loop": true,
+      "ground_speed_mps": 0.24935,
+      "what": "drives forward in place: the four wheels, the axle and the chain drum turn; play it faster to go faster"
+    },
+    "turn.left": {
+      "length": 5.866666666666666,
+      "loop": true,
+      "wheel_speed_mps": 0.17993,
+      "turn_deg_per_s": 63.64,
+      "what": "turns on the spot to its left: the wheels of the two sides run opposite ways, the arm leads"
+    },
+    "turn.right": {
+      "length": 5.866666666666666,
+      "loop": true,
+      "wheel_speed_mps": 0.17993,
+      "turn_deg_per_s": 63.64,
+      "what": "turns on the spot to its right"
+    },
+    "follow": {
+      "length": 3.0,
+      "loop": true,
+      "ground_speed_mps": 0.35186,
+      "what": "follows the child: a keen drive, leaning in, the claw carried high and reaching ahead"
+    },
+    "hold": {
+      "length": 1.0,
+      "loop": true,
+      "what": "stops and holds perfectly still to be counted"
+    },
+    "fold": {
+      "length": 3.4,
+      "loop": false,
+      "ends_in": "block",
+      "what": "packs down into its 20 cm block"
+    },
+    "unfold": {
+      "length": 3.0,
+      "loop": false,
+      "starts_in": "block",
+      "what": "opens out of the block"
+    },
+    "clasp": {
+      "length": 1.2,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block",
+      "what": "the block swings its hooks out to link with its neighbours"
+    },
+    "unclasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block",
+      "what": "the hooks fold back down"
+    },
+    "lap": {
+      "length": 3.0,
+      "loop": true,
+      "ground_speed_mps": 0.35186,
+      "what": "runs laps in the bead wheel: a determined fast drive, arm tucked"
+    },
+    "happy": {
+      "length": 2.4,
+      "loop": false,
+      "what": "a happy reaction: arm up, the claw clacking, a bounce on its springs, a little dance of its wheels, smiling eyes"
+    },
+    "grip": {
+      "length": 5.0,
+      "loop": true,
+      "what": "its skill: reaches out over its cover, takes hold with its claw, lifts, swings and sets it down to its right, swings back"
+    },
+    "blink": {
+      "length": 0.5333333333333333,
+      "loop": false,
+      "what": "both eyes blink (the game also blinks them itself)"
+    }
+  },
+  "markers": [
+    "carry-spot",
+    "chirp",
+    "grip"
+  ],
+  "collision": "grabber.collision",
+  "expect_nodes": [
+    "gearling.06",
+    "chassis",
+    "cart",
+    "axle",
+    "drum",
+    "wheel.front.L",
+    "swing.L",
+    "wheel.rear.L",
+    "spring.L",
+    "wheel.front.R",
+    "swing.R",
+    "wheel.rear.R",
+    "spring.R",
+    "deck",
+    "cowl",
+    "trim",
+    "slew",
+    "boom",
+    "stick",
+    "fore",
+    "hand",
+    "strap",
+    "link",
+    "jaw.L",
+    "jaw.R",
+    "cyl.boom.barrel",
+    "cyl.boom.rod",
+    "cyl.fore.barrel",
+    "cyl.fore.rod",
+    "cyl.hand.barrel",
+    "cyl.hand.rod",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "clasp.L",
+    "hook.L",
+    "clasp.R",
+    "hook.R",
+    "grabber-body",
+    "grabber-shell",
+    "grabber-glass"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": null
+  },
+  "clasp": {
+    "hooks": {
+      "L": "hook.L",
+      "R": "hook.R"
+    },
+    "mounts": {
+      "L": "clasp.L",
+      "R": "clasp.R"
+    },
+    "hook_axis": {
+      "L": [
+        -0.001979,
+        -0.000177,
+        -0.999998
+      ],
+      "R": [
+        -0.001979,
+        0.000177,
+        0.999998
+      ]
+    },
+    "open_deg": -100.0,
+    "gap_m": 0.03,
+    "pitch_m": 0.23,
+    "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
+  },
+  "fold": {
+    "mounts": {
+      "eye-mount.L": {
+        "translation": [
+          0.05,
+          -0.14137,
+          -0.041212
+        ],
+        "rotation": [
+          0.0958458,
+          0.0,
+          -0.0,
+          0.9953962
+        ]
+      },
+      "eye-mount.R": {
+        "translation": [
+          -0.05,
+          -0.14137,
+          -0.041212
+        ],
+        "rotation": [
+          0.0958458,
+          0.0,
+          -0.0,
+          0.9953962
+        ]
+      },
+      "clasp.L": {
+        "translation": [
+          0.098,
+          -0.14137,
+          -0.11373
+        ],
+        "rotation": [
+          -3.6e-06,
+          -0.0009933,
+          -0.0926457,
+          0.9956986
+        ]
+      },
+      "clasp.R": {
+        "translation": [
+          -0.098,
+          -0.14137,
+          -0.11373
+        ],
+        "rotation": [
+          -3.6e-06,
+          0.0009933,
+          0.0926457,
+          0.9956986
+        ]
+      }
+    },
+    "block_box_m": {
+      "note": "the folded block as drawn: the cube to its caps, the bezel eyes 11.8 mm proud of the front (the engine checks measure it)",
+      "min": [
+        -0.1,
+        0.0,
+        -0.1
+      ],
+      "max": [
+        0.1,
+        0.2,
+        0.1118
+      ]
+    },
+    "sockets": {
+      "top": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "bottom": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "wheels": {
+    "radius_m": 0.084,
+    "half_width_m": 0.014,
+    "x_m": 0.162,
+    "axle_y_m": 0.195,
+    "joints": [
+      "wheel.front.L",
+      "wheel.front.R",
+      "wheel.rear.L",
+      "wheel.rear.R"
+    ]
+  },
+  "cylinders": [
+    {
+      "barrel": "cyl.boom.barrel",
+      "rod": "cyl.boom.rod"
+    },
+    {
+      "barrel": "cyl.fore.barrel",
+      "rod": "cyl.fore.rod"
+    },
+    {
+      "barrel": "cyl.hand.barrel",
+      "rod": "cyl.hand.rod"
+    }
+  ],
+  "claw": {
+    "jaws": {
+      "L": "jaw.L",
+      "R": "jaw.R"
+    },
+    "shut_deg": {
+      "L": 28.6,
+      "R": 25.2
+    },
+    "open_deg": 21.0,
+    "axis": [
+      0.0,
+      -0.466387,
+      -0.884581
+    ]
+  },
+  "springs": [
+    {
+      "joint": "spring.L",
+      "rides": "swing.L",
+      "length_m": 0.06548473104472523,
+      "seat": [
+        0.134,
+        0.1005,
+        -0.165
+      ]
+    },
+    {
+      "joint": "spring.R",
+      "rides": "swing.R",
+      "length_m": 0.06548473104472523,
+      "seat": [
+        -0.134,
+        0.1005,
+        -0.165
+      ]
+    }
+  ],
+  "strap": {
+    "joint": "strap",
+    "link": "link",
+    "rides": "hand",
+    "bush": [
+      0.0,
+      0.506,
+      0.069
+    ]
+  },
+  "wet_eye": {
+    "lid_edge_deg": -8.304
+  }
+}

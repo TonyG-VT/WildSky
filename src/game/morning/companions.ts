@@ -1,4 +1,4 @@
-import { Entity } from 'playcanvas';
+import type { Friend } from './gearlings.ts';
 import type { ChildPose, Point3 } from '../../core/child-pose.ts';
 import type { MorningWorld } from './island-world.mjs';
 import type { Tassel } from '../../actors/tassel/index.ts';
@@ -93,7 +93,7 @@ function tasselBetween(previous: TasselOutput, current: TasselOutput, fraction: 
     };
 }
 
-export function morningCompanions(friends: Entity[], tassel: Tassel): MorningCompanions {
+export function morningCompanions(friends: Friend[], tassel: Tassel): MorningCompanions {
     const settings: MorningCompanionSettings = morningCompanionSettings(window.location.search);
     const wind = new Wind(havenWind as WindCurveFile);
     const eyeLife = new EyeLife(settings.seed);
@@ -102,15 +102,6 @@ export function morningCompanions(friends: Entity[], tassel: Tassel): MorningCom
     let last: CompanionsFrame | null = null;
     let stepNumber = 0;
     let errandKey: string | null = null;
-
-    const drawn = friends.map((friend) => {
-        const pivot = new Entity('Gearling sprung body');
-        friend.addChild(pivot);
-        for (const child of [...friend.children]) {
-            if (child.name === 'folded chassis' || child.name === 'lens' || child.name === 'winding key') pivot.addChild(child);
-        }
-        return { pivot, wheels: friend.children.filter((child) => child.name === 'wheel') };
-    });
 
     function reset() {
         brain = null;
@@ -133,17 +124,6 @@ export function morningCompanions(friends: Entity[], tassel: Tassel): MorningCom
             tasselSettings: { perchEnabled: settings.perchEnabled, initialSide: settings.initialSide },
         });
         return brain;
-    }
-
-    function drawGearling(output: GearlingOutput, index: number) {
-        const friend = friends[index]!;
-        const parts = drawn[index]!;
-        friend.setLocalPosition(output.pos[0], output.pos[1], output.pos[2]);
-        const rotation = qYawPitchRoll(output.yaw, 0, 0);
-        friend.setLocalRotation(rotation[0], rotation[1], rotation[2], rotation[3]);
-        parts.pivot.setLocalPosition(0, output.body.lift, 0);
-        parts.pivot.setLocalEulerAngles(output.body.pitch, 0, output.body.roll);
-        for (const wheel of parts.wheels) wheel.setLocalEulerAngles(output.wheelTurn / DEG, 0, 0);
     }
 
     function drawEyes(output: TasselOutput, time: number) {
@@ -193,8 +173,8 @@ export function morningCompanions(friends: Entity[], tassel: Tassel): MorningCom
         drawEyes(output, time);
     }
 
-    function draw(frame: CompanionsFrame) {
-        frame.gearlings.forEach(drawGearling);
+    function draw(frame: CompanionsFrame, gearlingTime = frame.t) {
+        frame.gearlings.forEach((pose, i) => friends[i]!.draw(pose, gearlingTime));
         drawTassel(frame.tassel, frame.t);
     }
 
@@ -261,6 +241,7 @@ export function morningCompanions(friends: Entity[], tassel: Tassel): MorningCom
                 carry: null,
                 perches: [],
             });
+            output.gearlings.forEach((pose, i) => friends[i]!.tick?.(pose, last?.gearlings[i], t, dt));
             previous = dt > 0 ? last : previous;
             last = output;
             draw(output);
@@ -276,7 +257,7 @@ export function morningCompanions(friends: Entity[], tassel: Tassel): MorningCom
                 t: last.t,
                 gearlings: last.gearlings.map((g, i) => gearlingBetween(previous!.gearlings[i]!, g, amount)),
                 tassel: tasselBetween(previous.tassel, last.tassel, amount),
-            });
+            }, lerp(previous.t, last.t, amount));
         },
         reset,
         setCount(count) {

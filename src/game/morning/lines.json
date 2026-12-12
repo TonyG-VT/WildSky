@@ -41,6 +41,10 @@
         "ordered": "Shortest to longest."
     },
     "actions": {
+        "openDoor": "Open the door",
+        "closeDoor": "Close the door",
+        "climb": "Climb",
+        "mantle": "Pull up",
         "watch": "Watch",
         "next": "Go on",
         "rail": "Lay on the rail",

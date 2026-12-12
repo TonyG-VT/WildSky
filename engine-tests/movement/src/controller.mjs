@@ -654,7 +654,7 @@ export class Controller {
 
     ladderAction(hit, facing) {
         const down = this.roofTrellis(facing);
-        if (down) return { kind: 'climb', start: () => {
+        if (down) return { kind: 'climb', ladder: down.tr, descending: true, start: () => {
             this.descent = { tr: down.tr, until: this.t + down.d / this.o.climb.lineUpSpeed + 0.5 };
         } };
         if (!hit.hit || this.w.tagOf(hit.id) !== 'trellis') return null;
@@ -662,7 +662,7 @@ export class Controller {
         const local = toLocal(tr.pose, this.pos);
         if (local[2] < 0.05 || Math.abs(local[0]) > 0.35 || Math.abs(local[1]) > this.o.stepUp ||
             -dot(facing, tr.face) < Math.cos(45 * DEG)) return null;
-        return { kind: 'climb', start: () => this.startClimbUp(tr) };
+        return { kind: 'climb', ladder: tr, descending: false, start: () => this.startClimbUp(tr) };
     }
 
     ledgeAction(hit, facing) {
@@ -670,7 +670,7 @@ export class Controller {
         const tag = this.w.tagOf(hit.id);
         if (tag === 'trellis' || tag === 'trellis-rail' || tag === 'barrel') return null;
         const plan = this.ledgeAt(hit);
-        return plan ? { kind: 'mantle', start: () => this.startMantle(plan) } : null;
+        return plan ? { kind: 'mantle', point: [hit.point[0], plan.topY, hit.point[2]], start: () => this.startMantle(plan) } : null;
     }
 
     // ---------------------------------------------------------------- ledges

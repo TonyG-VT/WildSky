@@ -6,7 +6,7 @@
 // page-free.
 
 export const STAND_IN_WORDS = {
-    'title.name': 'Aetherwild',
+    'title.name': 'WildSky',
     'title.start': 'Start',
     'title.new': 'New game',
     'title.continue': 'Keep playing',

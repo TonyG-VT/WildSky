@@ -7,7 +7,7 @@
    "about": [
     "world"
    ],
-   "text": "Aetherwild is a floating archipelago of living wilderness, clockwork and communities, where children learn to understand and control its mathematical systems.",
+   "text": "WildSky is set in a floating archipelago of living wilderness, clockwork and communities, where children learn to understand and control its mathematical systems.",
    "source": {
     "type": "direction",
     "file": "docs/direction.md",
@@ -251,12 +251,13 @@
    "about": [
     "title"
    ],
-   "text": "The title screen is the game itself: the ferry at dawn behind the word \"Aetherwild\", with one big start button.",
+   "text": "The title screen shows the ferry at dawn behind the word \"WildSky\", with one big Start button.",
    "source": {
-    "type": "direction",
-    "file": "docs/direction.md",
-    "quote": "the title screen is the game itself: the ferry at dawn behind the word \"Aetherwild\""
+    "type": "user",
+    "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+    "quote": "Yes, WildSky (Recommended)"
    },
+   "note": "The ferry at dawn and the Start button come from docs/direction.md, section 3.",
    "status": "approved"
   },
   {

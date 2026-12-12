@@ -61,7 +61,8 @@ export function stairRamp(meshes) {
         }
     for (const point of surface.values()) {
         const { i, j } = point;
-        let mass = 0,
+        let highest = -Infinity,
+            mass = 0,
             sx = 0,
             sz = 0,
             sy = 0,
@@ -73,6 +74,7 @@ export function stairRamp(meshes) {
         for (const { di, dj, x, z, w } of kernels) {
             const t = tops.get(key(i + di, j + dj));
             if (!t) continue;
+            highest = Math.max(highest, t.h);
             mass += w;
             sx += w * x;
             sz += w * z;
@@ -97,7 +99,10 @@ export function stairRamp(meshes) {
         // The mean crosses halfway up each stone's nose. Support the foot on the
         // upper envelope (half a typical riser) so the bank under the steps cannot
         // protrude through the ramp and make a downhill walker lose contact.
-        positions.push(i * spacing, (sy - gx * sx - gz * sz) / mass + 0.11, j * spacing);
+        const height = (sy - gx * sx - gz * sz) / mass + 0.11;
+        // A one-sided fit can project the slope above the last tread, leaving a
+        // floating lip that pinches the capsule against the cart on the landing.
+        positions.push(i * spacing, Math.min(height, highest), j * spacing);
     }
     for (const p of surface.values()) {
         const e = surface.get(key(p.i + 1, p.j)),

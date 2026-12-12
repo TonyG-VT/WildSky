@@ -1,0 +1,129 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { resolve } from 'node:path';
+import {
+    AnimComponentSystem, AppBase, AppOptions, Asset, ContainerHandler, Mat4, NullGraphicsDevice,
+    RenderComponentSystem, Vec3, type AnimTrack, type ContainerResource, type MeshInstance, type RenderComponent,
+} from 'playcanvas';
+import { expect, it } from 'vitest';
+import cast from '../../engine-tests/walkin-device/library.lock.json';
+import { inPlaceClip } from '../../src/game/morning/child-clip.ts';
+import { soleContact } from '../../src/game/morning/sole-contact.ts';
+
+// The same locked model as the morning build. Omit image decoding in the
+// CPU-only engine, retaining the shipped skin, skeleton and animation tracks.
+async function loadChild(app: AppBase) {
+    const entry = cast.entries['aw-skywright'].files[0];
+    const library = process.env.AW_STUDIO_LIBRARY ?? resolve(homedir(), 'Code/nerdy-games/library');
+    const file = [
+        resolve('engine-tests/greybox', entry.path),
+        resolve('node_modules/.cache/morning', entry.path),
+        resolve(library, '..', entry.from.slice('studio:'.length)),
+    ].find(existsSync);
+    if (!file) throw new Error('Restore the locked Skywright game file');
+    const bytes = readFileSync(file), length = bytes.readUInt32LE(12);
+    const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + length));
+    delete gltf.images;
+    delete gltf.textures;
+    delete gltf.materials;
+    for (const mesh of gltf.meshes) for (const primitive of mesh.primitives) delete primitive.material;
+    bytes.fill(32, 20, 20 + length);
+    bytes.write(JSON.stringify(gltf), 20, length);
+    const contents = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length);
+    const asset = new Asset('child', 'container', { url: 'child.glb', contents });
+    app.assets.add(asset);
+    return new Promise<ContainerResource & { animations: Asset[] }>((ok, fail) => {
+        asset.ready(() => ok(asset.resource as ContainerResource & { animations: Asset[] }));
+        asset.once('error', fail);
+        app.assets.load(asset);
+    });
+}
+
+// Independently skin the bottoms of both boots, as in the blind walk probe.
+// Select the points in the rest pose, before any correction could change them.
+function measureSoles(instance: MeshInstance) {
+    const mesh = instance.mesh!, skin = instance.skinInstance!;
+    const xyz: number[] = [], joints: number[] = [], weights: number[] = [];
+    mesh.getPositions(xyz);
+    mesh.getVertexStream('BLENDINDICES', joints);
+    mesh.getVertexStream('BLENDWEIGHT', weights);
+    const matrices = skin.bones.map(() => new Mat4());
+    const samples = Array.from({ length: xyz.length / 3 }, (_, i) => i)
+        .filter(i => xyz[i * 3 + 1] < 0.06)
+        .map(i => ({
+            i, p: new Vec3(xyz.slice(i * 3, i * 3 + 3)),
+            side: skin.bones[joints[i * 4]].name.startsWith('L_') ? 0 : 1,
+        }));
+    const temp = new Vec3();
+    return (floor: number) => {
+        skin.bones.forEach((bone, i) => matrices[i].mul2(bone.getWorldTransform(), skin.skin.inverseBindPose[i]));
+        const low = [Infinity, Infinity];
+        for (const { i, p, side } of samples) {
+            let y = 0;
+            for (let j = i * 4; j < i * 4 + 4; j++)
+                if (weights[j]) y += weights[j] * matrices[joints[j]].transformPoint(p, temp).y;
+            low[side] = Math.min(low[side], y - floor);
+        }
+        return low;
+    };
+}
+
+it('seats the actual idle, walk, run and their reverse, stair and stop blends without moving the player', async () => {
+    const device = new NullGraphicsDevice(), app = new AppBase(device.canvas);
+    const options = new AppOptions();
+    options.graphicsDevice = device;
+    options.componentSystems = [RenderComponentSystem, AnimComponentSystem];
+    options.resourceHandlers = [ContainerHandler];
+    app.init(options);
+    try {
+        const container = await loadChild(app), body = container.instantiateRenderEntity();
+        app.root.addChild(body);
+        const position = new Vec3(10, 12, -4);
+        body.setPosition(position);
+        body.setLocalEulerAngles(0, -90, 0);
+        body.addComponent('anim', { activate: true });
+        const anim = body.anim!, parent = body.findByName('Hip')!.parent!.getWorldTransform().data;
+        for (const animation of container.animations) {
+            const track = animation.resource as AnimTrack;
+            if (track.name === 'idle') anim.assignAnimation('idle', inPlaceClip(track));
+            if (track.name !== 'walk' && track.name !== 'run') continue;
+            for (const stairs of ['', 'stairs_']) {
+                const clip = inPlaceClip(track, stairs ? [parent[1], parent[5], parent[9]] : undefined);
+                anim.assignAnimation(stairs + track.name, clip);
+                anim.assignAnimation(stairs + track.name + '_back', clip, undefined, -1);
+            }
+        }
+        const meshes = (body.findComponents('render') as RenderComponent[]).flatMap(r => r.meshInstances);
+        const measure = measureSoles(meshes.find(m => m.skinInstance)!);
+        const contact = soleContact(body.findByName('BoneRoot')!,
+            ['L_Foot', 'R_Foot'].map(name => body.findByName(name)!), meshes);
+        anim.playing = false;
+        for (const clip of ['idle', 'walk', 'run', 'stairs_run', 'stairs_walk', 'walk_back',
+            'run_back', 'stairs_run_back', 'stairs_walk_back', 'idle']) {
+            const first = anim.baseLayer!.activeState === 'START';
+            anim.speed = clip.includes('walk') ? 2.25 : 1;
+            anim.baseLayer!.transition(clip, first ? 0 : (clip === 'idle' ? 0.28 : 0.14) * anim.speed);
+            let worst = Infinity, flight = 0, longest = 0;
+            const planted = [Infinity, Infinity];
+            for (let i = 0; i < 120; i++) {
+                const dt = first && !i ? 0 : 1 / 60;
+                contact.restore();
+                anim.update(dt);
+                contact.apply(dt, clip, position.y);
+                const gaps = measure(position.y), low = Math.min(...gaps);
+                worst = Math.min(worst, low);
+                if (i < 30) continue;
+                gaps.forEach((gap, side) => planted[side] = Math.min(planted[side], Math.abs(gap)));
+                if (clip === 'idle') expect(Math.max(...gaps)).toBeLessThan(0.02);
+                flight = low > 0.02 ? flight + 1 : 0;
+                longest = Math.max(longest, flight);
+            }
+            expect(worst, clip).toBeGreaterThan(-0.02);
+            expect(Math.max(...planted), clip).toBeLessThan(0.02);
+            expect(longest, clip).toBeLessThan(clip.includes('run') ? 15 : 2);
+            expect(body.getPosition().equals(position)).toBe(true);
+        }
+    } finally {
+        app.destroy();
+    }
+});

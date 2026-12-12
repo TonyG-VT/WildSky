@@ -91,16 +91,25 @@
     position: absolute;
     transform: translate(-50%, -50%);
     padding: 0;
-    width: 34px;
-    height: 34px;
-    border: 2px solid #fff2c4aa;
-    border-radius: 50%;
-    background: #192d2d17;
-    color: transparent;
+    width: 78px;
+    height: 78px;
+    box-sizing: border-box;
+    border: 0;
+    background: transparent;
+    touch-action: none;
 }
-.morning-hit:hover,
-.morning-hit:focus-visible {
-    box-shadow: 0 0 0 4px #ffdc9144;
+.morning-key {
+    position: absolute;
+    z-index: 1;
+    transform: translate(13px, -36px);
+    padding: 1px 6px 2px;
+    color: #fff5d8;
+    background: #193733ef;
+    border: 1px solid #f5cf89;
+    border-radius: 6px;
+    box-shadow: 0 2px 0 #725533, 0 3px 6px #17231db3;
+    font: 700 15px/19px system-ui, sans-serif;
+    pointer-events: none;
 }
 .morning-hint {
     position: absolute;
@@ -152,66 +161,71 @@
     display: none;
 }
 @media (any-pointer: coarse) {
+    .morning-key { display: none; }
+    .morning-ui {
+        clip-path: inset(env(safe-area-inset-top) env(safe-area-inset-right)
+            env(safe-area-inset-bottom) env(safe-area-inset-left));
+    }
     .morning-pad,
     .morning-ui .morning-action,
     .morning-ui .morning-jump {
-        display: block;
+        display: grid;
+        place-items: center;
         position: absolute;
-        pointer-events: auto;
-        touch-action: none;
+        border-radius: 50%;
+        border: 2px solid #ffe3a6bf;
+        box-shadow: inset 0 0 0 3px #24443b80, 0 3px 12px #10242266;
+        background: #183632bc;
+        color: #fff6d8;
         user-select: none;
+        z-index: 2;
     }
     .morning-pad {
-        left: max(20px, env(safe-area-inset-left));
-        bottom: max(20px, env(safe-area-inset-bottom));
-        width: 102px;
-        height: 102px;
-        border-radius: 50%;
-        border: 2px solid #fffa;
-        background: #243c3280;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        width: 112px;
+        height: 112px;
+        opacity: 0;
+        transition: opacity 160ms ease-out;
+        background: #193a345e;
+    }
+    .morning-pad[data-active] {
+        opacity: 1;
+        transition: none;
     }
     .morning-thumb {
-        position: absolute;
-        width: 38px;
-        height: 38px;
-        left: 32px;
-        top: 32px;
+        width: 46px;
+        height: 46px;
         border-radius: 50%;
-        background: #fff9;
-        pointer-events: none;
+        background: #fff3cedb;
+        box-shadow: 0 0 16px #ffe1a4bf;
     }
     .morning-ui .morning-action,
     .morning-ui .morning-jump {
-        right: max(20px, env(safe-area-inset-right));
-        bottom: max(32px, env(safe-area-inset-bottom));
-        min-height: 54px;
-        padding: 0.55em 0.85em;
-        border: 1px solid #ffffff66;
-        border-radius: 8px;
-        background: #27362eeb;
-        color: #fff;
-        font: 600 14px system-ui, sans-serif;
+        right: calc(24px + env(safe-area-inset-right));
+        bottom: calc(32px + env(safe-area-inset-bottom));
+        width: 76px;
+        height: 76px;
+        padding: 0;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
     }
     .morning-ui .morning-action {
-        right: calc(max(20px, env(safe-area-inset-right)) + 76px);
-        width: 60px;
-        padding: 0;
+        right: calc(118px + env(safe-area-inset-right));
     }
-    .morning-action svg {
-        display: block;
-        margin: auto;
+    .morning-ui .morning-help {
+        right: calc(24px + env(safe-area-inset-right));
+        bottom: calc(126px + env(safe-area-inset-bottom));
+        min-height: 64px;
+        z-index: 2;
+    }
+    .morning-ui :is(.morning-action, .morning-jump, .morning-help):is(:active, [data-pressed]) {
+        background: #366958;
+        box-shadow: 0 0 0 5px #ffdf8ecc, 0 0 28px 9px #ffcb60cc;
     }
     .morning-ui:has(.morning-action:not([hidden])) :is(.morning-desk, .morning-caption) {
-        max-width: calc(100vw - 330px);
+        max-width: calc(100vw - 410px - 2 * env(safe-area-inset-right));
     }
-}
-.morning-ui .morning-hit {
-    width: max(2cm, 78px);
-    height: max(2cm, 78px);
-    box-sizing: border-box;
-    background: transparent;
-    border: 0;
-    touch-action: none;
 }
 .morning-ui .morning-hit::after {
     content: '';
@@ -226,13 +240,15 @@
     box-shadow: 0 1px 3px #26362f99;
     pointer-events: none;
 }
-.morning-ui .morning-hit:hover,
-.morning-ui .morning-hit:focus-visible {
-    box-shadow: none;
+.morning-ui .morning-hit[data-selected]::after {
+    border-color: #ffdc90;
 }
-.morning-hit:hover::after,
-.morning-hit:focus-visible::after {
-    border-color: #ffe7a1;
+.morning-ui .morning-hit:is([data-hover], :focus-visible, :active)::after {
+    width: 32px;
+    height: 32px;
+    border-color: #fff6cd;
+    background: #ffdb6c36;
+    box-shadow: inset 0 0 11px #ffbf49db, 0 0 0 3px #ffbc48b8, 0 0 22px 10px #ffcd5acc;
 }
 .morning-ui [hidden] {
     display: none !important;

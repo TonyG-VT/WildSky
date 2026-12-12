@@ -1,4 +1,7 @@
 import { publishChildPose, type Point3 } from '../../core/child-pose.ts';
+import type { UseTarget } from './action-button.ts';
+import { bakeryDoor } from './bakery-door.ts';
+import words from './lines.json';
 import { walkInput, type WalkPad } from './walk-input.ts';
 import { IslandWalk, type WalkFrame } from './island-walk.mjs';
 import { prepareFriends } from './gearlings.ts';
@@ -407,6 +410,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     const cameraAt = new Vec3();
     const world = await createMorningWorld(root, installed, shell.params.tier, [guide.root, orin.root]);
     const walk = new IslandWalk(world);
+    const door = bakeryDoor(root, world);
+    let move: ReturnType<typeof walk.child.findAction> = null;
     let input: ReturnType<typeof walkInput>;
     const offPause = shell.clock.on('paused', () => input?.reset());
     let last: WalkFrame | null = null;
@@ -1033,8 +1038,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function step(dt: number, time: number, game: Morning) {
         const start = tracing ? performance.now() : 0;
         world.syncPeople();
+        if (last) door.step(dt, last.child.position);
         const movement = walk.step(dt, input.read(), game.hands().hand);
-        input.updateAction(walk.child);
+        move = walk.child.findAction();
         const controllerMs = tracing ? performance.now() - start : 0;
         pose(dt, movement);
         frame(dt, time, game, movement);
@@ -1080,6 +1086,30 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     }
     function screen(e: Entity) {
         return project(e.getPosition());
+    }
+    // Reproject against the displayed camera, including interpolated frames. The
+    // controller that chose a reachable rung or ledge also supplies its location.
+    function presentActions(targets: UseTarget[]) {
+        if (move?.kind === 'mantle') {
+            targets.push({ id: move.kind, label: words.actions.mantle, point: project(new Vec3(...move.point)) });
+        } else if (move?.kind === 'climb') {
+            const { pose, face, width, top } = move.ladder;
+            const [x, y, z] = pose.pos;
+            const rung = (side: number, height: number) =>
+                project(new Vec3(x + face[2] * side, y + height, z - face[0] * side));
+            const half = width / 2;
+            targets.push({
+                id: move.kind, label: words.actions.climb,
+                point: rung(0, move.descending ? top : Math.min(top, 1.3)),
+                corners: [rung(-half, 0), rung(half, 0), rung(half, top), rung(-half, top)],
+            });
+        }
+        const useDoor = last?.child.grounded && door.offer(last.child.position, last.child.facing);
+        if (useDoor) targets.push({
+            id: 'door', label: useDoor.label, act: useDoor.act,
+            point: project(useDoor.center), corners: useDoor.corners.map(project),
+        });
+        input.updateAction(targets);
     }
     function picture() {
         const feet = screen(player.root),
@@ -1138,6 +1168,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function tookRespawn() {
         return walk.respawned;
     }
-    return { draw, startMovement, place, step, renderBetween, testGearlings, movementLog, movementState: () => last,
+    return { draw, startMovement, place, step, renderBetween, presentActions, testGearlings, movementLog, movementState: () => last,
         safeSpot: () => walk.safe, screen, anchors, floor, close, picture, tilt: () => tilt, tookRespawn };
 }

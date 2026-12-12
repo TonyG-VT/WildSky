@@ -3,7 +3,7 @@ import { findQuote, run } from './lib/checks-common.mjs';
 const kinds = new Set(['person', 'want', 'event', 'place', 'thing', 'rule', 'name']);
 const sourceTypes = new Set(['user', 'direction', 'plan', 'contract', 'design', 'proposal']);
 const statuses = new Set(['approved', 'proposed', 'rejected']);
-const nameStatuses = new Set(['user', 'plan', 'approved-proposal', 'proposal', 'coined-never-approved', 'blocked']);
+const nameStatuses = new Set(['user', 'decided', 'plan', 'approved-proposal', 'proposal', 'coined-never-approved', 'blocked']);
 const present = value => typeof value === 'string' && value.trim().length > 0;
 
 function validDate(value) {
@@ -96,11 +96,12 @@ run('facts_check', { 'list-proposed': 'flag' }, ctx => {
     if (seenNames.has(name)) fail('name-dup', `The name "${name}" has more than one entry. Keep one entry for it.`);
     seenNames.add(name);
     if (!nameStatuses.has(status)) fail('name-bad-status', `Choose a name status from ${[...nameStatuses].join(', ')}.`);
-    if (status === 'user' || status === 'plan') {
+    const userChoice = status === 'user' || status === 'decided';
+    if (userChoice || status === 'plan') {
       if (!present(source?.file) || !present(source?.quote)) {
         fail('name-no-source', 'Give this name a source file and an exact quote.');
       } else {
-        checkQuote(source.file, source.quote, status === 'user', 'name-quote-missing', fail);
+        checkQuote(source.file, source.quote, userChoice, 'name-quote-missing', fail);
       }
     } else if ((status === 'proposal' || status === 'approved-proposal') && (!present(source?.by) || !present(source?.why))) {
       fail('name-no-source', 'Say who proposed this name and why in source.by and source.why.');

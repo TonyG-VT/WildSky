@@ -101,3 +101,12 @@
 .aw-grownup-key-does { margin: 0; }
 .aw-grownup-copy { margin: 0; font-weight: 700; }
 .aw-grownup-facts { margin: 0; padding-left: 1.2em; }
+
+@media (any-pointer: coarse) {
+    .aw-grownup-keys { display: none; }
+    .aw-menu-button {
+        top: calc(16px + env(safe-area-inset-top));
+        right: calc(16px + env(safe-area-inset-right));
+    }
+    .aw-menu-button:active { box-shadow: 0 0 20px 6px #ffdc90; }
+}

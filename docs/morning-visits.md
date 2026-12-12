@@ -2,9 +2,11 @@
 
 Run `npm run dev` in this worktree. Open the address Vite prints, press **Start**, then select **Mara’s windmill** or **Bea’s scale**. At the end of the mill, touch the road sign to visit Bea. To start a separate practice run, use `/?place=mill-morning&fresh=1` or `/?place=bea-weights&fresh=1`. Ordinary play resumes through Start.
 
-Steer with the thumb pad. Push farther to run. Tap **Jump** to jump. A keyboard also works with WASD or the arrow keys, Shift to run and Space to jump.
+On a computer, walk forward and back with W and S, turn with A and D, or use the arrow keys. Hold Shift to run and press Space to jump. Drag the view with either mouse button. Press **E** to use the marked object, or click it. Point at an object or Tab to its handle to choose it when several are close.
 
-Face a ledge or either end of a ladder. When the hand appears beside **Jump**, tap it to pull up or get on the ladder. On a keyboard, press **E**. Move up or down to climb. Walking still takes you up steps and curbs.
+On iPad, put a thumb anywhere on the left half and push the stick farther to run. Drag the right half to look. Tap an object directly or use the hand beside the jump arrow. The hand appears when there’s an action available.
+
+Face a ledge or either end of a ladder to pull up or get on the ladder. Move up or down to climb. Walking still takes you up steps and curbs. The bakery door starts open. Step clear of its swing to open or close it. Tap the measuring foot, ring or dial to advance one notch, or drag to set it directly.
 
 The map shows the paths and the child’s position. Walk up to an object and tap its small ring. The touch area extends at least two CSS centimetres around each ring. Where two areas overlap, the nearer ring wins. Put a raised spare down at the flat end of the rack. Drag the stick’s foot or collar at the bolts. Lift the stick by its grip and rest it beside the rack to compare lengths. Pull the handle on the rail, the far bolt, the catch or the brake to release a plan. Walk back with a wrong piece. A stack can go back to its stand before release. Take the upper flume path for the ladders and jump, or use the lower road. **Ask Tassel** offers one more step of help.
 

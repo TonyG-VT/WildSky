@@ -857,7 +857,30 @@ export class ViewCamera {
         const rest = sub(next, contact);
         const tangent = sub(rest, mul(hit.normal, Math.min(0, dot(rest, hit.normal))));
         const slide = add(contact, tangent);
-        return this.w.sweepSphere(previous, slide, this.o.radius, mask).hit ? contact : slide;
+        const result = this.w.sweepSphere(previous, slide, this.o.radius, mask).hit ? contact : slide;
+
+        // At a joint (the well winch against its post), sliding along one face
+        // can run straight into the other. The child keeps walking while the
+        // eye stays put. Only look for a way around once the arm is stretched
+        // past its normal reach and the slide can't keep up.
+        const stride = PULL_SPEED * dt;
+        if (this.pose.dist <= this.pose.full || len(sub(result, previous)) >= stride ||
+            !this.w.sweepSphere(look, previous, this.o.radius, mask).hit) return result;
+
+        // Prefer the side we're already sliding towards. Angle slightly away
+        // from the face and check both legs around the edge with the full lens.
+        // The probe looks several radii ahead but we only take one normal step.
+        const side = norm([hit.normal[2], 0, -hit.normal[0]]);
+        const first = dot(side, rest) < 0 ? mul(side, -1) : side;
+        const reach = 3 * this.o.radius;
+        for (const axis of [first, mul(first, -1), [0, 1, 0], [0, -1, 0]]) {
+            const direction = norm(add(axis, mul(hit.normal, 0.25)));
+            const around = add(previous, mul(direction, reach));
+            if (this.w.sweepSphere(previous, around, this.o.radius, mask).hit ||
+                this.w.sweepSphere(look, around, this.o.radius, mask).hit) continue;
+            return add(previous, mul(direction, Math.min(stride, reach)));
+        }
+        return result;
     }
 
     // A hillside or a ladder and its landing can shorten the arm like an alley.

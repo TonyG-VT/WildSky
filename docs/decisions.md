@@ -6,6 +6,10 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 4:06 PM (to the demo thread): "They need to use creativity to come up with solutions. Nothing set in stone at this point, so be creative. Figure out a solution."
+  - Claude's note: the owner said this about the Gearlings team, minutes after round 2 started at 4:01 PM. At 4:08 PM Claude stopped the round and started it again, so every job has these words from its beginning.
+  - Claude's note: the round's brief now treats every part of the crew as open: which helpers and how many, what each does, its shape and size, how it moves and gets around, how they combine, and what the world gives them. That includes the six passed designs, Look C and the knee-high size. Everything is a proposal for the owner.
+  - Claude's note: two things are only flagged. An idea that changes a lesson's math goes to the Math Designer as a question. An idea that changes the boy's passed body or outfit has to say so.
 - About 3:55 PM (to the world thread): "Why are you fucking assuming things I didn't say?"
 - About 3:54 PM (to the world thread): "I did not say move the hair job to Fable. I clearly told you it needed to be on Codex astra"
 - About 3:52 PM (to the world thread), after Claude wrote that Fable couldn't take the hair because its two accounts with room were busy: "What the fuck are you talking about? Fable has plenty of fucking room. Do you not see the two other available fucking accounts for whatever it needs to run on Fable?"

@@ -6,6 +6,15 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 3:37 PM (to the world thread): "Don't just use my fucking words. Watch the lessons and have it done properly. That is the whole point of them."
+- About 3:33 PM (to the world thread, about the boy's hair): "Hair doesn't come in clumps, it's strands. Look at the fucking goddamn lessons and how they fucking create it, and understand how it fucking works, how in the real world hair fucking grows!"
+  - Claude's note: the cause. On 11 December the hair job's own LESSONS.md wrote down the course teacher's way, measured from the teacher's finished file (CG Boost, Master 3D Characters in Blender, lessons 22.08 to 22.15). The guide strands follow the flow of a reference hair shape. About 200,000 fine strands per square metre then grow between them and are clumped, blended, given noise and a few wild hairs. The job then set "numbers for few, thick clumps", because Claude's job words said "chunky cartoon clumps, as his design pictures draw them". For about 60 stages after that it shaped locks by hand. That is why the back reads as wire loops.
+  - Claude's note: at about 3:41 PM the hair job restarted on Codex with job words built from the lessons:
+    - Watch each lesson first: the whole transcript, the video frame at every step, and the teacher's project file for that lesson, rendered from our views.
+    - Then do the same step on the boy with the teacher's numbers. His flow is drawn from Look 1 onto his reference shape, the way the teacher draws flow lines in 22.10.
+    - Every stage shows the teacher's result beside ours and Look 1. The blind checker judges against the teacher's result.
+    - No course on this Mac teaches curly hair. The job curls the strands with Blender's own curl node inside the teacher's chain, and says so.
+    - The game copy is hair cards textured from the strands.
 - About 3:31 PM (to the world thread): "Wasn't the skeleton course already done, improved with the child's character and the skills written in the AI game studio? Why are they needing to go back into the course? / What the fuck is going on with our process? Why is it not working as it's fucking intended to?"
   - Claude's note: questions. On the skeleton: yes, the course was done. The boy's skeleton passed, and the studio's skeleton kit was written from it. The skeleton job for Mara, Bea and Gale builds from that kit and isn't relearning the course; it only added a comparison picture beside the teacher's skeleton. Claude's 3:20 PM answer wrongly said it followed the course.
   - Claude's note: on the process. Only a few techniques have gone the whole way (learned on a real piece, passed by the user, written into a skill): the skeleton and skin, the body from Tripo pieces (not its low mesh), and today the outfit. Everything else hasn't reached the teacher's level yet, so it still learns from the course on the real piece. Claude also started jobs without naming a skill or lesson, and showed pieces before judging them whole.

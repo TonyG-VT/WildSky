@@ -11,7 +11,7 @@
    "who": [
     "child"
    ],
-   "what": "The game opens on Captain Gale's sky-ferry flying at dawn, behind the word \"Aetherwild\", with one big start button. (Once a game has been saved, the title screen also has a \"Keep playing\" button, which opens the game at the last thing saved.) A tap on the start button starts the game and the sound, and a plain, friendly voice reads the button out: \"Start\". That voice is nobody in the story. It reads out every button, name card and the end card, for a child who cannot read yet. With the sound off, a picture asks for the sound to be turned on.",
+   "what": "The game opens on Captain Gale's sky-ferry flying at dawn, behind the word \"WildSky\", with one big start button. (Once a game has been saved, the title screen also has a \"Keep playing\" button, which opens the game at the last thing saved.) A tap on the start button starts the game and the sound, and a plain, friendly voice reads the button out: \"Start\". That voice is nobody in the story. It reads out every button, name card and the end card, for a child who cannot read yet. With the sound off, a picture asks for the sound to be turned on.",
    "whyNow": "It is the first thing on screen.",
    "cause": {
     "type": "child",

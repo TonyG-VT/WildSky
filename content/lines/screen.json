@@ -5,7 +5,7 @@
       "id": "screen.title.name",
       "kind": "title",
       "where": "title screen",
-      "text": "Aetherwild"
+      "text": "WildSky"
     },
     {
       "id": "screen.title.start",
@@ -262,13 +262,13 @@
       "id": "screen.browser",
       "kind": "note",
       "where": "the browser message",
-      "text": "This browser can't run Aetherwild yet. Please open it in the newest Chrome or Safari."
+      "text": "This browser can't run WildSky yet. Please open it in the newest Chrome or Safari."
     },
     {
       "id": "screen.load-failed",
       "kind": "note",
       "where": "the loading failure message",
-      "text": "Aetherwild didn't finish loading."
+      "text": "WildSky didn't finish loading."
     },
     {
       "id": "screen.graphics-failed",

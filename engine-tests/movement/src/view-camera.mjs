@@ -888,34 +888,44 @@ export class ViewCamera {
             this.openWant = 0;
         } else if (this.frames % 4 === 0 || !this.pose) {
             const rear = add(look, mul(dirOf(heading), -0.65));
+            let near = 3.1, nearest;
             const sideRange = sign => {
                 const offset = mul(right, sign * 3.1);
                 const clearance = origin => {
                     const h = this.w.ray(origin, add(origin, offset), CAM_MASK);
-                    return h.hit && Math.abs(h.normal[1]) < 0.55 ? h.fraction * 3.1 : 3.1;
+                    if (!h.hit || Math.abs(h.normal[1]) >= 0.55) return 3.1;
+                    const distance = h.fraction * 3.1;
+                    if (distance < near) { near = distance; nearest = h.id; }
+                    return distance;
                 };
                 return Math.min(clearance(look), clearance(rear));
             };
             const a = sideRange(-1), b = sideRange(1);
-            const near = Math.min(a, b);
             const roof = near < 2.65 && this.w.ray(look, add(look, [0, 1.1, 0]), CAM_MASK);
             const covered = roof && roof.hit && roof.normal[1] < -0.35;
             // A peripheral post or short facade can touch the side probes without
             // blocking the street. Keep the full response for wall surfaces that
             // actually enter the inner third of the unconstrained view.
-            let fill = 1;
+            let fill = 1, peripheralStall = false;
             const range = Math.hypot(look[0] - pos[0], look[2] - pos[2]);
             if (!covered && near < 2.65 && range > 1.25) {
                 const front = norm([look[0] - pos[0], 0, look[2] - pos[2]]);
-                const lateral = mul([front[2], 0, -front[0]], Math.sign(a - b) * 1.76);
+                const inner = 1.76;
+                const lateral = mul([front[2], 0, -front[0]], Math.sign(a - b) * inner);
                 const slope = clamp((look[1] - pos[1]) / range, -0.4, 0.1);
                 const sight = add(add(pos, mul(front, 5.5)), add(lateral, [0, 5.5 * slope, 0]));
                 const wall = this.w.ray(pos, sight, CAM_MASK);
-                if (!wall.hit || Math.abs(wall.normal[1]) >= 0.65)
+                if (!wall.hit || Math.abs(wall.normal[1]) >= 0.65) {
                     fill = Math.max(0.25, clamp((2.4 - range) / 1.15, 0, 1));
+                    // Under the bunting, alternate stalls on the edges of a clear
+                    // aisle can swap shoulders and pump the arm. Suppress only
+                    // that framing preference. All solid casts still see the stalls.
+                    peripheralStall = near > inner && range >= this.o.distance - 0.01 &&
+                        /^square\.market\.[^.]+\.body$/.test(this.w.infoOf?.(nearest)?.part);
+                }
             }
             this.fillWant = fill;
-            let sampled = covered ? 0 : Math.sign(b - a) * clamp((2.65 - near) / 1.25, 0, 1) *
+            let sampled = covered || peripheralStall ? 0 : Math.sign(b - a) * clamp((2.65 - near) / 1.25, 0, 1) *
                 clamp(Math.abs(b - a) - 0.5, 0, 1);
             if (sampled) {
                 const rear = add(look, mul(dirOf(heading), -2.25));

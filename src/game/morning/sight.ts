@@ -2,12 +2,14 @@
 // windows need triangle intersections: a single bounds box would close the entire building.
 import { Ray, Tri, Vec3, type Entity, type MeshInstance, type RenderComponent } from 'playcanvas';
 import { meshPositions } from './mesh-positions.ts';
+import { BUNTING_ABOVE, BUNTING_MESHES } from './bunting.ts';
 export function sightGeometry(roots: Entity[], mill: boolean) {
     const cells = new Map<string, { tri: Tri; mesh: MeshInstance }[]>(),
         size = 3;
     for (const root of roots)
         for (const render of root.findComponents('render') as RenderComponent[]) {
             if (!render.enabled || /collision|keepout/i.test(render.entity.name)) continue;
+            const dressing = BUNTING_MESHES.has(render.entity.name);
             for (const mesh of render.meshInstances) {
                 if (!mesh.mesh) continue;
                 const b = mesh.aabb;
@@ -27,6 +29,7 @@ export function sightGeometry(roots: Entity[], mill: boolean) {
                     const a = points[indices[i]],
                         b = points[indices[i + 1]],
                         c = points[indices[i + 2]];
+                    if (dressing && Math.min(a.y, b.y, c.y) > BUNTING_ABOVE) continue;
                     const xmin = Math.floor(Math.min(a.x, b.x, c.x) / size),
                         xmax = Math.floor(Math.max(a.x, b.x, c.x) / size);
                     const zmin = Math.floor(Math.min(a.z, b.z, c.z) / size),

@@ -45,6 +45,7 @@ import {
 } from './props.ts';
 import { stock, type Morning } from './play.ts';
 import { sightGeometry } from './sight.ts';
+import { fadeBuntingAtLens } from './bunting.ts';
 import { stops, weightPlaces, type Stop } from './route.ts';
 import townUrl from '../../../art/3d/greybox/haven-greybox.glb?url';
 import type { VisitId } from './adapter.ts';
@@ -61,6 +62,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         for (const model of ['island', 'tower', 'mill', 'water', 'tree', 'square', 'houses', 'bakery', 'wayIn']) {
             const e = await loadModel(app, base + model + '.glb');
             root.addChild(e);
+            if (model === 'square') fadeBuntingAtLens(e);
             if (model === 'bakery') e.findByName('bakery.door')?.rotateLocal(0, 88, 0);
             installed.push(e);
         }

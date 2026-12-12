@@ -6,6 +6,15 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 2:30 AM (to the demo thread), typed instead of answering a second names box (colour names for Gearlings 1, 3, 5 and 6): "These need to be fun names, you're naming them based on the color with very boring options / I need to also know what type of jobs they are going to do and help with / I need a list for each one / Some of them I'm worried cant really do anything / Also worried about their size and where they need to help, how they reach, how they get there, etc."
+  - Claude's note (relayed by the demo lead): Rusty and Sunny are the owner's picks so far. Since 2:36 AM a game-designer job has been writing one sheet per Gearling: every job it does, its size, its reach and how it gets to each job, checked against the town's real heights. Each sheet also has an honest verdict on Gearlings with little to do, ideas for more, and four fun name options with no colour or job names. The owner sees them one Gearling at a time.
+- Between about 1:56 and 2:29 AM (to the demo thread), in name boxes with Claude's options:
+  - Gearling 1, the green climber with the winch (Pickle, Scout, Gus): "None of those fit"
+  - Gearling 2, the orange digger: "Rusty"
+  - Gearling 3, the purple tow tractor (Hank, Jelly, Duke): "None fit"
+  - Gearling 4, the yellow lamp carrier: "Sunny"
+- Soon after 1:55 AM (to the demo thread), asked in a question box "How should the ten get their names?" (options, in Claude's wording: a short list to pick from; the owner names them; keep the old names), picked: "A short list to pick from (Recommended)".
+- About 1:55 AM (to the demo thread), about the demo lead's line suggesting the Gearlings be called by what they do: "No, the name suggestion based off what they do doesn't really make sense. The boat is Boaty. The drone is Drony or Droner. It doesn't make sense."
 - About 2:26 AM (to the world thread), asked in a question box whether Plum's bigger bakery looks right to build (picture: the design, the bakery now at about 5 by 5 metres, and the bigger plan at 7 by 8 metres, from above and in the town), picked the answer button: "Yes, build it" (its description: "The bakery gets built at 7 by 8 metres, using the town's new stone.")
   - Claude's note: the bakery job builds from the bakery's newest version, v20, not the game's v6, and its walls use the town's one stone kit.
 - About 2:23 AM (to the world thread), asked in a question box whether Plum's body passes after the arm-join fix (picture: his drawing on the left, then the last three tries), typed: "Nothing was done, Look at the first photo of where his armpit and arm should be and then look at the last version, it just blended and attached together like some weird mutant with webbed armpits"

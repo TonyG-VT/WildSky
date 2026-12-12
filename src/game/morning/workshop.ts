@@ -1036,6 +1036,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
         const start = tracing ? performance.now() : 0;
         world.syncPeople();
         const movement = walk.step(dt, input.read(), game.hands().hand);
+        input.updateAction(walk.child);
         const controllerMs = tracing ? performance.now() - start : 0;
         pose(dt, movement);
         frame(dt, time, game, movement);

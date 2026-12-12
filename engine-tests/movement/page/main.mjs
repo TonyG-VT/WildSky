@@ -245,9 +245,10 @@ const keysDown = new Set();
 const KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (KEYS[e.code] || e.code === 'Space' || e.code.startsWith('Shift')) e.preventDefault();
+    if (KEYS[e.code] || e.code === 'Space' || e.code === 'KeyE' || e.code.startsWith('Shift')) e.preventDefault();
     keysDown.add(e.code);
     if (e.code === 'Space' && !e.repeat && ctx) ctx.pl.jump();
+    if (e.code === 'KeyE' && !e.repeat && ctx) ctx.pl.action();
 });
 window.addEventListener('keyup', (e) => keysDown.delete(e.code));
 window.addEventListener('blur', () => keysDown.clear());

@@ -16,6 +16,7 @@ export interface WalkFrame {
 }
 export class IslandWalk {
     constructor(world: object);
+    readonly child: { availableAction(): 'climb' | 'mantle' | null };
     /** True only on the step that put the child back after a long fall. */
     respawned: boolean;
     place(position: Point3, yaw: number): void;

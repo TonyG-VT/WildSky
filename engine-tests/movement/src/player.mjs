@@ -1,6 +1,6 @@
 // player.mjs: what the child's controls ask of the controller. Keys walk the way they point (seen from the
-// camera); a click or tap walks a path found by the nav grid, climbing onto ledges, up and down the trellis and
-// onto the barrel on the way. The library's walker (rh-walker 1.0.0) steers both: eased turns, speeding up and
+// camera); a click or tap walks a path found by the nav grid. Ledges and the trellis need a separate Action press.
+// The library's walker (rh-walker 1.0.0) steers both: eased turns, speeding up and
 // braking, arriving exactly. It runs in the ride frame's own coordinates, so a path on the deck stays on the deck.
 //
 // A click's route goes through three states: 'walk' (the walker follows the corners up to the next link),
@@ -25,6 +25,7 @@ export class Player {
         this.keys = null;
         this.running = false;
         this.jumpNext = false;
+        this.actionNext = false;
         this.route = null;
         this.navs = new Map();
         this.events = [];
@@ -67,6 +68,7 @@ export class Player {
         if (this.keys && this.route) { this.log('keys-take-over'); this.route = null; }
     }
     jump() { this.jumpNext = true; }
+    action() { this.actionNext = true; }
 
     /** A click or tap: { kind: 'ground'|'barrel'|'trellis', point (world), frame }. */
     click(hit) {
@@ -174,6 +176,8 @@ export class Player {
         const lv = levelOf(F);
         const jump = this.jumpNext;
         this.jumpNext = false;
+        const action = this.actionNext;
+        this.actionNext = false;
         w.fullSpeed = this.speedOverride ?? (this.running ? this.runSpeed : this.walkSpeed);
         this.syncFromController();
         const r = this.route;
@@ -210,7 +214,7 @@ export class Player {
         if (r && r.state === 'link') {
             if (this.sim.t - r.linkT > 2.0) { this.log('link-failed'); this.route = null; return { wish: [0, 0], jump }; }
             const d = r.linkDir;
-            return { wish: [d[0] * this.walkSpeed, d[2] * this.walkSpeed], yaw: headingOf(d[0], d[2]), jump };
+            return { wish: [d[0] * this.walkSpeed, d[2] * this.walkSpeed], yaw: headingOf(d[0], d[2]), jump, action };
         }
 
         if (this.keys) {
@@ -238,7 +242,7 @@ export class Player {
         }
         const d = dirToWorld(lv, dirOf(w.yaw));
         const speed = w.speed;
-        return { wish: [d[0] * speed, d[2] * speed], yaw: wrapDeg(w.yaw + (F === WORLD_FRAME ? 0 : headingOfQ(F.pose.rot))), jump };
+        return { wish: [d[0] * speed, d[2] * speed], yaw: wrapDeg(w.yaw + (F === WORLD_FRAME ? 0 : headingOfQ(F.pose.rot))), jump, action };
     }
 
     /** One physics step of the whole sim, driven by this player. */
@@ -265,7 +269,7 @@ export function turnAndWalk(dt, child, sample, previousRate) {
     const d = dirOf(yaw);
     return {
         turnRate,
-        input: { wish: [d[0] * speed, d[2] * speed], yaw, jump: sample.jump,
+        input: { wish: [d[0] * speed, d[2] * speed], yaw, jump: sample.jump, action: sample.action,
             climb: Math.sign(walk), release: sample.jump && (child.mode === 'climb' || child.mode === 'push') },
     };
 }

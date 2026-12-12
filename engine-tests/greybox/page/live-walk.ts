@@ -4,6 +4,7 @@ import type { StartedStage } from '../../../src/stage/stage.ts';
 import type { Grass } from '../../../src/world/grass/index.ts';
 import { GreySim, STEP } from '../src/world.mjs';
 import { FollowCamera } from '../../movement/src/camera.mjs';
+import { actionButton } from '../../../src/game/morning/action-button.ts';
 
 const movementKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space']);
 
@@ -19,6 +20,7 @@ export function startLiveWalk(stage: StartedStage, sim: InstanceType<typeof Grey
     const keys = new Set<string>();
     const events = new AbortController();
     const on = { signal: events.signal };
+    const action = actionButton(jumpButton, events.signal, () => false);
     let stickPointer: number | null = null, viewPointer: number | null = null;
     let sx = 0, sy = 0, lastX = 0, lastY = 0, dragYaw = 0, dragPitch = 0;
     let pendingJump = false, remainder = 0;
@@ -31,9 +33,11 @@ export function startLiveWalk(stage: StartedStage, sim: InstanceType<typeof Grey
         sx = sy = dragYaw = dragPitch = 0;
         stickPointer = viewPointer = null;
         pendingJump = false;
+        action.reset();
         knob.style.transform = '';
     }
     function render(dt: number): void {
+        action.update(sim.ch);
         const d = sim.drawnPose(sim.t - STEP + remainder);
         child.setPosition(d.pos[0], d.pos[1], d.pos[2]);
         barrel.setPosition(body!.pos[0], body!.pos[1], body!.pos[2]);
@@ -62,7 +66,7 @@ export function startLiveWalk(stage: StartedStage, sim: InstanceType<typeof Grey
     panel.hidden = false;
     window.addEventListener('keydown', ev => {
         if (!movementKeys.has(ev.code) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-        if (ev.target instanceof HTMLButtonElement && ev.code === 'Space') return;
+        if (ev.target instanceof HTMLButtonElement && ev.code === 'Space' && !ev.target.matches('.morning-action')) return;
         ev.preventDefault();
         if (ev.code === 'Space' && !ev.repeat) pendingJump = true;
         keys.add(ev.code);
@@ -125,7 +129,7 @@ export function startLiveWalk(stage: StartedStage, sim: InstanceType<typeof Grey
         const fx = forward.x/length, fz = forward.z/length;
         const wish = [(fx*y-fz*x)*scale, (fz*y+fx*x)*scale];
         while (remainder >= STEP) {
-            sim.step({wish, jump: pendingJump, climb: Math.sign(y), release: pendingJump && ['climb','push'].includes(sim.ch.mode)});
+            sim.step({wish, jump: pendingJump, action: action.read(), climb: Math.sign(y), release: pendingJump && ['climb','push'].includes(sim.ch.mode)});
             pendingJump = false;
             remainder -= STEP;
         }

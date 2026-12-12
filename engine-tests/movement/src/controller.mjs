@@ -2,7 +2,7 @@
 // sweeps, contacts and rays, and runs one fixed physics step at a time on the game clock.
 //
 // Modes: 'ground' (walk and run, step up, slopes, edges), 'air' (jumps, drops, sliding off steep ground),
-// 'mantle' (climbing onto a ledge by walking into it), 'climb' (the trellis), 'push' (the barrel).
+// 'mantle' (pulling up on action), 'climb' (the trellis), 'push' (the barrel).
 // Ride frames: the child keeps the frame it stands on (the ferry's deck) and is carried by its whole move each
 // step before it walks, so a sailing, turning, heaving deck never slides it off. Its velocity is kept relative
 // to that frame.
@@ -80,6 +80,7 @@ export class Controller {
         this.camOff = 0; this.camVel = 0;    // the same for the camera, slower
         this.events = [];
         this.depth = 0;
+        this.descent = null;                 // action taken, still walking to the top rung
         this.task = null;                     // mantle, climb or push in progress
         this.blockedBy = null;
         this.stepWall = null;
@@ -101,6 +102,7 @@ export class Controller {
 
     place(feet, yaw = this.yaw, frameId = null) {
         this.pos = feet.slice();
+        this.descent = null;
         this.stepWall = null;
         this.yaw = yaw;
         this.vel = [0, 0, 0];
@@ -241,7 +243,7 @@ export class Controller {
     // ---------------------------------------------------------------- the step
     /**
      * One physics step. input: { wish: [x, z] (m/s, relative to the ride frame, world axes), yaw (deg) or null,
-     * jump (pressed this step), climb (-1, 0, 1 on the trellis), release (let go of a push or climb) }.
+     * jump and action (pressed this step), climb (-1, 0, 1 on the trellis), release (let go of a push or climb) }.
      * The frames must already be at this step's poses.
      */
     step(dt, input = {}) {
@@ -264,6 +266,7 @@ export class Controller {
         const before = this.pos.slice();
         const wasTask = !!this.task;
         this.liningUp = false;
+        if (this.task || this.mode !== 'ground') this.descent = null;
         if (this.task) this.stepTask(dt, input);
         else if (this.mode === 'ground') this.stepGround(dt, input, wish);
         else this.stepAir(dt, input, wish);
@@ -416,14 +419,31 @@ export class Controller {
 
     stepGround(dt, input, wish) {
         const o = this.o;
-        if (input.jump) { this.jump('pressed'); this.stepAir(dt, input, wish, true); return; }
-        const atTop = this.roofTrellis(wish);
-        if (atTop) {
-            // lined up on the trellis's middle at its top: over the edge and down. Not yet: walk there first, the way
-            // a child lines up at the top of a ladder, so going over the edge the body never swings through a rail
-            if (atTop.lined) { this.startClimbDown(atTop.tr, atTop.spot); return; }
+        if (input.jump) { this.descent = null; this.jump('pressed'); this.stepAir(dt, input, wish, true); return; }
+        // A press applies only to the pose the player saw. No buffering or repeating at the next obstacle.
+        if (input.action) {
+            this.findAction()?.start();
+            if (this.task) return;
+        }
+        // Keep the ordinary walk to the top rung. Without a press, stop there
+        // and never continue lining up once the player lets go of the stick.
+        const descent = this.descent;
+        const speed = Math.hypot(...wish);
+        const atTop = descent ? this.roofTrellis(descent.tr.face) :
+            speed >= 0.05 ? this.roofTrellis(normH([wish[0], 0, wish[1]])) : null;
+        if (descent && (atTop?.tr !== descent.tr || this.t > descent.until)) this.descent = null;
+        else if (atTop?.lined) {
+            if (descent) {
+                this.descent = null;
+                this.startClimbDown(descent.tr, atTop.spot);
+                return;
+            }
+            // A walk request also turns the child, even when the feet stop.
+            if (input.yaw == null) input = { ...input, yaw: headingOf(wish[0], wish[1]) };
+            wish = [0, 0];
+        } else if (atTop) {
             this.liningUp = true;
-            const lu = this.lineUpWish(atTop, wish, dt);
+            const lu = this.lineUpWish(atTop, descent ? o.climb.lineUpSpeed : speed, dt);
             wish = lu.wish;
             input = { ...input, yaw: lu.yaw };
         }
@@ -460,7 +480,7 @@ export class Controller {
                 lift = 0;
             }
         }
-        // things met on the way: a ledge to climb, the trellis, the barrel
+        // Only the barrel responds to walking contact.
         if (this.trigger(fwd.hits, wish, dt)) return;
         // 3. down onto the ground
         const horiz = len(sub(fwd.pos, c1));
@@ -577,7 +597,6 @@ export class Controller {
                 if (into < 0) { this.vel[0] -= nh[0] * into; this.vel[2] -= nh[2] * into; }
             }
         }
-        if (this.trigger(res.hits.filter((h) => Math.abs(h.normal[1]) < 0.35), wish, dt, true)) return;
         // ground under us?
         if (this.vel[1] <= 0) {
             const c = this.centre;
@@ -602,41 +621,61 @@ export class Controller {
     }
 
     // ---------------------------------------------------------------- what walking into things starts
-    trigger(hits, wish, dt, inAir = false) {
-        if (!hits.length || Math.hypot(wish[0], wish[1]) < 0.05) return false;
+    trigger(hits, wish, dt) {
+        if (!hits.length || Math.hypot(...wish) < 0.05) return false;
         const wdir = normH([wish[0], 0, wish[1]]);
-        for (let hit of hits) {
+        for (const hit of hits) {
+            if (this.w.tagOf(hit.id) !== 'barrel') continue;
             if (hit.armY !== undefined) {
-                // A sleeve brushing a barrel should slide past it. Start a climb or
-                // push only if the child's centreline also faces that obstacle.
+                // A sleeve brushing a barrel should slide past it.
                 const from = [this.pos[0], hit.armY, this.pos[2]];
                 const reach = this.o.runningArms.radius + Math.hypot(...wish) * dt + this.o.skin;
                 const ahead = this.w.ray(from, add(from, mul(wdir, reach)), this.mask);
                 if (!ahead.hit || ahead.id !== hit.id) continue;
-                hit = ahead;
             }
-            const tag = this.w.tagOf(hit.id);
-            const nh = normH(hit.normal);
-            const headOn = -dot(wdir, nh);   // 1 when walking straight into it
-            if (tag === 'trellis' && !inAir) {
-                const tr = this.w.infoOf(hit.id).trellis;
-                if (this.startClimbUp(tr, wdir)) return true;
-            }
-            if (tag === 'barrel' && !inAir) {
-                const b = this.w.infoOf(hit.id).barrel;
-                if (this.startPush(b, wdir)) return true;
-            }
-            // a face met head on: maybe a ledge to climb onto (ledgeAt measures its top)
-            if (!inAir && lenH(hit.normal) > 0.5 && headOn > Math.cos(50 * DEG) && tag !== 'trellis' && tag !== 'barrel' && tag !== 'trellis-rail') {
-                if (this.startMantle(hit, wdir)) return true;
-            }
+            if (this.startPush(this.w.infoOf(hit.id).barrel, wdir)) return true;
         }
         return false;
     }
 
+    // The button and E use this same priority list. Each offer checks the current pose
+    // and returns a deferred start, so asking what to show never starts a move.
+    availableAction() { return this.findAction()?.kind ?? null; }
+
+    findAction() {
+        if (this.mode !== 'ground' || this.task || this.descent) return null;
+        const facing = dirOf(this.yaw);
+        // Reach just past the running hands, even at an angle. Lift the probe off
+        // the floor so a rolling deck or a seam cannot hide the face ahead.
+        const from = add(this.centre, mul(this.upDir(), 0.08));
+        const hit = this.sweep(from, add(from, mul(facing, 0.20)));
+        return this.ladderAction(hit, facing) ?? this.ledgeAction(hit, facing);
+    }
+
+    ladderAction(hit, facing) {
+        const down = this.roofTrellis(facing);
+        if (down) return { kind: 'climb', start: () => {
+            this.descent = { tr: down.tr, until: this.t + down.d / this.o.climb.lineUpSpeed + 0.5 };
+        } };
+        if (!hit.hit || this.w.tagOf(hit.id) !== 'trellis') return null;
+        const tr = this.w.infoOf(hit.id).trellis;
+        const local = toLocal(tr.pose, this.pos);
+        if (local[2] < 0.05 || Math.abs(local[0]) > 0.35 || Math.abs(local[1]) > this.o.stepUp ||
+            -dot(facing, tr.face) < Math.cos(45 * DEG)) return null;
+        return { kind: 'climb', start: () => this.startClimbUp(tr) };
+    }
+
+    ledgeAction(hit, facing) {
+        if (!hit.hit || lenH(hit.normal) <= 0.5 || -dot(facing, normH(hit.normal)) <= Math.cos(50 * DEG)) return null;
+        const tag = this.w.tagOf(hit.id);
+        if (tag === 'trellis' || tag === 'trellis-rail' || tag === 'barrel') return null;
+        const plan = this.ledgeAt(hit);
+        return plan ? { kind: 'mantle', start: () => this.startMantle(plan) } : null;
+    }
+
     // ---------------------------------------------------------------- ledges
     /** Is there a ledge to climb onto here? Returns its plan, or null with the reason in this.lastLedge. */
-    ledgeAt(hit, wdir) {
+    ledgeAt(hit) {
         const o = this.o;
         const feetY = this.pos[1];
         const into = mul(normH(hit.normal), -1);
@@ -676,9 +715,7 @@ export class Controller {
         return { height: hgt, topY: top.point[1], start: this.pos.slice(), end: endFeet, into };
     }
 
-    startMantle(hit, wdir) {
-        const plan = this.ledgeAt(hit, wdir);
-        if (!plan) return false;
+    startMantle(plan) {
         const F = this.frame;
         const dur = this.o.mantleTime(plan.height);
         this.task = {
@@ -695,13 +732,7 @@ export class Controller {
     }
 
     // ---------------------------------------------------------------- the trellis
-    startClimbUp(tr, wdir) {
-        // in front of it and facing it, within 45 degrees
-        const l = toLocal(tr.pose, this.pos);
-        if (l[2] < 0.05) return false;
-        const facing = -dot(wdir, tr.face);
-        if (facing < Math.cos(45 * DEG)) return false;
-        if (Math.abs(l[0]) > 0.35) return false;
+    startClimbUp(tr) {
         const c = this.o.climb;
         this.task = {
             kind: 'climb', tr, phase: 'on_bottom', t: 0, u: 0, r: this.o.climbRadius, loopT: 0,
@@ -727,34 +758,29 @@ export class Controller {
     }
 
     /**
-     * On the roof near the trellis's top, walking toward the edge above it? Returns { tr, spot, d, lined }: spot is
+     * On the roof near the trellis's top, facing the edge above it? Returns { tr, spot, d, lined }: spot is
      * the trellis's middle at its top, where the climb up ends and the climb down starts; lined when the feet are
      * there (within climb.lineUp).
      */
-    roofTrellis(wish) {
-        const ws = Math.hypot(wish[0], wish[1]);
-        if (ws < 0.05 || this.mode !== 'ground') return null;
-        const info = this.w.infoOf(this.groundId);
-        const tr = info?.roofOf;
+    roofTrellis(facing) {
+        const tr = this.w.infoOf(this.groundId)?.roofOf;
         if (!tr) return null;
-        const wdir = normH([wish[0], 0, wish[1]]);
         const spot = toWorld(tr.pose, [0, tr.top, -this.o.climb.roofBack]);
         const d = Math.hypot(spot[0] - this.pos[0], spot[2] - this.pos[2]);
         if (d > 0.8) return null;
-        if (dot(wdir, tr.face) < Math.cos(50 * DEG)) return null;
+        if (dot(facing, tr.face) < Math.cos(50 * DEG)) return null;
         return { tr, spot, d, lined: d <= this.o.climb.lineUp };
     }
 
     /**
-     * The step that lines the child up at the trellis's top: straight toward the spot, no faster than a walk or
-     * than the child asked, arriving on it exactly. Facing the spot while it is ahead (toward the edge); when it is
+     * The step that lines the child up at the trellis's top: straight toward the spot, at walking speed, arriving on it exactly. Facing the spot while it is ahead (toward the edge); when it is
      * behind, still facing the edge, as a child steps back into place rather than turning round.
      */
-    lineUpWish(down, wish, dt) {
+    lineUpWish(down, speed, dt) {
         const to = [down.spot[0] - this.pos[0], down.spot[2] - this.pos[2]];
         const d = Math.hypot(to[0], to[1]);
         const dir = d > 1e-9 ? [to[0] / d, to[1] / d] : [down.tr.face[0], down.tr.face[2]];
-        const v = Math.min(Math.hypot(wish[0], wish[1]), this.o.climb.lineUpSpeed, d / dt);
+        const v = Math.min(speed, this.o.climb.lineUpSpeed, d / dt);
         const ahead = dir[0] * down.tr.face[0] + dir[1] * down.tr.face[2] >= 0;
         const yaw = ahead ? headingOf(dir[0], dir[1]) : headingOf(down.tr.face[0], down.tr.face[2]);
         return { wish: [dir[0] * v, dir[1] * v], yaw };

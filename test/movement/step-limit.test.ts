@@ -6,7 +6,7 @@ import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 let ammo: Awaited<ReturnType<typeof loadAmmo>>;
 beforeAll(async () => { ammo = await loadAmmo(); });
 
-function course(top: number, front: number, bevel: number, speed: number, jump = false, diagonal = false) {
+function course(top: number, front: number, bevel: number, speed: number, { jump = false, diagonal = false, action = false } = {}) {
     const world = new AmmoWorld(ammo);
     world.add(world.box([7, 0.2, 7]), { pos: [0, -0.2, 0], tag: 'ground' });
     // Approach the left face at x = -1. Its first contact can be well below the full top.
@@ -23,7 +23,7 @@ function course(top: number, front: number, bevel: number, speed: number, jump =
     const wish = diagonal ? [speed / Math.sqrt(2), speed / Math.sqrt(2)] : [speed, 0];
     let mantled = false, airborne = false, heightBesideFace = 0;
     for (let i = 0; i < 150; i++) {
-        child.step(1 / 60, { wish, jump: jump && i === 5 });
+        child.step(1 / 60, { wish, jump: jump && i === 5, action: action && !mantled && child.availableAction() === 'mantle' });
         if (Math.abs(child.pos[2]) < 1.75) heightBesideFace = Math.max(heightBesideFace, child.pos[1]);
         mantled ||= child.mode === 'mantle';
         airborne ||= !child.grounded;
@@ -38,11 +38,11 @@ it.each([1.8, 3.5])('stops at both straight and bevelled 35 cm kerbs at %s m/s',
     expect(course(0.35, 0, 0.60, speed).x).toBeGreaterThan(1); // Continuous 30° grade.
 });
 
-it('jumps over a tall kerb and still mantles an 80 cm wall', () => {
-    const jump = course(0.35, 0.265, 0.22, 1.8, true);
+it('jumps over a tall kerb and pulls up an 80 cm wall with Action', () => {
+    const jump = course(0.35, 0.265, 0.22, 1.8, { jump: true });
     expect(jump.airborne).toBe(true);
     expect(jump.x).toBeGreaterThan(1);
-    expect(course(0.8, 0.8, 0, 1.8).mantled).toBe(true);
+    expect(course(0.8, 0.8, 0, 1.8, { action: true }).mantled).toBe(true);
 });
 
 it('crosses between level stepping stones while the centre ray sees the streambed', () => {
@@ -65,7 +65,7 @@ it('crosses between level stepping stones while the centre ray sees the streambe
 });
 
 it('slides a running child along the kerb and releases the side at its open end', () => {
-    const route = course(0.35, 0.265, 0.22, 3.5, false, true);
+    const route = course(0.35, 0.265, 0.22, 3.5, { diagonal: true });
     expect(route.heightBesideFace).toBeLessThan(0.29);
     expect(route.z).toBeGreaterThan(3);
     expect(route.x).toBeGreaterThan(-0.50);

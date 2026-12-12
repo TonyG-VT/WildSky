@@ -17,7 +17,7 @@
   #walk-controls button, #walk-help { border: 1px solid #ffffff66; border-radius: 8px; padding: .55em .85em; background: #27362eeb; color: #fff; font: 600 14px system-ui,sans-serif; }
   #walk-return { position: absolute; top: max(12px,env(safe-area-inset-top)); right: 12px; cursor: pointer; }
   #walk-help { position:absolute; bottom: 0; left: 12px; font-weight: 400; }
-  #walk-stick, #walk-jump, .touch-hint { display: none; }
+  #walk-stick, #walk-jump, .morning-action, .touch-hint { display: none; }
   @media (any-pointer: coarse) {
     #walk-stick, #walk-jump, .touch-hint { display: block; }
     .key-hint { display: none; }
@@ -25,6 +25,7 @@
     #walk-stick { position:absolute; left: max(20px,env(safe-area-inset-left)); bottom: max(20px,env(safe-area-inset-bottom)); width: 102px; height: 102px; border-radius: 50%; border: 2px solid #fffa; background: #243c3280; }
     #walk-knob { position: absolute; width: 38px; height: 38px; left: 32px; top: 32px; border-radius: 50%; background: #fff9; }
     #walk-jump { position: absolute; right: 20px; bottom: max(32px,env(safe-area-inset-bottom)); min-height: 54px; }
+    #walk-controls .morning-action:not([hidden]) { display: grid; place-items: center; position: absolute; right: 96px; bottom: max(32px,env(safe-area-inset-bottom)); width: 60px; min-height: 54px; padding: 0; }
   }
 </style>
 </head>
@@ -32,7 +33,7 @@
 <canvas id="c"></canvas>
 <div id="cap"></div>
 <section id="walk-controls" aria-label="Island controls" hidden>
-  <p id="walk-help"><span class="key-hint">WASD or arrows to walk · Shift to run · Space to jump · Drag to look</span><span class="touch-hint">Move with the pad. Drag the view to look.</span></p>
+  <p id="walk-help"><span class="key-hint">WASD or arrows to walk · Shift to run · Space to jump · E to climb · Drag to look</span><span class="touch-hint">Move with the pad. Drag the view to look.</span></p>
   <div id="walk-stick" aria-label="Movement pad"><span id="walk-knob"></span></div>
   <button id="walk-jump" type="button">Jump</button>
   <button id="walk-return" type="button">Return to roost</button>

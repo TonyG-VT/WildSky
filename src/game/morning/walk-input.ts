@@ -1,4 +1,5 @@
 // Browser input for the island. Only a held pointer moves the view.
+import { actionButton } from './action-button.ts';
 export interface WalkPad { stick: HTMLElement; knob: HTMLElement; jump: HTMLButtonElement }
 const distanceKeys: Record<string, number> = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 };
 const movementKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space']);
@@ -8,6 +9,7 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
     const keys = new Set<string>();
     const events = new AbortController();
     const on = { signal: events.signal };
+    const action = actionButton(jumpButton, events.signal, paused);
     let stickPointer: number | null = null, viewPointer: number | null = null;
     let sx = 0, sy = 0, lastX = 0, lastY = 0, lookYaw = 0, lookPitch = 0;
     let distanceIndex = 0, pendingJump = false;
@@ -16,6 +18,7 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
         sx = sy = lookYaw = lookPitch = 0;
         stickPointer = viewPointer = null;
         pendingJump = false;
+        action.reset();
         knob.style.transform = '';
     }
     canvas.tabIndex = 0;
@@ -28,7 +31,7 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
             return;
         }
         if (!movementKeys.has(ev.code) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-        if (ev.target instanceof HTMLButtonElement && ev.code === 'Space') return;
+        if (ev.target instanceof HTMLButtonElement && ev.code === 'Space' && !ev.target.matches('.morning-action')) return;
         ev.preventDefault();
         if (ev.code === 'Space' && !ev.repeat) pendingJump = true;
         keys.add(ev.code);
@@ -94,13 +97,14 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
                 turn: key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') + sx,
                 walk: key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown') + sy,
                 run: Boolean(key('ShiftLeft','ShiftRight')) || Math.abs(sy) > 0.9,
-                jump: pendingJump, lookYaw, lookPitch, held: viewPointer !== null, distanceIndex,
+                jump: pendingJump, ...(action.read() && { action: true }), lookYaw, lookPitch, held: viewPointer !== null, distanceIndex,
             };
             pendingJump = false;
             lookYaw = lookPitch = 0;
             return sample;
         },
         reset: resetInputs,
+        updateAction: action.update,
         close: () => events.abort(),
     };
 }

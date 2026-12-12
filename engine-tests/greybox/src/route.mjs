@@ -1,8 +1,8 @@
 // route.mjs: a bot that plays the grey box with the real controller, the way the child's keys would: it finds a
 // route on the movement proof's nav grid (walk, step, slopes, climbing onto ledges, drops, and two links: the
 // plank gap, jumped, and the trellis, climbed), then walks it step by step on the physics clock, doing each move
-// the route needs at the place it's needed (run and jump at the gap's edge, walk into a ledge to climb onto it,
-// walk into the trellis and climb, walk down the bank and slide, walk into the barrel and push). Every move the
+// the route needs at the place it's needed (run and jump at the gap's edge, press Action at a ledge or the
+// trellis, walk down the bank and slide, walk into the barrel and push). Every move the
 // controller makes is logged, so each spot's check can say which moves reached it.
 import { NavGrid } from '../../movement/src/nav.mjs';
 import { toWorld as tw2, toLocal as tl2, tiltOf } from '../../movement/src/math.mjs';
@@ -260,7 +260,7 @@ export class Bot {
     }
 
     /** Walks (or runs) straight toward a point (world, or the ferry's frame), sliding along what it meets. */
-    walkTo(target, { frame = 'world', speed = WALK, tol = 0.22, maxT = 90, yTol = 0.6, keepGoing = false } = {}) {
+    walkTo(target, { frame = 'world', speed = WALK, tol = 0.22, maxT = 90, yTol = 0.6, keepGoing = false, pullUp = false } = {}) {
         const sim = this.sim;
         const t0 = sim.t;
         let best = Infinity, bestT = sim.t;
@@ -283,7 +283,9 @@ export class Bot {
             if (sim.t - t0 > maxT) return { ok: false, why: 'too long', t: sim.t - t0, d: dist, pos: ch.pos.slice() };
             const v = keepGoing ? speed : Math.min(speed, dist / sim.ch.o.radius * 0.6 + 0.3);
             const wish = dist > 1e-6 ? [(d[0] / dist) * v, (d[1] / dist) * v] : [0, 0];
-            this.step({ wish });
+            const action = pullUp && ch.availableAction() === 'mantle';
+            this.step({ wish, action });
+            if (action) pullUp = false;
         }
     }
 
@@ -311,18 +313,20 @@ export class Bot {
         }
     }
 
-    /** Walks into the trellis and climbs it to the roof (or down from the roof to its foot). */
+    /** Press Action once at the trellis, then keep climbing to the other end. */
     climb(dir = 1, { maxT = 40 } = {}) {
         const sim = this.sim, tr = sim.trellis;
         const t0 = sim.t;
         const into = dir > 0 ? [-tr.face[0], -tr.face[2]] : [tr.face[0], tr.face[2]];
-        let started = false;
+        let pressed = false, started = false;
         for (;;) {
             const ch = this.ch;
             if (ch.task?.kind === 'climb') started = true;
             if (started && !ch.task) return { ok: true, t: sim.t - t0, where: ch.events.filter((e) => e.type === 'climb-end').slice(-1)[0]?.where };
             if (sim.t - t0 > maxT) return { ok: false, why: started ? 'climb never ended' : 'never started', t: sim.t - t0, pos: ch.pos.slice() };
-            this.step({ wish: started ? [0, 0] : [into[0] * WALK, into[1] * WALK], climb: started ? dir : 0 });
+            const action = !pressed && ch.availableAction() === 'climb';
+            this.step({ wish: started ? [0, 0] : [into[0] * WALK, into[1] * WALK], action, climb: started ? dir : 0 });
+            pressed ||= action;
         }
     }
 
@@ -369,7 +373,7 @@ export class Bot {
             else if (c.act === 'climb-up') r = this.climb(1);
             else if (c.act === 'climb-down') r = this.climb(-1);
             else if (c.act === 'drop') r = this.walkTo(p, { speed, tol: 0.35, yTol: 0.6 });
-            else if (c.act === 'mantle') r = this.walkTo(p, { speed, tol: 0.35, yTol: 0.4 });
+            else if (c.act === 'mantle') r = this.walkTo(p, { speed, tol: 0.35, yTol: 0.4, pullUp: true });
             else r = this.walkTo(p, { speed, tol: i === corners.length - 1 ? 0.22 : 0.3, yTol: 0.6 });
             legs.push({ act: c.act, to: p.map((v) => +v.toFixed(2)), ok: r.ok, t: +r.t.toFixed(2), why: r.why ?? null });
             if (!r.ok) return { ok: false, why: `${c.act} leg failed: ${r.why}`, legs, at: this.ch.pos.map((v) => +v.toFixed(2)) };
@@ -379,7 +383,6 @@ export class Bot {
 
     /** Finds a route on the ferry's deck (its own frame) and plays it while the ferry sails. */
     goFerry(goal, { speed = WALK, nav } = {}) {
-        // (a mantle corner is walked into: the controller climbs onto it)
         const sim = this.sim;
         const here = sim.onBoard();
         const res = nav.findPath({ x: here[0], y: here[1], z: here[2] }, { x: goal[0], y: goal[1], z: goal[2] }, { maxOpen: 200000 });
@@ -387,7 +390,8 @@ export class Bot {
         const legs = [];
         for (let i = 0; i < res.corners.length; i++) {
             const c = res.corners[i];
-            const r = this.walkTo([c.x, c.y, c.z], { frame: 'ferry', speed, tol: i === res.corners.length - 1 ? 0.2 : 0.3, yTol: 0.6 });
+            const r = this.walkTo([c.x, c.y, c.z], { frame: 'ferry', speed, tol: i === res.corners.length - 1 ? 0.2 : 0.3,
+                yTol: 0.6, pullUp: c.act === 'mantle' });
             legs.push({ act: c.act, to: [c.x, c.y, c.z].map((v) => +v.toFixed(2)), ok: r.ok, why: r.why ?? null });
             if (!r.ok) return { ok: false, why: `${c.act} leg failed: ${r.why}`, legs };
         }

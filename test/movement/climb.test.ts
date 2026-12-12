@@ -63,18 +63,20 @@ type World = ReturnType<typeof trellisWorld>;
 interface ClimbRun { deepestMm: number; feetUnderRoofMm: number; ended: string | null; startLocal: V3 | null; seconds: number; lineUpSeconds: number }
 
 /**
- * Walks `wish` (metres a second, world x and z) until the climb starts, then holds the climb key (`climb`) until
+ * Walks `wish` (metres a second, world x and z), presses Action once, then holds the climb key (`climb`) until
  * it ends. Measures the deepest the body goes into anything, and how far the feet ever are under the roof's top
  * while over the roof.
  */
 function climbRun(world: World, wish: [number, number], climb: 1 | -1, maxSeconds = 40): ClimbRun {
     const { ch, tr, roofTop } = world;
-    let deepest = 0, under = 0, startLocal: V3 | null = null, lineUp = 0;
+    let deepest = 0, under = 0, startLocal: V3 | null = null, lineUp = 0, pressed = false;
     const startEvents = ch.events.length;
     const t0 = ch.t;
     for (let i = 0; i < maxSeconds / STEP; i++) {
         const climbing = ch.task?.kind === 'climb';
-        ch.step(STEP, climbing ? { wish: [0, 0], climb } : { wish });
+        const action: boolean = !pressed && ch.availableAction() === 'climb';
+        ch.step(STEP, climbing ? { wish: [0, 0], climb } : { wish, action });
+        pressed ||= action;
         if (!climbing && ch.task?.kind === 'climb') startLocal = toLocal(tr.pose, ch.task.from) as V3;
         if (!climbing && ch.task?.kind !== 'climb' && startLocal === null) lineUp += STEP;
         deepest = Math.max(deepest, ch.depth);
@@ -123,13 +125,13 @@ describe('the climb down from the roof lines the child up on the trellis first',
         const start = at([0.2, TOP + 0.01, -0.72]);
         walk.place(start, 0);
         ch.place(start, 0);
-        const sample = { walk: 0, turn: 0, run: false, jump: false, held: false,
+        const sample = { walk: 0, turn: 0, run: false, jump: false, action: false, held: false,
             lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
         let frame = walk.step(0, sample, null);
         let total = 0, turnRate = 0, peakRawJump = 0, mounted = false;
         for (let i = 0; i < 210; i++) {
             const before = frame.child.facing, raw = ch.yaw;
-            const input = { ...sample, walk: i >= 15 ? 1 : 0, turn: i >= 15 ? -1 : 0 };
+            const input = { ...sample, walk: i >= 15 ? 1 : 0, turn: i >= 15 ? -1 : 0, action: i === 15 };
             const control = turnAndWalk(STEP, ch, input, turnRate);
             turnRate = control.turnRate;
             ch.step(STEP, control.input);
@@ -198,12 +200,13 @@ it('turns the drawing and camera onto a ledge without changing the mantle path',
     const start: V3 = [0, 0.01, 0];
     walk.place(start, 14);
     physical.place(start, 14);
-    const input = { walk: 1, turn: 0, run: false, jump: false, held: false,
+    const input = { walk: 1, turn: 0, run: false, jump: false, action: false, held: false,
         lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
     let frame = walk.step(0, input, null);
     let began = false, finished = false, largestForcedYaw = 0;
     for (let i = 0; i < 160; i++) {
         const previous = frame.child.facing, raw = physical.yaw;
+        input.action = !began && physical.availableAction() === 'mantle';
         physical.step(STEP, turnAndWalk(STEP, physical, input, 0).input);
         frame = walk.step(STEP, input, null);
         began ||= frame.child.mode === 'mantle';

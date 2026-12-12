@@ -1,5 +1,9 @@
 # Engine proof 2, movement: the physics path, pass marks and time limit
 
+> **Current controls, 12 December 2026.** The original proof is preserved below. For M3, M4, M6 and M8,
+> walk or click to approach, then press Action (E) for a pull-up or to take hold of either end of a ladder.
+> The bots press it at the planned ledge or ladder. Jump and the barrel push still work as before.
+
 Written 2026-12-06 at about 04:40 EST by the proof-movement job, before any proof code, and committed on its own
 so the order is on record. Nothing below changes once the proof starts; a mark found to be unfair is reported as
 such, with its numbers, never quietly loosened.

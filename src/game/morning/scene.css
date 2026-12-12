@@ -147,11 +147,13 @@
     outline: 3px solid #ffda83;
 }
 .morning-pad,
+.morning-ui .morning-action,
 .morning-ui .morning-jump {
     display: none;
 }
 @media (any-pointer: coarse) {
     .morning-pad,
+    .morning-ui .morning-action,
     .morning-ui .morning-jump {
         display: block;
         position: absolute;
@@ -178,6 +180,7 @@
         background: #fff9;
         pointer-events: none;
     }
+    .morning-ui .morning-action,
     .morning-ui .morning-jump {
         right: max(20px, env(safe-area-inset-right));
         bottom: max(32px, env(safe-area-inset-bottom));
@@ -188,6 +191,18 @@
         background: #27362eeb;
         color: #fff;
         font: 600 14px system-ui, sans-serif;
+    }
+    .morning-ui .morning-action {
+        right: calc(max(20px, env(safe-area-inset-right)) + 76px);
+        width: 60px;
+        padding: 0;
+    }
+    .morning-action svg {
+        display: block;
+        margin: auto;
+    }
+    .morning-ui:has(.morning-action:not([hidden])) :is(.morning-desk, .morning-caption) {
+        max-width: calc(100vw - 330px);
     }
 }
 .morning-ui .morning-hit {

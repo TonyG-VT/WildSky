@@ -48,8 +48,8 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 return Math.hypot(shift.m41 - dx, shift.m42 - dy) < 1;
             }, [ax, ay], { timeout: 2500 });
         };
-        const jump = async () => {
-            const [jx, jy] = await center(page.locator('.morning-jump'));
+        const press = async (button) => {
+            const [jx, jy] = await center(page.locator(button));
             await touchSession.send('Input.dispatchTouchEvent', {
                 type: 'touchStart', touchPoints: [
                     { x, y, id: 1, radiusX: 6, radiusY: 6 },
@@ -61,7 +61,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         };
         await finger('touchStart', cx, cy);
         try {
-            return await fn(move, jump);
+            return await fn(move, () => press('.morning-jump'), () => press('.morning-action:visible'));
         } finally {
             await finger('touchEnd');
         }
@@ -94,14 +94,14 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         }
         await walkLeg(xx, zz);
     }
-    async function walkLeg(xx, zz) {
+    async function walkLeg(xx, zz, { pullUp = false } = {}) {
         const read = () => page.evaluate(() => {
             const m = window.__game.morning.read().movement.child;
             return { position: m.position, facing: m.facing };
         });
         const wrap = (a) => ((a + 540) % 360) - 180;
         let best = Infinity, stall = 0, hops = 0;
-        await touchPad(async (move, jump) => {
+        await touchPad(async (move, jump, action) => {
             for (let attempt = 0; attempt < 500; attempt++) {
                 const { position: [x, , z], facing } = await read();
                 const dx = xx - x, dz = zz - z, dist = Math.hypot(dx, dz);
@@ -111,6 +111,11 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 const turn = Math.max(-1, Math.min(1, -error / 28));
                 const forward = Math.abs(error) > 35 ? 0 : Math.min(1, Math.max(0.22, dist / 1.4));
                 await move(turn, forward);
+                if (pullUp && forward && await page.locator('.morning-action').isVisible()) {
+                    await action();
+                    pullUp = false;
+                    stall = 0;
+                }
                 const ms = Math.abs(error) > 18 || dist < 1.4 ? 110 : Math.min(550, 175 * dist);
                 await step(ms);
                 if (realTime && dist < 1.4) await move(0, 0);
@@ -147,12 +152,17 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
     }
     async function climb(yaw, top) {
         await face(yaw);
-        await touchPad(async (move) => {
+        await touchPad(async (move, _jump, action) => {
             await move(0, 0.8);
-            let joined = false;
+            let pressed = false, joined = false;
             for (let i = 0; i < 110; i++) {
+                if (!pressed && await page.locator('.morning-action').isVisible()) {
+                    await action();
+                    pressed = true;
+                }
                 await step(220);
                 const child = await page.evaluate(() => window.__game.morning.read().movement.child);
+                assert.ok(pressed || child.mode !== 'climb', 'Walking cannot mount the ladder');
                 joined ||= child.mode === 'climb';
                 if (joined && child.mode === 'ground' && child.position[1] > top - 0.08) return;
             }
@@ -267,7 +277,8 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 await wait(1000);
                 path = [...approach.toReversed().slice(1), path[0]];
             } else {
-                for (const [x, z] of approach) await walkLeg(x, z);
+                // The middle leg crosses a low ledge on the way to the brake ladder.
+                for (const [i, [x, z]] of approach.entries()) await walkLeg(x, z, { pullUp: i === 1 });
                 await climb(180, 15);
                 path = [path.at(-1)];
             }

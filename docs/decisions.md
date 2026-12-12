@@ -4,9 +4,12 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
-## 2026-12-11
+## 2026-12-12
 
 - About 12:03 AM (to the world thread), asked in a question box whether Gale's body passes (picture: her design, the finished game copy and their outlines laid over each other, from the front; the question said her outline matches her design almost exactly, her forehead wrinkles and smile lines are deeper than in the design, and her eyes, brows, hair and clothes come next): "It passes"
+
+## 2026-12-11
+
 - About 11:55 PM (to the world thread), asked in a question box whether Mara's body passes (picture: her passed drawing, the joined Tripo pieces and the finished game copy, from the front; the question said her shape, hands and feet match, her hips are a little narrower than in the drawing, and her eyes, brows, hair and clothes come next): "It passes"
 - About 11:48 PM (to the world thread), asked in a question box whether the boy's finished face passes or the eyes get fixed first (picture: blinking, eyes and mouth open, and both, from the front, three-quarter and side; the question said that from the side his open eye pokes out past his face with no eyelid edge around it), the owner typed: "Talking/opening it mouth is too "Teethy" people don't expose that much of their theeth when talking, also he basicly has no lips. Its mainly an upper lip problem. The bottem looks normal and shows normal amount of teeth when talking"
   - Then, asked whether the eyes should get fixed in the same round: "Fix the eyes too (Recommended)"

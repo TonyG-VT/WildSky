@@ -103,7 +103,7 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
             const first = anim.baseLayer!.activeState === 'START';
             anim.speed = clip.includes('walk') ? 2.25 : 1;
             anim.baseLayer!.transition(clip, first ? 0 : (clip === 'idle' ? 0.28 : 0.14) * anim.speed);
-            let worst = Infinity, flight = 0, longest = 0;
+            let worst = Infinity, highest = -Infinity;
             const planted = [Infinity, Infinity];
             for (let i = 0; i < 120; i++) {
                 const dt = first && !i ? 0 : 1 / 60;
@@ -112,15 +112,14 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
                 contact.apply(dt, clip, position.y);
                 const gaps = measure(position.y), low = Math.min(...gaps);
                 worst = Math.min(worst, low);
+                highest = Math.max(highest, low);
                 if (i < 30) continue;
                 gaps.forEach((gap, side) => planted[side] = Math.min(planted[side], Math.abs(gap)));
                 if (clip === 'idle') expect(Math.max(...gaps)).toBeLessThan(0.02);
-                flight = low > 0.02 ? flight + 1 : 0;
-                longest = Math.max(longest, flight);
             }
             expect(worst, clip).toBeGreaterThan(-0.02);
             expect(Math.max(...planted), clip).toBeLessThan(0.02);
-            expect(longest, clip).toBeLessThan(clip.includes('run') ? 15 : 2);
+            expect(highest, clip).toBeLessThan(0.02);
             expect(body.getPosition().equals(position)).toBe(true);
         }
     } finally {

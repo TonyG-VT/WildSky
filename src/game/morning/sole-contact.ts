@@ -113,10 +113,9 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
             const support = Math.max(...shifts);
             const balance = stance * Math.min(0.02, (support - Math.min(...shifts)) / 2);
             const target = support - balance;
-            // Smooth changes of supporting foot. Let a short running flight
-            // survive between contacts, but never smooth a sole into the floor.
-            const running = clip.includes('run');
-            const limit = running && lift > target ? 0.055 : 0.016;
+            // Leave room within 2 cm for the difference between the drawn
+            // paving and its collision. The swing foot still lifts freely.
+            const limit = 0.012;
             lift = target + limit * Math.tanh((lift - target) * (1 - fade) / limit);
             rig.translate(0, lift, 0);
             for (let i = 0; i < feet.length; i++) {

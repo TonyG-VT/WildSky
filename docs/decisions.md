@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 4:26 AM (to the world thread): "We need to bring the to-do list back up for you and the demo thread. Update it, as well as have you both fill out anything and everything that's missing that is required for a full playable demo to be ready."
+  - Claude's note: the to-do list is the shared Claude Doc "Aetherwild demo: everything left to do" (docs/demo/TODO.md has its link). The world lead and the demo lead each update their own parts, adding every missing step the demo needs. Anything the owner never said goes to the owner as a question, not as a step.
 - About 3:42 AM (to the demo thread): "Do you understand my intent and what I was referring to about the AI game Studio team running on Codex? We need to have all of them run and think on this."
   - Claude's note: read as all fourteen studio roles, each run as its own Codex job, each thinking about the Gearlings question alone. The roles are the game designer, learning designer, stage director, writer, continuity checker, animator, 3D artist, engineer, playtester, accessibility and child safety, lighting and materials, audio, math checker and librarian. The game designer, on Codex, then joins their papers into two or three whole ideas, with pictures. The AI team (Gemini, Grok and Kimi) reviews them and adds ideas, each alone, and the game designer folds that in. Then the owner decides. The fourteen started at 3:45 AM, in `~/ai-runs/aetherwild-demo/gearlings-team-2026-12-12/`.
 - About 3:40 AM (to the demo thread): "For the games studio team, have that sent to Codex, and then use the AI team to review and come up with ideas. Since we don't have much weekly room here on this account"

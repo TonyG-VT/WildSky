@@ -36,6 +36,9 @@ async function source(id) {
     const files = lock.entries[id]?.files;
     const entry =
         cast[id] ?? files.find((f) => f.path.endsWith('-low.glb')) ?? files.find((f) => f.path.endsWith('.glb'));
+    return browserModel(lockedFile(id, entry), entry.sha256, resolve(grey, '../../node_modules/.cache/morning'));
+}
+function lockedFile(id, entry) {
     const installed = resolve(grey, entry.path);
     const file = existsSync(installed)
         ? installed
@@ -46,7 +49,14 @@ async function source(id) {
             : entry.from.slice(4);
     if (createHash('sha256').update(readFileSync(file)).digest('hex') !== entry.sha256)
         throw new Error('Restore the locked world file for ' + id);
-    return browserModel(file, entry.sha256, resolve(grey, '../../node_modules/.cache/morning'));
+    return file;
+}
+function grassData() {
+    const read = name => {
+        const entry = lock.entries[models.island].files.find(f => f.path.endsWith('/' + name));
+        return JSON.parse(readFileSync(lockedFile(models.island, entry)));
+    };
+    return JSON.stringify({ colours: read('grass-colours.json'), porches: read('porches-v19.json') });
 }
 export function morningAssets() {
     return {
@@ -58,6 +68,11 @@ export function morningAssets() {
                     ?.split('?')[0]
                     .slice(1)
                     .replace(/\.glb$/, '');
+                if (key === 'grass.json') {
+                    res.setHeader('Content-Type', 'application/json');
+                    res.end(grassData());
+                    return;
+                }
                 if (!Object.hasOwn(models, key)) return next();
                 if (!paths.has(key)) paths.set(key, source(models[key]));
                 res.setHeader('Content-Type', 'model/gltf-binary');
@@ -67,6 +82,7 @@ export function morningAssets() {
             });
         },
         async generateBundle() {
+            this.emitFile({ type: 'asset', fileName: 'morning-assets/grass.json', source: grassData() });
             for (const [key, id] of Object.entries(models))
                 this.emitFile({
                     type: 'asset',

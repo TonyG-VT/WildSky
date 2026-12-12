@@ -37,7 +37,8 @@ const settle = (p: Page): Promise<unknown> => p.waitForFunction(() => !document.
 
 beforeAll(async () => {
     site = await builtPage({ browser: 'chromium', viewport: { width: W, height: H } });
-    page = await site.open('?place=sky-view&still=1&save=memory');
+    const init = "globalThis[Symbol.for('playcanvas.inspector')] = { register(app) { window.__app = app; } };";
+    page = await site.open('?place=sky-view&still=1&save=memory', { init });
     await settle(page);
 }, 150_000);
 
@@ -166,9 +167,21 @@ describe('the sky in Chromium', () => {
         expect(await g('(g) => g.errors')).toEqual([]);
     });
 
-    it('goes away when play leaves its place', async () => {
-        await g(`(g) => g.go('shell-view')`);
+    it('hides at the title and lights Haven in the chooser', async () => {
+        await g(`(g) => g.go('start')`);
         expect(await g('(g) => g.sky.state().shown')).toBe(false);
+        await g(`(g) => g.go('shell-view')`);
+        expect(await g('(g) => g.sky.state().shown')).toBe(true);
+        expect(await g('(g) => g.sky.time().name')).toBe('midday');
+        expect(await g('(g) => g.morning.read()')).toBeNull();
+        const ground = await page.evaluate(() => {
+            const { root } = (window as unknown as { __app: import('playcanvas').AppBase }).__app;
+            const ground = root.findByName('island.ground') as import('playcanvas').Entity;
+            const m = ground.render!.meshInstances[0]!.material as import('playcanvas').StandardMaterial;
+            return { paint: !!m.diffuseMap, vertexTint: m.diffuseVertexColor, grass: !!root.findByName('aw-grass') };
+        });
+        expect(ground).toEqual({ paint: true, vertexTint: false, grass: true });
+        expect(await page.locator('.aw-visits button:visible').count()).toBe(2);
         await g(`(g) => g.go('sky-view')`);
         expect(await g('(g) => g.sky.state().shown')).toBe(true);
     });

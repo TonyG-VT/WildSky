@@ -1,46 +1,44 @@
-// The shell's own stand-in place: a plain 3D view (sky colour, light, a grey ground and a block), so the
-// shell can be played and checked before any of the game's places exist. Copy A puts its roost in place
-// of it (src/game/index.ts). Nothing here is the game's look.
-import { Color, Entity, StandardMaterial, type AppBase } from 'playcanvas';
+// A preview only. The morning that opens takes this same town, so the roost stays in view
+// while the characters load. No lesson, input, movement or checkpoint runs in the chooser.
+import { Entity } from 'playcanvas';
+import type { Haven } from '../game/morning/haven.ts';
+import type { Shell } from '../game/shell.ts';
+import type { Sky } from '../world/sky/sky.ts';
 
-export interface ShellView {
-    readonly root: Entity;
-    readonly materials: readonly StandardMaterial[];
-    destroy(): void;
-}
-
-function material(r: number, g: number, b: number): StandardMaterial {
-    const m = new StandardMaterial();
-    m.diffuse = new Color(r, g, b);
-    m.gloss = 0.2;
-    m.update();
-    return m;
-}
-
-export function makeShellView(app: AppBase): ShellView {
+export function makeShellView(shell: Shell, sky: Sky) {
+    const { app, camera } = shell.stage;
     const root = new Entity('aw-shell-view');
-    const ground = material(0.42, 0.45, 0.4);
-    const block = material(0.72, 0.56, 0.32);
-    const floor = new Entity('aw-shell-ground');
-    floor.addComponent('render', { type: 'plane', material: ground });
-    floor.setLocalScale(24, 1, 24);
-    const box = new Entity('aw-shell-block');
-    box.addComponent('render', { type: 'box', material: block });
-    box.setLocalPosition(0, 0.5, 0);
-    const sun = new Entity('aw-shell-sun');
-    sun.addComponent('light', { type: 'directional', color: new Color(1, 0.96, 0.9), intensity: 1.6 });
-    sun.setLocalEulerAngles(50, 30, 0);
-    root.addChild(floor);
-    root.addChild(box);
-    root.addChild(sun);
+    root.enabled = false;
     app.root.addChild(root);
+    let preview: Haven | undefined;
+
+    async function town() {
+        return preview ?? (await import('../game/morning/haven.ts')).loadHaven(shell, sky);
+    }
     return {
-        root,
-        materials: [ground, block],
-        destroy() {
-            root.destroy();
-            ground.destroy();
-            block.destroy();
-        }
+        async enter() {
+            preview = await town();
+            if (!preview.root.parent) root.addChild(preview.root);
+            // Keep the shell's existing framing, looking across the roost toward the town.
+            camera.setLocalPosition(0, 2.2, 6);
+            camera.lookAt(0, 0.6, 0);
+            root.enabled = true;
+            sky.setTime('midday');
+            sky.show();
+        },
+        leave(to: string) {
+            if (to === 'mill-morning' || to === 'bea-weights') return;
+            root.enabled = false;
+            preview?.root.destroy();
+            preview = undefined;
+            sky.hide();
+        },
+        async takeTown() {
+            const haven = await town();
+            haven.root.reparent(app.root);
+            preview = undefined;
+            root.enabled = false;
+            return haven;
+        },
     };
 }

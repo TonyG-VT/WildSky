@@ -37,7 +37,6 @@ import {
     floorOf,
     group,
     iron,
-    loadModel,
     sea,
     shapes,
     weight,
@@ -45,41 +44,19 @@ import {
 } from './props.ts';
 import { stock, type Morning } from './play.ts';
 import { sightGeometry } from './sight.ts';
-import { fadeBuntingAtLens } from './bunting.ts';
+import type { Haven } from './haven.ts';
 import { stops, weightPlaces, type Stop } from './route.ts';
-import townUrl from '../../../art/3d/greybox/haven-greybox.glb?url';
 import type { VisitId } from './adapter.ts';
 
-export async function workshop(shell: Shell, id: VisitId, sky: Sky) {
+export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven) {
     const mill = id === 'mill-morning',
         app = shell.stage.app,
         cam = shell.stage.camera;
-    const root = group(app.root, 'Morning in Highwind Haven'),
+    const { root, installed, town } = haven,
         make = shapes();
     const base = import.meta.env.BASE_URL + 'morning-assets/';
-    const installed: Entity[] = [];
     const companionSettings = morningCompanionSettings(window.location.search);
-    let createFriend: Awaited<ReturnType<typeof prepareFriends>>;
-    try {
-        createFriend = await prepareFriends(app, shell.params.tier, companionSettings.gearlingCount);
-        for (const model of ['island', 'tower', 'mill', 'water', 'tree', 'square', 'houses', 'bakery', 'wayIn']) {
-            const e = await loadModel(app, base + model + '.glb');
-            root.addChild(e);
-            if (model === 'square') fadeBuntingAtLens(e);
-            if (model === 'bakery') e.findByName('bakery.door')?.rotateLocal(0, 88, 0);
-            installed.push(e);
-        }
-    } catch (error) {
-        root.destroy();
-        throw error;
-    }
-    // The neutral town silhouettes fill the coast around the two rebuilt hero models.
-    const town = await loadModel(app, townUrl);
-    root.addChild(town);
-    for (const r of town.findComponents('render') as RenderComponent[])
-        r.enabled =
-            /^(tree|orchard)\./.test(r.entity.name) &&
-            !r.entity.name.endsWith('.collision');
+    const createFriend = await prepareFriends(app, shell.params.tier, companionSettings.gearlingCount);
     const floor = floorOf(installed[0]);
     const sight = sightGeometry(installed.slice(1), mill);
     if (mill) {

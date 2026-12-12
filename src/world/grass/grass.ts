@@ -335,8 +335,8 @@ export class Grass {
                     const mi = new MeshInstance(mesh, this.material, this.root);
                     mi.setInstancing(vb, true);
                     mi.instancingCount = group.count;
-                    mi.castShadow = false;
-                    mi.receiveShadow = true;
+                    mi.castShadows = false;
+                    mi.receiveShadows = true;
                     // the box a blade can reach: its tile, its length up and over, and a bend's reach sideways
                     const pad = group.longest + 0.1;
                     const box = new BoundingBox(
@@ -499,7 +499,7 @@ export class Grass {
         for (const g of this.groups) {
             const on = g.tall ? options.tall ?? true : options.short ?? true;
             g.mi.visible = on;
-            g.mi.receiveShadow = options.shadows ?? true;
+            g.mi.receiveShadows = options.shadows ?? true;
         }
         this.debugHidden = { tall: !(options.tall ?? true), short: !(options.short ?? true) };
     }

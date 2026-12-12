@@ -8,6 +8,8 @@ import {
     type ContainerResource,
     type RenderComponent,
 } from 'playcanvas';
+import { applyWorldAnisotropy } from '../../world/texture-filtering.ts';
+import type { TierId } from '../../core/params.ts';
 import { meshPositions } from './mesh-positions.ts';
 
 export function group(parent: Entity, name: string, x = 0, y = 0, z = 0) {
@@ -143,8 +145,10 @@ export function containerFor(app: AppBase, url: string): Promise<ContainerResour
     }
     return loaded;
 }
-export async function loadModel(app: AppBase, url: string): Promise<Entity> {
-    const root = (await containerFor(app, url)).instantiateRenderEntity();
+export async function loadModel(app: AppBase, url: string, tier: TierId): Promise<Entity> {
+    const container = await containerFor(app, url);
+    applyWorldAnisotropy(container, tier, app.graphicsDevice.maxAnisotropy);
+    const root = container.instantiateRenderEntity();
     for (const c of root.findComponents('render') as RenderComponent[]) {
         if (/collision|keepout/i.test(c.entity.name)) c.enabled = false;
     }

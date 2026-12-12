@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 8:30 PM (to the world thread), asked in a question box whether the flyer Gearling passes (picture: its Look C design beside our Build 12, the game copy and the lighter copy): "It needs the same fixes like all the others on the metal body shell."
+  - Claude's note: the same polished, shiny metal shell the tow tractor got (passed at about 6:20 PM) and the crawler and paddle boat were given; nothing else on the flyer changes; then it comes back to the owner.
 - About 8:27 PM (to the world thread), asked in a question box whether the way in's grass passes (picture: the way in from five angles, before and now, with the overgrown grass cut back along the boardwalk, stepping stones, gravel path and steps, and short tufts left at the edges): "It passes"
   - Claude's note: this passes the way in's change 8, the grass the owner called overgrown at about 2:19 PM. The town builder's eight changes for the way in are done.
 - 8:09 PM (demo thread), lesson board 08 (the windmill's lamp gauge), asked in a question box how many sums should count before the child passes it (four buttons, plus the board's fifth answer, which could be typed under Other): "Five sums, one extra (Recommended)"

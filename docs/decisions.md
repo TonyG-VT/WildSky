@@ -16,6 +16,19 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
     - the app's own account has 3% left until Dec 13, 11 PM.
     An account can also run more than one job at once.
   - Claude's note: Claude then read the correction as an order to move the hair, and began preparing to. Nothing was moved. The hair job stays on Codex (GPT-6.3 Astra), where the owner's words of 11 December put the hardest work.
+- About 3:48 PM (to the demo thread): "Why are you fucking doing the research? You're not the one supposed to fucking be doing it. You don't have enough information. You're not going fucking deep enough. The fucking AI Studio is supposed to be goddamn doing it. By our AI team in review, in red teaming it, the ideas behind it, and what should be done use Codex Astra, use Fable, use Gemini, use all of them, and the AI Studio team needs the new Astra. / If we keep five, what do we replace the other five with? The lamp seems like one of the least fucking useful ones. I don't know why you're saying keep that one. I'm not saying not to, but it makes no sense. Get the fucking team on this."
+  - Claude's note: the "five" was Claude's own guess from a few minutes before, made without the team: keep the flyer, grabber, crawler, digger and lamp carrier, and cut the tow tractor, rover, crane, hopper and paddle boat.
+  - Claude's note: round 2 started at 4:01 PM. Its brief and every job's words are in ~/ai-runs/aetherwild-demo/gearlings-direction-2026-12-12/. Nothing runs on the API key.
+    - Stage 1, each alone:
+      - the studio's fourteen roles on Codex (GPT-6.3 Astra at ultra, with live web search);
+      - Fable 5.2 on Claude helper account 5, as an independent creative director;
+      - Kimi K3.1 Pro, as an independent designer;
+      - Gemini's deep research, from 4:53 PM, after its weekly reset.
+    - Stage 2: the game designer on Codex joins everything into one direction.
+    - Stage 3: Fable, Gemini and Kimi red-team that direction without knowing who wrote it. Grok joins only if its credits are back after 10:10 PM.
+    - Stage 4: the game designer answers every red-team point and writes the final direction and a plain version for the owner.
+    - Then pictures, which a different AI checks before the owner sees anything.
+    - Devin is out of credits until Dec 13, 3 AM.
 - About 3:45 PM (to the world thread): "Show the character with the hair, in some type of motion: how it moves, how it settles, how it would play in the game and look in cinematics. / Who are you using to build and learn from it? Which AI?"
   - Claude's note: an instruction and a question. The lessons make a still picture, so the hair job's words now add a motion stage after lesson 22.11:
     - physics on the guide strands in Blender, with the strands grown between them following;
@@ -23,6 +36,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
     - From then on every stage carries three films, each shake-checked: a Blender close-up, the game's own third-person camera, and an in-game cutscene close-up.
     - The 11 December words' "moves with his head bone only" is replaced.
   - Claude's note: the answer to the question. Codex (GPT-6.3 Astra, at its highest level) builds the hair and studies the lessons. Kimi and Gemini check each stage blind. Claude writes the job's words and judges the results.
+- About 3:43 PM (to the demo thread): "About the fact, how do they work in what would be the rest of the fucking game outside of the demo, or even in the demo? We just created the characters based off randomness with no actual thought into them. Do we need to replace certain ones with another one, like completely get rid of it and create something else? How do they work in the world when they're the size? You still didn't fucking provide me that information. / Look at The point of what we were researching: you did not present a solution or what we should do or the direction we should go / Your solution was basically to do nothing."
+  - Claude's note: Claude then put a plan of its own in a question box: keep five Gearlings and cut five. The owner answered with the 3:48 PM words above instead of picking.
 - About 3:37 PM (to the world thread): "Don't just use my fucking words. Watch the lessons and have it done properly. That is the whole point of them."
 - About 3:33 PM (to the world thread, about the boy's hair): "Hair doesn't come in clumps, it's strands. Look at the fucking goddamn lessons and how they fucking create it, and understand how it fucking works, how in the real world hair fucking grows!"
   - Claude's note: the cause. On 11 December the hair job's own LESSONS.md wrote down the course teacher's way, measured from the teacher's finished file (CG Boost, Master 3D Characters in Blender, lessons 22.08 to 22.15). The guide strands follow the flow of a reference hair shape. About 200,000 fine strands per square metre then grow between them and are clumped, blended, given noise and a few wild hairs. The job then set "numbers for few, thick clumps", because Claude's job words said "chunky cartoon clumps, as his design pictures draw them". For about 60 stages after that it shaped locks by hand. That is why the back reads as wire loops.
@@ -39,6 +54,10 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
     - Every job's words start from the passed skill and use the course only for what it doesn't cover. Claude checks this before the job starts.
     - A passed piece's know-how goes into its skill the same day.
     - Two misses on the same thing stop the job and change its approach.
+- About 3:27 PM (to the demo thread): "You presented me with "for the Gearling, research is not the research." I need to see everything: the findings and what they could possibly be, and what the entire fucking point of doing all that research is. You're providing me no information at all / There was a LOT to what the research needed to find out and come up with"
+  - Claude's note: Claude then sent the ten Gearling sheets and the four idea lineups, and wrote out round 1's findings, the four ideas, the team's recommendation and the five open choices.
+- About 3:25 PM (to the demo thread): "We have fable room and the New codex which seems to be amazing so far"
+  - Claude's note: the owner was correcting Claude, which had put the job fitting the boy's moves to his new body on Opus. At 3:27 PM that job moved to Fable 5.2 on Claude helper account 3, never on the API key.
 - About 3:08 PM (to the world thread): "Are we LEARNING FROM THE LESSONS and compare to how the instructors do it. / Are they just winging it?"
   - Claude's note: a question. Claude checked every running job's words, records and newest stage at about 3:10 PM:
     - **Following a course, with the teacher's result beside ours:** the great tree, the boy's hair, the skeletons for Mara, Bea and Gale, and the waterfall.
@@ -46,6 +65,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
     - **No course at all:** the ferry, the bakery's inside, the lesson pieces, and Plum's clean low mesh after his Tripo body.
     - **Never named its course:** the boy's new face run.
   - Claude's note: by about 3:15 PM each of those jobs had a note naming its lessons. The rule: follow them in the teacher's order, one per stage, with the teacher's result first beside ours and the design, judged at the teacher's level. Plum's job restarts with its note at its next hand-over.
+- About 3:08 PM (to the demo thread): "What was the results of the gearling research?"
+  - Claude's note: a question. Claude's answer gave the four ideas' names, the team's pick and the five open choices. The owner found it too thin (3:27 PM above).
 - About 3:05 PM (to the movement research thread, "Third-person game mechanics research"), after Claude said back its reading of the ask and quoted the exact words both jobs would get, answering "Send both research prompts as written?": "Yes, send them"
   - Claude's note: Gemini (its deep-research skill) and Codex (GPT-6.3 Astra at ultra) started at 3:08 PM. Their words and results are in ~/ai-runs/aetherwild-demo/movement-research-2026-12-12/ (gemini/ and codex/). Both measure and plan only; neither changes the game. When both are back, Claude compares them, checks the main numbers at their sources and brings the owner one plain answer: what we do right, what we do wrong, and the fixes. The fix plan goes to the demo thread, whose lanes own that code; anything that would change the 10 December controls or the camera that goes back behind the child goes to the owner as one question first.
 - About 3:01 PM (to the world thread, in its question box, after the boots and satchel from the side and from the front at 2 m and 4 m in the game, beside the design, and a turning film), asked "Are the boy's boots and satchel fixed now? The black splotches you saw are gone, and nothing else on his clothes changed (the two pictures and the turning film just sent).": "Yes, they pass"

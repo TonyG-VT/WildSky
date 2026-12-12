@@ -65,6 +65,12 @@ class FollowGrid extends NavGrid {
         super(world, { bounds, cell: 0.2, radius: s.capsuleRadius, height: s.capsuleHeight,
             stepUp: s.maxStep, maxSlope: s.maxSlopeDeg, mantle: [Infinity, Infinity], drop: s.maxDrop });
         this.settings = s;
+        // Rounding can put the centre of the first cell on a porch edge.
+        // Start at the actual footing without opening that cell to traffic.
+        const [i, j] = this.cellOf(from[0], from[2]);
+        if (!this.sample(i, j, from[1])) {
+            this.cache.set(this.key(i, j, from[1]), { y: from[1], ok: false });
+        }
     }
 
     straight(a, b) {
@@ -72,8 +78,12 @@ class FollowGrid extends NavGrid {
             clearLeg(this.w, [a.x, a.y, a.z], [b.x, b.y, b.z], this.settings);
     }
 
+    key(i, j, refY) {
+        return (Math.round(refY / this.stepUp) * this.nz + j) * this.nx + i;
+    }
+
     sample(i, j, refY) {
-        const key = (Math.round(refY / this.stepUp) * this.nz + j) * this.nx + i;
+        const key = this.key(i, j, refY);
         if (this.cache.has(key)) return this.cache.get(key);
         const x = this.cx(i), z = this.cz(j);
         const ground = this.w.groundAt(x, z, refY);

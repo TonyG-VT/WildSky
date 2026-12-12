@@ -61,6 +61,18 @@ test('go around a wall even when the child has left no trail through the opening
     assert.equal(g.state, 'wait');
 });
 
+test('a search can leave the current footing when its cell centre lies on a wall', () => {
+    const flock = island(1);
+    const ground = flock.world.groundAt.bind(flock.world);
+    flock.world.groundAt = (x, z, y) => {
+        if (Math.abs(x - 0.1) < 1e-6 && Math.abs(z - 0.1) < 1e-6) return null;
+        return ground(x, z, y);
+    };
+    let g;
+    for (let i = 0; i < 300; i++) g = tick(flock, i, 5, 35);
+    assert.ok(g.pos[2] > 1.57 && distanceH(g.pos, g.target) <= settings.arriveRadius);
+});
+
 test('an unreachable target leaves a quiet wait facing the child, with space before the wall', () => {
     const flock = island(20);
     let rest;

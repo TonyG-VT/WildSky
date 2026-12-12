@@ -6,6 +6,13 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 3:31 PM (to the world thread): "Wasn't the skeleton course already done, improved with the child's character and the skills written in the AI game studio? Why are they needing to go back into the course? / What the fuck is going on with our process? Why is it not working as it's fucking intended to?"
+  - Claude's note: questions. On the skeleton: yes, the course was done. The boy's skeleton passed, and the studio's skeleton kit was written from it. The skeleton job for Mara, Bea and Gale builds from that kit and isn't relearning the course; it only added a comparison picture beside the teacher's skeleton. Claude's 3:20 PM answer wrongly said it followed the course.
+  - Claude's note: on the process. Only a few techniques have gone the whole way (learned on a real piece, passed by the user, written into a skill): the skeleton and skin, the body from Tripo pieces (not its low mesh), and today the outfit. Everything else hasn't reached the teacher's level yet, so it still learns from the course on the real piece. Claude also started jobs without naming a skill or lesson, and showed pieces before judging them whole.
+  - Claude's note: what changes:
+    - Every job's words start from the passed skill and use the course only for what it doesn't cover. Claude checks this before the job starts.
+    - A passed piece's know-how goes into its skill the same day.
+    - Two misses on the same thing stop the job and change its approach.
 - About 3:08 PM (to the world thread): "Are we LEARNING FROM THE LESSONS and compare to how the instructors do it. / Are they just winging it?"
   - Claude's note: a question. Claude checked every running job's words, records and newest stage at about 3:10 PM:
     - **Following a course, with the teacher's result beside ours:** the great tree, the boy's hair, the skeletons for Mara, Bea and Gale, and the waterfall.

@@ -1,0 +1,126 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GearlingFlock } from '../../../src/companions/gearlings.mjs';
+import { followState } from '../../../src/companions/follow-path.mjs';
+import { GEARLING_SETTINGS as settings } from '../../../src/companions/settings.mjs';
+import { angleDelta, distanceH, STEP } from '../../../src/companions/math.mjs';
+import { StubWorld } from '../src/stub-world.mjs';
+
+function island(width) {
+    const world = new StubWorld();
+    world.staticGround = new Map();
+    world.frames = new Map();
+    if (width) world.addBox([-width, -1, 1.2], [width, 3, 1.35], { ground: false });
+    return new GearlingFlock({ world, steps: 'skills', ladders: 'wait', starts: [[0, 0, 0]] });
+}
+
+function tick(flock, i, z, yaw = 0, speed = 0) {
+    return flock.step({
+        t: i * STEP, pos: [0, 0, z], yaw, vel: [0, 0, speed],
+        grounded: true, jumping: false, carrying: false, onStairs: false,
+    })[0];
+}
+
+test('a shifting slot inside the settling zone cannot wake the wheels or turn the body', () => {
+    const flock = island();
+    // A lone follower has a -35° slot. Aim it along the centreline.
+    for (let i = 0; i < 300; i++) {
+        const g = tick(flock, i, 1.6 + 0.02 * Math.sin(i * 0.42), 35, 0.06);
+        assert.equal(g.state, 'wait');
+        assert.equal(g.wheelTurn, 0);
+        assert.equal(g.yaw, 35);
+    }
+});
+
+test('wait, follow and catch-up have distinct entry and release distances', () => {
+    let state = 'follow';
+    for (const [gap, expected] of [
+        [0.04, 'wait'], [0.09, 'wait'], [0.18, 'follow'], [0.09, 'follow'],
+        [2.95, 'follow'], [3.05, 'catchup'], [2.95, 'catchup'], [2.1, 'follow'],
+    ]) {
+        state = followState(state, gap, settings);
+        assert.equal(state, expected);
+    }
+});
+
+test('go around a wall even when the child has left no trail through the opening', () => {
+    const flock = island(1);
+    let widest = 0, g;
+    for (let i = 0; i < 300; i++) {
+        const prev = g;
+        g = tick(flock, i, 5);
+        const [x, , z] = g.pos;
+        widest = Math.max(widest, Math.abs(x));
+        assert.ok(z <= 1.2 - 0.22 || z >= 1.35 + 0.22 || Math.abs(x) >= 1.22);
+        if (prev) assert.ok(distanceH(prev.pos, g.pos) <= settings.maxSpeed * STEP + 1e-6);
+        assert.ok(!g.teleported);
+    }
+    assert.ok(widest > 1.22 && g.pos[2] > 1.57);
+    assert.ok(distanceH(g.pos, g.target) <= settings.arriveRadius);
+    assert.equal(g.state, 'wait');
+});
+
+test('an unreachable target leaves a quiet wait facing the child, with space before the wall', () => {
+    const flock = island(20);
+    let rest;
+    for (let i = 0; i < 420; i++) {
+        const g = tick(flock, i, 5);
+        if (i < 150) continue;
+        rest ??= g;
+        assert.equal(g.state, 'wait');
+        assert.ok(g.pos[2] < 1.2 - settings.capsuleRadius - 0.1);
+        assert.equal(g.wheelTurn, rest.wheelTurn);
+        assert.ok(Math.abs(angleDelta(g.yaw, rest.yaw)) < 0.01);
+        assert.ok(Math.abs(g.yaw) < 5);
+    }
+});
+
+test('a short turn across the yaw wrap slows down without overshooting', () => {
+    const flock = island();
+    tick(flock, 0, 5);
+    const a = flock.agents[0];
+    const heading = -170;
+    const radians = heading * Math.PI / 180;
+    const child = { pos: [0, 0, 5], vel: [0, 0, 0], yaw: 0 };
+    a.yaw = 170;
+    a.ownBefore = [0, 0, 0];
+    a.proposed = [0.02 * Math.sin(radians), 0, 0.02 * Math.cos(radians)];
+    let previous = 20;
+    for (let i = 0; i < 20; i++) {
+        const yaw = a.yaw;
+        flock.turnForStep(a, child, STEP);
+        const turn = angleDelta(yaw, a.yaw);
+        assert.ok(turn > 0 && turn < previous);
+        assert.ok(angleDelta(a.yaw, heading) >= 0);
+        previous = turn;
+    }
+    assert.ok(angleDelta(a.yaw, heading) < 0.01);
+});
+
+test('a wait at a blocked crossing ends when the child returns to reachable ground', () => {
+    const flock = island(20);
+    let g;
+    for (let i = 0; i < 240; i++) g = tick(flock, i, 5);
+    assert.equal(g.state, 'wait');
+    const parked = g.pos;
+    for (let i = 240; i < 480; i++) g = tick(flock, i, -1);
+    assert.ok(distanceH(parked, g.pos) > 1);
+    assert.equal(g.state, 'wait');
+    assert.ok(distanceH(g.pos, g.target) <= settings.arriveRadius);
+});
+
+test('a drop twice the step limit leaves the wheels on the upper landing', () => {
+    const flock = island();
+    flock.world.baseHeight = (_x, z) => z < 1.2 ? 0 : -0.6;
+    let parked;
+    for (let i = 0; i < 300; i++) {
+        const g = tick(flock, i, 5);
+        assert.equal(g.pos[1], 0);
+        assert.ok(g.pos[2] < 1.2);
+        if (i < 150) continue;
+        parked ??= g;
+        assert.equal(g.state, 'wait');
+        assert.equal(g.wheelTurn, parked.wheelTurn);
+        assert.ok(Math.abs(angleDelta(g.yaw, parked.yaw)) < 0.01);
+    }
+});

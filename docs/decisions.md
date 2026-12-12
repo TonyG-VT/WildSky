@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 8:33 PM (to the world thread), asked in a question box whether the rover Gearling passes or gets the same shiny metal fix (pictures: its Look C design beside ours, and a close-up of the shell and eyes; the question said our shell is lighter gray with pale speckles where the design's is darker, smoother painted metal, and our side hatch is an oval with a bar instead of the design's round hatch with a latch): "Same shiny fix (Recommended)"
+  - Claude's note: those option words are Claude's. The chosen option read: "Its shell becomes dark, smooth, polished painted metal like the design and the tow tractor. Nothing else changes, and then it comes back to you." So the hatch stays as it is.
 - About 8:30 PM (to the world thread), asked in a question box whether the flyer Gearling passes (picture: its Look C design beside our Build 12, the game copy and the lighter copy): "It needs the same fixes like all the others on the metal body shell."
   - Claude's note: the same polished, shiny metal shell the tow tractor got (passed at about 6:20 PM) and the crawler and paddle boat were given; nothing else on the flyer changes; then it comes back to the owner.
 - About 8:27 PM (to the world thread), asked in a question box whether the way in's grass passes (picture: the way in from five angles, before and now, with the overgrown grass cut back along the boardwalk, stepping stones, gravel path and steps, and short tufts left at the edges): "It passes"

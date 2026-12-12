@@ -115,7 +115,7 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
             const target = support - balance;
             // Leave room within 2 cm for the difference between the drawn
             // paving and its collision. The swing foot still lifts freely.
-            const limit = 0.012;
+            const limit = 0.002;
             lift = target + limit * Math.tanh((lift - target) * (1 - fade) / limit);
             rig.translate(0, lift, 0);
             for (let i = 0; i < feet.length; i++) {

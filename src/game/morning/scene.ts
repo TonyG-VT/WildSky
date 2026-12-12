@@ -5,6 +5,7 @@ import { getNextPlace, hasArrived, onNextPlaceChange, setNextPlace, type NextPla
 import { StaleSaveError } from '../../core/save.ts';
 import { mapStepCuts } from '../../core/small-map-math.ts';
 import { createSmallMap } from '../../ui/small-map.ts';
+import { DRAG_THRESHOLD, type UseTarget } from './action-button.ts';
 import { createArrival, createStarHold } from './arrival.ts';
 import { destinationOf, destinationRules } from './destination.ts';
 import { route, stops, weightPlaces, type Stop } from './route.ts';
@@ -51,7 +52,10 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     helpButton.dataset.act = 'help';
     pad.setAttribute('aria-label', 'Walk or run');
     jumpButton.type = 'button';
-    jumpButton.textContent = 'Jump';
+    jumpButton.innerHTML = `<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none"
+        stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 15 18 5l10 10M18 6v18"/><path stroke="#ffda83" d="M7 30h22"/>
+    </svg>`;
     jumpButton.setAttribute('aria-label', 'Jump');
     document.body.append(ui);
     // The round map hangs on the page itself. Inside .morning-ui (z-index 3) it would be trapped under the
@@ -261,8 +265,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         const p = game.state().round?.problem;
         return p?.mode === 'stick' ? p.bolt : 0;
     }
-    type Hit = { action: Action; el: HTMLButtonElement; px: number; py: number };
-    let hits: Hit[] = [];
+    let actions: Action[] = [];
     const reach = (target: string) => {
         const pos = view.anchors.get(target)?.getPosition();
         return pos ? Math.hypot(x - pos.x, z - pos.z) < 2.8 && Math.abs(y + 0.9 - pos.y) < 2.3 : false;
@@ -285,46 +288,23 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         pointer: number;
         moved: boolean;
     } | null = null;
-    function startHit(e: PointerEvent, h: Hit) {
-        if (shell.clock.paused || e.button !== 0) return;
-        const nearest =
-            hits
-                .filter(
-                    (v) =>
-                        !v.el.hidden &&
-                        Math.abs(v.px - e.clientX) <= v.el.offsetWidth / 2 &&
-                        Math.abs(v.py - e.clientY) <= v.el.offsetHeight / 2,
-                )
-                .sort(
-                    (a, b) =>
-                        Math.hypot(a.px - e.clientX, a.py - e.clientY) -
-                        Math.hypot(b.px - e.clientX, b.py - e.clientY),
-                )[0] ?? h;
-        const a = nearest.action;
-        if (['start', 'collar', 'dial'].includes(a.id)) {
-            let dx = 24,
-                dy = 0;
-            if (a.id !== 'dial') {
-                const near = view.screen(view.anchors.get('bolts')!),
-                    far = view.screen(view.anchors.get('far-bolt')!);
-                const p = game.state().round!.problem;
-                if (p.mode !== 'stick') return;
-                dx = (far.x - near.x) / (p.end - p.bolt);
-                dy = (far.y - near.y) / (p.end - p.bolt);
-            }
-            drag = {
-                id: a.id,
-                px: e.clientX,
-                py: e.clientY,
-                origin: a.id === 'dial' ? game.hands().dial : game.hands()[a.id as 'start' | 'collar'],
-                dx,
-                dy,
-                pointer: e.pointerId,
-                moved: false,
-            };
-            ui.setPointerCapture(e.pointerId);
-            idle = 0;
-        } else invoke(a);
+    function startAdjustment(e: PointerEvent, a: Action) {
+        let dx = 24, dy = 0;
+        if (a.id !== 'dial') {
+            const near = view.screen(view.anchors.get('bolts')!),
+                far = view.screen(view.anchors.get('far-bolt')!);
+            const p = game.state().round!.problem;
+            if (p.mode !== 'stick') return;
+            dx = (far.x - near.x) / (p.end - p.bolt);
+            dy = (far.y - near.y) / (p.end - p.bolt);
+        }
+        drag = {
+            id: a.id, px: e.clientX, py: e.clientY,
+            origin: game.hands()[a.id as 'start' | 'collar' | 'dial'],
+            dx, dy, pointer: e.pointerId, moved: false,
+        };
+        ui.setPointerCapture(e.pointerId);
+        idle = 0;
         e.preventDefault();
     }
     ui.addEventListener(
@@ -334,26 +314,22 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             const d = drag;
             const target = d.id === 'dial' ? 'dial' : d.id === 'start' ? 'stick-foot' : 'ring';
             if (!reach(target)) { drag = null; return; }
+            d.moved ||= Math.hypot(e.clientX - d.px, e.clientY - d.py) >= DRAG_THRESHOLD;
+            if (!d.moved) return;
             const dist = (e.clientX - d.px) * d.dx + (e.clientY - d.py) * d.dy;
             const n = d.origin + Math.round(dist / (d.dx * d.dx + d.dy * d.dy));
-            d.moved ||= Math.abs(e.clientX - d.px) + Math.abs(e.clientY - d.py) > 4;
             if (d.id === 'dial') {
                 if (clamp(n, 0, 10) !== game.hands().dial) game.dial(n);
             } else if (n !== game.hands()[d.id as 'start' | 'collar']) game.slide(d.id as 'start' | 'collar', n);
         },
         opts,
     );
-    ui.addEventListener(
-        'pointerup',
-        (e) => {
-            if (drag?.pointer === e.pointerId) {
-                if (drag.id === 'dial' && !drag.moved && reach('dial')) game.dial((drag.origin + 1) % 11);
-                drag = null;
-            }
-        },
-        opts,
-    );
-    ui.addEventListener('pointercancel', () => (drag = null), opts);
+    const stopAdjustment = (e: PointerEvent) => {
+        if (e.pointerId === drag?.pointer) drag = null;
+    };
+    ui.addEventListener('pointerup', stopAdjustment, opts);
+    ui.addEventListener('pointercancel', stopAdjustment, opts);
+    ui.addEventListener('lostpointercapture', stopAdjustment, opts);
     let marks: { key: string; el: HTMLElement }[] = [];
     function refresh() {
         marks.forEach((m) => m.el.remove());
@@ -366,35 +342,10 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             el.setAttribute('aria-label', 'Block joint');
             marks.push({ key, el });
         }
-        for (const h of hits) h.el.remove();
-        hits = [];
         const s = game.hands(),
             r = game.state().round,
             p = r?.problem;
-        const actions = game.actions();
-        if (s.mounted)
-            for (const [id, target] of [
-                ['start', 'stick-foot'],
-                ['collar', 'ring'],
-            ])
-                actions.push({
-                    id,
-                    target,
-                    label: id === 'start' ? words.steps.foot : words.steps.ring,
-                    act: () => {},
-                });
-        for (const action of actions) {
-            const el = element('button', 'morning-hit');
-            el.type = 'button';
-            el.dataset.act = action.id;
-            el.setAttribute('aria-label', action.label);
-            const h = { action, el, px: 0, py: 0 };
-            hits.push(h);
-            el.onpointerdown = (e) => startHit(e, h);
-            el.onclick = (e) => {
-                if (e.detail === 0) invoke(action);
-            };
-        }
+        actions = game.actions();
         ui.dataset.phase = s.phase;
         ui.dataset.round = r?.template ?? 'done';
         ui.dataset.help = game.state().help;
@@ -419,19 +370,17 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             el.style.left = pt.x + 'px';
             el.style.top = pt.y + 'px';
         }
-        for (const h of hits) {
-            const node = view.anchors.get(h.action.target);
-            if (!node || waitingForArrival || !reach(h.action.target)) {
-                h.el.hidden = true;
-                continue;
-            }
-            const p = view.screen(node);
-            h.px = p.x;
-            h.py = p.y;
-            h.el.hidden = p.x < 38 || p.x > innerWidth - 38 || p.y < 38 || p.y > innerHeight - 38;
-            h.el.style.left = p.x + 'px';
-            h.el.style.top = p.y + 'px';
-        }
+        const targets: UseTarget[] = actions.map(action => {
+            const node = view.anchors.get(action.target);
+            const p = node && !waitingForArrival && reach(action.target) ? view.screen(node) : null;
+            return {
+                id: action.id, label: action.label,
+                point: p && p.x >= 39 && p.x <= innerWidth - 39 && p.y >= 39 && p.y <= innerHeight - 39 ? p : null,
+                act: () => invoke(action),
+                adjust: ['start', 'collar', 'dial'].includes(action.id) ? e => startAdjustment(e, action) : undefined,
+            };
+        });
+        view.presentActions(targets);
     }
     function sync() {
         const s = game.hands(), round = game.state().round;

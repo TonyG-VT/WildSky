@@ -20,7 +20,7 @@ export function startLiveWalk(stage: StartedStage, sim: InstanceType<typeof Grey
     const keys = new Set<string>();
     const events = new AbortController();
     const on = { signal: events.signal };
-    const action = actionButton(jumpButton, events.signal, () => false);
+    const action = actionButton(jumpButton, events.signal, () => false, canvas);
     let stickPointer: number | null = null, viewPointer: number | null = null;
     let sx = 0, sy = 0, lastX = 0, lastY = 0, dragYaw = 0, dragPitch = 0;
     let pendingJump = false, remainder = 0;
@@ -37,7 +37,8 @@ export function startLiveWalk(stage: StartedStage, sim: InstanceType<typeof Grey
         knob.style.transform = '';
     }
     function render(dt: number): void {
-        action.update(sim.ch);
+        const id = sim.ch.availableAction();
+        action.update(id ? [{ id, label: 'Climb', point: null }] : []);
         const d = sim.drawnPose(sim.t - STEP + remainder);
         child.setPosition(d.pos[0], d.pos[1], d.pos[2]);
         barrel.setPosition(body!.pos[0], body!.pos[1], body!.pos[2]);

@@ -1,5 +1,5 @@
 // Browser input for the island. Only a held pointer moves the view.
-import { actionButton } from './action-button.ts';
+import { actionButton, DRAG_THRESHOLD } from './action-button.ts';
 export interface WalkPad { stick: HTMLElement; knob: HTMLElement; jump: HTMLButtonElement }
 const distanceKeys: Record<string, number> = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 };
 const movementKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space']);
@@ -9,17 +9,30 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
     const keys = new Set<string>();
     const events = new AbortController();
     const on = { signal: events.signal };
-    const action = actionButton(jumpButton, events.signal, paused);
-    let stickPointer: number | null = null, viewPointer: number | null = null;
-    let sx = 0, sy = 0, lastX = 0, lastY = 0, lookYaw = 0, lookPitch = 0;
+    const action = actionButton(jumpButton, events.signal, paused, canvas);
+    let thumb: { id: number; x: number; y: number; radius: number } | null = null;
+    let view: { id: number; x: number; y: number; dragging: boolean } | null = null;
+    let jumpPointer: number | null = null;
+    let sx = 0, sy = 0, lookYaw = 0, lookPitch = 0;
     let distanceIndex = 0, pendingJump = false;
+    function releaseStick(): void {
+        thumb = null;
+        sx = sy = 0;
+        stick.removeAttribute('data-active');
+        knob.style.transform = '';
+    }
+    function releaseJump(): void {
+        jumpPointer = null;
+        jumpButton.removeAttribute('data-pressed');
+    }
     function resetInputs(): void {
         keys.clear();
-        sx = sy = lookYaw = lookPitch = 0;
-        stickPointer = viewPointer = null;
+        releaseStick();
+        releaseJump();
+        lookYaw = lookPitch = 0;
+        view = null;
         pendingJump = false;
         action.reset();
-        knob.style.transform = '';
     }
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'Explore Highwind Haven');
@@ -40,54 +53,70 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
     window.addEventListener('blur', resetInputs, on);
     document.addEventListener('visibilitychange', () => { if (document.hidden) resetInputs(); }, on);
 
-    // The mouse looks around only while its right or left button is held on the picture, as before; it is never
-    // captured or hidden, so it still clicks the page's buttons. The right button opens no menu over the picture.
+    // A finger owns its starting side until release, including when it crosses the middle.
+    // A touch on an object can still become a drag. Only the lesson sliders own their drag.
     canvas.addEventListener('contextmenu', ev => { ev.preventDefault(); }, on);
-    canvas.addEventListener('pointerdown', ev => {
-        if (paused() || (ev.button !== 0 && ev.button !== 2) || viewPointer !== null) return;
+    function startPointer(ev: PointerEvent): void {
+        if (paused() || (ev.button !== 0 && ev.button !== 2)) return;
+        const { pointerId: id, clientX: x, clientY: y } = ev;
+        if (ev.pointerType === 'touch' && x < window.innerWidth / 2) {
+            if (thumb) return;
+            stick.style.left = x + 'px';
+            stick.style.top = y + 'px';
+            stick.setAttribute('data-active', '');
+            thumb = { id, x, y, radius: stick.getBoundingClientRect().width * 0.35 };
+        } else {
+            if (view) return;
+            view = { id, x, y, dragging: false };
+        }
         canvas.focus({preventScroll:true});
-        viewPointer = ev.pointerId;
-        lastX = ev.clientX;
-        lastY = ev.clientY;
-        try { canvas.setPointerCapture(ev.pointerId); } catch { /* the drag still works inside the picture */ }
+        try { canvas.setPointerCapture(id); } catch { /* the drag still works inside the picture */ }
+    }
+    canvas.addEventListener('pointerdown', startPointer, on);
+    jumpButton.parentElement?.addEventListener('pointerdown', ev => {
+        if (ev.target instanceof Element && ev.target.matches('.morning-hit:not([data-adjust])')) startPointer(ev);
     }, on);
-    const endDrag = (ev: PointerEvent): void => { if (viewPointer === ev.pointerId) viewPointer = null; };
-    window.addEventListener('pointerup', endDrag, on);
-    window.addEventListener('pointercancel', endDrag, on);
-    canvas.addEventListener('lostpointercapture', endDrag, on);
+    function endPointer(ev: PointerEvent): void {
+        if (view?.id === ev.pointerId) view = null;
+        if (thumb?.id === ev.pointerId) releaseStick();
+        if (jumpPointer === ev.pointerId) releaseJump();
+    }
+    window.addEventListener('pointerup', endPointer, on);
+    window.addEventListener('pointercancel', endPointer, on);
+    canvas.addEventListener('lostpointercapture', endPointer, on);
+    jumpButton.addEventListener('lostpointercapture', endPointer, on);
     canvas.addEventListener('pointermove', ev => {
-        if (viewPointer !== ev.pointerId) return;
+        if (thumb?.id === ev.pointerId) {
+            const dx = ev.clientX - thumb.x, dy = ev.clientY - thumb.y;
+            const distance = Math.hypot(dx, dy);
+            // Keep taps still. Ease from zero at the edge of the tap tolerance to full travel at the rim.
+            const span = Math.max(1, thumb.radius - DRAG_THRESHOLD);
+            const strength = Math.min(1, Math.max(0, (distance - DRAG_THRESHOLD) / span));
+            const scale = strength / Math.max(1, distance);
+            sx = dx * scale;
+            sy = -dy * scale;
+            knob.style.transform = 'translate(' + sx * thumb.radius + 'px,' + -sy * thumb.radius + 'px)';
+            return;
+        }
+        if (view?.id !== ev.pointerId) return;
         // a let-go the page never heard about (outside the window) ends the look, so a free mouse never moves the view
-        if (ev.pointerType === 'mouse' && (ev.buttons & 3) === 0) { viewPointer = null; return; }
-        lookYaw += (ev.clientX-lastX)*0.22;
-        lookPitch += (ev.clientY-lastY)*0.16;
-        lastX = ev.clientX;
-        lastY = ev.clientY;
+        if (ev.pointerType === 'mouse' && (ev.buttons & 3) === 0) { view = null; return; }
+        const dx = ev.clientX - view.x, dy = ev.clientY - view.y;
+        if (!view.dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+        view.dragging = true;
+        lookYaw += dx * 0.22;
+        lookPitch += dy * 0.16;
+        view.x = ev.clientX;
+        view.y = ev.clientY;
     }, on);
 
-    function moveStick(ev: PointerEvent): void {
-        const box = stick.getBoundingClientRect(), radius = box.width * 0.35;
-        sx = (ev.clientX-box.left-box.width/2)/radius;
-        sy = (box.top+box.height/2-ev.clientY)/radius;
-        const divisor = Math.max(1, Math.hypot(sx,sy));
-        sx /= divisor;
-        sy /= divisor;
-        knob.style.transform = 'translate('+sx*radius+'px,'+(-sy*radius)+'px)';
-    }
-    stick.addEventListener('pointerdown', ev => {
-        if (paused() || stickPointer !== null) return;
+    jumpButton.addEventListener('pointerdown', ev => {
+        if (paused() || ev.button !== 0 || jumpPointer !== null) return;
         ev.preventDefault();
-        stickPointer = ev.pointerId;
-        stick.setPointerCapture(ev.pointerId);
-        moveStick(ev);
+        jumpPointer = ev.pointerId;
+        jumpButton.setAttribute('data-pressed', '');
+        pendingJump = true;
     }, on);
-    stick.addEventListener('pointermove', ev => { if (stickPointer === ev.pointerId) moveStick(ev); }, on);
-    stick.addEventListener('lostpointercapture', () => {
-        stickPointer = null;
-        sx = sy = 0;
-        knob.style.transform = '';
-    }, on);
-    jumpButton.addEventListener('pointerdown', ev => { ev.preventDefault(); if (!paused()) pendingJump = true; }, on);
     jumpButton.addEventListener('click', ev => { if (!paused() && ev.detail === 0) pendingJump = true; }, on);
 
     return {
@@ -97,7 +126,7 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
                 turn: key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') + sx,
                 walk: key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown') + sy,
                 run: Boolean(key('ShiftLeft','ShiftRight')) || Math.abs(sy) > 0.9,
-                jump: pendingJump, ...(action.read() && { action: true }), lookYaw, lookPitch, held: viewPointer !== null, distanceIndex,
+                jump: pendingJump, ...(action.read() && { action: true }), lookYaw, lookPitch, held: view?.dragging ?? false, distanceIndex,
             };
             pendingJump = false;
             lookYaw = lookPitch = 0;
@@ -105,6 +134,6 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
         },
         reset: resetInputs,
         updateAction: action.update,
-        close: () => events.abort(),
+        close() { resetInputs(); events.abort(); },
     };
 }

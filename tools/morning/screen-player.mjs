@@ -2,7 +2,9 @@
 // The map dot, seams in the timber, marked bolt spacing and Bea's slate are the bot's observations.
 import assert from 'node:assert/strict';
 export function screenPlayer(page, step, observe = async (_name) => {}, realTime = false) {
-    const target = (id) => page.locator('[data-act="' + id + '"]:visible');
+    const object = (id) => '[data-act="' + id + '"]:not(.morning-action)';
+    const target = (id) => page.locator(object(id) + ':visible');
+    const hand = (id) => '.morning-action[data-act="' + id + '"]:visible';
     const visible = async (id) => (await target(id).count()) > 0;
     const center = async (locator) => {
         const b = await locator.boundingBox();
@@ -29,16 +31,21 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         });
     }
     async function touchPad(fn) {
-        const box = await page.locator('.morning-pad:visible').boundingBox();
+        // Start on clear ground. A lifted thumb has no pad, and a tap on an object would use it.
+        const origin = await page.evaluate(() => {
+            for (const fraction of [0.12, 0.22, 0.32]) {
+                const x = Math.round(innerWidth * fraction), y = Math.round(innerHeight * 0.8);
+                if (document.elementFromPoint(x, y) instanceof HTMLCanvasElement) return [x, y];
+            }
+        });
+        assert.ok(origin, 'Room for the left thumb');
+        const [cx, cy] = origin;
+        await finger('touchStart', cx, cy);
+        const box = await page.locator('.morning-pad[data-active]').boundingBox();
         assert.ok(box, 'Visible left thumb control');
-        const cx = box.x + box.width / 2, cy = box.y + box.height / 2, radius = box.width * 0.35;
-        let x = cx, y = cy;
-        const move = async (turn, walk) => {
-            const norm = Math.max(1, Math.hypot(turn, walk));
-            const ax = radius * turn / norm, ay = -radius * walk / norm;
-            if (Math.hypot(cx + ax - x, cy + ay - y) < 0.25) return;
-            x = cx + ax;
-            y = cy + ay;
+        const radius = box.width * 0.35;
+        let x = cx, y = cy, ax = 0, ay = 0;
+        const sendMove = async () => {
             await finger('touchMove', x, y);
             // Chromium can acknowledge the touch before delivering the coalesced pointer move.
             // Let the game receive this direction before advancing hundreds of simulated ms.
@@ -47,6 +54,19 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 const shift = new DOMMatrixReadOnly(knob.style.transform || undefined);
                 return Math.hypot(shift.m41 - dx, shift.m42 - dy) < 1;
             }, [ax, ay], { timeout: 2500 });
+        };
+        const move = async (turn, walk) => {
+            const norm = Math.max(1, Math.hypot(turn, walk));
+            const dx = radius * turn / norm, dy = -radius * walk / norm;
+            if (Math.hypot(dx - ax, dy - ay) < 0.25) return;
+            ax = dx;
+            ay = dy;
+            // Travel through the same 8 px tap tolerance before moving the knob.
+            const length = Math.hypot(ax, ay);
+            const scale = length ? (radius - 8) / radius + 8 / length : 0;
+            x = cx + ax * scale;
+            y = cy + ay * scale;
+            await sendMove();
         };
         const press = async (button) => {
             const [jx, jy] = await center(page.locator(button));
@@ -57,11 +77,12 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 ],
             });
             await finger('touchEnd');
-            await finger('touchStart', x, y);
+            // The browser lifts both fingers together. Replant at the same centre, then push again.
+            await finger('touchStart', cx, cy);
+            if (ax || ay) await sendMove();
         };
-        await finger('touchStart', cx, cy);
         try {
-            return await fn(move, () => press('.morning-jump'), () => press('.morning-action:visible'));
+            return await fn(move, () => press('.morning-jump'), (id) => press(hand(id)));
         } finally {
             await finger('touchEnd');
         }
@@ -125,8 +146,8 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 const turn = Math.max(-1, Math.min(1, -error / 28));
                 const forward = Math.abs(error) > 35 ? 0 : Math.min(1, Math.max(0.22, dist / 1.4));
                 await move(turn, forward);
-                if (pullUp && forward && await page.locator('.morning-action').isVisible()) {
-                    await action();
+                if (pullUp && forward && await page.locator(hand('mantle')).isVisible()) {
+                    await action('mantle');
                     pullUp = false;
                     stall = 0;
                 }
@@ -170,8 +191,8 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             await move(0, 0.8);
             let pressed = false, joined = false;
             for (let i = 0; i < 110; i++) {
-                if (!pressed && await page.locator('.morning-action').isVisible()) {
-                    await action();
+                if (!pressed && await page.locator(hand('climb')).isVisible()) {
+                    await action('climb');
                     pressed = true;
                 }
                 await step(220);
@@ -195,7 +216,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             await face(180);
             await wait(400);
         }
-        if (!(await loc.count()) && await page.locator('[data-act="' + id + '"]').count()) {
+        if (!(await loc.count()) && await page.locator(object(id)).count()) {
             // A reached object can still be outside the child's view. Look around for its handle.
             for (let i = 0; i < 18 && !(await loc.count()); i++) await hold(1, 0, 220);
         }

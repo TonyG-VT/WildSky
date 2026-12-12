@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 12:20 AM (to the world thread), asked in a question box whether the sky ferry passes (picture: the approved design beside our rebuilt ferry from the front, three-quarter, side and back; the question said its balloon is now as big as the design's with its ropes coming down to the deck, the fans are brass but look a little darker and more copper than the design's, and its checker found nothing left to fix), typed: "The shape and build look like it passes. I'm thinking the wing attachments don't look precise or added to it very well. Also, they're so small you really can't see it. I know in the reference image they're kind of like that, but I think they should be a little bit bigger, more pronounced. I think the only thing that we're going to need to work on is a little bit more of the textures overall. The fans also still kind of look wooden."
+  - Claude's note: Claude took "wing attachments" to mean the small wing-shaped fins on the hull (the pair at the stern sides and the fins under it), not the eagle's carved wings at the bow. The ferry job fixes the fins, the textures overall and the fans, and keeps the shape and build.
 - About 12:03 AM (to the world thread), asked in a question box whether Gale's body passes (picture: her design, the finished game copy and their outlines laid over each other, from the front; the question said her outline matches her design almost exactly, her forehead wrinkles and smile lines are deeper than in the design, and her eyes, brows, hair and clothes come next): "It passes"
 
 ## 2026-12-11

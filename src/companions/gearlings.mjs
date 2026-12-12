@@ -566,8 +566,9 @@ export class GearlingFlock {
         if (lengthH(move) < 1e-8) return;
         // Allow shallow steering corrections around neighbours and risers.
         // If the leg is blocked, ask for a new route on the next step.
+        const downhill = !child.onStairs && child.pos[1] < agent.pos[1] - s.wheelRadius;
         for (const angle of [0, 35, -35, 70, -70]) {
-            const point = terrainStep(this.world, agent.pos, add(agent.pos, rotateH(move, angle)), s);
+            const point = terrainStep(this.world, agent.pos, add(agent.pos, rotateH(move, angle)), s, downhill);
             if (!point) {
                 if (!angle) agent.pathBlocked = true;
                 continue;
@@ -870,10 +871,14 @@ export class GearlingFlock {
         const urgent = crowded || inFront;
         const turnRate = urgent ? 4 * s.turnRateDeg : pivotRate;
         // Ease the remaining angle down to zero, staying on the shortest arc.
+        // A distant follower has time to face the new heading when its
+        // neighbour yields. Keep the quicker pivot for immediate clearance.
+        const close = this.count > 1 && gap < s.frontCheckRadius + s.trailLookAhead;
+        const terrainRate = child.onStairs || close
+            ? (urgent || yielding || closing > 0.2 ? turnRate : 2 * s.turnRateDeg)
+            : 1.5 * s.turnRateDeg;
         const turn = agent.followState
-            ? Math.min((child.onStairs || this.count > 1
-                ? (urgent || yielding || closing > 0.2 ? turnRate : 2 * s.turnRateDeg)
-                : 1.5 * s.turnRateDeg) * dt, angle * (1 - Math.exp(-28 * dt)))
+            ? Math.min(terrainRate * dt, angle * (1 - Math.exp(-28 * dt)))
             : (angle > 15 ? turnRate : s.turnRateDeg) * dt;
         agent.yaw = wrapDeg(moveAngle(agent.yaw, heading, turn));
 

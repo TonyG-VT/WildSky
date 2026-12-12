@@ -13,9 +13,14 @@ export function followState(previous, gap, settings) {
 
 // Probe the ground under the wheels and sweep the body above each riser.
 // Sampling the whole leg also catches gaps with solid ground on both banks.
-export function terrainStep(world, from, to, s) {
+export function terrainStep(world, from, to, s, avoidRampSide = false) {
     const ground = world.groundAt(to[0], to[2], from[1]);
     if (!ground || ground.y - from[1] > s.maxStep + 1e-4 || from[1] - ground.y > s.maxDrop + 1e-4) return null;
+    // A coarse detour can aim across the raised side of a ramp even
+    // when the child is already below it. Prefer staying on his level.
+    if (avoidRampSide && ground.y - from[1] > s.wheelRadius
+        && world.world?.bodies?.[ground.id]?.tag === 'stairs'
+        && world.groundAt(from[0], from[2], from[1])?.id !== ground.id) return null;
     const point = [to[0], ground.y, to[2]];
     const h = s.capsuleHeight, r = s.capsuleRadius;
     const lift = [0, h / 2 + s.maxStep + s.collisionSkin, 0];
@@ -29,8 +34,12 @@ export function terrainStep(world, from, to, s) {
 }
 
 function isObstacle(world, id) {
-    const tag = world.world?.bodies?.[id]?.tag;
-    return tag === 'wall' || tag === 'fixture';
+    const body = world.world?.bodies?.[id];
+    // The two paving slabs are authored as walkable in built-pieces.json.
+    // The generic structure loader gives them the default wall tag.
+    const part = body?.info?.part;
+    if (part === 'bakery.yard' || part === 'bakery.yard_gate') return false;
+    return body?.tag === 'wall' || body?.tag === 'fixture';
 }
 
 export function clearLeg(world, from, to, s) {

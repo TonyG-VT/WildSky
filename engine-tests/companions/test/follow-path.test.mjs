@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GearlingFlock } from '../../../src/companions/gearlings.mjs';
-import { followState } from '../../../src/companions/follow-path.mjs';
+import { followState, terrainStep } from '../../../src/companions/follow-path.mjs';
 import { GEARLING_SETTINGS as settings } from '../../../src/companions/settings.mjs';
 import { angleDelta, distanceH, STEP } from '../../../src/companions/math.mjs';
 import { StubWorld } from '../src/stub-world.mjs';
@@ -123,4 +123,18 @@ test('a drop twice the step limit leaves the wheels on the upper landing', () =>
         assert.equal(g.wheelTurn, parked.wheelTurn);
         assert.ok(Math.abs(angleDelta(g.yaw, parked.yaw)) < 0.01);
     }
+});
+
+test('the low sweep admits gate paving but keeps the wheels clear of a solid porch edge', () => {
+    const world = new StubWorld();
+    const box = world.addBox([-1, -0.05, 1], [1, 0.03, 2]);
+    const body = { tag: 'wall', info: { part: 'bakery.yard_gate' } };
+    world.world = { bodies: { [box.id]: body } };
+    const step = () => terrainStep(world, [0, 0, 0.87], [0, 0, 0.95], settings);
+    assert.ok(step());
+    body.info.part = 'bakery.yard';
+    assert.ok(step());
+    body.info.part = 'porch';
+    box.max[1] = 0.16;
+    assert.equal(step(), null);
 });

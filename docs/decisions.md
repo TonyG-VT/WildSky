@@ -6,6 +6,13 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 3:45 PM (to the world thread): "Show the character with the hair, in some type of motion: how it moves, how it settles, how it would play in the game and look in cinematics. / Who are you using to build and learn from it? Which AI?"
+  - Claude's note: an instruction and a question. The lessons make a still picture, so the hair job's words now add a motion stage after lesson 22.11:
+    - physics on the guide strands in Blender, with the strands grown between them following;
+    - for the game, spring chains in a small hair rig that rides on his head bone; his passed skeleton is unchanged.
+    - From then on every stage carries three films, each shake-checked: a Blender close-up, the game's own third-person camera, and an in-game cutscene close-up.
+    - The 11 December words' "moves with his head bone only" is replaced.
+  - Claude's note: the answer to the question. Codex (GPT-6.3 Astra, at its highest level) builds the hair and studies the lessons. Kimi and Gemini check each stage blind. Claude writes the job's words and judges the results.
 - About 3:37 PM (to the world thread): "Don't just use my fucking words. Watch the lessons and have it done properly. That is the whole point of them."
 - About 3:33 PM (to the world thread, about the boy's hair): "Hair doesn't come in clumps, it's strands. Look at the fucking goddamn lessons and how they fucking create it, and understand how it fucking works, how in the real world hair fucking grows!"
   - Claude's note: the cause. On 11 December the hair job's own LESSONS.md wrote down the course teacher's way, measured from the teacher's finished file (CG Boost, Master 3D Characters in Blender, lessons 22.08 to 22.15). The guide strands follow the flow of a reference hair shape. About 200,000 fine strands per square metre then grow between them and are clumped, blended, given noise and a few wild hairs. The job then set "numbers for few, thick clumps", because Claude's job words said "chunky cartoon clumps, as his design pictures draw them". For about 60 stages after that it shaped locks by hand. That is why the back reads as wire loops.

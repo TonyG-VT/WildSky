@@ -6,6 +6,7 @@ import path from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
+import { missingSources } from './embedded.mjs';
 import { millCollisions } from './mill-collision.mjs';
 import { riverCollisions } from './river-collision.mjs';
 import { WORLD_PIECES, displayFiles } from '../src/world-pieces.mjs';
@@ -236,6 +237,11 @@ async function extractIsland(io, root, file, tier, spots, trunks, plants, scatte
     const doc = await io.readBinary(fs.readFileSync(path.join(root, file)));
     const surfaces = ['island.ground', 'island.rock', 'island.steps', 'island.pier-crowns'];
     const pack = binaryPack(), meshes = [], spotFloors = {};
+    for (const node of doc.getRoot().listNodes()) {
+        if (!node.getName().endsWith('.collision')) continue;
+        if (!node.getMesh() || !surfaces.includes(node.getName().slice(0, -10)))
+            throw new Error('Review island collision ' + node.getName());
+    }
     for (const name of surfaces) {
         const node = doc.getRoot().listNodes().find(n => n.getName() === name + '.collision');
         if (!node?.getMesh()) throw new Error('Missing ' + name + '.collision in ' + file);
@@ -278,7 +284,8 @@ export async function extractWorld(root, lock) {
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
     const pieces = {}, meshes = [], shared = binaryPack(), islandTiers = {};
     const append = shared.append;
-    const trunks = [], houses = [], millWalls = [];
+    const deferred = [], recovered = [];
+    const trunks = [], houses = [];
     const plantsId = Object.keys(WORLD_PIECES).find(id => WORLD_PIECES[id].lane === 'plants');
     const plantsFile = lock.entries[plantsId].files.find(f => /plants-game-v\d+\.json$/.test(f.path));
     const plants = JSON.parse(fs.readFileSync(path.join(root, plantsFile.path)));
@@ -323,25 +330,35 @@ export async function extractWorld(root, lock) {
         }
         const header = JSON.parse(collisionBytes.toString('utf8', 20, 20 + collisionBytes.readUInt32LE(12)));
         const mill = spec.lane === 'windmill';
-        if (!mill && !header.nodes.some(n => n.mesh !== undefined && n.name?.endsWith('.collision'))) continue;
+        if (!mill && !header.nodes.some(n => n.mesh !== undefined && n.name?.endsWith('.collision'))) {
+            if (['square', 'way-in', 'houses', 'bakery', 'clock-tower', 'map-room'].includes(spec.lane))
+                throw new Error('Missing collision source for ' + spec.lane);
+            continue;
+        }
         const doc = await io.readBinary(collisionBytes);
         const nodes = doc.getRoot().listNodes();
         function appendSolid({name, extras, positions, indices}) {
             meshes.push({ lane:spec.lane, name, extras, positions:append(positions), indices:append(indices) });
         }
         if (mill) {
-            millCollisions(nodes, worldGeometry, compact).forEach(appendSolid);
-            // The v32 base moved out of fieldstone into three primitives. Both
-            // the projecting stones and the mortar between them stop a child.
-            for (const node of nodes) {
-                const name = node.getName();
-                if (!/^windmill_tower_(stone|mortar)$/.test(name)) continue;
-                for (const primitive of node.getMesh().listPrimitives()) {
-                    const { positions, indices } = worldGeometry(node, primitive);
-                    millWalls.push({ name, ...compact(positions, indices, false) });
-                }
+            for (const solid of millCollisions(nodes, worldGeometry, compact)) {
+                if (solid.extras.supplemental) deferred.push(() => appendSolid(solid));
+                else if (solid.extras.c19) recovered.push(() => appendSolid(solid));
+                else appendSolid(solid);
             }
             continue;
+        }
+        if (source !== high) {
+            const model = await io.readBinary(fs.readFileSync(path.join(root, high)));
+            for (const node of missingSources(spec.lane, model.getRoot().listNodes(), nodes)) {
+                const name = node.getName().slice(0, -10);
+                const extras = { ...node.getExtras(), c19: true };
+                for (const primitive of node.getMesh().listPrimitives()) {
+                    const { positions, indices } = worldGeometry(node, primitive);
+                    const solid = { name, extras, ...compact(positions, indices, false) };
+                    recovered.push(() => appendSolid(solid));
+                }
+            }
         }
         if (spec.lane === 'water') {
             const metadata = files.find(f => /water-pieces-v\d+\.json$/.test(f));
@@ -417,11 +434,8 @@ export async function extractWorld(root, lock) {
             }
         }
     }
-    // Keep the entire signed c18 pack and its offsets intact at the front.
-    for (const { name, positions, indices } of millWalls) {
-        meshes.push({ lane: 'windmill', name, extras: { tag: 'wall', collision_shape: 'mesh', supplemental: true },
-            positions: append(positions), indices: append(indices) });
-    }
+    // New surfaces go after all legacy lanes to preserve the c18 packed offsets.
+    for (const appendExtra of [...deferred, ...recovered]) appendExtra();
     // Where the roost pavement or bank turf overlaps the island, stand on the upper surface.
     for (const terrain of Object.values(islandTiers)) {
         for (const [id, y] of Object.entries(spotFloors)) terrain.spotFloors[id] = Math.max(y, terrain.spotFloors[id] ?? -Infinity);

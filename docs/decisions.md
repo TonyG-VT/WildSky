@@ -6,6 +6,7 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-11
 
+- About 8:48 PM (to the world thread), asked in a question box whether Mara's five drawing sheets pass (picture: her body, head, outfit, faces and talking mouths, each beside her original design; "A pass means her 3D build uses these drawings, the same way Bea's did."): "Pass"
 - About 8:45 PM (to the world thread), asked in a question box whether Bea's body passes (pictures: her body from the front beside the design, and her head beside the design at the same scale; the question said her shape, hands and feet match, her face has deeper smile lines and a rounder nose than the design, and her eyes, brows, hair and clothes come in the next steps): "It passes"
 - About 8:33 PM (to the world thread), asked in a question box whether the rover Gearling passes or gets the same shiny metal fix (pictures: its Look C design beside ours, and a close-up of the shell and eyes; the question said our shell is lighter gray with pale speckles where the design's is darker, smoother painted metal, and our side hatch is an oval with a bar instead of the design's round hatch with a latch): "Same shiny fix (Recommended)"
   - Claude's note: those option words are Claude's. The chosen option read: "Its shell becomes dark, smooth, polished painted metal like the design and the tow tractor. Nothing else changes, and then it comes back to you." So the hatch stays as it is.

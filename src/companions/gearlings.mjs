@@ -781,6 +781,52 @@ export class GearlingFlock {
         }
     }
 
+    // Steer from the swept, separated step, relative to the floor. A slot,
+    // stair or clearance correction can reverse that step in a single tick.
+    turnForStep(agent, child, dt) {
+        if (!dt || agent.carried || agent.teleported) return;
+        const s = this.settings;
+        const start = agent.ownBefore;
+        const move = sub(agent.proposed, start);
+        const rolling = lengthH(move) > 0.04 * dt;
+        if (!rolling && agent.look) {
+            const look = sub(agent.look, start);
+            agent.yaw = wrapDeg(moveAngle(agent.yaw, headingOf(look[0], look[2]), s.turnRateDeg * dt));
+            return;
+        }
+
+        const away = sub(start, child.pos);
+        const gap = lengthH(away);
+        const ahead = dot(away, dirOf(child.yaw));
+        const closing = dot(unitH(away), child.vel);
+        const pivotRate = 3 * s.turnRateDeg;
+        // When the child backs into a parked follower, its delayed slot
+        // still points towards the child. Start a half-turn before contact.
+        const yielding = ahead < 0 && closing > 0.2 && (!rolling || dot(move, away) <= 0)
+            && gap < s.childClearance + s.queueGap + closing * (180 / pivotRate);
+        if (!rolling && !yielding) return;
+
+        const direction = yielding ? away : move;
+        const heading = headingOf(direction[0], direction[2]);
+        const angle = Math.abs(angleDelta(agent.yaw, heading));
+        // Keep clearing the child's path when braking would block it. The
+        // same 35 cm margin is used by the front escape in separateTerrain.
+        const crowded = gap <= s.childClearance + s.collisionSkin;
+        const inFront = ahead > 0 && gap < s.frontCheckRadius + 0.35 && lengthH(child.vel) > 0.1;
+        const urgent = crowded || inFront;
+        const turnRate = urgent ? 4 * s.turnRateDeg : pivotRate;
+        agent.yaw = wrapDeg(moveAngle(agent.yaw, heading, (angle > 15 ? turnRate : s.turnRateDeg) * dt));
+
+        const mustMove = crowded || (inFront && closing > 0);
+        if (!mustMove && (yielding || angle > (urgent ? 105 : 75))) {
+            // A real jump must finish once airborne. Delay takeoff instead.
+            if (agent.hop && agent.hop.elapsed > dt) return;
+            agent.hop = null;
+            agent.proposed = start.slice();
+            agent.skillNow = null;
+        }
+    }
+
     finalise(agent, child, dt) {
         const settings = this.settings;
         const previous = agent.previousPos;
@@ -833,10 +879,6 @@ export class GearlingFlock {
             [agent.bodyRoll, agent.bodyRollVelocity] = spring(agent.bodyRoll, agent.bodyRollVelocity, rollTarget, settings.bodySpringHz, dt);
             [agent.bodyLift, agent.bodyLiftVelocity] = spring(agent.bodyLift, agent.bodyLiftVelocity, liftTarget, settings.bodySpringHz, dt);
         }
-        let facing = agent.yaw;
-        if (agent.look) facing = headingOf(agent.look[0] - agent.pos[0], agent.look[2] - agent.pos[2]);
-        else if (ownTravel > 0.04) facing = headingOf(agent.vel[0], agent.vel[2]);
-        agent.yaw = wrapDeg(moveAngle(agent.yaw, facing, settings.turnRateDeg * dt));
         let state = agent.goalState ?? (agent.trailMode ? 'rejoin' : 'follow');
         let clip = agent.goalClip ?? 'drive';
         if (agent.carried) { state = 'work'; clip = 'fold'; }
@@ -918,11 +960,15 @@ export class GearlingFlock {
         if (terrain) {
             const limit = this.settings.maxSpeed * dt;
             this.separateTerrain(child, limit);
-            for (const agent of this.agents) this.moveOnTerrain(agent, child, limit);
+            for (const agent of this.agents) {
+                this.moveOnTerrain(agent, child, limit);
+                this.turnForStep(agent, child, dt);
+            }
         } else {
             for (const agent of this.agents) this.constrain(agent, child);
             this.separate();
             for (const agent of this.agents) this.constrain(agent, child);
+            for (const agent of this.agents) this.turnForStep(agent, child, dt);
         }
         return this.agents.map((agent) => this.finalise(agent, child, dt));
     }

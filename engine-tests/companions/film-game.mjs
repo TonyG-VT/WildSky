@@ -8,11 +8,13 @@ import { loadIsland } from './src/island-loader.mjs';
 import { measureCompanions } from './src/metrics.mjs';
 import { angleDelta, lengthH, viewProjection } from '../../src/companions/math.mjs';
 
-const [mode = 'following', directory = '/Users/tony.guillaro/ai-runs/aetherwild-demo/fix-2026-12-10/companions/films'] = process.argv.slice(2);
+const [mode = 'following', directory = '/Users/tony.guillaro/ai-runs/aetherwild-demo/fix-2026-12-10/companions/films', option] = process.argv.slice(2);
 if (!['following', 'guide', 'skills'].includes(mode)) throw new Error(`Unknown film mode ${mode}`);
+if (option && option !== '--all') throw new Error(`Unknown film option ${option}`);
 const out = resolve(directory, mode);
 mkdirSync(out, { recursive: true });
-const count = mode === 'skills' ? 4 : 3;
+// The ten-slot test roster includes the flyer and rover plus four stand-ins.
+const count = option === '--all' ? 10 : mode === 'skills' ? 4 : 3;
 const world = await builtPage({ viewport: { width: 864, height: 540 }, touch: true });
 let movie;
 try {
@@ -65,6 +67,7 @@ try {
     await movie.finish(result.sounds, zero);
     movie = null;
     const raw = await page.evaluate(() => window.__game.morning.frames());
+    assert.ok(raw.length && raw.every((frame) => frame.companions.gearlings.length === count), `Expected ${count} followers throughout ${mode}`);
     const { world: collision } = await loadIsland({ file: resolve('dist/morning-assets/island.glb'), gameRamps: true });
     const log = raw.map((frame, index) => {
         const child = frame.child;

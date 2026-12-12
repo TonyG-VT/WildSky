@@ -368,6 +368,10 @@ export class ViewCamera {
             if (len(sub(candidate, look)) < EYE_CLEAR - 1e-4) return null;
             if (this.w.sweepSphere(look, candidate, r, CAM_MASK).hit) return null;
             if (previous && this.w.sweepSphere(previous, candidate, r, CAM_MASK | G.THIN).hit) return null;
+            // A first placement has no incoming sweep. A cast out of an
+            // overlap can miss the wall entirely, so check the endpoint too.
+            if (!previous && stick && (this.w.sweepSphere(look, candidate, r, G.THIN).hit ||
+                this.lensContacts(candidate).some(hit => hit.depth > 0))) return null;
             return candidate;
         };
         const heights = [dropped, clamp(dropped + 0.18, -0.2, 0.12), 0];
@@ -440,6 +444,31 @@ export class ViewCamera {
         }
         if (Math.abs(err) > 0.05) this.ringSign = errSign;
         return chosen;
+    }
+
+    lensContacts(pos) {
+        const r = this.o.radius;
+        return this.w.contactsOf?.(this.w.sphereShape(r), pos, CAM_MASK | G.THIN, 'lens|' + r) ?? [];
+    }
+
+    // If the boom starts in contact with a wall, a sweep parallel to it
+    // cannot report how far the near plane cuts into it. Measure the overlap
+    // at each end. Only move off a face shared by the pivot and lens.
+    clearLens(pos, look, dt) {
+        const arm = sub(pos, look);
+        const reach = len(arm);
+        if (reach < EYE_CLEAR || reach > 1.2 || this.fallLedge) return pos;
+        const radius = this.o.radius;
+        const clearance = 0.15; // cover the 10 cm near plane out to its corners
+        const wall = this.lensContacts(pos).find(hit => hit.depth > radius - clearance && hit.depth < radius &&
+            Math.abs(hit.normal[1]) < 0.2 && hit.normal[0] * arm[0] + hit.normal[2] * arm[2] >= 0);
+        if (!wall || !this.lensContacts(look).some(hit => hit.id === wall.id && hit.depth > 0 &&
+            dot(hit.normal, wall.normal) > 0.95)) return pos;
+        const away = norm([wall.normal[0], 0, wall.normal[2]]);
+        const amount = Math.min(wall.depth - (radius - clearance), this.pose ? PULL_SPEED * dt : clearance);
+        const next = add(pos, mul(away, amount));
+        if (this.w.sweepSphere(pos, next, radius, CAM_MASK | G.THIN).hit) return pos;
+        return next;
     }
 
     // A point on the ring around the chest. Reject it when the lens would sit
@@ -1451,9 +1480,13 @@ export class ViewCamera {
             this.eyeVelocity = mul(sub(pos, this.pose.pos), 1 / dt);
             pos = this.rescueEye(pos, target.pos);
         } else {
+            // A blocked first cast can leave the lens on the pivot, too close
+            // for rescueEye to infer a bearing. Start from the heading instead.
+            if (first && len(sub(pos, lookW)) < 0.05) pos = this.outsideChild(pos, lookW, heading);
             this.holdCrown(pos, lookW, target.pos, dt, held);
             pos = this.rescueEye(pos, target.pos);
         }
+        pos = this.clearLens(pos, lookW, dt);
         // Compose from the eye that actually cleared the wall. The radial
         // cast may clear in one tick while the swept eye moves continuously.
         const eyeDistance = len(sub(pos, lookW));

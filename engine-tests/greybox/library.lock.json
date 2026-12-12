@@ -109,13 +109,13 @@
       ]
     },
     "aw-haven-bakery-v6": {
-      "version": "6.0.0",
+      "version": "7.0.0",
       "kind": "model",
       "title": "Plum’s bakery, room and trellis yard",
-      "record_sha256": "d0903e890a397a2aa2b2086b7002a2113368077c94603b6d852cdc8507430dce",
-      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
-      "library_dirty": true,
-      "used_at": "2026-12-09T09:11:19.422Z",
+      "record_sha256": "4b8d87f8c9642a9ea6d5e29e9449eb109278c7ee68181b8420b04e7bdbf39e50",
+      "library_commit": "30e3fdc9146de1ce7ab1a2bdac93a67a25543039",
+      "library_dirty": false,
+      "used_at": "2026-12-12T01:14:10.473Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -124,13 +124,6 @@
         "outside_ai": "yes"
       },
       "files": [
-        {
-          "path": "library/aw-haven-bakery-v6/bakery-v6-collision.glb",
-          "role": "game-ready",
-          "bytes": 66728,
-          "sha256": "444a92c4d092566dfed30de0c58bccd241f7e98b1ee8e1c1cec1e43a754ebc32",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/bakery/bakery-v6-collision.glb"
-        },
         {
           "path": "library/aw-haven-bakery-v6/bakery-v6-low.glb",
           "role": "game-ready",
@@ -144,6 +137,13 @@
           "bytes": 39403748,
           "sha256": "bfa2c988e112be8cd5b5ef9614474cf914a94cf6f3803e4a8466464b164bcbe5",
           "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/bakery/bakery-v6.glb"
+        },
+        {
+          "path": "library/aw-haven-bakery-v6/bakery-v7r14-shelves-collision.glb",
+          "role": "game-ready",
+          "bytes": 133712,
+          "sha256": "b37d542434ed9f084d1232623bac114db055344663c5796961a50bcda5592c28",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/bakery/v7/r14/bakery-v7r14-shelves-collision.glb"
         }
       ]
     },
@@ -226,13 +226,13 @@
       ]
     },
     "aw-haven-island-v25": {
-      "version": "25.0.0",
+      "version": "25.1.0",
       "kind": "model",
       "title": "Highwind Haven's floating island, carved ground, summit and riverbed",
-      "record_sha256": "90309a64f203aec0250fa8f0bf79f85f96823b93a1671341f75dc8a0c180e6ff",
-      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
-      "library_dirty": true,
-      "used_at": "2026-12-09T10:27:07.924Z",
+      "record_sha256": "520942b7f49270446edfb563c4dcb09a2e063fe47927e52ad26d8f1069b948d8",
+      "library_commit": "30e3fdc9146de1ce7ab1a2bdac93a67a25543039",
+      "library_dirty": false,
+      "used_at": "2026-12-12T01:14:10.929Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -251,16 +251,16 @@
         {
           "path": "library/aw-haven-island-v25/island-v25-low.glb",
           "role": "game-ready",
-          "bytes": 36887020,
-          "sha256": "0eda4cc002e3b59486717a1f8f6df9e8b68f1c3848dcc84f29f84c3f4f3445cd",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/island/game-v25/web-low/island-low.glb"
+          "bytes": 38535916,
+          "sha256": "bd2eb350d07e6c7bd6663df6bd8b33bebc5b11c8ca672a17eeff9f7a95d7e3d0",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r13b/island-low.glb"
         },
         {
           "path": "library/aw-haven-island-v25/island-v25.glb",
           "role": "game-ready",
-          "bytes": 83995504,
-          "sha256": "2e240862bc5375d159ca6a988e9e735d766cda289a3146952422a96b0fa0ccba",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/island/game-v25/web-high/island-high.glb"
+          "bytes": 86290864,
+          "sha256": "ee19be1047c075c81039190859e0b1cc4f8b7af1d0eaa5a1ac0106d6882b8a71",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r13b/island-high.glb"
         },
         {
           "path": "library/aw-haven-island-v25/porches-v19.json",
@@ -453,13 +453,13 @@
       ]
     },
     "aw-haven-way-in": {
-      "version": "9.0.0",
+      "version": "9.1.0",
       "kind": "model",
       "title": "Dock, boardwalk, bank and roost yard",
-      "record_sha256": "12c93dfba72cd951148803d13fa6297d9a863d064d789735e41457fde14fc487",
-      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
-      "library_dirty": true,
-      "used_at": "2026-12-09T09:08:56.797Z",
+      "record_sha256": "bdf8b77da56beac552a4908178bae09dbe8fe46832fa50634b1fb8cfc2fdf9f3",
+      "library_commit": "30e3fdc9146de1ce7ab1a2bdac93a67a25543039",
+      "library_dirty": false,
+      "used_at": "2026-12-12T01:14:11.787Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -481,6 +481,13 @@
           "bytes": 18001172,
           "sha256": "6301906f55673eea5d89c94b2436ce8142f5b77987c7e85eda0a4e4381463775",
           "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/way-in/game/web-v9-low/way-in-low.glb"
+        },
+        {
+          "path": "library/aw-haven-way-in/way-in-v9r14c-collision.glb",
+          "role": "game-ready",
+          "bytes": 2361648,
+          "sha256": "59e71dc6bb543eca8310f3bba6be6a7cd8efe8b73ef7edf57ebc79fd8f2d398e",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r14/way-in-v9r14c-collision.glb"
         }
       ]
     },

@@ -226,13 +226,13 @@
       ]
     },
     "aw-haven-island-v25": {
-      "version": "25.1.0",
+      "version": "40.0.0",
       "kind": "model",
       "title": "Highwind Haven's floating island, carved ground, summit and riverbed",
-      "record_sha256": "520942b7f49270446edfb563c4dcb09a2e063fe47927e52ad26d8f1069b948d8",
-      "library_commit": "30e3fdc9146de1ce7ab1a2bdac93a67a25543039",
-      "library_dirty": false,
-      "used_at": "2026-12-12T01:14:10.929Z",
+      "record_sha256": "229e24caa8be062acdf0963da8d801ad1e76289e86e9e2c1774a6b423b52d03f",
+      "library_commit": "dbb3cf76b3a7d8677a0e6f84e02f05be34dcb624",
+      "library_dirty": true,
+      "used_at": "2026-12-12T09:37:59.091Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -246,28 +246,35 @@
           "role": "game-ready",
           "bytes": 285,
           "sha256": "22cd83035b92a0e09cf8f47ba79a38cdb45db14d00228ac814b60d4181a4465e",
-          "from": "library:entries/aw-haven-island-v25/files/grass-colours.json"
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/island/bbfc6211f5e01b4d/grass-colours.json"
         },
         {
-          "path": "library/aw-haven-island-v25/island-v25-low.glb",
+          "path": "library/aw-haven-island-v25/island-look.mjs",
           "role": "game-ready",
-          "bytes": 38535916,
-          "sha256": "bd2eb350d07e6c7bd6663df6bd8b33bebc5b11c8ca672a17eeff9f7a95d7e3d0",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r13b/island-low.glb"
+          "bytes": 25947,
+          "sha256": "230f92b7a0618c503ec5c152e3870eeebada4d04a83069bbf8b202fef4d7a5ca",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/island/bbfc6211f5e01b4d/230f92b7a061/island-look.mjs"
         },
         {
-          "path": "library/aw-haven-island-v25/island-v25.glb",
+          "path": "library/aw-haven-island-v25/island-v40-low.glb",
           "role": "game-ready",
-          "bytes": 86290864,
-          "sha256": "ee19be1047c075c81039190859e0b1cc4f8b7af1d0eaa5a1ac0106d6882b8a71",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r13b/island-high.glb"
+          "bytes": 117036040,
+          "sha256": "b900e43de8c7f41a684b88c7fc8f64164982747c7b7eb0cdf08bf16d531f4a4c",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r18/places/island/bbfc6211f5e01b4d/island-v40-low.glb"
+        },
+        {
+          "path": "library/aw-haven-island-v25/island-v40.glb",
+          "role": "game-ready",
+          "bytes": 164864840,
+          "sha256": "28e80eaadaa9039a6755efb9e00ff92bc7a82f29530112c1f86b39a142ecf56a",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r18/places/island/bbfc6211f5e01b4d/island-v40.glb"
         },
         {
           "path": "library/aw-haven-island-v25/porches-v19.json",
           "role": "game-ready",
-          "bytes": 128799,
-          "sha256": "87d52af2111dec1da0c6e111ac696a166848755ab796c59060b1ac7a3a84ed01",
-          "from": "library:entries/aw-haven-island-v25/files/porches-v19.json"
+          "bytes": 272041,
+          "sha256": "4b6dbd4d09ceda7897bcd6b7f839964cd896b80d9d5b2ae72a7d401956ca9d31",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/island/bbfc6211f5e01b4d/porches-v19.json"
         }
       ]
     },

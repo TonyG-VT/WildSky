@@ -5,7 +5,7 @@
 // answers through the hooks can't see a button that doesn't work.
 //
 //   ready, errors, version, build, params, problem()      is it up; every error; which copy; the switches
-//   device()                                               the graphics path (isWebGPU must be true), losses and restores
+//   device()                                               the graphics path (WebGPU unless explicitly testing WebGL2), losses and restores
 //   now(), paused(), pause(), resume(), speed(n), advance(ms), waitFrames(n), sample(seconds)   the game clock and frames
 //   place(), places(), go(id)                              where play is, and moving it
 //   save.read(), save.stored(), save.settled(), save.report(), save.health(), save.notice(), save.kind, save.problem, save.startOver()

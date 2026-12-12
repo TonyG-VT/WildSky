@@ -1,4 +1,4 @@
-// The engine side of the shell: the device (WebGPU only), the app, the one camera, the frames on the game
+// The engine side of the shell: the device, the app, the one camera, the frames on the game
 // clock, the lost-device watch, the decoders and the warm-up behind the loading cover.
 import { Color, Entity, type Material } from 'playcanvas';
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
@@ -19,7 +19,7 @@ export interface StartedStage extends ShellStage {
     renderer(): string;
 }
 
-export interface StageOptions extends Pick<BootOptions, 'containerHandler'> {
+export interface StageOptions extends Pick<BootOptions, 'containerHandler' | 'graphics'> {
     readonly still: boolean;
     readonly maxPixelRatio: number;
     /** Where the page's own files are, for the decoders. */

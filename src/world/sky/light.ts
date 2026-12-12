@@ -15,7 +15,7 @@
 import {
     Color, Entity, LAYERID_WORLD, SHADOW_PCF3_16F, SHADOW_PCF5_16F, TONEMAP_NEUTRAL, type AppBase, type CameraComponent
 } from 'playcanvas';
-import type { Rgb } from '../../core/sky/vec.ts';
+import { sub, type Rgb } from '../../core/sky/vec.ts';
 import { AirUniforms, installAir } from './air.ts';
 import { CloudShade } from './cloud-shade.ts';
 import { SkyEnv } from './env.ts';
@@ -133,6 +133,16 @@ export function createSkyLight(app: AppBase, camera: CameraComponent, layerIds: 
             const fromMiddle = Math.hypot(eye.x - island.x, eye.z - island.z) + Math.max(0, eye.y - 20) * 0.6;
             li.shadowDistance = Math.max(look.nearReach, Math.min(900, fromMiddle + island.radius * 1.1));
             air.write(l);
+            // The GLSL dome and cloud sea use separate vec3 inputs for these sky colours.
+            if (!device.isWebGPU) {
+                device.scope.resolve('aw_toSun').setValue(l.toSun);
+                device.scope.resolve('aw_zenith').setValue(l.zenith);
+                device.scope.resolve('aw_horizon').setValue(l.horizon);
+                device.scope.resolve('aw_below').setValue(l.below);
+                device.scope.resolve('aw_horizonGlow').setValue(sub(l.horizonSun, l.horizon));
+                device.scope.resolve('aw_sunGlow').setValue(l.sunGlow);
+                device.scope.resolve('aw_skyLight').setValue(l.upper);
+            }
             clouds?.write(l.toSun, wind, timeSec);
             line.write(l.sunLine, l.sunLineSoft, l.sunLineGround);
             env.update(l, dt);

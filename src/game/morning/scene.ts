@@ -11,6 +11,7 @@ import { route, stops, weightPlaces, type Stop } from './route.ts';
 import { playMorning, type Morning, type Checkpoint, type Action } from './play.ts';
 import type { Ledger, VisitId } from './adapter.ts';
 import { createMorningExit } from './finish.ts';
+import type { Haven } from './haven.ts';
 import { workshop } from './workshop.ts';
 import words from './lines.json';
 import { speakAmounts } from './narration.ts';
@@ -26,8 +27,8 @@ const levels = ['world', 'attention', 'strategy', 'scaffold', 'steps', 'together
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export interface MorningEntry { position: [number, number, number]; facing: number }
 
-export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, entry?: MorningEntry) {
-    const view = await workshop(shell, visit, sky),
+export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven: Haven, entry?: MorningEntry) {
+    const view = await workshop(shell, visit, sky, haven),
         mill = visit === 'mill-morning';
     const ui = document.createElement('section');
     ui.className = 'morning-ui';

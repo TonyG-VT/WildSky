@@ -1,3 +1,4 @@
+import type { makeShellView } from '../../stage/shell-view.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import { HAVEN_MIX, havenMusic } from '../../audio/haven-music.ts';
 import { START_PLACE } from '../../core/places.ts';
@@ -7,7 +8,7 @@ import type { Ledger } from './adapter.ts';
 import words from './lines.json';
 import './scene.css';
 
-export function registerMornings(shell: Shell, sky: Sky) {
+export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof makeShellView>) {
     // Dusk is the sky's blue hour. The older 0–1 docking control only covers dawn to midday.
     const music = havenMusic(shell.clock, shell.sound, () => sky.time().name === 'dusk');
     if (HAVEN_MIX.titleAndMenus) shell.stage.frames.onFrame(music.pausedFrame);
@@ -32,7 +33,15 @@ export function registerMornings(shell: Shell, sky: Sky) {
                 chooser.hidden = true;
                 const entry = id === 'bea-weights' && from === 'mill-morning' ? fromMill : undefined;
                 fromMill = undefined;
-                scene = await (await import('./scene.ts')).morningScene(shell, id, sky, entry);
+                const { morningScene } = await import('./scene.ts');
+                const haven = await view.takeTown();
+                try {
+                    scene = await morningScene(shell, id, sky, haven, entry);
+                } catch (error) {
+                    haven.root.destroy();
+                    sky.hide();
+                    throw error;
+                }
             },
             leave(to) {
                 if (id === 'mill-morning' && to === 'bea-weights') fromMill = scene?.standing();

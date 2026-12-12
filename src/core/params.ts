@@ -12,8 +12,7 @@
 //   ?part=<id>        jump straight to this story-run part, past the title
 //   ?standins=1       test copy: add stand-in screens for unbuilt parts and run all parts in order
 //   ?tier=high|low    the quality tier to use (the tier lane reads it)
-//
-// There is no switch for the graphics path: the game draws only with WebGPU (the direction, section 8).
+//   ?graphics=webgl2  inspect Haven with static turf. Normal runs still require WebGPU.
 
 export type TierId = 'high' | 'low';
 
@@ -28,6 +27,7 @@ export interface Params {
     readonly part: string | null;
     readonly standins: boolean;
     readonly tier: TierId;
+    readonly graphics: 'webgpu' | 'webgl2';
 }
 
 /** Place ids are short names: letters, digits, dots and dashes. Anything else in ?place= is ignored. */
@@ -66,6 +66,7 @@ export function readParams(search: string): Params {
         place: place !== null && PLACE_ID.test(place) ? place : null,
         part: part !== null && PLACE_ID.test(part) ? part : null,
         standins: q.get('standins') === '1',
+        graphics: q.get('graphics') === 'webgl2' ? 'webgl2' : 'webgpu',
         tier: tier === 'low' ? 'low' : 'high'
     };
 }

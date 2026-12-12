@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GearlingFlock } from '../../../src/companions/gearlings.mjs';
 import { followState, terrainStep } from '../../../src/companions/follow-path.mjs';
+import { findRejoinSpot } from '../../../src/companions/visibility.mjs';
 import { GEARLING_SETTINGS as settings } from '../../../src/companions/settings.mjs';
 import { angleDelta, distanceH, STEP } from '../../../src/companions/math.mjs';
 import { StubWorld } from '../src/stub-world.mjs';
@@ -137,4 +138,20 @@ test('the low sweep admits gate paving but keeps the wheels clear of a solid por
     body.info.part = 'porch';
     box.max[1] = 0.16;
     assert.equal(step(), null);
+});
+
+test('off-camera recovery skips a level centre if a wheel would land on a cliff', () => {
+    const world = {
+        staticGround: new Map(),
+        groundAt: (x, z) => ({
+            y: 0, normal: x > 0.2 && z < -1.9 ? [0.9, 0.44, 0] : [0, 1, 0],
+        }),
+        sphereClear: () => true,
+    };
+    const point = findRejoinSpot({
+        world, child: [0, 0, 0], camera: { seen: () => false }, middle: { x: 0, z: 1 },
+        radius: 0.35, bodyRadius: 0.22, reaches: [2], ways: 4, lift: 0.25,
+        maxSlopeDeg: settings.maxSlopeDeg, maxDrop: settings.maxDrop,
+    });
+    assert.ok(point && Math.abs(point[0] - 2) < 1e-6);
 });

@@ -14,6 +14,14 @@ export function visibilityOf(camera) {
     return () => true;
 }
 
+// A single ray can land on a shelf with the wheels over a steep edge.
+function supported(world, x, y, z, radius, slope, drop) {
+    return [[radius, 0], [-radius, 0], [0, radius], [0, -radius]].every(([dx, dz]) => {
+        const ground = walkableGround(world, x + dx, z + dz, y, slope);
+        return ground && Math.abs(ground.y - y) <= drop;
+    });
+}
+
 export function findRejoinSpot({ world, child, camera, radius, bodyRadius = radius, reaches, ways, lift, maxSlopeDeg, maxDrop = Infinity, reserved = [], middle = null }) {
     const seen = visibilityOf(camera);
     const result = outOfView({
@@ -24,7 +32,8 @@ export function findRejoinSpot({ world, child, camera, radius, bodyRadius = radi
             const ground = walkableGround(world, x, z, child[1], maxSlopeDeg);
             return !!ground && Math.abs(ground.y - child[1]) <= maxDrop
                 && reserved.every((spot) => Math.hypot(x - spot.pos[0], z - spot.pos[2]) >= spot.gap)
-                && sphereClear(world, [x, ground.y + bodyRadius + 0.08, z], bodyRadius);
+                && sphereClear(world, [x, ground.y + bodyRadius + 0.08, z], bodyRadius)
+                && (!world.staticGround || supported(world, x, ground.y, z, bodyRadius, maxSlopeDeg, maxDrop));
         },
         heightAt: (x, z) => world.groundAt(x, z, child[1])?.y ?? child[1],
         middle: middle ?? camera?.middle ?? null,

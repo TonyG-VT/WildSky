@@ -25,7 +25,7 @@ interface WaterTier { file: string; water: WaterEntry[]; spring: { eye: [number,
 
 export interface HavenWaterData { tiers: { high: WaterTier; lite: WaterTier } }
 
-export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root: Entity,
+export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, sky: Sky, water: Water, root: Entity,
     tier: 'high'|'low', data: HavenWaterData, withWindmill: boolean): (seconds: number) => void {
     const T = data.tiers[tier === 'low' ? 'lite' : 'high'];
     const cam = stage.camera;
@@ -39,8 +39,11 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
     for (const w of T.water) {
         const node = find(w.node);
         if (!node) throw new Error('Missing water node ' + w.node);
-        node.enabled = !w.hidden || (withWindmill && w.requires_pair === 'windmill-v2');
-        if (!node.enabled) continue;
+        // The morning assembles Haven off scene. The enabled getter includes
+        // parent visibility and would skip every surface until attachment.
+        const visible = !w.hidden || (withWindmill && w.requires_pair === 'windmill-v2');
+        node.enabled = visible;
+        if (!visible) continue;
         const meshes = meshesOf(node);
         const look = { ...WATER_LOOK[w.kind], ...w.look };
         const { material } = water.add(w.kind, meshes, () => ({
@@ -68,9 +71,9 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
             m.metalness = 0;
             if (name.startsWith('plants.')) {
                 m.cull = CULLFACE_NONE; m.twoSidedLighting = true; m.gloss = 0.3;
-                mesh.castShadow = name === 'plants.reed';
+                mesh.castShadows = name === 'plants.reed';
             }
-            if (name === 'stones.pebbles') mesh.castShadow = false;
+            if (name === 'stones.pebbles') mesh.castShadows = false;
             m.update();
         }
     }
@@ -84,7 +87,7 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
         glowMat.opacityVertexColor = true; glowMat.opacityVertexColorChannel = 'a';
         glowMat.blendType = BLEND_ADDITIVEALPHA; glowMat.depthWrite = false; glowMat.cull = CULLFACE_NONE; glowMat.opacity = 1;
         glowMat.update();
-        for (const mi of meshesOf(glow)) { mi.material = glowMat; mi.castShadow = false; mi.drawBucket = 126; }
+        for (const mi of meshesOf(glow)) { mi.material = glowMat; mi.castShadows = false; mi.drawBucket = 126; }
     }
     // a soft round alpha texture, made here (no file): lump = how uneven inside, core = a hot centre for the beads
     const roundTex = (name: string, alpha: (r: number, u: number, v: number) => number, n = 128): Texture => {
@@ -132,7 +135,7 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
             idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
         }
         mesh.setPositions(pos); mesh.setNormals(nrm); mesh.setUvs(0, uv); mesh.setColors32(col); mesh.setIndices(idx); mesh.update(PRIMITIVE_TRIANGLES);
-        const mi = new MeshInstance(mesh, mat); mi.castShadow = false; mi.drawBucket = bucket;
+        const mi = new MeshInstance(mesh, mat); mi.castShadows = false; mi.drawBucket = bucket;
         const e = new Entity(name); e.addComponent('render', { meshInstances: [mi], castShadows: false, receiveShadows: false });
         root.addChild(e);
         const right = new Vec3(), up = new Vec3();
@@ -174,7 +177,7 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
             idx.set([b, b + 1, b + 3, b, b + 3, b + 2, b + 2, b + 3, b + 5, b + 2, b + 5, b + 4], i * 12);
         }
         mesh.setPositions(pos); mesh.setNormals(nrm); mesh.setUvs(0, uv); mesh.setColors32(col); mesh.setIndices(idx); mesh.update(PRIMITIVE_TRIANGLES);
-        const mi = new MeshInstance(mesh, mat); mi.castShadow = false; mi.drawBucket = bucket;
+        const mi = new MeshInstance(mesh, mat); mi.castShadows = false; mi.drawBucket = bucket;
         const e = new Entity(name); e.addComponent('render', { meshInstances: [mi], castShadows: false, receiveShadows: false });
         root.addChild(e);
         const right = new Vec3(), up = new Vec3();
@@ -224,7 +227,7 @@ export function bindHavenWater(stage: StartedStage, sky: Sky, water: Water, root
     }
     beadMat.update();
     const beads = T.spring.beads.map((b) => ({ e: find(b.node), path: b.path_xyz_scale })).filter((b) => b.e) as Array<{ e: Entity; path: number[][] }>;
-    for (const b of beads) for (const mi of meshesOf(b.e)) { mi.material = beadMat; mi.castShadow = false; }
+    for (const b of beads) for (const mi of meshesOf(b.e)) { mi.material = beadMat; mi.castShadows = false; }
     for (const b of beads) b.e.enabled = false;
     const beadCards = cardBatch('spring.bead-cards', Math.max(1, beads.length), beadMat, 123);
     const beadBuf = new Float32Array(Math.max(1, beads.length) * 6);

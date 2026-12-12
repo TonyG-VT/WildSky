@@ -42,7 +42,11 @@ if (ONLY.has('spots')) {
         sim.place(hub);
         bot.wait(0.2);
         const e0 = sim.ch.events.length, tStart = sim.t;
-        const r = bot.go(s.pos);
+        // The straight route to the mill cuts through the new house frontage.
+        // Walk there from the roost via the same hill path as the full hill run.
+        const via = name.startsWith('mill.') ? sim.spots['hill.path'].pos : null;
+        const approach = via && bot.go(via);
+        const r = approach && !approach.ok ? approach : bot.go(s.pos);
         const ok = r.ok && standingAt(sim.ch, s.pos) && bot.maxDepth < MAX_DEPTH;
         if (!ok) failures++;
         report.spots.push({ spot: name, ok, why: !r.ok ? r.why : bot.maxDepth >= MAX_DEPTH ? 'body penetration' : ok ? null : 'not standing there', moves: bot.movesSince(e0), seconds: r3(sim.t - tStart), deepestMm: r3(bot.maxDepth * 1000), depthAt: bot.depthAt, at: sim.ch.pos.map(r3) });

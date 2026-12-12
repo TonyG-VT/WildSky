@@ -1,7 +1,10 @@
 import { Entity, StandardMaterial, type RenderComponent } from 'playcanvas';
 import { applyIslandLook } from '../../../engine-tests/greybox/page/island-look.mjs';
 import { createPorchMask, filterPorchTurf } from '../../../engine-tests/greybox/page/porch-mask.mjs';
-import townUrl from '../../../art/3d/greybox/haven-greybox.glb?url';
+import { bindHavenWater, type HavenWaterData } from '../../../engine-tests/greybox/page/haven-water.ts';
+import { Water } from '../../world/water/index.ts';
+import { installHavenGL } from './haven-gl.mjs';
+import { loadPlants } from './plants.ts';
 import { Grass, groundDataOf } from '../../world/grass/index.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import type { Shell } from '../shell.ts';
@@ -12,7 +15,6 @@ const base = import.meta.env.BASE_URL + 'morning-assets/';
 export interface Haven {
     root: Entity;
     installed: Entity[];
-    town: Entity;
 }
 
 async function groundLook(shell: Shell, sky: Sky, island: Entity, root: Entity) {
@@ -31,13 +33,8 @@ async function groundLook(shell: Shell, sky: Sky, island: Entity, root: Entity) 
         }
     }
 
-    // The walking island's grass is a WebGPU shader. Its colour and porch footprints
-    // belong to the same locked island as the density channel.
-    const { app, camera, device } = shell.stage;
-    if (!device.isWebGPU) return;
-    const response = await fetch(base + 'grass.json');
-    if (!response.ok) throw new Error('Haven grass data did not load');
-    const { colours, porches } = await response.json();
+    const { app, camera } = shell.stage;
+    const { colours, porches } = await data('grass.json');
     const mask = createPorchMask(porches);
     const grass = new Grass(app, { tier: shell.params.tier });
     const update = () => grass.update(camera.getPosition(), shell.clock.now / 1000);
@@ -49,6 +46,30 @@ async function groundLook(shell: Shell, sky: Sky, island: Entity, root: Entity) 
     grass.plant(surfaces, { filterPlanted: (raw) => filterPorchTurf(raw, mask, { animatedMargin: true }) });
     grass.followSun(sky.sun);
     app.on('prerender', update);
+    return grass;
+}
+
+async function data(name: string) {
+    const response = await fetch(base + name);
+    if (!response.ok) throw new Error('Haven could not load ' + name);
+    return response.json();
+}
+
+async function waterLook(shell: Shell, sky: Sky, root: Entity, river: Entity) {
+    const { app, device } = shell.stage;
+    const water = new Water(device);
+    const bindings: HavenWaterData = await data('water-pieces-v10.json');
+    const animate = bindHavenWater(shell.stage, sky, water, river, shell.params.tier, bindings, true);
+    const update = () => {
+        const seconds = shell.clock.now / 1000;
+        water.update(seconds);
+        animate(seconds);
+    };
+    app.on('prerender', update);
+    root.once('destroy', () => {
+        app.off('prerender', update);
+        for (const material of water.materials) material.destroy();
+    });
 }
 
 // The chooser and direct visits use the same scenery. Attach it only when all the pieces are ready.
@@ -56,21 +77,37 @@ export async function loadHaven(shell: Shell, sky: Sky): Promise<Haven> {
     const { app } = shell.stage;
     const root = new Entity('Morning in Highwind Haven');
     const installed: Entity[] = [];
+    const tier = shell.params.tier;
+    const url = (name: string, paired = true) => base + name + (paired && tier === 'low' ? '-low.glb' : '.glb');
+    async function add(name: string, paired = true) {
+        const entity = await loadModel(app, url(name, paired), tier);
+        root.addChild(entity);
+        installed.push(entity);
+        return entity;
+    }
     try {
-        for (const model of ['island', 'tower', 'mill', 'water', 'tree', 'square', 'houses', 'bakery', 'wayIn']) {
-            const file = model === 'island' && shell.params.tier === 'low' ? 'island-low' : model;
-            const e = await loadModel(app, base + file + '.glb', shell.params.tier);
-            root.addChild(e);
-            if (model === 'square') fadeBuntingAtLens(e);
-            if (model === 'bakery') e.findByName('bakery.door')?.rotateLocal(0, 88, 0);
-            installed.push(e);
-        }
-        const town = await loadModel(app, townUrl, shell.params.tier);
-        root.addChild(town);
-        for (const r of town.findComponents('render') as RenderComponent[])
-            r.enabled = /^(tree|orchard)\./.test(r.entity.name) && !r.entity.name.endsWith('.collision');
-        await groundLook(shell, sky, installed[0], root);
-        return { root, installed, town };
+        // Keep the island first. Walking and the sight tests read it separately.
+        const island = await add('island');
+        await add('tower', false);
+        await add('mill', false);
+        const river = await add('water');
+        const springTree = await add('tree', false);
+        const square = await add('square', false);
+        fadeBuntingAtLens(square);
+        await add('houses');
+        const lamp = await add('path-lamp-v37', false);
+        const { ground } = await data('path-lamp-seats.json');
+        lamp.translate(0, ground[tier].offsetY, 0);
+        const bakery = await add('bakery', false);
+        bakery.findByName('bakery.door')?.rotateLocal(0, 88, 0);
+        await add('wayIn', false);
+        await loadPlants(shell, root, springTree, url('plants'));
+        await waterLook(shell, sky, root, river);
+        // Grass attaches to the live scene. Install its GLSL instancing shader
+        // before yielding to the next frame, even during the loading cover.
+        const grass = await groundLook(shell, sky, island, root);
+        installHavenGL(shell.stage.device, root, grass);
+        return { root, installed };
     } catch (error) {
         root.destroy();
         throw error;

@@ -1,10 +1,12 @@
-// Assemble the query world from exactly the low-tier ground shown in the morning, the locked
+// Assemble the query world from the selected morning terrain, the locked
 // Haven structural collision package, and the fixtures created by this visit's scene.
 import { Entity, Vec3, type RenderComponent } from 'playcanvas';
+import type { TierId } from '../../core/params.ts';
 import { buildIslandWorld, type Ladder, type MorningWorld, type Rotation, type Surface } from './island-world.mjs';
 import { shapes, brass, wood } from './props.ts';
 import { meshPositions } from './mesh-positions.ts';
 import structureIndex from '../../../engine-tests/greybox/data/built-pieces.json';
+import { plantCollision } from '../../../engine-tests/greybox/library/aw-haven-plants/plant-collision.mjs';
 import structureUrl from '../../../art/3d/greybox/haven-collision.bin?url';
 import ammoScript from '../../../engine-tests/movement/vendor/ammo/ammo.wasm.js?url';
 import ammoWasm from '../../../engine-tests/movement/vendor/ammo/ammo.wasm.wasm?url';
@@ -24,9 +26,9 @@ function loadFactory() {
     }));
 }
 
-function surfaces(render: RenderComponent, name = render.entity.name): Surface[] {
+function surfaces(render: RenderComponent, name = render.entity.name, meshes = render.meshInstances): Surface[] {
     const result: Surface[] = [];
-    for (const mi of render.meshInstances) {
+    for (const mi of meshes) {
         if (!mi.mesh) continue;
         const points = meshPositions(mi.mesh),
             ix: number[] = [];
@@ -151,16 +153,34 @@ function fixtures(root: Entity, world: MorningWorld) {
     }
 }
 
-export async function createMorningWorld(root: Entity, installed: Entity[], town: Entity, people: Entity[]) {
-    const [factory, response] = await Promise.all([loadFactory(), fetch(structureUrl)]);
+export async function createMorningWorld(root: Entity, installed: Entity[], tier: TierId, people: Entity[]) {
+    const [factory, response, walk] = await Promise.all([
+        loadFactory(),
+        fetch(structureUrl),
+        fetch(import.meta.env.BASE_URL + 'morning-assets/plants-walking-v34.json'),
+    ]);
     if (!response.ok) throw new Error('The island buildings could not load');
-    const [ammo, bytes] = await Promise.all([factory.call({}, { locateFile: () => ammoWasm }), response.arrayBuffer()]);
+    if (!walk.ok) throw new Error('The plant walking surfaces could not load');
+    const [ammo, bytes, plantWalk] = await Promise.all([
+        factory.call({}, { locateFile: () => ammoWasm }),
+        response.arrayBuffer(),
+        walk.json(),
+    ]);
     const island = installed[0].findComponents('render') as RenderComponent[];
     const terrain = island.filter((r) => r.entity.name.endsWith('.collision') || r.entity.name === 'island.beds.soil')
         .flatMap((r) => surfaces(r));
-    const trees = (town.findComponents('render') as RenderComponent[])
-        .filter((r) => /^(?:tree|orchard)\..+\.(?:trunk\.collision|crown)$/.test(r.entity.name))
-        .flatMap((r) => surfaces(r));
+    // The tier's visual root offsets also seat all authored solids and walkable roots.
+    // The greybox's simplified cylinders are deliberately absent from the morning.
+    const trees = plantCollision(plantWalk, structureIndex.collision.islandTiers[tier]);
+    // The path lamp is a separate model outside the houses' structural pack.
+    // Use its seated stone, post and lantern for both the feet and the camera.
+    const lamp = root.findByName('south-lane-path-lantern') as Entity | null;
+    if (!lamp?.render) throw new Error('Missing south lane lamp');
+    const lampRender = lamp.render;
+    const lampParts = lampRender.meshInstances.flatMap((mi, i) => {
+        const material = mi.material?.name ?? String(i);
+        return /^AWD_(GrassTuft|Moss)/.test(material) ? [] : surfaces(lampRender, 'path-lamp.' + material, [mi]);
+    });
     // The house structural colliders omit hanging shop signs. Their rendered meshes
     // are independent rigid boards and can pass directly between a child and the lens.
     const signs = installed.flatMap((model) =>
@@ -177,7 +197,7 @@ export async function createMorningWorld(root: Entity, installed: Entity[], town
         structureIndex.collision,
         new Uint8Array(bytes),
         terrain,
-        [...trees, ...signs],
+        [...trees, ...signs, ...lampParts],
         lanes,
     );
     fixtures(root, world);

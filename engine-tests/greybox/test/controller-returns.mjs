@@ -129,6 +129,14 @@ export function controllerReturns(sim, home, returnable, cellSize = 0.4) {
             const plan = [{ to: hint.start }, ...hint.controls];
             if (test(plan)) return pass(plan);
         }
+        // Repeated jumps can leave the scout airborne at every checkpoint.
+        // Also try one jump followed by a run, so the bot can land before routing home.
+        for (const angle of angles) {
+            for (const ticks of [96, 216]) {
+                const controls = [{ angle, jump: true, ticks: 24 }, { angle, jump: false, ticks }];
+                if (test(controls)) return pass(controls);
+            }
+        }
         return { ok: false, start, end: sim.ch.pos.slice(), tries, deepestMm: bot.maxDepth * 1000 };
     }
     return prove;

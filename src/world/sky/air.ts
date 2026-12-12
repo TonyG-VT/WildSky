@@ -134,6 +134,7 @@ uniform vec4 aw_airSunHalo;
 uniform vec4 aw_airHazeA;
 uniform vec4 aw_airHazeB;
 uniform vec4 aw_airHazeSun;
+uniform vec4 aw_airWater;
 vec3 awSky(vec3 dIn) {
     vec3 d = normalize(dIn);
     float h = d.y;

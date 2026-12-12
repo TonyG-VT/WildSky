@@ -4,14 +4,14 @@
  "frame": "metres, glTF axes (+Y up); the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south",
  "files": {
   "haven-greybox.glb": {
-   "bytes": 4264012,
-   "sha256": "2d60f353b54a31e808e6cd8bc176a6061b56662ebc89a020b2da991e274f3600",
+   "bytes": 4263960,
+   "sha256": "4ddf161b8ab6eb68d060b6ac15d81c5207c5f7eeaf57cffeee425de185ff6afc",
    "parts": 671,
    "collision_nodes": 380
   },
   "haven-runtime.glb": {
-   "bytes": 50692,
-   "sha256": "513ad646da2894f774e658366a780ab400007b05a231ce82cdf3f404aa879d46",
+   "bytes": 50640,
+   "sha256": "9d8076fed8989872735f2d988152d03c9be01e78fab9b24fba07659999b674a9",
    "parts": 3,
    "collision_nodes": 0
   },
@@ -118,8 +118,8 @@
    }
   },
   "aw-haven-houses-v19": {
-   "version": "19.0.1",
-   "sha256": "9434818ded4df6c310d56c0601dde1eeb4e8bb228a189e4c8218dded50b0d542",
+   "version": "24.0.0",
+   "sha256": "37e2c837df94a42f092bac34bb6a898e1d2231f90564cdb81a51216d6b50d496",
    "drawn": {
     "place": "anchor.roost",
     "lane": "houses",
@@ -127,8 +127,8 @@
      "house."
     ],
     "replacedGrey": 149,
-    "high": "library/aw-haven-houses-v19/houses-v19.glb",
-    "low": "library/aw-haven-houses-v19/houses-v19-low.glb"
+    "high": "library/aw-haven-houses-v19/houses-v24.glb",
+    "low": "library/aw-haven-houses-v19/houses-v24-low.glb"
    }
   },
   "aw-haven-clock-tower": {
@@ -188,8 +188,8 @@
    }
   },
   "aw-haven-plants": {
-   "version": "28.0.1",
-   "sha256": "f653b8d247c705ad411b7ca30e5203d8f2378df984919fab1466cd111cf1af66",
+   "version": "34.0.0",
+   "sha256": "f5ca7665015a86176c664e246b5dc061b95cdab78e9553a4477cd96dde442a33",
    "drawn": {
     "place": "anchor.roost",
     "lane": "plants",
@@ -198,8 +198,8 @@
      "orchard."
     ],
     "replacedGrey": 56,
-    "high": "library/aw-haven-plants/plants-game-web-v28.glb",
-    "low": "library/aw-haven-plants/plants-game-web-low-v28.glb"
+    "high": "library/aw-haven-plants/plants-game-web-v34.glb",
+    "low": "library/aw-haven-plants/plants-game-web-low-v34.glb"
    }
   },
   "aw-haven-spring-tree": {
@@ -522,8 +522,8 @@
   ],
   "collision": {
    "file": "haven-collision.bin",
-   "sha256": "89efe680769fbc452680311441fd6aba48ace69f7662ef4456368d9294930cb8",
-   "bytes": 5356200,
+   "sha256": "90e8be3faaec3d881082b2d8920a3f55e901a54dfe0375e46316b42c1143c5e9",
+   "bytes": 5301384,
    "islandTiers": {
     "high": {
      "file": "haven-island-collision-high.bin",
@@ -2259,7 +2259,7 @@
   "house.02.door": {
    "pos": [
     -54,
-    0.04,
+    0,
     -5.3
    ],
    "yaw": 180,
@@ -2272,7 +2272,7 @@
   "house.03.door": {
    "pos": [
     -45.5,
-    0.0355,
+    0.016,
     -4.8
    ],
    "yaw": 180,
@@ -2285,7 +2285,7 @@
   "house.04.door": {
    "pos": [
     -41.3,
-    0.0162,
+    0.0139,
     -20
    ],
    "yaw": 270,
@@ -2298,7 +2298,7 @@
   "house.05.door": {
    "pos": [
     -55,
-    0.0172,
+    0,
     -13.8
    ],
    "yaw": 180,
@@ -2311,7 +2311,7 @@
   "house.06.door": {
    "pos": [
     -86,
-    -0.0045,
+    0,
     35.3
    ],
    "yaw": 360,
@@ -2324,7 +2324,7 @@
   "house.07.door": {
    "pos": [
     -87.8,
-    -0.0124,
+    0,
     26.5
    ],
    "yaw": 270,
@@ -2350,7 +2350,7 @@
   "house.09.door": {
    "pos": [
     -52,
-    -0.0114,
+    0,
     31.8
    ],
    "yaw": 360,
@@ -2363,7 +2363,7 @@
   "house.10.door": {
    "pos": [
     -24,
-    0.04,
+    0.0279,
     39.8
    ],
    "yaw": 360,
@@ -2389,7 +2389,7 @@
   "house.12.door": {
    "pos": [
     -102.3,
-    0.026,
+    0,
     -6
    ],
    "yaw": 270,
@@ -2402,7 +2402,7 @@
   "house.13.door": {
    "pos": [
     -102.3,
-    0,
+    -0.0045,
     22
    ],
    "yaw": 270,
@@ -2415,7 +2415,7 @@
   "house.14.door": {
    "pos": [
     -94.0302,
-    -0.0036,
+    -0.0045,
     43.9698
    ],
    "yaw": 225,
@@ -2428,7 +2428,7 @@
   "house.15.door": {
    "pos": [
     -70,
-    0.04,
+    0,
     41.3
    ],
    "yaw": 360,
@@ -2441,7 +2441,7 @@
   "house.16.door": {
    "pos": [
     -57,
-    0.04,
+    0.0115,
     47.3
    ],
    "yaw": 360,
@@ -2454,7 +2454,7 @@
   "house.17.door": {
    "pos": [
     -40,
-    0.0025,
+    0,
     45.8
    ],
    "yaw": 360,
@@ -2467,7 +2467,7 @@
   "house.18.door": {
    "pos": [
     -22.2,
-    0.0338,
+    -0.0045,
     29
    ],
    "yaw": 90,
@@ -2480,7 +2480,7 @@
   "house.19.door": {
    "pos": [
     -27,
-    0.0355,
+    0,
     23.8
    ],
    "yaw": 360,
@@ -2506,7 +2506,7 @@
   "house.21.door": {
    "pos": [
     -92.8,
-    0.0172,
+    0,
     -2
    ],
    "yaw": 270,
@@ -2519,7 +2519,7 @@
   "house.22.door": {
    "pos": [
     -22,
-    0.0355,
+    0,
     -56.2
    ],
    "yaw": 360,
@@ -2532,7 +2532,7 @@
   "house.23.door": {
    "pos": [
     -30,
-    0.0092,
+    0,
     12.3
    ],
    "yaw": 360,

@@ -288,7 +288,7 @@ export class Water {
             const len = Math.hypot(f.x, f.z) || 1;
             mi.setParameter('aw_waterFlow', [f.x / len, f.z / len, l.speed, KIND_ID[kind]]);
             if (f.centre || f.rim !== undefined) mi.setParameter('aw_waterCentre', [f.centre?.[0] ?? 0, f.centre?.[1] ?? 0, f.rim ?? 0, f.drop ?? 1]);
-            mi.castShadow = false;
+            mi.castShadows = false;
         }
         const piece = { kind, material, meshInstances: [...meshInstances] };
         this.pieces.push(piece);

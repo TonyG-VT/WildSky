@@ -52,7 +52,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     const mill = id === 'mill-morning',
         app = shell.stage.app,
         cam = shell.stage.camera;
-    const { root, installed, town } = haven,
+    const { root, installed } = haven,
         make = shapes();
     const base = import.meta.env.BASE_URL + 'morning-assets/';
     const companionSettings = morningCompanionSettings(window.location.search);
@@ -402,7 +402,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     make(exitStand, 'Road sign', 'box', wood, 1.16, 0.55, 0, 0.11, 1.1, 0.11);
     const exitArrow = make(exitStand, 'Road arrow', 'box', sea, 1.16, 1.08, 0, 0.62, 0.22, 0.09);
     const cameraAt = new Vec3();
-    const world = await createMorningWorld(root, installed, town, [guide.root, orin.root]);
+    const world = await createMorningWorld(root, installed, shell.params.tier, [guide.root, orin.root]);
     const walk = new IslandWalk(world);
     let input: ReturnType<typeof walkInput>;
     const offPause = shell.clock.on('paused', () => input?.reset());

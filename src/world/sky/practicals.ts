@@ -111,10 +111,14 @@ export class PracticalLights {
     }
 }
 
+// v24 packs both room bulbs and 22 cm exterior glass with the surrounding joinery.
+export const houseEmitter = (name: string): boolean =>
+    /^AW22_(?:house|outbuilding)\.[^.]+_surface_emitting(?:_\d+_originalUV)?$/.test(name);
+
 function builtMounts(instance: MeshInstance): Mount[] {
     const material = instance.material?.name;
-    if (!instance.mesh || !material || !['AWH_game_lamp', 'AW_WindowGlow_Lamp_bakery',
-        'AWB_glass', 'AW_WindowGlow_Lantern_square', 'AW_Flame_Lantern_wayin'].includes(material)) return [];
+    if (!instance.mesh || !material || (!houseEmitter(material) && !['AWH_game_lamp', 'AW_WindowGlow_Lamp_bakery',
+        'AWB_glass', 'AW_WindowGlow_Lantern_square', 'AW_Flame_Lantern_wayin'].includes(material))) return [];
     const scale = instance.node.getWorldTransform().getScale();
     const parts = glassBounds(instance.mesh);
     return parts.flatMap((box, index) => {
@@ -122,6 +126,12 @@ function builtMounts(instance: MeshInstance): Mount[] {
         // The houses' exterior bracket lantern is 22 cm tall. The 12 cm hanging room bulbs
         // keep their lit glass but a shadow-free exterior spill there would shine through walls.
         if (material === 'AWH_game_lamp' && height < 0.18) return [];
+        if (houseEmitter(material)) {
+            const width = 2 * box.halfExtents.x * scale.x, depth = 2 * box.halfExtents.z * scale.z;
+            // Ten low-tier lanterns have simplified glass, 108 mm deep instead of 144 mm.
+            if (Math.abs(height - 0.22) > 0.002 || Math.abs(width - 0.125) > 0.002 ||
+                Math.min(Math.abs(depth - 0.144), Math.abs(depth - 0.108)) > 0.002) return [];
+        }
         if (material === 'AWB_glass' && !bakeryPorch(box, scale.y)) return [];
         const p = box.center;
         return [mount(material + '.' + index,

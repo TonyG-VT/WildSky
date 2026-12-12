@@ -39,7 +39,7 @@ for (const tier of ['low', 'high']) {
         for (const time of ['golden-hour', 'dusk', 'midday']) {
             await page.evaluate(name => window.__grey.setTime(name), time);
             await frames(page, 4);
-            const active = await page.evaluate(async () => {
+            const active = await page.evaluate(async time => {
                 const app = globalThis.greyApp;
                 await app.graphicsDevice.wgpu.queue.onSubmittedWorkDone();
                 const counts = {};
@@ -49,16 +49,22 @@ for (const tier of ['low', 'high']) {
                     if (lit.length) counts[lane] = lit.length;
                 }
                 const houses = app.root.findByName('drawn.aw-haven-houses-v19');
-                const rooms = houses.find(node => /^(house|outbuilding)\.[^.]+_room$/.test(node.name));
-                const roomLight = rooms.flatMap(room => room.findComponents('render')
-                    .flatMap(render => render.meshInstances.map(mesh => mesh.material.emissiveIntensity)));
-                return { counts, roomLight, errors: [...globalThis.worldGpuErrors] };
-            });
+                // v24 batches several materials per node and uses separate low-tier UVs on 05 and 18.
+                const materials = houses.findComponents('render')
+                    .flatMap(render => render.meshInstances.map(mesh => mesh.material));
+                const rooms = materials.filter(m => m.name.startsWith('AW22_physical_room'));
+                const lamps = materials.filter(m => m.name.includes('_surface_emitting'));
+                return { counts, rooms: rooms.length, lamps: lamps.length,
+                    roomAtlas: rooms.every(m => m.diffuseMap && m.emissiveMap === (time === 'dusk' ? m.diffuseMap : null)),
+                    strengths: [...rooms, ...lamps].map(m => m.emissiveIntensity), errors: [...globalThis.worldGpuErrors] };
+            }, time);
             assert.deepEqual(active.errors, [], tier + ' GPU validation at ' + time);
-            assert.equal(active.roomLight.length, 33);
-            assert.ok(active.roomLight.every(strength => time === 'dusk' ? strength > 1 : strength === 1),
+            assert.equal(active.rooms, 30);
+            assert.equal(active.lamps, 35);
+            assert.ok(active.roomAtlas);
+            assert.ok(active.strengths.every(strength => time === 'dusk' ? strength > 1 : strength === 1),
                 tier + ' window-room light at ' + time);
-            assert.deepEqual(active.counts, time === 'dusk' ? { houses: 36, bakery: 3, square: 4, 'way-in': 4 } : {});
+            assert.deepEqual(active.counts, time === 'dusk' ? { houses: 38, bakery: 3, square: 4, 'way-in': 4 } : {});
         }
         const planting = await page.evaluate(() => window.__grey.grassPlant);
         assert.ok(planting.porchBladesRemoved > 0, 'grass still covers the laid porch stones');

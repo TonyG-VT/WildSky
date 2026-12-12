@@ -154,7 +154,7 @@ async function main(): Promise<void> {
         const url = (d.lane === 'bakery' && q.get('drawn-url')) || `/engine-tests/greybox/${tier === 'low' && d.low ? d.low : d.high}`;
         let piece: Entity;
         if (d.lane === 'plants') {
-            plants = await Plants.load(app, { version: 28, placedUrl: url, tier, base: url.slice(0, url.lastIndexOf('/') + 1), hide: plantHide, seats: builtPieces.collision.islandTiers[tier] }, u => loadContainer(stage, u));
+            plants = await Plants.load(app, { version: parseInt(builtPieces.pieces['aw-haven-plants'].version, 10), placedUrl: url, tier, base: url.slice(0, url.lastIndexOf('/') + 1), hide: plantHide, seats: builtPieces.collision.islandTiers[tier] }, u => loadContainer(stage, u));
             piece = new Entity('plants');
             for (const root of plants.roots) piece.addChild(root);
         } else {

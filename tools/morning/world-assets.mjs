@@ -1,4 +1,4 @@
-// Use the selected island tier and keep the other places on their current files. A production build is self-contained.
+// Resolve the same locked files for a local visit and a self-contained build.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, createReadStream } from 'node:fs';
 import { homedir } from 'node:os';
@@ -20,49 +20,73 @@ const cast = {
         sha256: '1f916242114e36d0646052690858e6a8aec46dadbcc66b796c7d204eb3d67f72',
     },
 };
+const assets = new Map();
+const cache = resolve(grey, '../../node_modules/.cache/morning');
+const built = JSON.parse(readFileSync(resolve(grey, 'data/built-pieces.json')));
+function model(name, id, entry, limit = 512) {
+    assets.set(name + '.glb', () => browserModel(lockedFile(id, entry), entry.sha256, cache, limit));
+}
+function displays(name, id, paired = false) {
+    const files = lock.entries[id].files;
+    const { high, low } = displayFiles(id, files.map(f => f.path));
+    if (paired && !low) throw new Error('Missing low tier for ' + id);
+    model(name, id, files.find(f => f.path === (paired ? high : low ?? high)));
+    if (paired) model(name + '-low', id, files.find(f => f.path === low));
+}
+function sidecar(id, name, output = name) {
+    const entry = lock.entries[id].files.find(f => f.path.endsWith('/' + name));
+    if (!entry) throw new Error('Missing ' + name + ' for ' + id);
+    assets.set(output, () => lockedFile(id, entry));
+}
 const island = 'aw-haven-island-v25';
-const terrain = displayFiles(island, lock.entries[island].files.map(f => f.path));
-if (!terrain.low) throw new Error('Haven needs both island tiers');
-// Keep island.glb for the default tier and the companion film tool.
-const models = {
-    child: 'aw-skywright',
-    tassel: 'aw-tassel',
-    mill: 'aw-haven-windmill-v2',
-    square: 'aw-haven-square-v16',
-    island,
-    'island-low': island,
-    water: 'aw-haven-water-v10',
-    tower: 'aw-haven-clock-tower',
-    houses: 'aw-haven-houses-v19',
-    tree: 'aw-haven-spring-tree',
-    bakery: 'aw-haven-bakery-v6',
-    wayIn: 'aw-haven-way-in',
-};
-async function source(key) {
-    const id = models[key];
-    const files = lock.entries[id]?.files;
-    const entry = id === island
-        ? files.find(f => f.path === (key === 'island-low' ? terrain.low : terrain.high))
-        : cast[id] ?? files.find(f => f.path.endsWith('-low.glb')) ?? files.find(f => f.path.endsWith('.glb'));
-    return browserModel(lockedFile(id, entry), entry.sha256, resolve(grey, '../../node_modules/.cache/morning'));
+const plants = 'aw-haven-plants';
+const houses = 'aw-haven-houses-v19';
+const water = 'aw-haven-water-v10';
+model('child', 'aw-skywright', cast['aw-skywright']);
+model('tassel', 'aw-tassel', cast['aw-tassel']);
+displays('island', island, true);
+displays('houses', houses, true);
+displays('plants', plants, true);
+displays('water', water, true);
+displays('tree', 'aw-haven-spring-tree');
+displays('mill', 'aw-haven-windmill-v2');
+displays('tower', 'aw-haven-clock-tower');
+displays('square', 'aw-haven-square-v16');
+displays('bakery', 'aw-haven-bakery-v6');
+displays('wayIn', 'aw-haven-way-in');
+sidecar(houses, 'path-lamp-v37.bin', 'path-lamp-v37.glb');
+sidecar(houses, 'path-lamp-seats.json');
+sidecar(water, 'water-pieces-v10.json');
+for (const entry of lock.entries[plants].files) {
+    const name = entry.path.split('/').pop();
+    if (name.endsWith('.json')) sidecar(plants, name);
+    if (name.startsWith('plants-kit-')) model(name.slice(0, -4), plants, entry);
+}
+for (const { scatterHeights } of Object.values(built.collision.islandTiers)) {
+    assets.set(scatterHeights.file, () => lockedFile(plants, {
+        ...scatterHeights, path: '../../art/3d/greybox/' + scatterHeights.file,
+    }));
 }
 function lockedFile(id, entry) {
-    const installed = resolve(grey, entry.path);
+    let installed = resolve(grey, entry.path);
+    // The cast has its own provenance outside the greybox lock. A self-contained
+    // checkout can keep those two originals with the converted morning models.
+    if (cast[id] && !existsSync(installed)) installed = resolve(cache, entry.path);
     const file = existsSync(installed)
         ? installed
-        : entry.from.startsWith('library:')
+        : entry.from?.startsWith('library:')
           ? resolve(registry, entry.from.slice(8))
-          : entry.from.startsWith('studio:')
+          : entry.from?.startsWith('studio:')
             ? resolve(registry, '..', entry.from.slice(7))
-            : entry.from.slice(4);
-    if (createHash('sha256').update(readFileSync(file)).digest('hex') !== entry.sha256)
+            : entry.from?.slice(4);
+    if (!file || createHash('sha256').update(readFileSync(file)).digest('hex') !== entry.sha256)
         throw new Error('Restore the locked world file for ' + id);
     return file;
 }
 function grassData() {
     const read = name => {
-        const entry = lock.entries[models.island].files.find(f => f.path.endsWith('/' + name));
-        return JSON.parse(readFileSync(lockedFile(models.island, entry)));
+        const entry = lock.entries[island].files.find(f => f.path.endsWith('/' + name));
+        return JSON.parse(readFileSync(lockedFile(island, entry)));
     };
     return JSON.stringify({ colours: read('grass-colours.json'), porches: read('porches-v19.json') });
 }
@@ -72,31 +96,30 @@ export function morningAssets() {
         configureServer(server) {
             const paths = new Map();
             server.middlewares.use('/morning-assets', async (req, res, next) => {
-                const key = req.url
-                    ?.split('?')[0]
-                    .slice(1)
-                    .replace(/\.glb$/, '');
+                const key = req.url?.split('?')[0].slice(1);
                 if (key === 'grass.json') {
                     res.setHeader('Content-Type', 'application/json');
                     res.end(grassData());
                     return;
                 }
-                if (!Object.hasOwn(models, key)) return next();
-                if (!paths.has(key)) paths.set(key, source(key));
-                res.setHeader('Content-Type', 'model/gltf-binary');
-                createReadStream(await paths.get(key))
-                    .on('error', next)
-                    .pipe(res);
+                const asset = assets.get(key);
+                if (!asset) return next();
+                try {
+                    if (!paths.has(key)) paths.set(key, asset());
+                    const mime = key.endsWith('.glb') ? 'model/gltf-binary'
+                        : key.endsWith('.json') ? 'application/json' : 'application/octet-stream';
+                    res.setHeader('Content-Type', mime);
+                    createReadStream(await paths.get(key)).on('error', next).pipe(res);
+                } catch (error) {
+                    paths.delete(key);
+                    next(error);
+                }
             });
         },
         async generateBundle() {
             this.emitFile({ type: 'asset', fileName: 'morning-assets/grass.json', source: grassData() });
-            for (const key of Object.keys(models))
-                this.emitFile({
-                    type: 'asset',
-                    fileName: 'morning-assets/' + key + '.glb',
-                    source: readFileSync(await source(key)),
-                });
+            for (const [name, file] of assets)
+                this.emitFile({ type: 'asset', fileName: 'morning-assets/' + name, source: readFileSync(await file()) });
         },
     };
 }

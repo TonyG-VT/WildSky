@@ -1,6 +1,6 @@
 import { SHADERLANGUAGE_WGSL, StandardMaterial, Color, type Entity, type EventHandle, type Material, type MeshInstance, type RenderComponent } from 'playcanvas';
 import { glassBounds } from './fixture-geometry.ts';
-import { PracticalLights } from './practicals.ts';
+import { houseEmitter, PracticalLights } from './practicals.ts';
 import type { DayMaterialLight } from './look.ts';
 
 // The builder also uses "WindowGlow" on maps, paper and rocks. Only fixtures belong here.
@@ -14,7 +14,8 @@ const fixtures = new Set([
 // Warm light behind glazing. The bakery bread window keeps its transparency, including the bread display.
 const warmWindow = new Color(1, 0.78, 0.51);
 const roomLight = new Color(1, 0.84, 0.67);
-const houseRoom = (name: string): boolean => name === 'AWH_game_room' || name === 'AWH_game_room-flatShaded';
+const paintedRoom = (name: string): boolean => /^AW22_physical_room(?:_\d+_originalUV)?$/.test(name);
+const houseRoom = (name: string): boolean => name === 'AWH_game_room' || name === 'AWH_game_room-flatShaded' || paintedRoom(name);
 const glassGlow = new Map([['wm_glass', 0.9], ['AWB_shopglass', 0.52], ['AWB_glass', 12]]);
 
 /** Adjust only the sun seen by the leaves; the engine still applies incidence and casts its own shadows. */
@@ -130,7 +131,7 @@ fn getEmission() { dEmission = uniform.material_emissive * uniform.material_emis
             material.shaderChunksVersion = '2.24';
             material.setParameter('aw_leafSun', 0.55 * this.leafSun);
             material.update();
-        } else if (name === 'greybox.window' || fixtures.has(name) || glassGlow.has(name) || houseRoom(name)) {
+        } else if (name === 'greybox.window' || fixtures.has(name) || houseEmitter(name) || glassGlow.has(name) || houseRoom(name)) {
             if (this.lamps.has(material)) return;
             // The stand-in panes have only an authored warm diffuse colour. The built town has real emitters.
             if (name === 'greybox.window' || glassGlow.has(name) || houseRoom(name)) this.windowPanes.set(material, material.emissive.clone());
@@ -166,8 +167,13 @@ fn getEmission() { dEmission = uniform.material_emissive * uniform.material_emis
     private lightLamp(material: StandardMaterial, strength: number, glow = this.windowGlow): void {
         const unlitPane = this.windowPanes.get(material);
         if (unlitPane && houseRoom(material.name)) {
-            // These unlit, vertex-painted interiors retain the shelves, curtains and painted walls.
-            // PlayCanvas adds -flatShaded to their name when the export omits unused normals.
+            // v24 stores room detail in the diffuse atlas. Keep it visible through the warm tint.
+            if (paintedRoom(material.name)) {
+                material.emissiveMap = glow > 0 ? material.diffuseMap : null;
+                material.emissiveMapUv = material.diffuseMapUv;
+                material.emissiveMapTiling = material.diffuseMapTiling;
+                material.emissiveMapOffset = material.diffuseMapOffset;
+            }
             const evening = Math.min(1, glow / 1.35);
             material.emissive = this.roomTint.lerp(unlitPane, roomLight, evening);
             material.emissiveIntensity = strength * (1 + 5 * evening);

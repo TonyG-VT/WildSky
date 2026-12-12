@@ -147,7 +147,7 @@ const fadeOut = (d: number, lo: number, hi: number, fb: number): number => {
 };
 
 interface Level { mis: MeshInstance[]; fade: Float32Array; shown: boolean; part: PlantPart }
-interface TreeState { rec: TreeRec; at: V3; full: Level | null; L1: Level | null; L2: Level | null; group: string | null; d: number }
+interface TreeState { common: Level | null; rec: TreeRec; at: V3; full: Level | null; L1: Level | null; L2: Level | null; group: string | null; d: number }
 interface SmallState { at: V3; full: Level | null; L1: Level | null; both: Level | null }
 
 /** One instanced draw: a kit node (a model at one level, one material) and the copies of it in reach. */
@@ -227,12 +227,73 @@ export function seatFarCards(entity: Entity, trees: string[], offsets: Record<st
     mesh.aabb = bounds;
 }
 
+// Visiting another scene reuses the loaded container's geometry. The shared
+// vertex buffers already have their tier's offsets after the first visit.
+const seatedBuffers = new WeakSet<VertexBuffer>();
+
+// The new far model batches solid branches and leaf sprays by material. Keep each
+// connected piece intact, assigning its lowest point to the closest surveyed trunk.
+function seatBranches(entity: Entity, anchors: V3[], offsets: number[]): void {
+    if (anchors.length === 1) { entity.translate(0, offsets[0]!, 0); return; }
+    const world = entity.getWorldTransform().clone();
+    const up = world.clone().invert().transformVector(Vec3.UP);
+    for (const mi of entity.render!.meshInstances) {
+        const mesh = mi.mesh!;
+        const vb = mesh.vertexBuffer!;
+        if (seatedBuffers.has(vb)) continue;
+        const attr = vb.format.elements.find(e => e.name === SEMANTIC_POSITION)!;
+        const size = attr.numComponents, scale = attr.normalize && attr.dataType === TYPE_INT16 ? 32767 : 1;
+        const pos: number[] = [], count = mesh.getPositions(pos);
+        const parent = Array.from({length: count}, (_, i) => i);
+        function root(i: number): number {
+            while (parent[i] !== i) { parent[i] = parent[parent[i]!]!; i = parent[i]!; }
+            return i;
+        }
+        for (const part of entity.render!.meshInstances) {
+            if (part.mesh?.vertexBuffer !== vb) continue;
+            const ix: number[] = [];
+            part.mesh.getIndices(ix);
+            for (let i = 0; i < ix.length; i += 3) {
+                const base = root(ix[i]!);
+                parent[root(ix[i+1]!)] = base;
+                parent[root(ix[i+2]!)] = base;
+            }
+        }
+        const feet = new Map<number, Vec3>(), shift = new Map<number, number>();
+        for (let i = 0; i < count; ++i) {
+            const j = i * size, id = root(i);
+            const v = world.transformPoint(new Vec3(pos[j]! / scale, pos[j+1]! / scale, pos[j+2]! / scale));
+            if (!feet.has(id) || v.y < feet.get(id)!.y) feet.set(id,v);
+        }
+        for (const [id, v] of feet) {
+            const d = anchors.map(([x,,z]) => (x-v.x)**2 + (z-v.z)**2);
+            shift.set(id, offsets[d.indexOf(Math.min(...d))]!);
+        }
+        const changed = new Float64Array(count * 3);
+        for (let i = 0; i < count; ++i) {
+            const dy = shift.get(root(i))!;
+            for (const [axis, val] of [up.x,up.y,up.z].entries()) changed[i*3+axis] = pos[i*size+axis]! / scale + val * dy;
+        }
+        // Never silently wrap a translated position in a packed vertex buffer.
+        if (scale > 1 && changed.some(n => Math.abs(n) > 1)) throw new Error('Far bounds overflow ' + entity.name);
+        for (let i = 0; i < count; ++i) for (let axis = 0; axis < 3; ++axis) {
+            const n = changed[3*i+axis]!;
+            pos[i*size+axis] = scale > 1 ? Math.round(n*scale) : n;
+        }
+        const it = new VertexIterator(vb);
+        it.writeData(SEMANTIC_POSITION, pos, count);
+        it.end();
+        mesh.aabb.halfExtents.addScalar(Math.max(...offsets.map(Math.abs)) * up.length());
+        seatedBuffers.add(vb);
+    }
+}
+
 export class Plants {
     readonly materials: StandardMaterial[] = [];
     readonly roots: Entity[] = [];
     readonly info: Record<string, unknown> = {};
     readonly fruitList: { id: string; kind: string; tree: string; state: string; at: V3 }[] = [];
-    private readonly app: AppBase;
+    private readonly parent: Entity;
     private readonly device: GraphicsDevice;
     private readonly tier: Tier;
     private readonly sw: SwitchM;
@@ -265,8 +326,8 @@ export class Plants {
     /** Parts switched off now (showPart), so the levels' own switching leaves them off. */
     private readonly off = new Set<PlantPart>();
 
-    private constructor(app: AppBase, tier: Tier, sw: SwitchM, hide: Set<string>) {
-        this.app = app;
+    private constructor(app: AppBase, tier: Tier, sw: SwitchM, hide: Set<string>, parent: Entity) {
+        this.parent = parent;
         this.device = app.graphicsDevice;
         this.tier = tier;
         this.sw = sw;
@@ -276,7 +337,10 @@ export class Plants {
     }
 
     /** Loads version `v` from `base` (the locked library entry directory) and puts it in the scene. */
-    static async load(app: AppBase, opts: { version: number; placedUrl: string; tier: Tier; base: string; hide: Set<string>; seats: TerrainSeats },
+    static async load(app: AppBase, opts: {
+        version: number; placedUrl: string; tier: Tier; base: string; hide: Set<string>; seats: TerrainSeats;
+        parent?: Entity; heightBase?: string;
+    },
         loadContainer: (url: string) => Promise<ContainerResource>): Promise<Plants> {
         const t0 = performance.now();
         const v = opts.version;
@@ -285,12 +349,13 @@ export class Plants {
             fetch(`${opts.base}plants-scatter-game-v${v}.json`).then((r) => r.json() as Promise<ScatterJson>),
             loadContainer(opts.placedUrl),
             loadContainer(`${opts.base}plants-kit-web-v${v}.glb`),
-            fetch('/art/3d/greybox/' + opts.seats.scatterHeights.file).then(async response => {
+            fetch((opts.heightBase ?? '/art/3d/greybox/') + opts.seats.scatterHeights.file).then(async response => {
                 if (!response.ok) throw new Error('Missing scatter heights for ' + opts.tier);
                 return new Int16Array(await response.arrayBuffer());
             })
         ]);
-        const p = new Plants(app, opts.tier, game.switch_m[opts.tier], opts.hide);
+        if (game.version !== v) throw new Error('Wrong plant manifest for v' + v);
+        const p = new Plants(app, opts.tier, game.switch_m[opts.tier], opts.hide, opts.parent ?? app.root);
         const t1 = performance.now();
         p.build(game, scatter, placed, kit, opts.seats, heights);
         p.info['load_ms'] = Math.round(t1 - t0);
@@ -339,7 +404,7 @@ export class Plants {
         // ------------------------------------------------------------ placed: trees, far cards, smalls, the swing
         const root = placed.instantiateRenderEntity({ castShadows: true, receiveShadows: true });
         root.name = 'aw-plants';
-        this.app.root.addChild(root);
+        this.parent.addChild(root);
         this.roots.push(root);
         const byName = new Map<string, Entity>();
         const walk = (e: Entity): void => { byName.set(e.name, e); for (const c of e.children as Entity[]) walk(c); };
@@ -362,14 +427,16 @@ export class Plants {
             }
             return { mis, fade, shown: false, part };
         };
-        // In the locked v28 export this one shared far cluster contains E14's two crossed cards
-        // followed by the retired rim tree's two. The other clusters and the bench remain intact.
-        const mixedCluster = byName.get('AWP_Far_11')?.render?.meshInstances;
-        const cards = mixedCluster?.[0]?.mesh?.primitive[0];
-        if (mixedCluster?.length !== 1 || cards?.count !== 24) {
-            throw new Error('Plants v28 far cluster AWP_Far_11 differs from its checked card layout');
+        if (game.version === 28) {
+            // In the locked v28 export this one shared far cluster contains E14's two crossed cards
+            // followed by the retired rim tree's two. The other clusters and the bench remain intact.
+            const mixedCluster = byName.get('AWP_Far_11')?.render?.meshInstances;
+            const cards = mixedCluster?.[0]?.mesh?.primitive[0];
+            if (mixedCluster?.length !== 1 || cards?.count !== 24) {
+                throw new Error('Plants v28 far cluster AWP_Far_11 differs from its checked card layout');
+            }
+            cards.count = 12;
         }
-        cards.count = 12;
         const byTree = new Map<string, TreeState>();
         if (!this.hidden('trees')) {
             for (const t of game.trees) {
@@ -380,9 +447,12 @@ export class Plants {
                 for (const name of new Set([...t.nodes.full, ...t.nodes.L1, ...t.nodes.L2])) {
                     byName.get(name)?.translate(0, dy, 0);
                 }
+                const shared = game.version >= 30 ? t.nodes.full.filter(n => t.nodes.L1.includes(n) && t.nodes.L2.includes(n)) : [];
+                const rest = (names: string[]) => names.filter(n => !shared.includes(n));
                 const st: TreeState = {
+                    common: levelOf(shared, 'trees'),
                     rec: t, at, group: t.far?.group ?? null, d: 0,
-                    full: levelOf(t.nodes.full, 'trees'), L1: levelOf(t.nodes.L1, 'trees'), L2: levelOf(t.nodes.L2, 'trees')
+                    full: levelOf(rest(t.nodes.full), 'trees'), L1: levelOf(rest(t.nodes.L1), 'trees'), L2: levelOf(rest(t.nodes.L2), 'trees')
                 };
                 this.trees.push(st);
                 byTree.set(t.id, st);
@@ -392,7 +462,11 @@ export class Plants {
             used.add(f.id);
             if (this.hidden('far')) continue;
             const entity = byName.get(f.id);
-            if (entity) seatFarCards(entity, f.trees, seats.treeOffsets);
+            if (entity && game.version === 28) seatFarCards(entity, f.trees, seats.treeOffsets);
+            if (entity && game.version >= 30) {
+                const anchors = f.trees.map(id => gl(game.trees.find(t => t.id === id)!.at_blender));
+                seatBranches(entity, anchors, f.trees.map(id => seats.treeOffsets[id] ?? 0));
+            }
             const level = levelOf([f.id], 'far');
             if (level) this.far.set(f.id, { level, trees: f.trees.map((id) => byTree.get(id)).filter((x): x is TreeState => !!x) });
         }
@@ -419,7 +493,11 @@ export class Plants {
         for (const c of kitRoot.children as Entity[]) kitBy.set(c.name, c);
         const slotBy = new Map<string, Slot[]>();
         const parent = new Entity('aw-plants-copies');
-        this.app.root.addChild(parent);
+        this.parent.addChild(parent);
+        parent.once('destroy', () => {
+            for (const slot of this.slots) slot.vb?.destroy();
+            for (const material of this.materials) material.destroy();
+        });
         this.roots.push(parent);
         const slotsOf = (node: string, part: PlantPart, band: [number, number, number, number], cast: boolean, margin: number): Slot[] => {
             const key = `${node}|${part}|${band.join(',')}`;
@@ -569,6 +647,7 @@ export class Plants {
             let oL1 = fadeOut(d, sw.full, sw.L1, fb);
             let oL2 = t.group && this.far.has(t.group) ? fadeOut(g, sw.L1, sw.L2, fb) : 1;
             if (this.forced) { oFull = this.forced === 'full' ? 1 : 0; oL1 = this.forced === 'L1' ? 1 : 0; oL2 = this.forced === 'L2' ? 1 : 0; }
+            this.setLevel(t.common, 1, this.forced ? (this.forced === 'far' ? 0 : 1) : oL2);
             this.setLevel(t.full, 1, oFull);
             this.setLevel(t.L1, this.forced ? (this.forced === 'L1' ? 1 : 0) : sw.full > 0 ? 1 - oFull : 1, oL1);
             this.setLevel(t.L2, this.forced ? (this.forced === 'L2' ? 1 : 0) : 1 - oL1, oL2);
@@ -668,7 +747,7 @@ export class Plants {
     /** For the warm-up: every level and every slot drawn (one copy each) so their shaders build behind the cover. */
     showAllForWarmup(on: boolean): void {
         const all: Level[] = [];
-        for (const t of this.trees) for (const l of [t.full, t.L1, t.L2]) if (l) all.push(l);
+        for (const t of this.trees) for (const l of [t.full, t.L1, t.L2, t.common]) if (l) all.push(l);
         for (const f of this.far.values()) all.push(f.level);
         for (const s of this.smalls) for (const l of [s.full, s.L1]) if (l) all.push(l);
         for (const l of all) for (const mi of l.mis) mi.visible = on ? true : l.shown;
@@ -694,7 +773,7 @@ export class Plants {
     /** Shows or hides one part now (for costing a part without reloading). */
     showPart(part: PlantPart, on: boolean): void {
         if (on) this.off.delete(part); else this.off.add(part);
-        if (part === 'trees') for (const t of this.trees) for (const l of [t.full, t.L1, t.L2]) if (l) for (const mi of l.mis) mi.visible = on && l.shown;
+        if (part === 'trees') for (const t of this.trees) for (const l of [t.full, t.L1, t.L2, t.common]) if (l) for (const mi of l.mis) mi.visible = on && l.shown;
         if (part === 'far') for (const f of this.far.values()) for (const mi of f.level.mis) mi.visible = on && f.level.shown;
         if (part === 'small') for (const s of this.smalls) for (const l of [s.full, s.L1, s.both]) if (l) for (const mi of l.mis) mi.visible = on && l.shown;
         for (const sl of this.slots) if (sl.part === part) sl.entity.enabled = on;
@@ -711,7 +790,7 @@ export class Plants {
             p.tris += (prim.count / 3) * n;
             if (n !== 1 || part === 'bushes' || part === 'fruit' || part === 'scatter') p.copies = (p.copies ?? 0) + n;
         };
-        for (const t of this.trees) for (const l of [t.full, t.L1, t.L2]) if (l?.shown) for (const mi of l.mis) if (mi.visible) add('trees', mi);
+        for (const t of this.trees) for (const l of [t.full, t.L1, t.L2, t.common]) if (l?.shown) for (const mi of l.mis) if (mi.visible) add('trees', mi);
         for (const f of this.far.values()) if (f.level.shown) for (const mi of f.level.mis) if (mi.visible) add('far', mi);
         for (const s of this.smalls) for (const l of [s.full, s.L1, s.both]) if (l?.shown) for (const mi of l.mis) if (mi.visible) add('small', mi);
         for (const sl of this.slots) if (sl.mi.visible && sl.entity.enabled && sl.count > 0) add(sl.part, sl.mi, sl.count);

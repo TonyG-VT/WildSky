@@ -180,13 +180,13 @@
       ]
     },
     "aw-haven-houses-v19": {
-      "version": "19.0.1",
+      "version": "24.0.0",
       "kind": "model",
       "title": "Highwind Haven's 29 homes and 14 outbuildings",
-      "record_sha256": "739906937d965ee352120ff2c657b05e8211aaae14cddd8d46102172b055b749",
-      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "record_sha256": "b241be8c8fbc0efaad7c0231efb93d0a0a6eaf03d39650c70c0740b4cafbd54d",
+      "library_commit": "cb44636da8b23549c831ba352da994700199072e",
       "library_dirty": true,
-      "used_at": "2026-12-09T10:40:55.081Z",
+      "used_at": "2026-12-12T13:06:56.254Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -196,32 +196,46 @@
       },
       "files": [
         {
-          "path": "library/aw-haven-houses-v19/houses-v19-collision.glb",
+          "path": "library/aw-haven-houses-v19/houses-v24-collision.glb",
           "role": "game-ready",
-          "bytes": 9250072,
-          "sha256": "1790b2525963d7e2dfec2a86bbac797e65675d8649b03dfa80d3ba75649eb236",
-          "from": "library:entries/aw-haven-houses-v19/files/houses-v19-collision.glb"
+          "bytes": 5881956,
+          "sha256": "f91ff8cd7b43753e96d1fdce5d7114df7d9547fd3d4fbeb072f712a69e213718",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r18/places/houses/098743160ceebaf5/houses-v24-collision.glb"
         },
         {
-          "path": "library/aw-haven-houses-v19/houses-v19-low.glb",
+          "path": "library/aw-haven-houses-v19/houses-v24-low.glb",
           "role": "game-ready",
-          "bytes": 6943712,
-          "sha256": "78f71969bf2a46da22b8878c334c8f5b89e02c2101250e3b0dc0e3673a5e211a",
-          "from": "library:entries/aw-haven-houses-v19/files/houses-v19-low.glb"
+          "bytes": 164030364,
+          "sha256": "fea872ca1742cf4a9a6a1ee97041b74b6a263e30850045ee4c65ccced421bdbf",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/houses/098743160ceebaf5/houses-v24-low.glb"
         },
         {
-          "path": "library/aw-haven-houses-v19/houses-v19-placement.json",
+          "path": "library/aw-haven-houses-v19/houses-v24-placement.json",
           "role": "game-ready",
-          "bytes": 41121,
-          "sha256": "e7aa4f6a2a481e8fa998576ccbf958e8e739e7a2ac502fe7b9f45459fa83dfba",
-          "from": "library:entries/aw-haven-houses-v19/files/houses-v19-placement.json"
+          "bytes": 62775,
+          "sha256": "86f380b54ec7c240b0b23326540301bba8863c888cf95a9aba1fc604ec2e3188",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/houses/098743160ceebaf5/houses-v24-placement.json"
         },
         {
-          "path": "library/aw-haven-houses-v19/houses-v19.glb",
+          "path": "library/aw-haven-houses-v19/houses-v24.glb",
           "role": "game-ready",
-          "bytes": 18102256,
-          "sha256": "9434818ded4df6c310d56c0601dde1eeb4e8bb228a189e4c8218dded50b0d542",
-          "from": "library:entries/aw-haven-houses-v19/files/houses-v19.glb"
+          "bytes": 214796104,
+          "sha256": "37e2c837df94a42f092bac34bb6a898e1d2231f90564cdb81a51216d6b50d496",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/houses/098743160ceebaf5/houses-v24.glb"
+        },
+        {
+          "path": "library/aw-haven-houses-v19/path-lamp-seats.json",
+          "role": "game-ready",
+          "bytes": 935,
+          "sha256": "1bb7fd068b751cfd14667e5a0f83d3ac3f45f6e7e083c60df6c8b15c3cbf93db",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/join/path-lamp-seats.json"
+        },
+        {
+          "path": "library/aw-haven-houses-v19/path-lamp-v37.bin",
+          "role": "game-ready",
+          "bytes": 371376,
+          "sha256": "786ad0e9479bf9ab2c72ea682c58f90900acb986033acdefd1067a8324517587",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/join/path-lamp-v37.glb"
         }
       ]
     },
@@ -311,13 +325,13 @@
       ]
     },
     "aw-haven-plants": {
-      "version": "28.0.1",
+      "version": "34.0.0",
       "kind": "model",
       "title": "Trees, orchard fruit and small plants",
-      "record_sha256": "cfe2c2fd43dfc3e50418562cd6c9da4606e2d20ef44fe9231df3fe1e0f0009ef",
-      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "record_sha256": "82cf4b2e2bd674d6e869dc9093f4854ae315a8f7362391ec03dc54065ad1f419",
+      "library_commit": "cb44636da8b23549c831ba352da994700199072e",
       "library_dirty": true,
-      "used_at": "2026-12-09T13:24:38.172Z",
+      "used_at": "2026-12-12T13:06:55.315Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -327,39 +341,53 @@
       },
       "files": [
         {
-          "path": "library/aw-haven-plants/plants-game-v28.json",
+          "path": "library/aw-haven-plants/plant-collision.mjs",
           "role": "game-ready",
-          "bytes": 647872,
-          "sha256": "e7962204c1677d178ed6876dde7a68495a68cf4ea3020e63150916b1a05914ef",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/plants/game/plants-game-v28.json"
+          "bytes": 3446,
+          "sha256": "c19e5e97a90cd2b75d4343a1d7ce426bb33270096092eaec024313e14f2a192c",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/c18/plants/plant-collision.mjs"
         },
         {
-          "path": "library/aw-haven-plants/plants-game-web-low-v28.glb",
+          "path": "library/aw-haven-plants/plants-game-v34.json",
           "role": "game-ready",
-          "bytes": 43381504,
-          "sha256": "004c95e80ab7a9fff69d2431ac0a769e79d9defbbe9c2d3fff908c8ab661202b",
-          "from": "studio:.helpers/team-world-integrate/fix3/plants-game-web-low-v28.glb"
+          "bytes": 663463,
+          "sha256": "2c46b6cb12636b72d77cc340d6fefce05096c75a9e2179a520cd52ca66c0e973",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-game-v34.json"
         },
         {
-          "path": "library/aw-haven-plants/plants-game-web-v28.glb",
+          "path": "library/aw-haven-plants/plants-game-web-low-v34.glb",
           "role": "game-ready",
-          "bytes": 70245124,
-          "sha256": "f653b8d247c705ad411b7ca30e5203d8f2378df984919fab1466cd111cf1af66",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/plants/game/web/plants-game-web-v28.glb"
+          "bytes": 46654128,
+          "sha256": "d34215c4a301559aa1b3e90fd8c5313de7542e4cf67f82c5a1bb46f03c7f421f",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-game-web-low-v34.glb"
         },
         {
-          "path": "library/aw-haven-plants/plants-kit-web-v28.glb",
+          "path": "library/aw-haven-plants/plants-game-web-v34.glb",
           "role": "game-ready",
-          "bytes": 12462204,
-          "sha256": "a605c698af120060e53461ba1f3373dc21da7e2c70e8bdb18cbc01e67090a6fd",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/plants/game/web/plants-kit-web-v28.glb"
+          "bytes": 76717840,
+          "sha256": "f5ca7665015a86176c664e246b5dc061b95cdab78e9553a4477cd96dde442a33",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-game-web-v34.glb"
         },
         {
-          "path": "library/aw-haven-plants/plants-scatter-game-v28.json",
+          "path": "library/aw-haven-plants/plants-kit-web-v34.glb",
           "role": "game-ready",
-          "bytes": 1895130,
-          "sha256": "dcd08c14663c2e2a3db7bcf6869c6f368591b25df78437b80244985b6663cba3",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/plants/game/plants-scatter-game-v28.json"
+          "bytes": 22627600,
+          "sha256": "a21e59650bbcfc1c51fb77f8f610afc2c6b36b83925bd6260c5faa18c0ef7380",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-kit-web-v34.glb"
+        },
+        {
+          "path": "library/aw-haven-plants/plants-scatter-game-v34.json",
+          "role": "game-ready",
+          "bytes": 1898134,
+          "sha256": "d47d3770c7a10237d0f09545395f6a0c68264238a931be4524a0b9f890bc9461",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-scatter-game-v34.json"
+        },
+        {
+          "path": "library/aw-haven-plants/plants-walking-v34.json",
+          "role": "game-ready",
+          "bytes": 4404528,
+          "sha256": "63db3cca0ce9379d34a137d5436e4431417dc7c4d74b6599b532853bb4faf4d6",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-walking-v34.json"
         }
       ]
     },

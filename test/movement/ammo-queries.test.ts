@@ -1,6 +1,21 @@
 import { expect, it } from 'vitest';
 import { AmmoWorld, G } from '../../engine-tests/movement/src/ammo-world.mjs';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
+import { AmmoCompanionWorld } from '../../src/companions/index.mjs';
+
+it('keeps child and companion contacts separate when they share a physics world', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([1, 0.25, 1]), { pos: [0, -0.25, 0], group: G.STATIC });
+    const companions = new AmmoCompanionWorld(world, { mask: G.STATIC });
+
+    // The child and camera query the world before the first companion pose.
+    expect(world.contacts([0, 2, 0], 0.28, 1.25, G.STATIC)).toEqual([]);
+    expect(companions.sphereClear([0, 0, 0], 0.08)).toBe(false);
+    expect(world.contacts([0, 0, 0], 0.28, 1.25, G.THIN)).toEqual([]);
+    expect(companions.sphereClear([0, 0, 0], 0.08)).toBe(false);
+    expect(companions.sphereClear([0, 2, 0], 0.08)).toBe(true);
+});
+
 it('resets reused Bullet queries after a hit, a miss, a mask change and a moved body', async () => {
     const w = new AmmoWorld(await loadAmmo());
     const wall = w.add(w.box([0.4, 0.4, 0.4]), { pos: [0, 1, 0], group: G.STATIC, kinematic: true });

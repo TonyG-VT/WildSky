@@ -1,7 +1,8 @@
 import { Entity, StandardMaterial, type RenderComponent } from 'playcanvas';
+import { applyIslandLook } from '../../../engine-tests/greybox/page/island-look.mjs';
 import { createPorchMask, filterPorchTurf } from '../../../engine-tests/greybox/page/porch-mask.mjs';
 import townUrl from '../../../art/3d/greybox/haven-greybox.glb?url';
-import { Grass } from '../../world/grass/index.ts';
+import { Grass, groundDataOf } from '../../world/grass/index.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import type { Shell } from '../shell.ts';
 import { fadeBuntingAtLens } from './bunting.ts';
@@ -15,7 +16,10 @@ export interface Haven {
 }
 
 async function groundLook(shell: Shell, sky: Sky, island: Entity, root: Entity) {
-    const ground = island.findByName('island.ground') as Entity;
+    const ground = island.findByName('island.ground');
+    if (!(ground instanceof Entity)) throw new Error('Missing island.ground');
+    const surfaces = groundDataOf(ground);
+    if (!surfaces.length) throw new Error('Missing island grass coverage');
     // The red channel is planting density. Multiplying the baked maps by it blacks out
     // bare paths. Leave the other models' painted vertex colours alone.
     for (const render of ground.findComponents('render') as RenderComponent[]) {
@@ -41,8 +45,8 @@ async function groundLook(shell: Shell, sky: Sky, island: Entity, root: Entity) 
         app.off('prerender', update);
         grass.destroy();
     });
-    grass.setColours(colours);
-    grass.plant(ground, { filterPlanted: (raw) => filterPorchTurf(raw, mask, { animatedMargin: true }) });
+    applyIslandLook(island, grass, colours);
+    grass.plant(surfaces, { filterPlanted: (raw) => filterPorchTurf(raw, mask, { animatedMargin: true }) });
     grass.followSun(sky.sun);
     app.on('prerender', update);
 }
@@ -54,7 +58,8 @@ export async function loadHaven(shell: Shell, sky: Sky): Promise<Haven> {
     const installed: Entity[] = [];
     try {
         for (const model of ['island', 'tower', 'mill', 'water', 'tree', 'square', 'houses', 'bakery', 'wayIn']) {
-            const e = await loadModel(app, base + model + '.glb', shell.params.tier);
+            const file = model === 'island' && shell.params.tier === 'low' ? 'island-low' : model;
+            const e = await loadModel(app, base + file + '.glb', shell.params.tier);
             root.addChild(e);
             if (model === 'square') fadeBuntingAtLens(e);
             if (model === 'bakery') e.findByName('bakery.door')?.rotateLocal(0, 88, 0);

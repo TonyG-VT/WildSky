@@ -21,8 +21,7 @@
 //   4. its colour is the sky's own just behind the thing (so far things melt into the sky with no seam), warmed
 //      toward the sun (dawn's golden air);
 //   5. it never covers a thing entirely (`most`).
-// WGSL only: the game draws only with WebGPU (src/stage/boot.ts), as the grass does.
-import { SHADERLANGUAGE_WGSL, ShaderChunks, type GraphicsDevice, type Scene } from 'playcanvas';
+import { SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL, ShaderChunks, type GraphicsDevice, type Scene } from 'playcanvas';
 import { hazeOf, type AirLight } from './look.ts';
 
 /** The scene's fog type that turns the game's haze on (the FOG define becomes AWHAZE). */
@@ -119,16 +118,88 @@ const FOG_WGSL = /* wgsl */ `
 #endif
 `;
 
+// The WebGL2 preview uses the same AirUniforms for the sky-light bake and the haze on lit surfaces.
+const AIR_GLSL = /* glsl */ `
+#ifndef _AW_AIR_INCLUDED_
+#define _AW_AIR_INCLUDED_
+uniform vec4 aw_airSunDir;
+uniform vec4 aw_airZenith;
+uniform vec4 aw_airUpper;
+uniform vec4 aw_airHorizon;
+uniform vec4 aw_airHorizonSun;
+uniform vec4 aw_airBelt;
+uniform vec4 aw_airBelow;
+uniform vec4 aw_airSunGlow;
+uniform vec4 aw_airSunHalo;
+uniform vec4 aw_airHazeA;
+uniform vec4 aw_airHazeB;
+uniform vec4 aw_airHazeSun;
+vec3 awSky(vec3 dIn) {
+    vec3 d = normalize(dIn);
+    float h = d.y;
+    float up = clamp(h, 0.0, 1.0);
+    vec3 sky = mix(aw_airHorizon.rgb, aw_airUpper.rgb, smoothstep(0.0, aw_airHorizon.a, up));
+    sky = mix(sky, aw_airZenith.rgb, smoothstep(0.2, aw_airZenith.a, up));
+    float flatLen = max(length(d.xz), 1e-4);
+    float sunLen = max(length(aw_airSunDir.xz), 1e-4);
+    float side = dot(d.xz / flatLen, aw_airSunDir.xz / sunLen);
+    float toward = pow(max(side, 0.0), 2.5) * exp(-max(h, 0.0) * 4.5);
+    sky = mix(sky, aw_airHorizonSun.rgb, clamp(toward, 0.0, 1.0));
+    float away = pow(max(-side, 0.0), 1.2) * exp(-abs(h - 0.07) * 8.0) * aw_airBelt.a;
+    sky = mix(sky, aw_airBelt.rgb, clamp(away, 0.0, 1.0));
+    sky = mix(sky, aw_airBelow.rgb, 1.0 - smoothstep(-0.07, 0.0, h));
+    float cs = max(dot(d, aw_airSunDir.xyz), 0.0);
+    return sky + aw_airSunGlow.rgb * pow(cs, aw_airSunGlow.a) + aw_airSunHalo.rgb * pow(cs, aw_airSunHalo.a);
+}
+float awHazeAmount(vec3 eye, vec3 p) {
+    float dist = distance(eye, p);
+    float k = aw_airHazeA.y;
+    float e0 = exp(-(eye.y - aw_airHazeA.z) * k);
+    float x = (p.y - eye.y) * k;
+    float mean = abs(x) < 1e-3 ? e0 * (1.0 - 0.5 * x) : e0 * (1.0 - exp(-x)) / x;
+    float fadeIn = smoothstep(0.0, 1.0, (dist - aw_airHazeB.x) * aw_airHazeB.y);
+    float tau = dist * (aw_airHazeA.x * mean + aw_airHazeA.w) * fadeIn;
+    return min(aw_airHazeB.z, 1.0 - exp(-tau));
+}
+vec3 awHazeColour(vec3 view) {
+    vec3 v = normalize(view);
+    vec3 behind = vec3(v.x, max(v.y, 0.012), v.z);
+    float cs = max(dot(v, aw_airSunDir.xyz), 0.0);
+    return awSky(behind) + aw_airHazeSun.rgb * (aw_airHazeSun.a * pow(cs, aw_airHazeB.w));
+}
+#endif
+`;
+
+const FOG_GLSL = /* glsl */ `
+#if (FOG == AWHAZE)
+    float dBlendModeFogFactor = 1.0;
+    #ifdef VERTEXSHADER
+        vec3 addFog(vec3 color, float depth) { return color; }
+    #elif defined(LIT_BLEND_TYPE)
+        #include "awAirPS"
+        vec3 addFog(vec3 color) {
+            float a = awHazeAmount(view_position, vPositionW);
+            return mix(color, awHazeColour(vPositionW - view_position) * dBlendModeFogFactor, a);
+        }
+    #else
+        vec3 addFog(vec3 color) { return color; }
+    #endif
+#else
+    #include "awSceneFogPS"
+#endif
+`;
+
 /**
  * Puts the air into the device's chunk registry and the scene's fog type. Once per device, before the first lit
  * shader with this fog type is built (it is harmless to call again).
  */
 export function installAir(device: GraphicsDevice, scene: Scene): void {
-    const wgsl = ShaderChunks.get(device, SHADERLANGUAGE_WGSL);
-    wgsl.set('awAirPS', AIR_WGSL);
-    if (wgsl.get('fogPS') !== FOG_WGSL) {
-        wgsl.set('awSceneFogPS', wgsl.get('fogPS') ?? '');
-        wgsl.set('fogPS', FOG_WGSL);
+    const chunks = ShaderChunks.get(device, device.isWebGPU ? SHADERLANGUAGE_WGSL : SHADERLANGUAGE_GLSL);
+    const fog = device.isWebGPU ? FOG_WGSL : FOG_GLSL;
+    chunks.set('awAirPS', device.isWebGPU ? AIR_WGSL : AIR_GLSL);
+    if (chunks.get('fogPS') !== fog) {
+        chunks.set('awSceneFogPS', chunks.get('fogPS') ?? '');
+        chunks.set('fogPS', fog);
     }
     scene.fog.type = AIR_FOG;
     scene.fog.density = 0;

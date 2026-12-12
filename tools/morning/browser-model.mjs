@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 const pad = (n) => (4 - (n % 4)) % 4;
-export async function browserModel(file, hash, cache) {
+export async function browserModel(file, hash, cache, textureLimit = 512) {
     mkdirSync(cache, { recursive: true });
-    const target = join(cache, hash + '-png512-v1.glb');
+    const target = join(cache, hash + '-png' + textureLimit + '-v2.glb');
     if (existsSync(target)) return target;
     const source = readFileSync(file),
         jsonLength = source.readUInt32LE(12);
@@ -18,9 +18,16 @@ export async function browserModel(file, hash, cache) {
         ranges = [];
     let length = 0,
         cursor = 0;
+    const convertedViews = new Set();
     for (const image of [...gltf.images]
         .filter((i) => i.mimeType === 'image/ktx2')
         .sort((a, b) => gltf.bufferViews[a.bufferView].byteOffset - gltf.bufferViews[b.bufferView].byteOffset)) {
+        // A second named image can refer to the same byte range.
+        if (convertedViews.has(image.bufferView)) {
+            image.mimeType = 'image/png';
+            continue;
+        }
+        convertedViews.add(image.bufferView);
         const view = gltf.bufferViews[image.bufferView],
             start = view.byteOffset ?? 0,
             end = start + view.byteLength;
@@ -33,7 +40,7 @@ export async function browserModel(file, hash, cache) {
         });
         if (raw.status !== 0) throw new Error('ktx extract: ' + (raw.error ?? raw.stderr));
         const png = await sharp(raw.stdout, { raw: { width, height, channels: 4 } })
-            .resize({ width: 512, height: 512, fit: 'inside', withoutEnlargement: true })
+            .resize({ width: textureLimit, height: textureLimit, fit: 'inside', withoutEnlargement: true })
             .png()
             .toBuffer();
         parts.push(bin.subarray(cursor, start));

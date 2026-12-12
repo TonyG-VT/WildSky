@@ -12,9 +12,11 @@ import { STAND_IN_WORDS, WORD_IDS, numberWord, wordsFor } from '../../src/core/w
 
 describe('the test switches', () => {
     it('read every switch, and ignore what they can\'t use', () => {
-        expect(readParams('')).toEqual({ fresh: false, memorySave: false, bot: false, seed: 1, speed: 1, still: false, place: null, part: null, standins: false, tier: 'high' });
+        expect(readParams('')).toEqual({ fresh: false, memorySave: false, bot: false, seed: 1, speed: 1, still: false, place: null, part: null, standins: false, tier: 'high', graphics: 'webgpu' });
         expect(readParams('?fresh=1&save=memory&bot=1&seed=42&speed=16&still=1&place=roost&part=mill-1&standins=1&tier=low'))
-            .toEqual({ fresh: true, memorySave: true, bot: true, seed: 42, speed: 16, still: true, place: 'roost', part: 'mill-1', standins: true, tier: 'low' });
+            .toEqual({ fresh: true, memorySave: true, bot: true, seed: 42, speed: 16, still: true, place: 'roost', part: 'mill-1', standins: true, tier: 'low', graphics: 'webgpu' });
+        expect(readParams('?graphics=webgl2&tier=low').graphics).toBe('webgl2');
+        expect(readParams('?graphics=auto').graphics).toBe('webgpu');
         expect(readParams('?speed=0').speed).toBe(1);
         expect(readParams('?speed=65').speed).toBe(1);
         expect(readParams('?speed=nope').speed).toBe(1);

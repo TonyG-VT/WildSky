@@ -3,7 +3,7 @@
 // page, captions, voice lookup and mixer), with Aetherwild's own names.
 //
 // In order: catch every error from the first moment; read the test switches; ask the browser for WebGPU
-// (none: the plain message naming a browser that can run the game); start the engine on WebGPU only,
+// (none: the plain message naming a browser that can run the game); start the requested graphics device,
 // behind the loading cover; open the save and the settings; make the sound, the captions, the places, the
 // menu, the grown-up step and the start screen; let the game's parts plug in (src/game/index.ts); build
 // every shader behind the cover; then go to the title, and say ready.
@@ -26,7 +26,7 @@ import { captureErrors } from './page/errors.ts';
 import { pageFullScreen } from './page/full-screen.ts';
 import { installHooks, type GameHooks } from './page/hooks.ts';
 import { pageSettingStore } from './page/settings-store.ts';
-import { NoWebGPUError, webgpuAdapter } from './stage/boot.ts';
+import { GraphicsError, webgpuAdapter } from './stage/boot.ts';
 import { raiseCover, type Cover } from './stage/cover.ts';
 import { recoverDevice, type DeviceRecovery } from './stage/device-recovery.ts';
 import { askAgain, MOST_REOPENS, reopenPage, reopenWhenBack, takeReopened, waitMs } from './page/gpu-reopen.ts';
@@ -87,11 +87,11 @@ function graphicsMessage(reopened: number): void {
 async function start(): Promise<void> {
     // how many times in a row the game opened this page again after its graphics device was lost (engine proof 4)
     const reopened = takeReopened();
-    // ---------- WebGPU, or the plain message ----------
-    let adapter = await webgpuAdapter();
+    // An explicit static preview can run even in a browser with no WebGPU adapter.
+    let adapter = params.graphics === 'webgpu' ? await webgpuAdapter() : null;
     // opened again after a lost device, the browser may still be making its graphics again (src/page/gpu-reopen.ts)
-    if (reopened > 0) adapter = await askAgain(webgpuAdapter, adapter);
-    if (!adapter.ok) {
+    if (adapter && reopened > 0) adapter = await askAgain(webgpuAdapter, adapter);
+    if (adapter && !adapter.ok) {
         errors.push(`no WebGPU: ${adapter.why}`);
         // opened again after a lost device and still none: "the graphics keep failing", until the browser gives them back
         if (reopened > 0) graphicsMessage(reopened);
@@ -104,6 +104,7 @@ async function start(): Promise<void> {
     let recovery: DeviceRecovery | null = null;
     try {
         stage = await startStage(canvas, clock, {
+            graphics: params.graphics,
             still: params.still,
             maxPixelRatio: params.tier === 'low' ? 1 : 2,
             base: import.meta.env.BASE_URL,
@@ -112,7 +113,7 @@ async function start(): Promise<void> {
             onError
         });
     } catch (err) {
-        if (err instanceof NoWebGPUError) {
+        if (err instanceof GraphicsError) {
             errors.push(err.message);
             showProblem('browser', null);
             return;
@@ -288,7 +289,7 @@ async function start(): Promise<void> {
     // ---------- the test hooks ----------
     hooks = installHooks({
         errors, params, build: BUILD, clock, stage, save, store, settings, sound, captions, places, safeSpots, events,
-        menu, start: startView, presenter: presenterKey, adapter: adapter.adapter, problem: () => problemShown(), saveNotice
+        menu, start: startView, presenter: presenterKey, adapter: adapter?.adapter ?? stage.renderer(), problem: () => problemShown(), saveNotice
     });
     Object.assign(hooks, laneHooks);
 

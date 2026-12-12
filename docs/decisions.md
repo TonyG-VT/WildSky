@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-12
 
+- About 4:30 PM (to the world thread, answering Claude's question box: Codex at 51% of its week, down 6% in 20 minutes with 24 jobs running, likely empty tonight and not refilled until December 18 at 11 PM; "Do you want to sign in a second Codex account?"): "No, one account"
+  - Claude's note: the option words are Claude's. The chosen option read: "When Codex runs out, its jobs move to the rest of the AI team (Gemini, Grok, Kimi, Devin and the Claude accounts with room), never the API key, until Codex refills on December 18."
 - About 4:06 PM (to the demo thread): "They need to use creativity to come up with solutions. Nothing set in stone at this point, so be creative. Figure out a solution."
   - Claude's note: the owner said this about the Gearlings team, minutes after round 2 started at 4:01 PM. At 4:08 PM Claude stopped the round and started it again, so every job has these words from its beginning.
   - Claude's note: the round's brief now treats every part of the crew as open: which helpers and how many, what each does, its shape and size, how it moves and gets around, how they combine, and what the world gives them. That includes the six passed designs, Look C and the knee-high size. Everything is a proposal for the owner.

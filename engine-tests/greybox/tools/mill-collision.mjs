@@ -1,13 +1,9 @@
-// Geometry is structural by family. The legacy spelling controls only ordering.
-// A new family must be reviewed instead of silently vanishing from physics.
 export function millRole(name, spins) {
     if (spins) return 'wheel';
     if (/^windmill_(cut_arch_|scaffold_|works_)/.test(name)) return 'original';
     if (/^windmill_tower_(brass|iron)$/.test(name)) return 'trim';
     if (/^windmill_tower_(tile|glass)$/.test(name)) return 'extension';
-    if (/^windmill_tower_/.test(name)) {
-        return /^windmill_tower_(ashlar|fieldstone|oak_)/.test(name) ? 'original' : 'supplemental';
-    }
+    if (/^windmill_tower_/.test(name)) return 'original';
     if (/^windmill_(sails_|linen_lattice_|bound_hems_|clench_nails_)/.test(name)) return 'trim';
     if (/^windmill_millwater_(churn|course|receiving_pool|tail_seam)$/.test(name)) return 'water';
     if (/^windmill_fitted_banks_(stone|iron|oak_frame)$/.test(name)) return 'extension';
@@ -32,8 +28,6 @@ export function millCollisions(nodes, worldGeometry, compact) {
                 for (const k of indices) triangles.push(start + k);
             } else {
                 const extras = { tag: 'wall', collision_shape: 'mesh' };
-                if (role === 'supplemental') extras.supplemental = true;
-                if (role === 'extension') extras.c19 = true;
                 solids.push({ name, ...compact(positions, indices, false), extras });
             }
         }

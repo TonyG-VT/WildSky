@@ -56,7 +56,8 @@ sim.updateFrames(6);
 surface(from, to, 'windmill_wheel');
 sim.updateFrames(0);
 
-surface([-58.625,2.892,-53.119], [-59.837,2.892,-54.709], 'water.tail.kerb');
+// c20 omits water.tail.kerb: the drawn bank in the island ground is the tail-race surface here.
+surface([-58.625,2.892,-53.119], [-59.837,2.892,-54.709], 'island.ground');
 surface([-34.229,0.903,-66.310], [-35.693,0.903,-67.673], 'water.meadow.keep-out');
 surface([-63.368,13.231,-69.785], [-63.952,13.231,-71.698], 'water.hill.keep-out');
 surface([-78.2828,20.33,-72.8988], [-78.2828,19.13,-72.8988], 'water.spring.rim');

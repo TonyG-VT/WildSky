@@ -42,7 +42,8 @@ it.each(['high', 'low'])('keeps the stream open without dropping unrelated keep-
     well.name = 'square.guard.keep-out';
     const world = buildIslandWorld(await loadAmmo(), collision, built.collisionBytes, [], [], ['square', 'water']);
     expect(world.ids.has('square.guard.keep-out')).toBe(true);
-    expect(world.ids.has('water.tail.kerb')).toBe(true);
+    // c20 omits water.tail.kerb (the drawn bank in the island ground edges the tail race), so check another water wall.
+    expect(world.ids.has('water.hill.kerb')).toBe(true);
     expect(world.ids.has('water.tail.keep-out')).toBe(false);
     expect(world.ray([-77.56, 12.15, -45.8], [-77.56, 12.15, -47.2]).hit).toBe(false);
 });

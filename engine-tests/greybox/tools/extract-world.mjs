@@ -7,6 +7,8 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import { missingSources } from './embedded.mjs';
+import { patchPosts, overhead } from './posts.mjs';
+import { outsideCove } from './cove.mjs';
 import { millCollisions } from './mill-collision.mjs';
 import { riverCollisions } from './river-collision.mjs';
 import { WORLD_PIECES, displayFiles } from '../src/world-pieces.mjs';
@@ -284,7 +286,6 @@ export async function extractWorld(root, lock) {
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
     const pieces = {}, meshes = [], shared = binaryPack(), islandTiers = {};
     const append = shared.append;
-    const deferred = [], recovered = [];
     const trunks = [], houses = [];
     const plantsId = Object.keys(WORLD_PIECES).find(id => WORLD_PIECES[id].lane === 'plants');
     const plantsFile = lock.entries[plantsId].files.find(f => /plants-game-v\d+\.json$/.test(f.path));
@@ -337,26 +338,38 @@ export async function extractWorld(root, lock) {
         }
         const doc = await io.readBinary(collisionBytes);
         const nodes = doc.getRoot().listNodes();
-        function appendSolid({name, extras, positions, indices}) {
+        function appendSolid(body) {
+            const solid = spec.lane === 'way-in' ? outsideCove(body) : body;
+            if (!solid) return;
+            const { name, extras, positions, indices } = solid;
             meshes.push({ lane:spec.lane, name, extras, positions:append(positions), indices:append(indices) });
         }
         if (mill) {
-            for (const solid of millCollisions(nodes, worldGeometry, compact)) {
-                if (solid.extras.supplemental) deferred.push(() => appendSolid(solid));
-                else if (solid.extras.c19) recovered.push(() => appendSolid(solid));
-                else appendSolid(solid);
-            }
+            millCollisions(nodes, worldGeometry, compact).forEach(appendSolid);
             continue;
         }
+        const stallDrawings = new Map(), hanging = [];
         if (source !== high) {
             const model = await io.readBinary(fs.readFileSync(path.join(root, high)));
+            if (spec.lane === 'square') {
+                for (const node of model.getRoot().listNodes()) {
+                    if (['SQ_dressing_cloth','SQ_dressing_rope'].includes(node.getName())) {
+                        for (const prim of node.getMesh().listPrimitives()) hanging.push(worldGeometry(node,prim));
+                    }
+                    if (node.getName() !== 'SQ_market_wood_stall') continue;
+                    const prims=node.getMesh().listPrimitives();
+                    if (prims.length !== 1) throw new Error('Review market wood primitives');
+                    stallDrawings.set(node.getName(),worldGeometry(node,prims[0]));
+                }
+                if (!stallDrawings.size || hanging.length !== 2) throw new Error('Review market wood source');
+            }
             for (const node of missingSources(spec.lane, model.getRoot().listNodes(), nodes)) {
                 const name = node.getName().slice(0, -10);
                 const extras = { ...node.getExtras(), c19: true };
                 for (const primitive of node.getMesh().listPrimitives()) {
                     const { positions, indices } = worldGeometry(node, primitive);
                     const solid = { name, extras, ...compact(positions, indices, false) };
-                    recovered.push(() => appendSolid(solid));
+                    appendSolid(solid);
                 }
             }
         }
@@ -373,7 +386,10 @@ export async function extractWorld(root, lock) {
             const ends = ['south','north'].map(side => nodes.find(n => n.getName() === 'crossing.clapper.pier.'+side).getWorldMatrix().slice(12,15));
             const slab = nodes.find(n => n.getName() === 'crossing.clapper.slab.collision');
             const clapper = {ends, width:slab.getExtras().collision_size[1]};
-            riverCollisions(banks,tiers.high.collisions,clapper).forEach(appendSolid);
+            // The tail has no raised stone. The tier's island ground is the bank,
+            // including the walk into the water. Never extrude a second ledge over it.
+            riverCollisions(banks,tiers.high.collisions,clapper)
+                .filter(s => s.name !== 'water.tail.kerb').forEach(appendSolid);
         }
         if (spec.lane === 'way-in') {
             for (const n of nodes.filter(n => n.getName() === 'spot.barrel' || /^perch-spot\.\d+$/.test(n.getName()))) {
@@ -422,7 +438,11 @@ export async function extractWorld(root, lock) {
                 }
                 const isHouse = spec.lane === 'houses';
                 const source = isHouse ? houseExterior(positions, indices, houses.find(h => name === h.name + '.collision')) : { positions, indices };
-                const packed = compact(source.positions, source.indices, isHouse || yard || turf);
+                const drawing = stallDrawings.get(node.getExtras().source_surface);
+                const trim = name === 'square.solid.dressing-rope.collision';
+                const full = drawing ? patchPosts(source,drawing) : trim ? overhead(source,hanging.splice(0)) : source;
+                if (drawing) stallDrawings.delete(node.getExtras().source_surface);
+                const packed = compact(full.positions, full.indices, isHouse || yard || turf);
                 // The ground is cut away below the houses' laid flags. At a door use its
                 // own step or flag where it is higher than the ground, below porch eaves.
                 if (isHouse) {
@@ -430,12 +450,13 @@ export async function extractWorld(root, lock) {
                     if (spots[door]) recordDoorstep(door, spots[door], spotFloors, packed);
                 }
                 if (yard || turf) recordFloors(spots, spotFloors, packed);
-                meshes.push({ lane: spec.lane, name: turf ? 'way.bank.turf' : yard ? 'roost.yard.bedding' : name.replace(/\.collision$/, ''), extras: (yard || turf) ? { collision_shape: 'mesh', tag: turf ? 'slide' : 'ground' } : node.getExtras(), positions: append(packed.positions), indices: append(packed.indices) });
+                appendSolid({ name: turf ? 'way.bank.turf' : yard ? 'roost.yard.bedding' : name.replace(/\.collision$/, ''),
+                    extras: (yard || turf) ? { collision_shape: 'mesh', tag: turf ? 'slide' : 'ground' } : node.getExtras(),
+                    ...packed });
             }
         }
+        if (stallDrawings.size || hanging.length) throw new Error('Missing matching stall collision');
     }
-    // New surfaces go after all legacy lanes to preserve the c18 packed offsets.
-    for (const appendExtra of [...deferred, ...recovered]) appendExtra();
     // Where the roost pavement or bank turf overlaps the island, stand on the upper surface.
     for (const terrain of Object.values(islandTiers)) {
         for (const [id, y] of Object.entries(spotFloors)) terrain.spotFloors[id] = Math.max(y, terrain.spotFloors[id] ?? -Infinity);

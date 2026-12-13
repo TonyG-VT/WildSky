@@ -1,0 +1,123 @@
+import { GraphNode, Vec3 } from 'playcanvas';
+import { expect, it, vi } from 'vitest';
+import type { ChildPose } from '../../src/core/child-pose.ts';
+import { footFloor, footPlacement } from '../../src/game/morning/foot-placement.ts';
+import { groundGait } from '../../src/game/morning/ground-gait.ts';
+import type { Cast } from '../../src/game/morning/island-world.mjs';
+
+function leg(rim: Vec3[] = []) {
+    const rig = new GraphNode(), thigh = new GraphNode(), calf = new GraphNode(), foot = new GraphNode();
+    rig.addChild(thigh);
+    thigh.addChild(calf);
+    calf.addChild(foot);
+    thigh.setLocalPosition(0.065, 0.65, 0);
+    calf.setLocalPosition(0, -0.28, 0.05);
+    foot.setLocalPosition(0, -0.28, -0.05);
+    const placement = footPlacement(rig, [foot], [0.09], [rim]);
+    const child: ChildPose = {
+        position: [0, 0, 0], velocity: [0, 0, 0], facing: 0, grounded: true, onStairs: false,
+        mode: 'ground', jumping: false, carried: null,
+    };
+    const stride = { speed: 1, duration: 1, cycles: 1, offset: 0 };
+    const gait = groundGait({ walk: stride, run: stride }).step(0, child);
+    const place = (drawn: number, floor: ReturnType<typeof footFloor>) => {
+        rig.setPosition(0, drawn, 0);
+        placement.place(1 / 60, child, gait, floor);
+        return foot.getPosition().clone();
+    };
+    return { child, gait, foot, place, placement };
+}
+
+it('holds the entire plant when the drawing moves off a step and the stair flag changes', () => {
+    const { child, place, foot } = leg();
+    child.onStairs = true;
+    const floor = vi.fn().mockReturnValueOnce({ y: 0.12, normal: [0, 0.96, -0.28] });
+    const start = place(0, floor), rotation = foot.getRotation().clone();
+    expect(start.y).toBeCloseTo(0.12 + 0.094 / 0.96, 5);
+    child.onStairs = false;
+    for (const y of [0.10, 0.25, 0.35, 0.22, -0.10]) {
+        child.position[1] = y;
+        expect(place(y, floor).distance(start)).toBeLessThan(0.00001);
+        expect(Math.abs(foot.getRotation().dot(rotation))).toBeCloseTo(1, 5);
+    }
+    expect(floor).toHaveBeenCalledTimes(1);
+});
+
+function steps(...heights: number[]) {
+    return footFloor({
+        ray([x, top, z], [, bottom]): Cast {
+            const y = heights.find(h => h <= top && h >= bottom);
+            return { hit: y !== undefined, id: 1, fraction: 0, point: [x, y ?? bottom, z], normal: [0, 1, 0] };
+        },
+    });
+}
+
+it.each([-0.25, -0.10, 0.10, 0.25])('lands on an untagged step %s m from the drawing', y => {
+    const { place } = leg();
+    expect(place(0, steps(y)).y - 0.09).toBeCloseTo(y + 0.004, 5);
+});
+
+it('chooses the nearest support when a higher surface is also in range', () => {
+    expect(steps(0.38, 0.22, -0.10)(new Vec3())?.y).toBe(-0.10);
+    expect(steps(0.38, 0.12, -0.23)(new Vec3())?.y).toBe(0.12);
+});
+
+it('keeps the last good floor on a missed landing and forgets it after a reset', () => {
+    const { gait, place, placement } = leg();
+    gait.planted[0] = false;
+    place(0, steps(0.15));
+    gait.planted[0] = true;
+    expect(place(-0.10, steps()).y).toBeCloseTo(0.244, 5);
+    placement.reset();
+    expect(place(0, steps(-0.10)).y).toBeCloseTo(-0.006, 5);
+});
+
+it('eases the swinging boot down to a lower tread before locking it', () => {
+    const { child, gait, place } = leg();
+    const start = place(0, steps(0));
+    child.velocity[2] = 1;
+    gait.clip = 'walk';
+    gait.span = 1;
+    gait.planted[0] = false;
+    // The second half of a one-second stride, approaching phase -0.155.
+    let previous = start.y;
+    for (let tick = 0; tick < 20; tick++) {
+        gait.feet[0] = -0.49 + tick / 60;
+        const y = place(0, steps(-0.20)).y;
+        expect(Math.abs(y - previous)).toBeLessThan(0.08);
+        previous = y;
+    }
+    gait.feet[0] = -0.15;
+    gait.planted[0] = true;
+    const landed = place(0, steps(-0.20));
+    expect(landed.y).toBeCloseTo(-0.20 + 0.094, 5);
+    expect(Math.abs(landed.y - previous)).toBeLessThan(0.02);
+});
+
+it('uses the last measured tread even if the ray misses partway through a swing blend', () => {
+    const { child, gait, place } = leg();
+    place(0, steps(0));
+    child.velocity[2] = 1;
+    gait.clip = 'walk';
+    gait.span = 1;
+    gait.planted[0] = false;
+    for (let tick = 0; tick < 18; tick++) {
+        gait.feet[0] = -0.46 + tick / 60;
+        const p = place(0, tick === 0 ? steps(0.20) : steps());
+        if (!tick) expect(p.y).toBeLessThan(0.294);
+    }
+    gait.feet[0] = -0.15;
+    gait.planted[0] = true;
+    expect(place(0, steps()).y).toBeCloseTo(0.294, 5);
+});
+
+it('keeps the heel clear of a higher edge as the foot starts to lift', () => {
+    const { gait, place } = leg([new Vec3(0, -0.09, -0.08)]);
+    const edge = (p: Vec3) => ({ y: p.z < -0.05 ? 0.06 : 0, normal: [0, 1, 0] });
+    const start = place(0, edge);
+    expect(start.y).toBeCloseTo(0.154, 5);
+    gait.clip = 'walk';
+    gait.planted[0] = false;
+    gait.feet[0] = gait.support + 0.01;
+    expect(place(0, edge).y).toBeCloseTo(start.y, 5);
+});

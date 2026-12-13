@@ -13,6 +13,7 @@ import { displayPose } from './display-pose.mjs';
 import { skeletonPose } from './skeleton-pose.ts';
 import { groundGait, type Footwork } from './ground-gait.ts';
 import { soleContact } from './sole-contact.ts';
+import { footFloor } from './foot-placement.ts';
 import { createTassel } from '../../actors/tassel/index.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import {
@@ -416,6 +417,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     const cameraAt = new Vec3();
     const world = await createMorningWorld(root, installed, shell.params.tier, [guide.root, orin.root]);
     const walk = new IslandWalk(world);
+    const floorAt = footFloor(world);
     const door = bakeryDoor(root, world);
     let move: ReturnType<typeof walk.child.findAction> = null;
     let input: ReturnType<typeof walkInput>;
@@ -896,13 +898,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
             blendedHip.add2(hipSamples[1], hipSamples[2]).mulScalar(3);
             hip.setLocalPosition(blendedHip.add(hipSamples[0]).add(hipSamples[3]).mulScalar(1 / 8));
         }
-        const floorY = frame.drawn[1];
-        soles.apply(dt, clip, floorY, frame.jumpPhase, ch.grounded ? ({ x, z }) => {
-            // A planted foot may be above or below the hips' step on a ramp.
-            const range = ch.onStairs ? 0.30 : 0.08;
-            const hit = world.ray([x, floorY + range, z], [x, floorY - range, z]);
-            if (hit.hit && hit.normal[1] >= Math.cos(35 * Math.PI / 180)) return { y: hit.point[1], normal: hit.normal };
-        } : undefined, ch, footwork);
+        soles.apply(dt, clip, frame.drawn[1], frame.jumpPhase, ch.grounded ? floorAt : undefined, ch, footwork);
         skeleton?.capture();
         if (ch.mode === 'climb') {
             carried.setLocalPosition(0.12, 0.72, -0.17);

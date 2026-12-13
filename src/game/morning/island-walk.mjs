@@ -49,6 +49,20 @@ export class IslandWalk {
         this.placement = { preserveLook };
     }
 
+    belowRescueHeight() {
+        return this.safe && this.child.pos[1] < Math.max(this.fellFrom, this.safe.position[1]) - 0.8;
+    }
+
+    supportedAround(radius) {
+        const ch = this.child, [x, y, z] = ch.pos;
+        for (const [dx, dz] of RING) {
+            const u = x + radius * dx, v = z + radius * dz;
+            const hit = this.world.ray([u, y + ch.o.stepUp, v], [u, y - ch.o.stepDown, v], ch.mask);
+            if (!hit.hit || ch.tiltHere(hit.normal) > ch.o.maxSlope) return false;
+        }
+        return true;
+    }
+
     checkFooting() {
         const ch = this.child;
         // Turning on a verified spot doesn't change the capsule's support.
@@ -59,16 +73,12 @@ export class IslandWalk {
         // A narrow path ends a fall, but a glancing hit or a foot wedged
         // between broken boards can register as grounded with no floor below.
         if (!ch.floorUnder(0.08)) return;
+        // Deep in the broken boards the centre ray can briefly hit a sliver.
+        // Keep timing the fall until the capsule itself has a landing.
+        if (this.fallTime && this.belowRescueHeight() && !this.supportedAround(ch.o.radius)) return;
         this.fallTime = 0;
-        // For a return, require support in eight directions 12 cm beyond
-        // the capsule, within one walkable step up or down.
-        const [x, y, z] = ch.pos;
-        const radius = ch.o.radius + 0.12;
-        for (const [dx, dz] of RING) {
-            const u = x + radius * dx, v = z + radius * dz;
-            const hit = this.world.ray([u, y + ch.o.stepUp, v], [u, y - ch.o.stepDown, v], ch.mask);
-            if (!hit.hit || ch.tiltHere(hit.normal) > ch.o.maxSlope) return;
-        }
+        // A return spot needs another 12 cm of floor beyond the capsule.
+        if (!this.supportedAround(ch.o.radius + 0.12)) return;
         this.safe = { position: ch.pos.slice(), yaw: ch.yaw };
     }
 
@@ -87,7 +97,7 @@ export class IslandWalk {
         if (ch.mode !== 'air' && !this.fallTime) return;
         if (!this.fallTime) this.fellFrom = ch.pos[1];
         this.fallTime += dt;
-        if (this.safe && this.fallTime >= 1.95 && ch.pos[1] < Math.max(this.fellFrom, this.safe.position[1]) - 0.8) {
+        if (this.fallTime >= 1.95 && this.belowRescueHeight()) {
             this.place(this.safe.position, this.safe.yaw, true);
             this.drive.block(sample);
             this.respawned = true;

@@ -13,7 +13,7 @@
 //   the village", 2026-12-06): an island about 150 m across, the hill about 12 m above the town at the north-west,
 //   the water along the north side and over the north rim, the dock on the east edge, at least twenty houses.
 // - The way in: the passed dock and way-in drawings (03a to 03c): a boardwalk about 2 m wide and 4 m long over a
-//   notch in the rim with a gap of about 0.8 m, three crate steps 0.6 m each up to the rise's top at 1.8 m, a grassy
+//   notch in the rim with a seven-block gap (1.40 m), three crate steps 0.6 m each up to the rise's top at 1.8 m, a grassy
 //   bank of about 30 degrees down to the path.
 // - The square, stalls, scale and well, the houses (four kinds), the map room: the passed drawings' words
 //   (island-refs work/codex-square, codex-houses-*, codex-maproom prompts).
@@ -126,7 +126,7 @@ function outwardSkirt(faces) {
 // crate steps up against the rise's retaining face, the rise's flat top, and the grassy bank down to the path.
 export const WAY = {
     z0: 12, z1: 14,                                  // the boardwalk's width (2 m), on the pier's line
-    board: { x0: 18, x1: 22, y: 0, gap: [19.6, 20.4], rail: 12.0 },
+    board: { x0: 18, x1: 22, y: 0, gap: [19.30, 20.70], rail: 12.0 },
     notch: { x0: 19, x1: 21 },                       // the cleft between the island and the spur
     landing: { x0: 15.9, x1: 19 },
     crates: [{ x0: 14.7, x1: 15.9, top: 0.6 }, { x0: 13.5, x1: 14.7, top: 1.2 }, { x0: 12.3, x1: 13.5, top: 1.8 }],

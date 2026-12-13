@@ -4,14 +4,14 @@
  "frame": "metres, glTF axes (+Y up); the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south",
  "files": {
   "haven-greybox.glb": {
-   "bytes": 4263960,
-   "sha256": "4ddf161b8ab6eb68d060b6ac15d81c5207c5f7eeaf57cffeee425de185ff6afc",
+   "bytes": 4263964,
+   "sha256": "7b46966835a5dd8063cbc3695ccb299200958994f90a1734426096dd76bc6e84",
    "parts": 671,
    "collision_nodes": 380
   },
   "haven-runtime.glb": {
    "bytes": 50640,
-   "sha256": "9d8076fed8989872735f2d988152d03c9be01e78fab9b24fba07659999b674a9",
+   "sha256": "d5c9d18925752b6c6c804316d9b17a0aa20bace1fc178caecaa399334ab0e9c4",
    "parts": 3,
    "collision_nodes": 0
   },
@@ -53,7 +53,7 @@
   },
   "aw-haven-island-v25": {
    "version": "40.1.0",
-   "sha256": "b3a7ba2bcf0c8047a63727051d3f91b48ad19f771d34c6ea8c9a31c93067afc8",
+   "sha256": "e63c933aeac2a8611f17133bf84c94da5fda26b54b70a2750d4902a3dfda3ffc",
    "drawn": {
     "place": "anchor.roost",
     "lane": "island",
@@ -68,7 +68,7 @@
   },
   "aw-haven-way-in": {
    "version": "25.0.0",
-   "sha256": "ad1c41cec1cc826aadb74a9c658bc826d15529ef125072c285cca34206a4a619",
+   "sha256": "1ba8b8c11bef78692a55691cbd5d5a0837ef8cc995f4ad621495bb6ddfa9dee3",
    "drawn": {
     "place": "anchor.roost",
     "lane": "way-in",
@@ -527,8 +527,8 @@
    "islandTiers": {
     "high": {
      "file": "haven-island-collision-high.bin",
-     "sha256": "bffa273b25a2109274940cd8344e14971a2ff7c608b344ea18820436160c484c",
-     "bytes": 5477208,
+     "sha256": "4bc5619f78485c0e9dc9a0dcdaca96fc63f2a26e10fedbe2b68eaa7b3488e380",
+     "bytes": 5497944,
      "scatterHeights": {
       "file": "haven-plant-heights-high.bin",
       "sha256": "1d073c670e243a04ae0c5885ba6f6b1a88a4c1330cea8d85f69da3b9453b92a4",
@@ -537,8 +537,8 @@
     },
     "low": {
      "file": "haven-island-collision-low.bin",
-     "sha256": "2d3f3d8924b3ce08f007017360359928c93dd057f11561d29e05a2d603a5729b",
-     "bytes": 3575148,
+     "sha256": "f91eda1bd62b8a3f7de63c52e363f073073a635576cacdc38053da68e12072b4",
+     "bytes": 3595272,
      "scatterHeights": {
       "file": "haven-plant-heights-low.bin",
       "sha256": "95376c9733042b492fd981cb51840b1325c74fafd2f71f50bb0b6d67af6c418a",
@@ -776,8 +776,8 @@
     "x1": 22,
     "y": 0,
     "gap": [
-     19.6,
-     20.4
+     19.3,
+     20.7
     ],
     "rail": 12
    },

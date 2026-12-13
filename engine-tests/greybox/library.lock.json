@@ -247,13 +247,13 @@
       ]
     },
     "aw-haven-island-v25": {
-      "version": "40.1.0",
+      "version": "40.2.0",
       "kind": "model",
       "title": "Highwind Haven's floating island, carved ground, summit and riverbed",
-      "record_sha256": "a4d7b68b72f9a8a1a54263ccc8a241d20d1114fe2c917d12a852cd8633188f56",
-      "library_commit": "93bfa570b22d0abbe5ffb387001c53c09dcbc18c",
+      "record_sha256": "38ff7f18b63ef7de2d43019ad0aab00e8ef919f9887928a9e75b887674949574",
+      "library_commit": "bcbb3a9bd10214480cbb64b39f62816c7674a0a6",
       "library_dirty": false,
-      "used_at": "2026-12-12T21:33:48.697Z",
+      "used_at": "2026-12-13T04:17:11.925Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -279,16 +279,16 @@
         {
           "path": "library/aw-haven-island-v25/island-v40-low.glb",
           "role": "game-ready",
-          "bytes": 121000392,
-          "sha256": "4e1b2474dba40b99185f8d989ea924af7d611f5b72fa4bc22f274be41cd40a3e",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r20/soft/island-v40-low.glb"
+          "bytes": 123379832,
+          "sha256": "13bd61e0916ae3cd20845b9dc403a35c461222104edcad6c3b79a55038d6c6b6",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r21/engine-tests/greybox/library/aw-haven-island-v25/island-v40-low.glb"
         },
         {
           "path": "library/aw-haven-island-v25/island-v40.glb",
           "role": "game-ready",
-          "bytes": 170368000,
-          "sha256": "b3a7ba2bcf0c8047a63727051d3f91b48ad19f771d34c6ea8c9a31c93067afc8",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r20/soft/island-v40.glb"
+          "bytes": 174368748,
+          "sha256": "e63c933aeac2a8611f17133bf84c94da5fda26b54b70a2750d4902a3dfda3ffc",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r21/engine-tests/greybox/library/aw-haven-island-v25/island-v40.glb"
         },
         {
           "path": "library/aw-haven-island-v25/porches-v19.json",
@@ -523,13 +523,13 @@
       ]
     },
     "aw-haven-way-in": {
-      "version": "25.0.0",
+      "version": "25.1.0",
       "kind": "model",
       "title": "Dock, boardwalk, bank and roost yard",
-      "record_sha256": "23c869cb6d602039613efd638da7e760aa0ba0d5ca80de3cf00be2a660ac499c",
-      "library_commit": "cb44636da8b23549c831ba352da994700199072e",
-      "library_dirty": true,
-      "used_at": "2026-12-12T14:01:35.963Z",
+      "record_sha256": "9344e57fe86f09d31cb31cf69d05a302297dc8f5c4409e472662a0d1ab26b5e5",
+      "library_commit": "bcbb3a9bd10214480cbb64b39f62816c7674a0a6",
+      "library_dirty": false,
+      "used_at": "2026-12-13T04:17:12.332Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -541,16 +541,16 @@
         {
           "path": "library/aw-haven-way-in/way-in-high.glb",
           "role": "game-ready",
-          "bytes": 87559612,
-          "sha256": "ad1c41cec1cc826aadb74a9c658bc826d15529ef125072c285cca34206a4a619",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/way-in/9c67867ceed442e2/way-in-high.glb"
+          "bytes": 91114700,
+          "sha256": "1ba8b8c11bef78692a55691cbd5d5a0837ef8cc995f4ad621495bb6ddfa9dee3",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r21/engine-tests/greybox/library/aw-haven-way-in/way-in-high.glb"
         },
         {
           "path": "library/aw-haven-way-in/way-in-low.glb",
           "role": "game-ready",
-          "bytes": 68142636,
-          "sha256": "2f6fa0bb67c356250457e585d45f6ef2f3ed3d4f819f01274086a7a48a6ec768",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/way-in/9c67867ceed442e2/way-in-low.glb"
+          "bytes": 71369676,
+          "sha256": "f98bbca9389cc286c2921436c9c8b2cf6c256d78bad18ab4ceba202b1a84414a",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r21/engine-tests/greybox/library/aw-haven-way-in/way-in-low.glb"
         },
         {
           "path": "library/aw-haven-way-in/way-in-v9r15-collision.glb",

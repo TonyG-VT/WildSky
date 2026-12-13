@@ -115,6 +115,30 @@ it.each([0.12, 1])('only restarts the clock on a supported jump from a lower flo
     else expect(returns).toHaveLength(1);
 });
 
+// A jump can land on the rounded contact of the capsule, outside a
+// crate's vertical projection. Repeat it on a beam with the same profile
+// to prove the rounded contact alone does not call off a rescue.
+it.each([[5, 1], [8, 1], [11, 1], [8, 0.12]])('hops down after %i ticks to a rim of half-width %f', async (approach, width) => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([1, 0.5, 1]), { pos: [0, -0.5, 0] });
+    world.add(world.box([width, 0.5, 0.4]), { pos: [0, -1.1, 1.4] });
+    const walk = new IslandWalk(world);
+    walk.place([0, 0.01, 0], 0);
+    const returns = [];
+    for (let i = 0; i < 180; i++) {
+        const { child } = walk.step(dt, { ...(i < approach + 11 ? forward : idle), jump: i === approach }, null);
+        if (i === 30) expect(child.jumping).toBe(true);
+        if (walk.respawned) returns.push(i - approach);
+        if (i === 100 || (i > 100 && width === 1)) {
+            expect(child.grounded).toBe(true);
+            expect(child.position[1]).toBeLessThan(-0.5);
+            expect(child.position[2]).toBeGreaterThan(1.5);
+        }
+    }
+    expect(returns).toEqual(width === 1 ? [] : [117]);
+    expect(walk.safe?.position[1]).toBeCloseTo(0, 2);
+});
+
 it('keeps a level jump at a platform edge on the platform', async () => {
     const world = new AmmoWorld(await loadAmmo());
     world.add(world.box([1, 0.5, 1]), { pos: [0, -0.5, 0] });

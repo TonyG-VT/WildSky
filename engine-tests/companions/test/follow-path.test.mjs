@@ -324,3 +324,19 @@ test('a partial route on the upper ledge does not restart a blocked follower', (
     child.pos = [2, 0, 0];
     assert.notDeepEqual(terrainWaypoint(flock.world, a, flock.trail, child, [2, 0, 0], 3), a.pos);
 });
+
+test('a narrow ledge beside a drop leaves room for both treads before turning to wait', () => {
+    const flock = island();
+    // The centreline and the direction toward the boy are both supported.
+    // Only the right wheels would leave the level approach.
+    flock.world.baseHeight = (x, z) => x > 0.1 && z >= 1.2 ? -1.8 : 0;
+    const [a] = flock.agents;
+    a.plan = { direct: true, corners: [] };
+    a.pos = [0, 0, 0.83];
+    a.proposed = [0, 0, 0.88];
+    const child = { pos: [-1, -0.6, 3], yaw: 0, vel: [0, 0, 1] };
+    flock.moveOnTerrain(a, child, 0.05);
+    assert.deepEqual(a.proposed, a.pos);
+    assert.equal(a.plan.ledge, true);
+    assert.deepEqual(a.look, child.pos);
+});

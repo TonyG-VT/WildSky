@@ -596,8 +596,15 @@ export class GearlingFlock {
             if (!angle && downhill && agent.pos[1] - child.pos[1] > s.maxDrop
                 && Math.abs(point[1] - agent.pos[1]) < s.collisionSkin) {
                 const ahead = add(point, mul(unitH(sub(child.pos, point)), s.trailLookAhead));
-                const support = this.world.groundAt(ahead[0], ahead[2], point[1]);
-                if (!support || point[1] - support.y > s.maxDrop) {
+                // The child can be diagonally across the gap. Check each
+                // tread along the actual approach before turning to face him.
+                const drive = unitH(move);
+                const axle = add(point, mul(drive, s.trailLookAhead));
+                const side = mul(rotateH(drive, 90), s.wheelTrack / 2 + s.wheelRadius);
+                if ([ahead, add(axle, side), sub(axle, side)].some(p => {
+                    const support = this.world.groundAt(p[0], p[2], point[1]);
+                    return !support || point[1] - support.y > s.maxDrop;
+                })) {
                     agent.plan.wait = agent.plan.ledge = true;
                     agent.look = child.pos;
                     agent.commandSpeed = 0;

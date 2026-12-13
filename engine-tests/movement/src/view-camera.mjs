@@ -14,7 +14,7 @@
 // Solid walls shorten the arm. A deck uses its level reference frame. A low overhead or
 // close side wall can displace the eye while the lens still keeps a view of the way ahead.
 import { G } from './ammo-world.mjs';
-import { CAM_MASK } from './camera.mjs';
+import { CAM_MASK as SOLIDS } from './camera.mjs';
 import { add, sub, dot, len, mul, norm, dirOf, toWorld, toLocal, qYaw, headingOfQ, wrapDeg, angleBetween, DEG, clamp, IDENTITY } from './math.mjs';
 
 export const DISTANCES = [3.5, 4.25, 5.0];
@@ -28,6 +28,9 @@ const LOOK_UP_CAP = 38; // degrees. The most the close walking view is allowed t
 // 0.52 m from the chest still sits in the shoulder, and from there a 38° look
 // puts the hood above the picture. Step out along the open rail when it is clear.
 const CLOSE_CLEAR = 0.66;
+const CAM_MASK = SOLIDS | G.CAMERA_ONLY;
+const EYE_ACCEL = 220; // m/s². At 60 Hz a step can change by 6.11 cm.
+const LOOK_SPEED = 119; // degrees/s, including simultaneous pan and tilt
 
 export class ViewCamera {
     constructor(world, opts = {}) {
@@ -150,6 +153,9 @@ export class ViewCamera {
         this.coverPitch = null;
         this.thinSide = null;
         this.eyeVelocity = null;
+        this.dragging = false;
+        this.holdOutside = false;
+        this.clearTime = 0;
         this.hy = l[1];
         this.hv = 0;
         this.dist = Math.hypot(this.o.distance, this.o.height - this.o.look);
@@ -343,8 +349,13 @@ export class ViewCamera {
     // until the lens is outside the body and the crown still fits a 38° look.
     // stick is false for the low-view candidate: that point is not the eye.
     outsideChild(pos, look, heading, dt = 0, stick = true) {
+        // Above the chest a short arm can still pass through the hood. Keep
+        // its current height while stepping out. Forcing the low ring here
+        // used to drop the eye nearly half a metre on the garden walk-out.
+        const high = !this.lowMix && stick && dt > 0 && this.pose && !this.wasCovered &&
+            pos[1] > look[1] + 0.12 && this.bodyFlat(pos, look) < EYE_CLEAR;
         // A hair past the floor, so the last bit of a square root cannot land inside it.
-        if (len(sub(pos, look)) >= EYE_CLEAR + 0.001) {
+        if (!high && len(sub(pos, look)) >= EYE_CLEAR + 0.001) {
             // A low-view candidate is not the eye. Forgetting the bearing here
             // lets the garden's two clear bearings trade places again next frame.
             if (stick) this.ringSign = 0;
@@ -363,6 +374,7 @@ export class ViewCamera {
         const place = (bearing, yOff) => {
             const rise = (1.46 - this.o.look) - yOff;
             let ring = Math.sqrt(Math.max(0.04, (EYE_CLEAR + 0.004) * (EYE_CLEAR + 0.004) - yOff * yOff));
+            if (high && yOff > 0) ring = EYE_CLEAR + 0.004;
             if (Math.atan2(rise, ring) / DEG > 63) ring = Math.min(1.05, rise / Math.tan(63 * DEG));
             const candidate = [look[0] + ring * Math.sin(bearing), look[1] + yOff, look[2] + ring * Math.cos(bearing)];
             if (len(sub(candidate, look)) < EYE_CLEAR - 1e-4) return null;
@@ -375,6 +387,7 @@ export class ViewCamera {
             return candidate;
         };
         const heights = [dropped, clamp(dropped + 0.18, -0.2, 0.12), 0];
+        if (high) heights.unshift(pos[1] - look[1]);
         const pick = (limit) => {
             for (const yOff of heights) {
                 for (let turn = 0; turn <= 180; turn += 8) {
@@ -1152,6 +1165,169 @@ export class ViewCamera {
         return contact;
     }
 
+    // The rendered shell can be outside the walking hull. A clear lens on
+    // the far side of a projecting tool is still a blocked picture. Test
+    // both the hood and upper body, stopping short of the body itself.
+    sightBlocked(eye, feet) {
+        for (const height of [1.35, 0.95, 0.60]) {
+            const toEye = sub(eye, add(feet, [0, height, 0]));
+            const d = len(toEye);
+            if (d <= 0.18) continue;
+            const hit = this.w.ray(eye, sub(eye, mul(toEye, 1 - 0.18 / d)), CAM_MASK);
+            // The swing of an open door can hide the child well before
+            // the arm hits the door. Its moving hull already follows it.
+            if (hit.hit && (this.w.groupOf(hit.id) === G.CAMERA_ONLY ||
+                this.w.infoOf(hit.id)?.part?.endsWith('.door'))) return true;
+        }
+        return false;
+    }
+
+    // With a projecting tool behind the child there may be no room
+    // on the rear line. Take the closest reachable arc from the LAST
+    // clear bearing, and let the usual follow reclaim it on the way out.
+    roomToTurn(goal, look, feet, dt) {
+        const distance = 1.92;
+        if (this.bodyFlat(goal, look) >= distance || !this.w.contactsOf(
+            this.w.sphereShape(distance), look, G.CAMERA_ONLY, 'lens|' + distance).length) return goal;
+        const old = sub(this.pose.pos, this.previousLook);
+        const yaw = Math.atan2(old[0], old[2]) / DEG;
+        const wanted = sub(goal, look);
+        const angle = angleBetween(yaw, Math.atan2(wanted[0], wanted[2]) / DEG);
+        const spin = clamp(angle, -100 * dt, 100 * dt);
+        const mask = CAM_MASK | G.THIN;
+        for (const offset of [spin, 0, -spin, -3 * spin, -6 * spin, -12 * spin, -20 * spin]) {
+            const point = add(look, mul(dirOf(yaw + offset), distance));
+            point[1] += 0.29;
+            if (!this.w.sweepSphere(look, point, this.o.radius + 0.035, mask).hit &&
+                !this.w.sweepSphere(this.pose.pos, point, this.o.radius, mask).hit &&
+                !this.sightBlocked(point, feet)) return point;
+        }
+        // Where the post closes the arc, hold the last good picture
+        // until the body clears it instead of cutting straight to the hood.
+        if (this.bodyFlat(this.pose.pos, feet) > 1.56 && this.bodyFlat(this.pose.pos, feet) < 2.1 &&
+            !this.sightBlocked(this.pose.pos, feet) &&
+            !this.w.ray(this.pose.pos, look, mask).hit) return this.pose.pos;
+        return goal;
+    }
+
+    // After a corner correction the goal can be on the other side of a
+    // wall, or a different point on the short ring. Brake on the approach.
+    // Every accepted step reserves enough clear space to stop on that line
+    // even if the next goal reverses completely.
+    followStep(goal, look, target, dt, manual) {
+        const feet = target.pos;
+        const from = this.pose.pos;
+        const prior = mul(this.eyeVelocity ?? [0, 0, 0], dt);
+        const change = (this.lowMix > 0.9 && this.bodyFlat(from, feet) < 0.95 ? 110 : EYE_ACCEL) * dt * dt;
+        // Turning rapidly on a short arm can orbit faster than the lens
+        // can pan. Keep pace with the child, limiting only the orbit.
+        const original = goal;
+        if (this.w.hasCameraFaces && !manual && !target.fallSpeed && !target.climbing)
+            goal = this.roomToTurn(goal, look, feet, dt);
+        const flat = this.bodyFlat(goal, look);
+        if (flat < 1.3 && this.bodyFlat(from, this.previousLook) < 1.3 && !this.fallLedge) {
+            const a = sub(from, this.previousLook), b = sub(goal, look);
+            const yaw = Math.atan2(a[0], a[2]) / DEG;
+            const spin = angleBetween(yaw, Math.atan2(b[0], b[2]) / DEG);
+            const budget = 120 * dt + 1e-6;
+            if (Math.abs(spin) > budget) {
+                const orbit = dirOf(yaw + clamp(spin, -budget, budget));
+                const point = [look[0] + orbit[0] * flat, goal[1], look[2] + orbit[2] * flat];
+                goal = point;
+            }
+        }
+        const wanted = sub(goal, from);
+        const maxSpeed = 12;
+        const desired = mul(wanted, Math.min(1, maxSpeed * dt / Math.max(1e-8, len(wanted))));
+        const delta = sub(desired, prior);
+        let step = add(prior, mul(delta, Math.min(1, change / Math.max(1e-8, len(delta)))));
+        // A fast approach also has to stop before it loses the crown.
+        // Reserve headroom as the eye descends under a beam, using the
+        // full braking path at the current pitch.
+        const speed = len(step);
+        const mask = CAM_MASK | G.THIN;
+        const stopping = Math.ceil(speed / change);
+        const travel = stopping * (speed - (stopping - 1) * change / 2);
+        // The ordinary sweep already checked an unchanged, one-step move.
+        // Probe again after a ring correction or when we need braking room.
+        if (speed > 1e-8 && (stopping > 1 || this.w.hasCameraFaces || len(delta) > change ||
+            original !== goal)) {
+            const end = add(from, mul(step, travel / speed));
+            const hit = this.w.sweepSphere(from, end, this.o.radius, mask);
+            let safe = hit.hit ? Math.max(0, travel * hit.fraction - 0.001) : travel;
+            if (this.lowMix > 0.30 && this.pose.pitch < -15 && step[1] < 0) {
+                const upper = Math.tan(this.pose.pitch * DEG + Math.atan(0.79 * Math.tan(this.o.fov * DEG / 2)));
+                const crown = feet[1] + 1.46;
+                const left = from[1] + this.bodyFlat(from, feet) * upper - crown;
+                const remaining = end[1] + this.bodyFlat(end, feet) * upper - crown;
+                if (remaining < 0 && left > remaining)
+                    safe = Math.min(safe, travel * Math.max(0, left) / (left - remaining));
+            }
+            if (safe < travel) {
+                // Invert the discrete stopping distance for the space left.
+                const ticks = Math.max(1, Math.ceil(Math.sqrt(0.25 + 2 * safe / change) - 0.5));
+                const allowed = safe / ticks + (ticks - 1) * change / 2;
+                step = mul(step, Math.min(1, allowed / speed));
+                if (len(sub(step, prior)) > change)
+                    step = mul(prior, Math.max(0, 1 - change / Math.max(1e-8, len(prior))));
+            }
+        }
+        let next = add(from, step);
+        // A chord across the short ring can cut the hood. Carry the old
+        // bearing along with the child if the new one has no room yet.
+        const minRadius = Math.max(EYE_CLEAR, this.pose.dist - PULL_SPEED * dt);
+        if (!this.fallLedge && len(sub(next, look)) < minRadius && !this.raisedCover && this.lowMix < 0.001) {
+            const arm = sub(next, look);
+            const outside = add(look, mul(norm(arm), minRadius + 0.0001));
+            if (len(sub(sub(outside, from), prior)) <= 0.064 * (60 * dt) ** 2 &&
+                !this.w.sweepSphere(from, outside, this.o.radius, mask).hit) next = outside;
+        }
+        if (this.w.hasCameraFaces) {
+            // A gap in the walking hull can send the target under the
+            // island. Brake outside even if the ray to the hood is still clear.
+            const dropping = target.fallSpeed > 1 && !this.w.ray(look, add(look, [0, -20, 0]), CAM_MASK).hit;
+            const blocked = dropping || this.sightBlocked(next, feet);
+            if (blocked || this.holdOutside) {
+                this.clearTime = blocked ? 0 : this.clearTime + dt;
+                this.holdOutside = this.clearTime < 0.10;
+                if (this.holdOutside) {
+                    const carried = add(from, sub(look, this.previousLook));
+                    if (len(prior) > change) {
+                        const stop = add(from, mul(prior, 1 - change / len(prior)));
+                        if (!this.w.sweepSphere(from, stop, this.o.radius, mask).hit) return stop;
+                    }
+                    if (!dropping && !this.fallLedge && !this.sightBlocked(carried, feet) &&
+                        !this.w.sweepSphere(from, carried, this.o.radius, mask).hit) return carried;
+                    return from;
+                }
+            }
+        }
+        return next;
+    }
+
+    // Cap the angle between the actual forward vectors. Capping just pitch
+    // leaves the large pan from a short shoulder change unconstrained.
+    turnLens(pos, aim, dt) {
+        const before = sub(this.pose.look, this.pose.pos);
+        const wanted = sub(aim, pos);
+        const oldPitch = Math.atan2(before[1], Math.hypot(before[0], before[2]));
+        const flat = Math.hypot(wanted[0], wanted[2]);
+        const pitch = Math.atan2(wanted[1], flat);
+        const tilt = BEAM_LEVEL_SPEED * DEG * dt;
+        const nextPitch = clamp(pitch, oldPitch - tilt, oldPitch + tilt);
+        const yaw = Math.atan2(before[0], before[2]) / DEG;
+        const pan = angleBetween(yaw, Math.atan2(wanted[0], wanted[2]) / DEG);
+        // dot(old, new) = sin(p)sin(q) + cos(p)cos(q)cos(pan).
+        // Reserve the pitch change for framing, then spend the remaining
+        // angle on pan without changing the height of the aim.
+        const cosPan = (Math.cos(LOOK_SPEED * DEG * dt) - Math.sin(oldPitch) * Math.sin(nextPitch))
+            / Math.max(1e-8, Math.cos(oldPitch) * Math.cos(nextPitch));
+        const limit = Math.acos(clamp(cosPan, -1, 1)) / DEG;
+        if (Math.abs(pan) <= limit && nextPitch === pitch) return aim;
+        const direction = dirOf(yaw + clamp(pan, -limit, limit));
+        return [pos[0] + flat * direction[0], pos[1] + flat * Math.tan(nextPitch), pos[2] + flat * direction[2]];
+    }
+
     /** One drawn frame. target: { pos (drawn feet, world), yaw (world), moving, turning, frame, framePose };
      * input: { lookYaw, lookPitch } in degrees since the last frame, held (a mouse button is down on the picture). */
     update(dt, target, input = {}) {
@@ -1251,11 +1427,16 @@ export class ViewCamera {
         const hard = this.pitchExtra ? this.boomClearance(lookW, dir, full, o.radius) : basePath;
         const soft = this.boomClearance(lookW, dir, full, o.radius + 0.14);
         this.fallLedge = this.leavingLedge(target);
-        const ahead = this.clearanceAhead(lookW, heading, pitch, full, dt, target.onStairs, target.jumping);
+        const forecast = this.clearanceAhead(lookW, heading, pitch, full, dt, target.onStairs, target.jumping);
+        // Stepping over the top of a ladder is not a walk into the roof.
+        // The speculative wider sweep starts in the parapet. Keep the real
+        // swept rear arm and let it follow the animated rise and step over.
+        const climbing = target.climbing && !held && !this.settling;
+        const ahead = climbing ? full : forecast;
         const stop = hard.distance >= full ? full : Math.max(0.02, hard.distance - 0.008);
         const resting = !target.moving && !target.turning && !held && !this.settling;
         const roomy = hard.distance >= full && resting;
-        const preferred = Math.min(stop, roomy ? full :
+        const preferred = Math.min(stop, roomy || climbing ? full :
             Math.max(0.82, soft.distance >= full ? full : soft.distance - o.margin), ahead);
         if (first) this.dist = preferred;
 
@@ -1404,7 +1585,7 @@ export class ViewCamera {
         this.appliedWallOffset = pan;
         pos = this.openShoulder(pos, lookW, right, heading, pitch0, full, ahead, hard.distance, dt,
             !held && !target.onStairs && !this.fallLedge && Math.abs(this.tilt) < 0.5 && Math.abs(this.lookYaw) < 0.5);
-        const freeFollow = !held && !target.onStairs && !this.fallLedge &&
+        const freeFollow = !climbing && !held && !target.onStairs && !this.fallLedge &&
             Math.abs(this.tilt) < 0.5 && Math.abs(this.lookYaw) < 0.5;
         const followWall = freeFollow && this.besideOpenWall(lookW);
         const freeShoulder = followWall && this.lowMix < 0.05;
@@ -1514,7 +1695,6 @@ export class ViewCamera {
             pos = this.sweepEyeStep(pos, lookW, heading, dt, held || this.settling);
             pos = this.outsideChild(pos, lookW, heading, dt);
             pos = this.holdCrown(pos, lookW, target.pos, dt, held);
-            this.eyeVelocity = mul(sub(pos, this.pose.pos), 1 / dt);
             pos = this.rescueEye(pos, target.pos);
         } else {
             // A blocked first cast can leave the lens on the pivot, too close
@@ -1524,6 +1704,13 @@ export class ViewCamera {
             pos = this.rescueEye(pos, target.pos);
         }
         pos = this.clearLens(pos, lookW, dt);
+        // A new grab takes over immediately, including a look from a ledge.
+        const grab = held && !this.dragging;
+        this.dragging = held;
+        if (this.pose && dt > 0) {
+            if (!grab) pos = this.followStep(pos, lookW, target, dt, held || this.settling);
+            this.eyeVelocity = grab ? null : mul(sub(pos, this.pose.pos), 1 / dt);
+        }
         // Compose from the eye that actually cleared the wall. The radial
         // cast may clear in one tick while the swept eye moves continuously.
         const eyeDistance = len(sub(pos, lookW));
@@ -1537,7 +1724,7 @@ export class ViewCamera {
         const compact = this.lowMix * clamp((1.45 - eyeDistance) / 0.65, 0, 1);
         // A nearby wall can push the eye sideways. Keep both shoulders inside a tablet-width shot.
         const lean = clamp(dot(sub(pos, lookW), right), -0.32, 0.32);
-        const sightPan = this.displayPan + (lean - this.displayPan) * compact;
+        const sightPan = this.displayPan + (0.25 * lean - this.displayPan) * compact;
         // Turn the picture toward open ground without a one-frame aim shift.
         const baseLimit = Math.min(1.10, eyeDistance * 0.445);
         // Only a long arm beside a long facade gets the extra shift. A short
@@ -1679,9 +1866,12 @@ export class ViewCamera {
         const manual = held || Math.abs(this.tilt) >= 0.5 || Math.abs(this.lookYaw) >= 0.5;
         const tightFall = this.fallLedge && target.fallSpeed > 1.25 && distance < 0.97 * full;
         const aim = this.fallLook(dt, pos, lensLook, target.pos[1] + o.look, tightFall, manual);
-        const framed = manual ? aim : this.keepHead(pos, aim, target.pos);
+        const desiredLook = manual ? aim : this.keepHead(pos, aim, target.pos);
+        const framed = !grab && this.pose && dt > 0 ? this.turnLens(pos, desiredLook, dt) : desiredLook;
+        const forward = norm(sub(framed, pos));
+        const actualPitch = Math.asin(clamp(forward[1], -1, 1)) / DEG;
         this.previousLook = lookW;
-        this.pose = { pos, look: framed, up: [0, 1, 0], fov: o.fov, yaw: heading, pitch: -(lensPitch + this.fallAim),
+        this.pose = { pos, look: framed, up: [0, 1, 0], fov: o.fov, yaw: heading, pitch: manual ? actualPitch : Math.min(LOOK_UP_CAP, actualPitch),
             dist: eyeDistance, full, tilt: this.tilt, lookYaw: this.lookYaw, settling: this.settling, baseVel: this.baseVel,
             behind: wrapDeg(this.baseYaw + this.lastHeading), dt, frame: this.frames };
         return this.pose;

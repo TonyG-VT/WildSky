@@ -183,9 +183,13 @@ export async function createMorningWorld(root: Entity, installed: Entity[], tier
     });
     // The house structural colliders omit hanging shop signs. Their rendered meshes
     // are independent rigid boards and can pass directly between a child and the lens.
-    const signs = installed.flatMap((model) =>
+    const trim = installed.flatMap((model) =>
         (model.findComponents('render') as RenderComponent[]).flatMap((r) => {
             const sign = [r.entity.name, r.entity.parent?.name].find((name) => name?.endsWith('_sign_board'));
+            // The walking hull omits the hearth tools and the outside of the landing rock.
+            // Use the installed tier’s actual triangles. The moving door keeps its own hull.
+            if (/^(bakery_(iron|brass|wood|cloth|inside_hearth)|way_rock_rock|island\.rock\.near)$/.test(r.entity.name))
+                return surfaces(r).map((part) => ({ ...part, cameraOnly: true }));
             return sign ? surfaces(r, sign) : [];
         }),
     );
@@ -197,7 +201,7 @@ export async function createMorningWorld(root: Entity, installed: Entity[], tier
         structureIndex.collision,
         new Uint8Array(bytes),
         terrain,
-        [...trees, ...signs, ...lampParts],
+        [...trees, ...trim, ...lampParts],
         lanes,
     );
     fixtures(root, world);

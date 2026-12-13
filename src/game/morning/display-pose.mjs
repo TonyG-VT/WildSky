@@ -28,8 +28,8 @@ export function displayPose(previous, current, fraction, world) {
     // At a corner the straight chord between two solved poses may cut a wall. In that case
     // the caller draws the current physics result for the rest of this interval.
     if (world.depth(center, radius, DEFAULTS.height, CHAR_MASK) > 0.01 ||
-        (t * eyeTravel > 1e-7 && world.sweepSphere(previous.camera.pos, eye, 0.18, CAM_MASK | G.THIN).hit) ||
-        world.sweepSphere(look, eye, 0.18, CAM_MASK).hit) return null;
+        (t * eyeTravel > 1e-7 && world.sweepSphere(previous.camera.pos, eye, 0.18, CAM_MASK | G.THIN | G.CAMERA_ONLY).hit) ||
+        world.sweepSphere(look, eye, 0.18, CAM_MASK | G.CAMERA_ONLY).hit) return null;
     return {
         drawn: mix(previous.drawn, current.drawn, t),
         facing: wrapDeg(previous.child.facing + t * angleBetween(previous.child.facing, current.child.facing)),

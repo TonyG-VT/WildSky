@@ -1325,6 +1325,19 @@ export class ViewCamera {
             // island. Brake outside even if the ray to the hood is still clear.
             const dropping = target.fallSpeed > 1 && !this.w.ray(look, add(look, [0, -20, 0]), CAM_MASK).hit;
             const blocked = dropping || this.sightBlocked(next, feet);
+            // A single clear ray can pass between petals while the rest
+            // of the face is covered. On a short arm give the face a little
+            // width and rise over low trim within the same braking limits.
+            if (!target.fallSpeed && !target.climbing && !manual && this.bodyFlat(next, feet) < 1 &&
+                next[1] < feet[1] + 1.65) {
+                const face = add(feet, [0, 1.35, 0]);
+                const edge = this.w.sweepSphere(next, face, 0.085, G.CAMERA_ONLY);
+                if (edge.hit && edge.point[1] < next[1] && edge.fraction < 0.8) {
+                    const above = add(next, [0, Math.min(0.035, change), 0]);
+                    if (len(sub(sub(above, from), prior)) <= change &&
+                        !this.w.sweepSphere(from, above, this.o.radius, mask).hit) return above;
+                }
+            }
             if (!dropping && (blocked || this.holdOutside) && this.sightBlocked(from, feet)) {
                 // A child can walk behind a post. Only hold an exterior
                 // view while it still shows the child or the fall continues.

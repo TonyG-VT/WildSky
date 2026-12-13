@@ -9,8 +9,10 @@ import { PIER } from '../../../engine-tests/greybox/src/layout.mjs';
 
 import { GroundDrive } from './ground-drive.mjs';
 import { TouchCamera } from './touch-camera.mjs';
+import { canJumpBack, nearbyExit, onRoute, routeToSafe } from './return-grid.mjs';
 
 const FOOTING_TIME = 0.12;
+const RESCUE_TIME = 1.95;
 const stairs = PIER.stairs;
 const run = (stairs.x1 - stairs.x0) / (stairs.rises - 1);
 const levels = Array.from({ length: stairs.rises + 1 }, (_, i) => i ? i * PIER.top / stairs.rises : 0.035);
@@ -55,7 +57,8 @@ export class IslandWalk {
         const ch = this.child;
         ch.place(position, yaw);
         ch.leftAt = ch.pressedAt = -1e9;
-        this.turnRate = this.fallTime = this.steadyTime = 0;
+        this.turnRate = this.fallTime = this.steadyTime = this.airTime = 0;
+        this.checkedLanding = null;
         this.lastGroundY = ch.pos[1];
         this.needsLanding = false;
         this.jumpedFromGround = false;
@@ -110,6 +113,22 @@ export class IslandWalk {
         return false;
     }
 
+    // Continuous steps and level hops can retrace their approach, including
+    // on the upper floor of a building. A drop needs an outgoing route.
+    // Only a close match on this floor can become a new return point.
+    connected() {
+        const ch = this.child, grid = this.world.returnGrid;
+        if (!this.fallTime || this.fellFrom - ch.pos[1] <= ch.o.stepUp) return true;
+        if (grid) return onRoute(grid, ch.pos, 0.6, ch.o.stepUp + 0.01) || nearbyExit(ch, this.world) ||
+            (this.jumpedFromGround && canJumpBack(ch, this.world, this.takeoff));
+        if (!this.safe || this.fellFrom - ch.pos[1] <= ch.o.jumpHeight) return true;
+        const last = this.checkedLanding;
+        if (last && last.pos.every((p, i) => Math.abs(p - ch.pos[i]) < ch.o.radius)) return last.ok;
+        const ok = routeToSafe(ch, this.world, this.safe.position);
+        this.checkedLanding = { pos: ch.pos.slice(), ok };
+        return ok;
+    }
+
     checkFooting() {
         const ch = this.child;
         // Turning on a verified spot doesn't change the capsule's support.
@@ -120,13 +139,16 @@ export class IslandWalk {
         // A narrow path ends a fall, but a glancing hit or a foot wedged
         // between broken boards can register as grounded with no floor below.
         const centred = ch.groundKind === 'stable' && ch.floorUnder(0.08);
+        const grid = this.world.returnGrid;
+        const onFloor = !grid || onRoute(grid, ch.pos, 0.6, ch.o.stepUp + 0.01);
         if (!centred || (this.fallTime && this.needsLanding && !this.supportedAround(ch.o.radius))) {
             if (!this.fallTime || !this.jumpedFromGround || !this.hopLanding()) return;
         }
+        if (!this.connected()) return;
         this.fallTime = 0;
         this.lastGroundY = ch.pos[1];
         // A return spot needs another 12 cm of floor beyond the capsule.
-        if (!centred || !this.supportedAround(ch.o.radius + 0.12)) return;
+        if (!onFloor || !centred || !this.supportedAround(ch.o.radius + 0.12)) return;
         this.safe = { position: ch.pos.slice(), yaw: ch.yaw };
     }
 
@@ -142,20 +164,26 @@ export class IslandWalk {
         // Reuse the saved footing before that contact can cancel the fall timer.
         // The seated plank and the restored deck keep supported feet above this cut.
         const [x, y, z] = ch.pos;
+        this.airTime = ch.mode === 'air' ? this.airTime + dt : 0;
         const missedDock = previous[1] > -0.45 && y <= -0.45 &&
             x >= 19.30 && x <= 20.70 && z >= 12 && z <= 14;
         if (this.safe && missedDock && (ch.mode === 'air' || this.fallTime)) return this.returnToSafety(sample);
 
-        // A buffered jump takes off on the landing tick. Count a full
-        // landing even then, without saving a brief touch as a return spot.
-        if (this.fallTime && ch.events.some(e => e.type === 'land' && e.kind === 'stable') &&
-            ch.depth < 0.01 && ch.floorUnder(0.08) && this.supportedAround(ch.o.radius)) {
+        // A buffered jump can take off on the landing tick. The feet can
+        // also clear a lip between the last periodic check and rescue.
+        // End the fall in either case without saving a brief touch.
+        const atDeadline = this.fallTime + dt >= RESCUE_TIME && ch.mode === 'ground' &&
+            ch.grounded && ch.groundKind === 'stable';
+        if (this.fallTime && (atDeadline || ch.events.some(e => e.type === 'land' && e.kind === 'stable')) &&
+            ch.depth < 0.01 && ch.floorUnder(0.08) && this.supportedAround(ch.o.radius) && this.connected()) {
             this.fallTime = 0;
             this.lastGroundY = y;
         }
         if (ch.mode === 'air' && !this.fallTime) {
             // The rounded foot can already have rolled down the rim.
             this.fellFrom = Math.max(this.lastGroundY ?? previous[1], previous[1]);
+            this.takeoff = previous;
+            this.checkedLanding = null;
             this.needsLanding = false;
             this.jumpContactY = null;
         }
@@ -190,7 +218,10 @@ export class IslandWalk {
         }
         if (ch.mode !== 'air' && !this.fallTime) return;
         this.fallTime += dt;
-        if (this.safe && this.fallTime >= 1.95 && this.needsLanding) this.returnToSafety(sample);
+        // A rock crease can hold the capsule suspended without any further drop.
+        if (this.safe && this.fallTime >= RESCUE_TIME && (this.needsLanding || this.airTime >= RESCUE_TIME)) {
+            this.returnToSafety(sample);
+        }
     }
 
     // The kit already glides over discrete steps. At the ends of a continuous

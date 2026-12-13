@@ -56,7 +56,11 @@ it.each([-1, 1])('returns once, back from the edge, until walk %i is released or
     expect(walk.step(dt, forward, null).child.position[2]).toBeGreaterThan(back);
 });
 
-it.each([1, -1])('rescues a child wedged below the broken boards from direction %i with W held', async side => {
+it.each([
+    { side: 1, input: forward, device: 'W' },
+    { side: -1, input: forward, device: 'W' },
+    { side: -1, input: { ...idle, stick: { x: 0, y: 0.6 } }, device: 'stick' },
+])('rescues a child wedged below the broken boards from side $side with $device held', async ({ side, input }) => {
     const built = readWorld('high');
     // c20 moved the broken boards from the way-in pack into the island's drawn ground and rock. These tier meshes
     // match the island glb's island.ground.collision and island.rock.collision nodes, triangle for triangle.
@@ -72,11 +76,15 @@ it.each([1, -1])('rescues a child wedged below the broken boards from direction 
     const walk = new IslandWalk(world);
     walk.place([side > 0 ? 21.3 : 18.9, 0.02, 13], -90 * side);
     for (let i = 0; i < 40; i++) walk.step(dt, idle, null);
-    let returns = 0, lowest = 0;
+    let returns = 0, lowest = 0, fell = -1;
     for (let i = 0; i < 360; i++) {
-        const { child } = walk.step(dt, forward, null);
+        const { child } = walk.step(dt, input, null);
+        if (fell < 0 && !child.grounded && child.position[1] < -0.1) fell = i;
         lowest = Math.min(lowest, child.position[1]);
-        if (walk.respawned) returns++;
+        if (walk.respawned) {
+            returns++;
+            expect(i - fell).toBe(117);
+        }
         if (returns) {
             expect(child.grounded).toBe(true);
             expect(child.position[1]).toBeCloseTo(0, 1);
@@ -85,4 +93,23 @@ it.each([1, -1])('rescues a child wedged below the broken boards from direction 
     }
     expect(lowest).toBeLessThan(-0.8);
     expect(returns).toBe(1);
+});
+
+it('ends a fall on a narrow walkway even if it is too narrow to become a return spot', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([1, 0.5, 1]), { pos: [0, -0.5, 0] });
+    world.add(world.box([0.31, 0.5, 2]), { pos: [0, -1.5, 3] });
+    const walk = new IslandWalk(world);
+    walk.place([0, 0.01, 0], 0);
+    for (let i = 0; i < 40; i++) walk.step(dt, idle, null);
+    for (let i = 0; i < 80; i++) walk.step(dt, forward, null);
+    for (let i = 0; i < 180; i++) {
+        const { child } = walk.step(dt, idle, null);
+        expect(walk.respawned).toBe(false);
+        if (i > 60) {
+            expect(child.grounded).toBe(true);
+            expect(child.position[1]).toBeCloseTo(-1, 1);
+        }
+    }
+    expect(walk.safe?.position[1]).toBeCloseTo(0, 1);
 });

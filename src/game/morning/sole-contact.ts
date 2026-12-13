@@ -4,7 +4,7 @@ import {
 } from 'playcanvas';
 import type { ChildPose } from '../../core/child-pose.ts';
 import { measureStride, type Footwork } from './ground-gait.ts';
-import { footPlacement } from './foot-placement.ts';
+import { footPlacement, type Floor } from './foot-placement.ts';
 import { meshPositions } from './mesh-positions.ts';
 
 interface Influence {
@@ -66,12 +66,41 @@ function lowest(boot: Influence[][]) {
     return low;
 }
 
+// Sample the rim of the actual sole in its neutral pose. Keep the offsets
+// from the ankle so the heel and toe probes rotate with the boot.
+function soleRim(boot: Influence[][], foot: GraphNode, height: number) {
+    const points = boot.map(vertex => {
+        const p = new Vec3();
+        for (const { matrix: m, point: v, weight: w } of vertex) {
+            p.x += w * (m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12]);
+            p.y += w * (m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13]);
+            p.z += w * (m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14]);
+        }
+        return p.sub(foot.getPosition());
+    }).filter(p => p.y + height < 0.015);
+    if (!points.length) return [];
+    const rim = Array.from({ length: 12 }, (_, i) => {
+        const angle = i * Math.PI / 6;
+        const dir = new Vec3(Math.sin(angle), -0.5, Math.cos(angle));
+        return points.reduce((a, b) => a.dot(dir) > b.dot(dir) ? a : b);
+    });
+    // A ramp can cut across the middle of the boot. Include the lowest
+    // point of each patch as well as the outside edge at these seams.
+    const patches = new Map<string, Vec3>();
+    for (const p of points) {
+        const key = Math.floor(p.x / 0.04) + ',' + Math.floor(p.z / 0.04);
+        const low = patches.get(key);
+        if (!low || p.y < low.y) patches.set(key, p);
+    }
+    return [...new Set([...rim, ...patches.values()])];
+}
+
 // Measure the clip as actually played, including backward playback, stair
 // variants, filtered hip and interrupted blends. Only the drawing moves.
 export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInstance[]) {
     const { boots, bones } = bootVertices(feet, meshes);
     const heights = feet.map((foot, i) => foot.getPosition().y - lowest(boots[i]));
-    const placement = footPlacement(rig, feet, heights);
+    const placement = footPlacement(rig, feet, heights, boots.map((b, i) => soleRim(b, feet[i], heights[i])));
     const raw = [rig, ...placement.joints].map(node => ({ node, position: new Vec3(), rotation: new Quat() }));
     const up = feet.map(foot => foot.getRotation().clone().invert().transformVector(Vec3.UP));
     const normal = new Vec3(), axis = new Vec3(), tilt = new Quat(), rotation = new Quat();
@@ -105,7 +134,7 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
             adjusted = false;
         },
         apply(dt: number, clip: string, ground: number, jumpPhase?: number,
-            floorAt?: (p: Vec3) => { y: number; normal: number[] } | undefined,
+            floorAt?: Floor,
             child?: ChildPose, gait?: Footwork) {
             if (!child?.grounded) placement.reset();
             if (clip === 'mantle' || clip.startsWith('climb') || boots.some(b => !b.length)) return;
@@ -115,7 +144,7 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
             }
             adjusted = true;
             if (child?.grounded && gait && floorAt) {
-                placement.place(dt, child, gait, ground, floorAt);
+                placement.place(dt, child, gait, floorAt);
                 return;
             }
             // Ease onto both feet when stopping. Limit the split to small

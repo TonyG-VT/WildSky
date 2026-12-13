@@ -339,6 +339,7 @@ export class IslandWalk {
         const facing = this.bodyHeading(dt);
         this.facing = facing;
         const target = {pos: drawn, yaw: facing, sharedHeight: true, onStairs, jumping: this.jumping,
+            climbing: ch.task?.kind === 'climb',
             fallSpeed: ch.mode === 'air' && !this.jumping ? Math.max(0, -this.velocity[1]) : 0,
             moving: Math.hypot(ch.vel[0], ch.vel[2]) > 0.15, turning: Math.abs(this.turnRate) > 0.5,
             frame: ch.frame, framePose: ch.frame.pose };

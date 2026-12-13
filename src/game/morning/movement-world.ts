@@ -186,21 +186,33 @@ export async function createMorningWorld(root: Entity, installed: Entity[], tier
     });
     // The house structural colliders omit hanging shop signs. Their rendered meshes
     // are independent rigid boards and can pass directly between a child and the lens.
-    const signs = installed.flatMap((model) =>
+    const trim = installed.flatMap((model) =>
         (model.findComponents('render') as RenderComponent[]).flatMap((r) => {
             const sign = [r.entity.name, r.entity.parent?.name].find((name) => name?.endsWith('_sign_board'));
+            // Room trim and projecting rock extend outside the walking hull.
+            // Use the installed tier's actual triangles. The door has a moving hull.
+            const name = r.entity.name;
+            if (/^bakery_(iron|brass|wood|cloth|inside_hearth|oak|dressed)$/.test(name) ||
+                /^AW_MAP_ROOM_(flower_white|flower_pink|oak|rope)$/.test(name) ||
+                name === 'way_rock_rock' || name === 'island.rock.near') {
+                return surfaces(r).map((part) => ({ ...part, cameraOnly: true }));
+            }
             return sign ? surfaces(r, sign) : [];
         }),
     );
     const spring = root.findByName('AWST_Trunk') as Entity | null;
     if (spring?.render) trees.push(...surfaces(spring.render));
+    // The rising spring path brings the lens up through the downhill oak.
+    // Its trunk is already solid. Only the camera needs the near crown.
+    const oak = root.findByName(tier === 'low' ? 'AWP_Tree_H08_Leaves_L1' : 'AWP_Tree_H08_Leaves') as Entity | null;
+    if (oak?.render) trim.push(...surfaces(oak.render).map((part) => ({ ...part, cameraOnly: true })));
     const lanes = ['windmill', 'clock-tower', 'houses', 'square', 'water', 'bakery', 'way-in', 'map-room'];
     const world = buildIslandWorld(
         ammo,
         structureIndex.collision,
         new Uint8Array(bytes),
         terrain,
-        [...trees, ...signs, ...lampParts],
+        [...trees, ...trim, ...lampParts],
         lanes,
     );
     fixtures(root, world);

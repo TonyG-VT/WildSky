@@ -1716,8 +1716,10 @@ export class ViewCamera {
             pos = this.rescueEye(pos, target.pos);
         }
         pos = this.clearLens(pos, lookW, dt);
-        // Hand a ledge look back immediately. Ordinary drags continue the current motion.
-        const grab = held && !this.dragging && this.fallAim > 0;
+        // A fresh orbit in open space sets the bearing used for stick
+        // travel. At a wall keep easing through the first drag sample.
+        const openOrbit = this.pose && this.pose.dist >= full - 0.01 && !target.moving && !target.turning;
+        const grab = held && !this.dragging && (this.fallAim > 0 || openOrbit);
         this.dragging = held;
         if (this.pose && dt > 0) {
             if (!grab) pos = this.followStep(pos, lookW, target, dt, held || this.settling);

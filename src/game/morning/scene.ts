@@ -153,7 +153,12 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             });
     }
     function mark() {
-        shell.save.markSafeSpot({ place: visit, x, y, z, yaw });
+        // An interaction can happen while balancing on an edge. Use the
+        // walker's verified footing for the menu's return as well.
+        const safe = view.safeSpot();
+        if (!safe) return;
+        const [x, y, z] = safe.position;
+        shell.save.markSafeSpot({ place: visit, x, y, z, yaw: safe.yaw });
     }
     function updateSmallMap(ms: number, cut = false) {
         const f = shell.stage.camera.forward;

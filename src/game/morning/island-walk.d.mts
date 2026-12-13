@@ -21,6 +21,7 @@ export class IslandWalk {
         findAction(): { kind: 'climb'; ladder: import('./island-world.mjs').Ladder; descending: boolean }
             | { kind: 'mantle'; point: Point3 } | null;
     };
+    readonly safe: { position: Point3; yaw: number } | null;
     /** True only on the step that put the child back after a long fall. */
     respawned: boolean;
     place(position: Point3, yaw: number): void;

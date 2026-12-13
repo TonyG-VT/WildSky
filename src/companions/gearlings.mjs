@@ -2,6 +2,7 @@ import {
     STEP, add, angleDelta, clamp, DEG, dirOf, distance, distanceH, dot, headingOf, lengthH,
     lerp3, moveAngle, mul, seeded, spring, sub, toLocal, toWorld, unitH, wrapDeg,
 } from './math.mjs';
+import { clearLeg, followState, terrainStep, terrainWaypoint } from './follow-path.mjs';
 import { fitFlock } from './footprints.mjs';
 import { ChildTrail, PoseHistory, sampleSpeed } from './history.mjs';
 import { gearlingOptions, GEARLING_TYPES, MAX_GEARLINGS } from './settings.mjs';
@@ -193,7 +194,8 @@ export class GearlingFlock {
             // A vertical ray at the ideal slot can land on top of a bench.
             // Start within a step of the child and leave room for later slots.
             if (!this.starts && this.world.staticGround && (!ground
-                || ground.y - child.pos[1] > s.maxStep || child.pos[1] - ground.y > s.maxDrop)) {
+                || ground.y - child.pos[1] > s.maxStep || child.pos[1] - ground.y > s.maxDrop
+                || !bodyClear(this.world, [point[0], ground.y + s.capsuleHeight / 2 + s.groundQueryClearance, point[2]], s))) {
                 const occupied = this.agents.map(other =>
                     other.index < agent.index ? other.pos : arcPoint(this.slots[other.slot], child, s));
                 const free = followPoint(this.world, this.slots[agent.slot], child, s, true)
@@ -232,7 +234,17 @@ export class GearlingFlock {
             return;
         }
         if (this.headingSince === null) this.headingSince = this.now;
-        if (this.now - this.headingSince < this.settings.headingReassignHoldS) return;
+        if (!this.world.staticGround && this.now - this.headingSince < this.settings.headingReassignHoldS) return;
+        if (this.world.staticGround && difference > 135) {
+            const mirror = this.slots.map(slot => this.slots.findIndex(
+                s => s.angle === -slot.angle && s.radiusFactor === slot.radiusFactor));
+            if (mirror.every(i => i >= 0)) {
+                for (const a of this.agents) a.slot = mirror[a.slot];
+                this.headingAnchor = pose.yaw;
+                this.headingSince = null;
+                return;
+            }
+        }
         const remaining = new Set(this.slots.map((_, i) => i));
         const ordered = this.agents.slice().sort((a, b) => {
             const da = distanceH(a.pos, arcPoint(this.slots[a.slot], pose, this.settings));
@@ -403,19 +415,25 @@ export class GearlingFlock {
         let best = Infinity, spot = null;
         // Include the shoulders when the rear arc runs off a ledge. Prefer
         // short walks to free spots so the two rows don't cross on a stop.
-        for (let angle = -90; angle <= 90; angle += 10) {
+        // Only a second row on the stairs needs the shorter inside arc.
+        const packed = pose.onStairs && this.count > 5;
+        const offsets = packed ? [0, -0.2, -0.4, -0.6, -0.7, 0.2, 0.4, 0.6, 0.8, 1, 1.2]
+            : [0, -0.2, 0.2, 0.4, 0.6, 0.8, 1, 1.2];
+        for (let angle = -90; angle <= 90; angle += packed ? 9 : 5) {
             const direction = dirOf(pose.yaw + 180 + angle);
-            for (const extra of [0, -0.2, 0.3, 0.6, 0.9, 1.2]) {
+            for (const extra of offsets) {
                 const reach = s.followRadius + extra;
                 const point = add(pose.pos, mul(direction, reach));
                 if (reserved.some((other, i) => i !== agent.index && distanceH(point, other) < s.gaps[i] - 1e-6)) continue;
                 const slotPenalty = 0.18 * distanceH(point, slot);
                 if (distanceH(point, agent.pos) + slotPenalty >= best) continue;
-                const ground = walkableGround(this.world, point[0], point[2], pose.pos[1] + s.maxStep, s.maxSlopeDeg);
+                const ground = walkableGround(this.world, point[0], point[2], pose.pos[1] + reach * grade, s.maxSlopeDeg);
                 if (!ground || Math.abs(ground.y - pose.pos[1]) > s.maxStep + reach * grade) continue;
                 point[1] = ground.y;
                 const score = distance(point, agent.pos) + slotPenalty;
-                if (score >= best || !bodyClear(this.world, add(point, [0, centreHeight, 0]), s)) continue;
+                if (score >= best) continue;
+                if (pose.onStairs && !clearLeg(this.world, agent.pos, point, s)) continue;
+                if (!bodyClear(this.world, add(point, [0, centreHeight, 0]), s)) continue;
                 best = score;
                 spot = point;
             }
@@ -429,8 +447,17 @@ export class GearlingFlock {
         const walking = speed > 0.05;
         const slot = this.slots[agent.slot];
         // Tuck the two arcs in on stairways, keeping each assigned side.
-        const angle = delayed.onStairs ? slot.angle / 2 : slot.angle;
+        const angle = delayed.onStairs ? slot.angle * (this.count <= 4 ? 0.5 : 0.8) : slot.angle;
         const target = arcPoint({ ...slot, angle }, delayed, s);
+        if (delayed.onStairs && walking) {
+            // Leave room for a second reversal on a short switchback.
+            // Ease off the lead as the boy slows below walking pace.
+            const lead = this.now - (agent.backTurnAt ?? -Infinity) < s.turnRoundGraceS
+                ? Math.min(1, speed / 1.8) : 1;
+            const forward = mul(unitH(delayed.vel), s.arriveSlowRadius * lead);
+            target[0] += forward[0];
+            target[2] += forward[2];
+        }
         if (walking) {
             agent.restGoal = null;
         } else if (!agent.restGoal || Math.abs(angleDelta(agent.restYaw, delayed.yaw)) > 30
@@ -440,18 +467,31 @@ export class GearlingFlock {
             agent.restGoal = this.restingSpot(agent, delayed, target);
         }
         const goal = agent.restGoal ?? target;
+        const waypoint = terrainWaypoint(this.world, agent, this.trail, delayed, goal, this.now);
         agent.originalTarget = goal;
-        agent.waypoint = goal;
+        agent.waypoint = waypoint;
         agent.goalState = agent.goalClip = agent.look = agent.skillNow = agent.moveFailure = null;
         agent.trailMode = false;
-        agent.route.length = 0;
-        const delta = sub(goal, agent.pos);
+        const delta = sub(waypoint, agent.pos);
         const gap = lengthH(delta);
+        const remaining = distanceH(goal, agent.pos);
+        agent.followState = followState(agent.followState, agent.plan.wait ? 0 : remaining, s);
+        if (agent.followState === 'wait') {
+            agent.commandSpeed = 0;
+            agent.proposed = agent.pos.slice();
+            if (agent.plan.wait) agent.look = delayed.pos;
+            return;
+        }
         // Close gradually as the gap grows. The outer arc has farther to go
         // around a turn, so allow it more acceleration while settling.
-        const catchup = clamp((gap - 0.45) / 1.5, 0, 1);
-        const pace = walking ? speed * (1 + 0.65 * catchup) : s.settleSpeed;
-        const braking = s.stopAcceleration * (walking ? 1 : s.catchupFactor + slot.radiusFactor * 0.5);
+        const catchup = clamp((remaining - 0.45) / 1.5, 0, 1);
+        const turning = delayed.onStairs && this.now - agent.reverseAt < s.turnRoundGraceS + s.reactionMaxS + s.reactionMinS;
+        const pace = walking ? speed * (1 + (turning ? 1.75 : 0.65) * catchup) : s.settleSpeed;
+        // On a packed landing the outer row has to clear the inner one
+        // before either can park. Brake later, still within the speed cap.
+        const packed = delayed.onStairs && this.count > 5;
+        const settle = (packed ? 2 : 1) * (s.catchupFactor + slot.radiusFactor * 0.5);
+        const braking = s.stopAcceleration * (walking ? 1 : settle);
         const wanted = Math.min(pace, Math.sqrt(2 * braking * gap), s.maxSpeed);
         const acceleration = walking && wanted >= agent.commandSpeed ? agent.type.acceleration : braking;
         agent.commandSpeed += clamp(wanted - agent.commandSpeed, -acceleration * dt, acceleration * dt);
@@ -464,7 +504,7 @@ export class GearlingFlock {
         const s = this.settings;
         const front = dirOf(child.yaw), right = dirOf(child.yaw + 90);
         const clearance = s.childClearance + s.queueGap;
-        const entryCos = Math.cos((s.frontHalfAngleDeg + 12) * DEG);
+        const entryCos = Math.cos((s.frontHalfAngleDeg + 20) * DEG);
         for (let pass = 0; pass < 8; pass++) {
             let changed = false;
             for (const a of this.agents) {
@@ -477,13 +517,22 @@ export class GearlingFlock {
                 const onSlope = Math.abs(a.pos[1] - child.pos[1]) > s.maxStep;
                 const exitRadius = s.frontCheckRadius + 0.35 + (onSlope ? a.body.capsuleRadius : 0);
                 const sinceTurn = this.now - (a.turnRoundAt ?? -Infinity);
-                const inFront = pass === 0 && sinceTurn > s.turnRoundGraceS - s.reactionMinS
-                    && radius < exitRadius && dot(offset, front) > radius * entryCos;
+                // A gradual pivot can turn a parked slot into the child's path.
+                // Start yielding at his shoulder to leave time to turn the
+                // wheels before he sets off on the new heading.
+                const pivot = this.now - (a.pivotAt ?? -Infinity) < s.reactionMaxS + s.reactionMinS;
+                // The second row can push a parked neighbour back into the
+                // path after its resting slot was chosen. Keep yielding.
+                const inFront = pass === 0 && (pivot || this.count > 5 || a.restGoal == null || !a.followState) && sinceTurn > s.turnRoundGraceS - s.reactionMaxS
+                    && radius < exitRadius && dot(offset, front) > (pivot ? 0 : radius * entryCos);
                 if (inFront || radius < clearance) {
                     const side = dot(offset, right) >= 0 ? 1 : -1;
-                    const nearRim = inFront && radius > s.frontCheckRadius - 0.5;
+                    const rim = s.frontCheckRadius - (pivot ? s.arriveSlowRadius : 0);
+                    const nearRim = inFront && radius > rim && sinceTurn > s.turnRoundGraceS;
+                    // Only move farther down a slope for a nearby child at
+                    // rest. On a switchback, clear to the side instead.
                     const away = inFront && !nearRim
-                        ? dirOf(child.yaw + side * (s.frontHalfAngleDeg + 14))
+                        ? dirOf(child.yaw + side * (s.frontHalfAngleDeg + 60))
                         : radius > 1e-8 ? unitH(offset) : right;
                     const goal = add(child.pos, mul(away, nearRim ? exitRadius : Math.max(radius, clearance)));
                     const shift = sub(goal, a.pos);
@@ -509,17 +558,68 @@ export class GearlingFlock {
 
     moveOnTerrain(agent, child, limit) {
         const s = agent.body;
-        const move = sub(agent.proposed, agent.pos);
+        let move = sub(agent.proposed, agent.pos);
+        const offset = sub(agent.pos, child.pos);
+        const gap = lengthH(offset);
+        // A stick reversal changes travel before facing. Give way in the
+        // direction of travel while the child's heading catches up.
+        agent.givingWay = this.now - (agent.backTurnAt ?? -Infinity) < s.reactionMaxS
+            && gap < s.catchupDistance && dot(unitH(offset), unitH(child.vel)) > Math.cos(s.frontHalfAngleDeg * DEG);
+        if (agent.givingWay) {
+            move = mul(unitH(offset), limit);
+        } else if (gap < s.frontCheckRadius && lengthH(child.vel) > 0.1 && this.now - (agent.turnRoundAt ?? -Infinity) > s.turnRoundGraceS) {
+            const side = dot(offset, dirOf(child.yaw + 90)) >= 0 ? 1 : -1;
+            const normal = dirOf(child.yaw + side * (90 + s.frontHalfAngleDeg));
+            // At a switchback, take the shortest exit from the front cone.
+            // If a detour puts us on the forward shoulder, cut back behind
+            // the child before his next turn can bring us into his path.
+            if (dot(offset, normal) < 0) move = mul(normal, limit);
+            else if (child.onStairs && agent.plan?.corners.length && dot(offset, dirOf(child.yaw)) > 0) {
+                move = mul(dirOf(child.yaw + side * (270 - s.frontHalfAngleDeg)), limit);
+            }
+        }
         agent.proposed = agent.pos.slice();
+        agent.pathBlocked = false;
         if (lengthH(move) < 1e-8) return;
-        // Sweep at step height to clear risers. The ground sample limits
-        // both the rise and the drop. Bound the full 3D move, even on steps.
-        for (const angle of [0, 35, -35, 70, -70, 100, -100]) {
-            const point = add(agent.pos, rotateH(move, angle));
-            const ground = this.world.groundAt(point[0], point[2], agent.pos[1]);
-            if (!ground || ground.y - agent.pos[1] > s.maxStep || agent.pos[1] - ground.y > s.maxDrop) continue;
-            point[1] = ground.y;
-            if (sweepCapsule(this.world, agent.pos, point, s, s.maxStep).hit) continue;
+        // Allow shallow steering corrections around neighbours and risers.
+        // If the leg is blocked, ask for a new route on the next step.
+        const downhill = !child.onStairs && child.pos[1] < agent.pos[1] - s.wheelRadius;
+        for (const angle of [0, 35, -35, 70, -70]) {
+            const point = terrainStep(this.world, agent.pos, add(agent.pos, rotateH(move, angle)), s, downhill);
+            if (!point) {
+                if (!angle) agent.pathBlocked = true;
+                continue;
+            }
+            // On a level ledge the centre can still be supported while the
+            // treads hang over the lip. Leave room to face the child. The
+            // next route search runs when the child moves on.
+            if (!angle && downhill && agent.pos[1] - child.pos[1] > s.maxDrop
+                && Math.abs(point[1] - agent.pos[1]) < s.collisionSkin) {
+                const ahead = add(point, mul(unitH(sub(child.pos, point)), s.trailLookAhead));
+                // The child can be diagonally across the gap. Check each
+                // tread along the actual approach before turning to face him.
+                const drive = unitH(move);
+                const axle = add(point, mul(drive, s.trailLookAhead));
+                const side = mul(rotateH(drive, 90), s.wheelTrack / 2 + s.collisionSkin);
+                const unsupported = p => {
+                    const support = this.world.groundAt(p[0], p[2], point[1]);
+                    if (!support) return true;
+                    if (point[1] - support.y <= s.maxDrop) return false;
+                    // A diagonal tread probe reaches farther than the nose.
+                    // Split the descent to distinguish a slope from a lip.
+                    const mid = lerp3(point, p, 0.5);
+                    const step = this.world.groundAt(mid[0], mid[2], point[1]);
+                    return !step || point[1] - step.y > s.maxDrop || step.y - support.y > s.maxDrop;
+                };
+                const front = this.world.groundAt(ahead[0], ahead[2], point[1]);
+                if (!front || point[1] - front.y > s.maxDrop || unsupported(add(axle, side)) || unsupported(sub(axle, side))) {
+                    agent.plan.wait = agent.plan.ledge = true;
+                    agent.look = child.pos;
+                    agent.commandSpeed = 0;
+                    agent.followState = 'wait';
+                    return;
+                }
+            }
             const travel = distance(agent.pos, point);
             const end = travel > limit ? lerp3(agent.pos, point, limit / travel) : point;
             const childGap = distanceH(end, child.pos);
@@ -527,8 +627,14 @@ export class GearlingFlock {
             // Reserve accepted moves and the old positions of peers that
             // might still be blocked. Keep the original 51 cm floor for stand-ins.
             if (this.agents.some(other => other !== agent &&
-                distanceH(end, other.index < agent.index ? other.proposed : other.pos) < Math.max(0.51, s.separation + other.body.separation))) continue;
+                distanceH(end, other.index < agent.index ? other.proposed : other.pos) < Math.max(0.51, s.separation + other.body.separation))) {
+                // A full second row can block a narrow passage as completely
+                // as a wall. A successful steering correction clears the flag.
+                if (!angle && this.count > 5) agent.pathBlocked = true;
+                continue;
+            }
             if (point[1] - agent.pos[1] > 0.01) agent.skillNow = agent.type.stepSkill;
+            agent.pathBlocked = false;
             agent.proposed = end;
             return;
         }
@@ -718,7 +824,9 @@ export class GearlingFlock {
         const offset = sub(agent.pos, child.pos);
         const behind = dot(offset, dirOf(child.yaw)) < 0;
         agent.visible = seen(add(agent.pos, [0, 0.25, 0]), agent.body.rejoinRadius);
-        if (distanceH(agent.pos, child.pos) > this.settings.rejoinDistance && behind && !agent.visible) {
+        // Looking away must not move a parked follower across an impassable
+        // ledge. Give the route planner time to find a way off this side.
+        if (!agent.plan?.wait && distanceH(agent.pos, child.pos) > this.settings.rejoinDistance && behind && !agent.visible) {
             if (agent.outSince === null) agent.outSince = this.now;
         } else agent.outSince = null;
         if (agent.outSince === null || this.now - agent.outSince <= this.settings.rejoinOutOfViewS) return;
@@ -734,7 +842,9 @@ export class GearlingFlock {
             ],
             middle: camera?.middle ?? { x: child.pos[0] + dirOf(child.yaw)[0] * 2, z: child.pos[2] + dirOf(child.yaw)[2] * 2 },
         });
-        if (!point) return;
+        // Out of view, the nearest solid spot may still be across a gap.
+        // Check the route in the direction the wheels would have to go.
+        if (!point || (this.world.staticGround && !clearLeg(this.world, point, child.pos, agent.body))) return;
         agent.wasVisible = agent.visible;
         agent.pos = point;
         agent.frame = this.world.groundAt(point[0], point[2], child.pos[1])?.frame ?? null;
@@ -742,6 +852,7 @@ export class GearlingFlock {
         agent.route = [];
         agent.trailMode = false;
         agent.outSince = null;
+        agent.plan = agent.restGoal = null;
         agent.teleported = true;
         agent.goalState = 'rejoin';
         agent.goalClip = 'rejoin';
@@ -815,9 +926,24 @@ export class GearlingFlock {
         const inFront = ahead > 0 && gap < s.frontCheckRadius + 0.35 && lengthH(child.vel) > 0.1;
         const urgent = crowded || inFront;
         const turnRate = urgent ? 4 * s.turnRateDeg : pivotRate;
-        agent.yaw = wrapDeg(moveAngle(agent.yaw, heading, (angle > 15 ? turnRate : s.turnRateDeg) * dt));
+        // Ease the remaining angle down to zero, staying on the shortest arc.
+        // A distant follower has time to face the new heading when its
+        // neighbour yields. Keep the quicker pivot for immediate clearance.
+        // Give a second row the same slow pivot on a landing until everyone
+        // has had time to react to the child setting off again.
+        const close = this.count > 1 && gap < s.frontCheckRadius + s.trailLookAhead;
+        const reversing = this.now - (agent.backTurnAt ?? -Infinity) < s.turnRoundGraceS;
+        const climbing = child.onStairs && this.now - (agent.settleAt ?? -Infinity) > s.reactionMaxS;
+        const quickTurn = this.count > 5 ? climbing : child.onStairs || close;
+        const terrainRate = !reversing && quickTurn
+            ? (urgent || yielding || closing > 0.2 ? turnRate : 2 * s.turnRateDeg)
+            : 1.5 * s.turnRateDeg;
+        const turn = agent.followState
+            ? Math.min(terrainRate * dt, angle * (1 - Math.exp(-28 * dt)))
+            : (angle > 15 ? turnRate : s.turnRateDeg) * dt;
+        agent.yaw = wrapDeg(moveAngle(agent.yaw, heading, turn));
 
-        const mustMove = crowded || (inFront && closing > 0);
+        const mustMove = agent.givingWay || crowded || (inFront && (closing > 0 || ahead > gap * Math.cos(s.frontHalfAngleDeg * DEG)));
         if (!mustMove && (yielding || angle > (urgent ? 105 : 75))) {
             // A real jump must finish once airborne. Delay takeoff instead.
             if (agent.hop && agent.hop.elapsed > dt) return;
@@ -885,6 +1011,10 @@ export class GearlingFlock {
         else if (agent.skillNow === 'hop') { state = 'react'; clip = 'hop'; }
         else if (agent.skillNow === 'winch') { state = 'work'; clip = 'winch'; }
         else if (agent.skillNow === 'bump') { state = 'react'; clip = 'bump'; }
+        else if (agent.followState) {
+            state = agent.followState;
+            clip = state === 'wait' ? 'idle' : 'drive';
+        }
         else if (agent.trailMode) { state = 'catchup'; clip = 'drive'; }
         else if (!agent.goalState && distanceH(agent.pos, agent.originalTarget ?? agent.pos) > settings.catchupDistance) { state = 'catchup'; clip = 'drive'; }
         else if (!agent.goalState && ownTravel <= 0.025) { state = 'wait'; clip = 'idle'; }
@@ -926,9 +1056,13 @@ export class GearlingFlock {
             // Allow a little more reaction time when steering directly,
             // preserving the seeded order and the maximum response delay.
             agent.followDelay = terrain
-                ? agent.reaction + (this.settings.reactionMaxS - agent.reaction) * 0.25
+                ? agent.reaction + (this.settings.reactionMaxS - agent.reaction) * 0.5
                 : agent.reaction;
-            if (!terrain) agent.restGoal = null;
+            if (!terrain) {
+                agent.restGoal = agent.plan = agent.followState = null;
+                agent.givingWay = false;
+                agent.backTurnAt = undefined;
+            }
             agent.teleported = false;
             agent.wasVisible = false;
             agent.previousPos = agent.pos.slice();
@@ -950,7 +1084,17 @@ export class GearlingFlock {
                 if (ground) agent.pos[1] = ground.y;
                 agent.unfoldUntil = this.now + 0.3;
             }
-            if (agent.childYaw !== undefined && Math.abs(angleDelta(agent.childYaw, child.yaw)) > 45) agent.turnRoundAt = this.now;
+            const change = Math.abs(angleDelta(agent.childYaw ?? child.yaw, child.yaw));
+            if (terrain && change > agent.body.turnRateDeg * dt && change < 45 && dot(child.vel, dirOf(child.yaw)) < -0.1)
+                agent.backTurnAt = this.now;
+            if (lengthH(child.vel) < 0.1) {
+                if (change > 0.1 && change < 45) agent.pivotAt = this.now;
+                // A long pause after pivoting can outlast the turn itself.
+                if (this.now - (agent.pivotAt ?? -Infinity) < this.settings.turnRoundGraceS
+                    || this.now - (agent.settleAt ?? -Infinity) < this.settings.reactionMaxS) agent.settleAt = this.now;
+            }
+            if (change > 45) agent.turnRoundAt = this.now;
+            if (change > 135) agent.reverseAt = this.now;
             agent.childYaw = child.yaw;
             this.perhapsRejoin(agent, child, context.camera, seen);
             const delayed = this.history.at(agent.followDelay);

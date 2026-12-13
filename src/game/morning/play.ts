@@ -64,7 +64,8 @@ export type MorningCue =
     | 'brace-pickup' | 'brace-return-peg' | 'brace-board-lay' | 'brace-slide-block' | 'brace-tap'
     | 'brace-fit' | 'bolt-tighten' | 'brace-long-jam' | 'brace-short-swing'
     | 'measuring-stick-pickup' | 'measuring-stick-lay' | 'notch-tap'
-    | 'gauge-lamp-set' | 'brake-release' | 'gauge-success' | 'mill-start-smooth' | 'brake-grab' | 'help-offer';
+    | 'gauge-lamp-set' | 'brake-release' | 'gauge-success' | 'mill-start-smooth' | 'brake-grab' | 'help-offer'
+    | 'bench-lever';
 interface Effects {
     change(): void;
     sound(cue: MorningCue): void;
@@ -136,7 +137,9 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
         if (w.kind === 'brace') return w.fit === 'fits' ? ['brace-fit', 'bolt-tighten'] : [w.fit === 'too-long' ? 'brace-long-jam' : 'brace-short-swing'];
         // too few lamps: a brace passes with none left and the brake grabs; too many: the brake just holds
         if (w.kind === 'gauge') return w.set === w.lamps ? ['brake-release', 'gauge-success', 'mill-start-smooth'] : w.set < w.lamps ? ['brake-release', 'brake-grab'] : ['brake-release'];
-        if (w.kind === 'rack') return ['brace-board-lay'];
+        // the rail lowers when its handle is pulled: the lever's grip and clack, not a second brace laid down (the film
+        // listen-back heard the last brace and the rail as "the exact same heavy hollow wood thud-clack twice in a row")
+        if (w.kind === 'rack') return ['bench-lever'];
         return [];
     }
     const release = (plan: Plan) => {

@@ -4,16 +4,36 @@
 export type Surface = 'wood' | 'grass' | 'rock' | 'paving';
 
 /**
- * The ground a movement-world body is, by its name: the island's terrain is grass, its steps stone; the square and
- * the streets are paving; docks, decks, ladders, planks and the mill's timber are wood; walls, banks and stone
- * pieces are rock. A body the rules don't know walks as grass, the island's own ground.
+ * The ground a movement-world body is, by its name (the body's own part name: a fixture such as the brake's
+ * "Deck board" has no entry in the world's name list): the island's terrain is grass, its steps stone; the square and
+ * the streets are paving; docks, decks, ladders, planks and the mill's timber are wood; walls, banks, pier crowns and
+ * stone pieces are rock. A body the rules don't know walks as grass, the island's own ground (its dirt paths too: the
+ * voices-and-sounds skill's dirt-path takes were heard as gravel, so a path borrows the grass's soft pats).
  */
 export function surfaceOfBody(name: string): Surface {
     const n = name.toLowerCase();
-    if (/steps|stair|stone|rock|wall|bank|well|spring|pier stone|boulder|clock_tower|map_room|foot/.test(n)) return 'rock';
-    if (/^dock|deck|plank|board|ladder|landing|trestle|timber|scaffold|windmill_|pine|bridge|footboard|wood|crate|barrel/.test(n)) return 'wood';
-    if (/^square|street|paving|path|cobble|way[-_]in|plaza|bakery/.test(n)) return 'paving';
+    if (/footboard/.test(n)) return 'wood';
+    if (/steps|stair|stone|rock|wall|bank|well|spring|pier stone|crown|boulder|clock_tower|map_room|foot/.test(n)) return 'rock';
+    if (/^dock|deck|plank|board|ladder|landing|trestle|timber|scaffold|windmill_|pine|bridge|wood|crate|barrel/.test(n)) return 'wood';
+    // yards are cobbled: the roost's (roost.yard.bedding) is the stones the film's opening walk crosses
+    if (/^square|street|paving|path|cobble|yard|way[-_]in|plaza|bakery/.test(n)) return 'paving';
     return 'grass';
+}
+
+/**
+ * Orin's strikes are heard across the island, as loud as a payoff near the tower and as a far-off event away from it
+ * (BUILD-LIST section 2: payoffs 0.7, far-off events 0.3 to 0.5 by distance). The film listen-back heard them "jump out
+ * noticeably louder" at the windmill, where they measured 3 dB over the mill starting: from there the tower is far off.
+ * The scale on the strike's payoff gain: 1 within ORIN_NEAR_M of the tower, falling to farOff / payoff at ORIN_FAR_M.
+ */
+export const ORIN_NEAR_M = 12;
+export const ORIN_FAR_M = 45;
+export function strikeScale(distance: number, payoff: number, farOff: number): number {
+    const far = farOff / payoff;
+    if (distance <= ORIN_NEAR_M) return 1;
+    if (distance >= ORIN_FAR_M) return far;
+    const t = (distance - ORIN_NEAR_M) / (ORIN_FAR_M - ORIN_NEAR_M);
+    return 1 - (1 - far) * t * t * (3 - 2 * t);
 }
 
 /** The footstep pool for a surface and a gait (steps cut from the walks that passed: content/sound/extra-pools.json). */

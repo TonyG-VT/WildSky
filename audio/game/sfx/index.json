@@ -2,6 +2,28 @@
  "format": "aetherwild/sound-files/1",
  "note": "Made by tools/audio/import_sounds.py from content/sound/pools.json. Do not edit: run it again.",
  "pools": {
+  "bench-lever": [
+   {
+    "f": "bench-lever/06-windmill-t4.ogg",
+    "take": "06-windmill__bench-lever/t4",
+    "sha1": "eceadf3f16f9"
+   },
+   {
+    "f": "bench-lever/06-windmill-t3.ogg",
+    "take": "06-windmill__bench-lever/t3",
+    "sha1": "4b5cad80fdcf"
+   },
+   {
+    "f": "bench-lever/06-windmill-t1.ogg",
+    "take": "06-windmill__bench-lever/t1",
+    "sha1": "7c14ec69869d"
+   },
+   {
+    "f": "bench-lever/06-windmill-t2.ogg",
+    "take": "06-windmill__bench-lever/t2",
+    "sha1": "c531798e9a71"
+   }
+  ],
   "bolt-tighten": [
    {
     "f": "bolt-tighten/06-windmill-t1.ogg",
@@ -87,11 +109,6 @@
     "sha1": "828e880b5d0a"
    },
    {
-    "f": "brace-pickup/06-windmill-t2.ogg",
-    "take": "06-windmill__brace-pickup/t2",
-    "sha1": "03bdedfa4518"
-   },
-   {
     "f": "brace-pickup/06-windmill-t1.ogg",
     "take": "06-windmill__brace-pickup/t1",
     "sha1": "e1448318a761"
@@ -151,16 +168,6 @@
     "f": "brace-slide-block/06-windmill-t3.ogg",
     "take": "06-windmill__brace-slide-block/t3",
     "sha1": "e28df3d29cce"
-   },
-   {
-    "f": "brace-slide-block/06-windmill-t4.ogg",
-    "take": "06-windmill__brace-slide-block/t4",
-    "sha1": "9b1184bdcdd6"
-   },
-   {
-    "f": "brace-slide-block/06-windmill-t1.ogg",
-    "take": "06-windmill__brace-slide-block/t1",
-    "sha1": "cec7db33dbd9"
    }
   ],
   "brace-tap": [
@@ -639,24 +646,24 @@
   ],
   "screen-tap": [
    {
-    "f": "screen-tap/01-ferry-t3.ogg",
-    "take": "01-ferry__name-card-tap/t3",
-    "sha1": "29a6e0d1708f"
+    "f": "screen-tap/06-windmill-t8.ogg",
+    "take": "06-windmill__chalk-square-tap/t8",
+    "sha1": "205002cad547"
    },
    {
-    "f": "screen-tap/01-ferry-t4.ogg",
-    "take": "01-ferry__name-card-tap/t4",
-    "sha1": "7f9ba0154e08"
+    "f": "screen-tap/06-windmill-t5.ogg",
+    "take": "06-windmill__chalk-square-tap/t5",
+    "sha1": "e908acedb2dd"
    },
    {
-    "f": "screen-tap/01-ferry-t2.ogg",
-    "take": "01-ferry__name-card-tap/t2",
-    "sha1": "90a9f49a74f8"
+    "f": "screen-tap/06-windmill-t3.ogg",
+    "take": "06-windmill__block-tap/t3",
+    "sha1": "3f427cb0394d"
    },
    {
-    "f": "screen-tap/07-scale-t1.ogg",
-    "take": "07-scale__ui-answer-tap/t1",
-    "sha1": "d1737da590c1"
+    "f": "screen-tap/06-windmill-t4.ogg",
+    "take": "06-windmill__block-tap/t4",
+    "sha1": "4c947704d4f7"
    }
   ],
   "steps.grass.run": [

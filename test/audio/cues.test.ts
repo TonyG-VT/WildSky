@@ -5,7 +5,11 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createTestClock } from '../../library/rh-game-clock/index.ts';
-import { CATALOGUE, CUES, FILES, KIND_GAIN, MAX_PAN, NOT_RECORDED, RESULTS, VARIETY, createCues } from '../../src/audio/cues.ts';
+import { CATALOGUE, CUES, FILES, KIND_GAIN, MAX_PAN, NOT_RECORDED, RESULTS, TRIM_DB, VARIETY, createCues } from '../../src/audio/cues.ts';
+import poolsFile from '../../content/sound/pools.json';
+
+const POOLS = (poolsFile as unknown as { sounds: Record<string, { takes: Array<{ id: string }> }> }).sounds;
+const OUT_OF_POOL = (poolsFile as unknown as { outOfPool: Record<string, string> }).outOfPool;
 
 const cents = (rate: number): number => 1200 * Math.log2(rate);
 const db = (ratio: number): number => 20 * Math.log10(ratio);
@@ -91,10 +95,44 @@ describe('the sound cue table', () => {
             for (const s of sounds) {
                 if (!CUES[s] || !right) continue;
                 expect(CUES[s]!.gain, `${task}: ${s}`).toBeLessThanOrEqual(right.gain);
-                expect(CUES[s]!.gain).toBe(KIND_GAIN.result);
+                // the result level, with the one trim the film listen-back gave the whole task (if any)
+                expect(CUES[s]!.gain, `${task}: ${s}`).toBeCloseTo(KIND_GAIN.result * 10 ** ((TRIM_DB[sounds[0]!] ?? 0) / 20), 12);
             }
         }
         for (const name of Object.keys(CUES)) expect(name).not.toMatch(/ding|buzzer|sting|fanfare|rg-sound/);
+    });
+
+    it('trims only downward, by a few dB, and one task\'s results by one amount (the film listen-back, 13 Dec)', () => {
+        for (const [pool, trim] of Object.entries(TRIM_DB)) {
+            expect(CUES[pool], pool).toBeDefined();
+            expect(trim).toBeLessThan(0);
+            expect(trim).toBeGreaterThanOrEqual(-6);
+        }
+        for (const sounds of Object.values(RESULTS)) expect(new Set(sounds.map((s) => TRIM_DB[s] ?? 0)).size).toBe(1);
+        expect(CUES['brace-board-lay']!.gain).toBeCloseTo(KIND_GAIN.handsOn * 10 ** (-3 / 20), 12);
+    });
+
+    it('keeps the takes the film listen-back heard as wrong out of every pool and every shipped file', () => {
+        const out = Object.keys(OUT_OF_POOL);
+        expect(out.sort()).toEqual(['06-windmill__brace-pickup/t2', '06-windmill__brace-slide-block/t1', '06-windmill__brace-slide-block/t4']);
+        for (const take of out) {
+            const [place, rest] = take.split('__') as [string, string];
+            const [pool, label] = rest.split('/') as [string, string];
+            expect(POOLS[pool]!.takes.map((t) => t.id), take).not.toContain(take);
+            expect(FILES[pool], take).not.toContain(`${pool}/${place}-${label}.ogg`);
+        }
+        expect(FILES['brace-pickup']!.length).toBe(3);
+        expect(FILES['brace-slide-block']!.length).toBe(2);
+    });
+
+    it('makes the screen tap of dry taps with no held pitch, never the glass taps heard as chimes', () => {
+        const tap = POOLS['screen-tap']!;
+        expect(tap.takes.map((t) => t.id)).toEqual(['06-windmill__chalk-square-tap/t8', '06-windmill__chalk-square-tap/t5', '06-windmill__block-tap/t3', '06-windmill__block-tap/t4']);
+        expect(tap.takes.some((t) => /name-card-tap|ui-answer-tap|ui-picture-tap/.test(t.id))).toBe(false);
+        expect(FILES['screen-tap']!.length).toBe(4);
+        expect(CUES['screen-tap']!.kind).toBe('tap');
+        expect(CUES['bench-lever']!.kind).toBe('handsOn');
+        expect(FILES['bench-lever']!.length).toBe(4);
     });
 
     it('logs a cue whose pool ships with a later part as a miss, with why', async () => {

@@ -82,5 +82,6 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
         music: () => music.state(),
         place: (position: [number, number, number], facing: number) => scene?.place(position, facing),
         act: (id: string) => scene?.act(id) ?? false,
+        ground: (px?: number, pz?: number) => scene?.ground(px, pz) ?? null,
     });
 }

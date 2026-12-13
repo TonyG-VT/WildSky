@@ -66,6 +66,18 @@ describe('sound in the browser', () => {
         await g('(g) => g.settings.set({ readAloud: false })');
     });
 
+    it('makes the soft screen tap when Esc opens and when it closes the menu, as the corner button does', async () => {
+        const taps = async (): Promise<number> => (await g<{ started: Array<{ what: string }> }>('(g) => g.sound()')).started.filter((s) => /^screen-tap:/.test(s.what)).length;
+        const wait = (n: number) => page.waitForFunction((k) => (window as unknown as { __game: { sound(): { started: Array<{ what: string }> } } }).__game.sound().started.filter((s) => /^screen-tap:/.test(s.what)).length >= k, n);
+        const before = await taps();
+        await page.keyboard.press('Escape');
+        expect(await g<boolean>('(g) => g.menu.state().open')).toBe(true);
+        await wait(before + 1);
+        await page.keyboard.press('Escape');
+        expect(await g<boolean>('(g) => g.menu.state().open')).toBe(false);
+        await wait(before + 2);
+    });
+
     it('holds the game and freezes the sound while the page is hidden, and carries on from the same audio time', async () => {
         await hide(true);
         expect(await g<string[]>('(g) => g.pauseReasons()')).toContain('hidden');

@@ -337,6 +337,10 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     sky.addWorldMaterials(root);
     const sails = root.findByName('windmill_sails') as Entity | null,
         wheel = root.findByName('windmill_wheel') as Entity | null;
+    // The windmill turns once it is mended, and stays turning: in Mara's visit from the fix on, and in Bea's visit when
+    // the save holds Mara's visit finished (it swayed there as if broken). Its sounds follow it (src/audio/ambience.ts).
+    const millMended = !mill && (shell.save.section('mill-morning') as { hands?: { phase?: string } } | undefined)?.hands?.phase === 'done';
+    const sailsTurn = (): boolean => finishing || millMended;
     const beam = root.findByName('SQ_scale_beam') as Entity | null;
     const pans = ['west', 'east'].map((k) => root.findByName('SQ_scale_pan_' + k) as Entity | null);
     const catchArm = group(root, 'Scale catch', -63.1, 1.13, 3.93);
@@ -967,8 +971,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         if (beam) beam.setLocalEulerAngles(0, 0, tilt);
         pans.forEach((e) => e?.setLocalEulerAngles(0, 0, -tilt));
         if (sails)
-            sails.setLocalEulerAngles(0, 0, finishing ? -45 - time * 28 : -45 + Math.sin(time * 2.3) * 1.6);
-        if (wheel) wheel.setLocalEulerAngles(finishing ? time * 34 : Math.sin(time * 2.3) * 2, 0, 0);
+            sails.setLocalEulerAngles(0, 0, sailsTurn() ? -45 - time * 28 : -45 + Math.sin(time * 2.3) * 1.6);
+        if (wheel) wheel.setLocalEulerAngles(sailsTurn() ? time * 34 : Math.sin(time * 2.3) * 2, 0, 0);
         if (!mill) {
             const t = finishing ? Math.min(1, showTime / 1.3) : 0;
             sold.setPosition(-62.66 - 0.64 * t, 1.14 + 0.26 * Math.sin(t * Math.PI), 3.97 + 0.17 * t);
@@ -1034,13 +1038,19 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     const trace: ReturnType<typeof sample>[] = [];
     const traceCapacity = 60 * 120;
     // The ground under a point, for the footstep and landing sounds (the sound plan's BUILD-LIST 1.8): a ray down
-    // into the movement world, its body's name read through the world's own name list. Read only.
+    // into the movement world and the hit body's own part name (a fixture such as the brake's "Deck board" is in no
+    // name list: read through the name list or its tag alone, the brake deck played grass), else its name in the
+    // world's list, else its tag. Read only.
     const bodyNames = new Map<number, string>();
-    function surfaceAt(x: number, y: number, z: number): Surface {
+    function groundBody(x: number, y: number, z: number): { surface: Surface; part: string } | null {
         const hit = world.ray([x, y + 0.6, z], [x, y - 1.6, z]);
-        if (!hit.hit) return 'grass';
+        if (!hit.hit) return null;
         if (!bodyNames.has(hit.id)) for (const [name, id] of world.ids) bodyNames.set(id, name);
-        return surfaceOfBody(bodyNames.get(hit.id) ?? world.tagOf(hit.id) ?? '');
+        const part = world.infoOf(hit.id)?.part ?? bodyNames.get(hit.id) ?? world.tagOf(hit.id) ?? '';
+        return { surface: surfaceOfBody(part), part };
+    }
+    function surfaceAt(x: number, y: number, z: number): Surface {
+        return groundBody(x, y, z)?.surface ?? 'grass';
     }
     // Each foot's plant as the gait gives it (ground-gait.ts: a foot is planted inside its support window), read
     // after the gait steps and before the sole placement can hold a foot: one contact per new plant while walking
@@ -1199,9 +1209,11 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function tookRespawn() {
         return walk.respawned;
     }
-    return { draw, startMovement, place, step, renderBetween, presentActions, testGearlings, movementLog, surfaceAt, footfalls,
+    return { draw, startMovement, place, step, renderBetween, presentActions, testGearlings, movementLog, surfaceAt, groundBody, footfalls,
         /** True once the visit is mended (the mill turns, the scale is level): the place's sounds follow it. */
         finishing: () => finishing,
+        /** True while the windmill's sails turn: its own visit once mended, or a later visit after it was mended. */
+        millTurning: () => sailsTurn(),
         /** The walkable top under (x, z) in the movement world, decks included, cast down from fromY; null if none. */
         groundAt: (x: number, z: number, fromY: number): number | null => {
             const hit = world.ray([x, fromY, z], [x, fromY - 40, z]);

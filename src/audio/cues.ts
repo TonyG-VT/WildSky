@@ -41,6 +41,19 @@ export const KIND_GAIN = {
 } as const;
 export type CueKind = keyof typeof KIND_GAIN;
 
+/**
+ * Pools set lower than their kind's gain by ear, from the film listen-back of 13 December (section 2's numbers are
+ * working numbers "proved by the film listen-back"), inside its rules: a task's right and wrong results keep one gain,
+ * nothing goes over the voices. In dB.
+ */
+export const TRIM_DB: Readonly<Record<string, number>> = {
+    // a brace laid on the rack's rail: 3.6 dB over the rack's other actions in the film, heard as heavy thuds jumping out
+    'brace-board-lay': -3,
+    // the pans' three results together: just after the catch they measured -21.6 LUFS, 2 to 4 dB over the scale's other
+    // actions, and their swing was heard as a loud breath at every level
+    'scale-level': -4, 'scale-too-heavy': -4, 'scale-too-light': -4
+};
+
 /** Each task's results (BUILD-LIST 1.12): the object's own sound, the right one first. */
 export const RESULTS: Readonly<Record<string, readonly string[]>> = {
     pans: ['scale-level', 'scale-too-heavy', 'scale-too-light'],
@@ -107,7 +120,7 @@ export function kindOf(name: string, poolKind: string): CueKind {
 function cueFor(pool: string, poolKind: string, levelDb?: number): Cue {
     const kind = kindOf(pool, poolKind);
     // a pool levelled lower than a one-shot (footsteps: their peaks cap them) plays as loud as one would at its gain
-    const gain = KIND_GAIN[kind] * (levelDb === undefined ? 1 : 10 ** ((ONE_SHOT_LUFS - levelDb) / 20));
+    const gain = KIND_GAIN[kind] * (levelDb === undefined ? 1 : 10 ** ((ONE_SHOT_LUFS - levelDb) / 20)) * 10 ** ((TRIM_DB[pool] ?? 0) / 20);
     const still = kind === 'result' || kind === 'bellOfTen' || kind === 'countingBell' || NO_PITCH.has(pool);
     return {
         pool, kind, gain, delayMs: 0, loop: kind === 'bed', bus: kind === 'bed' ? 'outdoors' : 'effects',

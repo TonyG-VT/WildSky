@@ -124,7 +124,9 @@ export function mountMenu(deps: MenuDeps): Menu {
     const title = el('h2', 'aw-menu-title', words('menu.title'));
     title.id = 'aw-menu-title';
     veil.appendChild(card);
-    veil.addEventListener('click', (e) => { if (e.target === veil) close(); });
+    // closing by a tap beside the card, or opening and closing with Esc, makes the same soft tap as the corner button
+    // (the film listen-back heard the menu open and close with no sound when it was done this way)
+    veil.addEventListener('click', (e) => { if (e.target === veil && isOpen) { deps.tap?.(); close(); } });
     veil.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     const group = sayFirstGroup({ reading: () => settings.current().readAloud, ...(deps.tap ? { tap: deps.tap } : {}) });
@@ -284,6 +286,7 @@ export function mountMenu(deps: MenuDeps): Menu {
         if (grownUp.isOpen()) return;       // the grown-up step closes itself on Esc
         if (!isOpen && !available) return;
         e.preventDefault();
+        deps.tap?.();
         if (isOpen) close(); else open();
     };
     target.addEventListener('keydown', onKey);

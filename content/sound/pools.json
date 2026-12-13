@@ -1,6 +1,6 @@
 {
  "format": "aetherwild/sound-pools/1",
- "note": "Made by the sound build (13 Dec 2026, tools/make_pools.py in its folder) from the two blind rounds' verdicts. Each pool is every take of that sound that passed a trusted blind round, by sound name across places. Takes are the finished WAV masters outside the repo (src); tools/audio/import_sounds.py makes the shipped web copies.",
+ "note": "Made by the sound build (13 Dec 2026, part 2: fix/tools/make_pools.py in its folder) from the two blind rounds' verdicts. Each pool is every take of that sound that passed a trusted blind round, by sound name across places, less the takes the film listen-back heard as wrong (outOfPool). Takes are the finished WAV masters outside the repo (src); tools/audio/import_sounds.py makes the shipped web copies.",
  "sounds": {
   "apple-basket-set": {
    "kind": "oneshot",
@@ -493,7 +493,7 @@
      "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/bench-lever/take2.wav"
     }
    ],
-   "ship": false
+   "ship": true
   },
   "bench-saw-cut": {
    "kind": "oneshot",
@@ -897,11 +897,6 @@
      "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/brace-pickup/take4.wav"
     },
     {
-     "id": "06-windmill__brace-pickup/t2",
-     "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/brace-pickup/take2.wav"
-    },
-    {
      "id": "06-windmill__brace-pickup/t1",
      "round": "r1",
      "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/brace-pickup/take1.wav"
@@ -982,16 +977,6 @@
      "id": "06-windmill__brace-slide-block/t3",
      "round": "r1",
      "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/brace-slide-block/take3.wav"
-    },
-    {
-     "id": "06-windmill__brace-slide-block/t4",
-     "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/brace-slide-block/take4.wav"
-    },
-    {
-     "id": "06-windmill__brace-slide-block/t1",
-     "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/brace-slide-block/take1.wav"
     }
    ],
    "ship": true
@@ -6563,62 +6548,36 @@
   "screen-tap": {
    "kind": "oneshot",
    "places": [
-    "01-ferry",
-    "07-scale",
-    "08-bridge"
+    "06-windmill"
    ],
    "takes": [
     {
-     "id": "01-ferry__name-card-tap/t3",
+     "id": "06-windmill__chalk-square-tap/t8",
      "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/01-ferry/name-card-tap/take3.wav"
+     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/chalk-square-tap/take8.wav"
     },
     {
-     "id": "01-ferry__name-card-tap/t4",
+     "id": "06-windmill__chalk-square-tap/t5",
      "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/01-ferry/name-card-tap/take4.wav"
+     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/chalk-square-tap/take5.wav"
     },
     {
-     "id": "01-ferry__name-card-tap/t2",
+     "id": "06-windmill__block-tap/t3",
      "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/01-ferry/name-card-tap/take2.wav"
+     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/block-tap/take3.wav"
     },
     {
-     "id": "07-scale__ui-answer-tap/t4",
+     "id": "06-windmill__block-tap/t4",
      "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/07-scale/ui-answer-tap/take4.wav"
-    },
-    {
-     "id": "07-scale__ui-answer-tap/t1",
-     "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/07-scale/ui-answer-tap/take1.wav"
-    },
-    {
-     "id": "07-scale__ui-answer-tap/t3",
-     "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/07-scale/ui-answer-tap/take3.wav"
-    },
-    {
-     "id": "08-bridge__ui-picture-tap/t3",
-     "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/08-bridge/ui-picture-tap/take3.wav"
-    },
-    {
-     "id": "08-bridge__ui-picture-tap/t1",
-     "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/08-bridge/ui-picture-tap/take1.wav"
-    },
-    {
-     "id": "08-bridge__ui-picture-tap/t4",
-     "round": "r1",
-     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/08-bridge/ui-picture-tap/take4.wav"
+     "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sounds-2/finished/06-windmill/block-tap/take4.wav"
     }
    ],
    "ship": true,
    "from": [
-    "name-card-tap",
-    "ui-answer-tap",
-    "ui-picture-tap"
+    "chalk-square-tap/t8",
+    "chalk-square-tap/t5",
+    "block-tap/t3",
+    "block-tap/t4"
    ]
   }
  },
@@ -6628,13 +6587,18 @@
   "market-morning-loop": "Not made: town-morning-loop covers the square in parts 8 and 13; both rounds of takes brought in crowd voices (BUILD-LIST 3.5).",
   "bridge-evening-loop": "Not made: the wind bed covers the bridge; its takes were heard with clattering and ticks (BUILD-LIST 3.5).",
   "bridge-ghost-loop": "Not made: the see-through bridge pieces need no sound (BUILD-LIST 3.5).",
-  "ui-end-button": "Not made: the soft glass tap that passed (screen-tap) covers the end screen (BUILD-LIST 3.5).",
+  "ui-end-button": "Not made: the screen tap (screen-tap) covers the end screen (BUILD-LIST 3.5).",
   "fence-climb": "No take passed. Made in code on 13 Dec from gearling-step takes (BUILD-LIST 3.3); it waits for its blind round, and until it passes the two Gearlings climb in silence.",
-  "wind-edge": "Passed only in the void batch b14. One more blind listen (BUILD-LIST 3.4, rounds/wind/batch); until one passes, the bridge uses aw-sound-ambience-wind-meadow.",
+  "wind-edge": "Passed only in the void batch b14. The one more blind listen (BUILD-LIST 3.4, rounds/wind, 13 Dec) heard takes 22 and 25 as \"loud hissing waterfall\" and \"loud roaring waterfall\", both failing, with all three controls heard as bad: no take passed, so the bridge uses aw-sound-ambience-wind-meadow.",
   "bridge-low-bell": "Superseded: its one take is the made-in-code bell-ten that failed blind as the bell of ten (Gemini's check of the plan, item 9). The new bell of ten (BUILD-LIST 3.2) waits for its blind round.",
   "counting-chime": "Every made-in-code chime failed blind as \"synthesized sine-like bell ping\". The counting bells are made in code from counting-chime retake take 21 (BUILD-LIST 3.3) and wait for their blind round.",
   "bell-of-ten": "New takes made 13 Dec (BUILD-LIST 3.2); a take is kept only after its blind round fails every control.",
   "ferry-fans-loop": "New takes made 13 Dec (BUILD-LIST 3.6); a take is kept only after its blind round fails every control."
+ },
+ "outOfPool": {
+  "06-windmill__brace-pickup/t2": "The film listen-back (13 Dec, finding 8) heard \"a squeaky metallic hinge/latch ring\" lifting a timber brace at 0:46, 1:01, 1:09, 1:22, 1:37, 1:51 and 2:05: the cue log has this take at all seven, and none of the 13 pickups by the other takes was named.",
+  "06-windmill__brace-slide-block/t4": "The film listen-back (finding 3) heard \"a harsh, grating low buzz/groan\" at 1:24, where the cue log has this take, the only sound there; its scrape is a dense stick-slip rasp.",
+  "06-windmill__brace-slide-block/t1": "Out with t4: the first blind round heard it as \"bright raspy wood scrape ... harsh and gritty\", the same fault the film heard in t4. t2 (\"smooth solid wood-on-wood slide\") and t3 stay."
  },
  "catalogue": [
   "01-ferry__cloud-bank-pass",

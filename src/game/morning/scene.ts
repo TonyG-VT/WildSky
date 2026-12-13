@@ -16,8 +16,9 @@ import type { Haven } from './haven.ts';
 import { workshop } from './workshop.ts';
 import words from './lines.json';
 import { speakAmounts } from './narration.ts';
-import { ORIN_FIRST_STRIKE_S, ORIN_STRIKE_S, ORIN_STRIKES, stepPool, type Surface } from './sounds.ts';
+import { ORIN_FIRST_STRIKE_S, ORIN_STRIKE_S, ORIN_STRIKES, stepPool, strikeScale, type Surface } from './sounds.ts';
 import { createAmbience } from '../../audio/ambience.ts';
+import { KIND_GAIN, type CuePlayOptions } from '../../audio/cues.ts';
 import { sayFirstGroup } from '../../ui/say-first.ts';
 /** The plain voice's line for each place name a visit shows (content/lines/screens.lines.json); the scale's is the visit button's. */
 const STOP_LINES: Readonly<Record<Stop, string>> = {
@@ -117,7 +118,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     let yaw = entry?.facing ?? saved?.facing ?? (mill && !saved ? -90 : 160);
     let lastViewYaw = yaw;
     let grounded = true;
-    const stepLog: { at: number; foot: number; gaitAt: number }[] = [];
+    const stepLog: { at: number; foot: number; gaitAt: number; surface: Surface; part: string }[] = [];
     const events = new AbortController(), opts = { signal: events.signal };
     const places = new Map<Stop, NextPlace>();
     for (const id of Object.keys(stops) as Stop[]) {
@@ -142,19 +143,20 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     }
     // Every sound goes through the cue table (src/audio/cues.ts, BUILD-LIST 1.7): the scene names the moment, never a file.
     const soundLog: { at: number; url: string; gain: number }[] = [];
-    function cue(command: string) {
+    function cue(command: string, options?: CuePlayOptions) {
         const delay = CUE_DELAY_MS[command] ?? 0;
         const play = () => {
             if (!active) return;
-            soundLog.push({ at: shell.clock.now, url: command, gain: shell.cues.cue(command)?.gain ?? 0 });
-            void shell.cues.play(command);
+            soundLog.push({ at: shell.clock.now, url: command, gain: (shell.cues.cue(command)?.gain ?? 0) * (options?.scale ?? 1) });
+            void shell.cues.play(command, options);
         };
         if (delay === 0) play();
         else void shell.clock.wait(delay, { label: `morning sound ${command}` }).then(play, () => undefined);
     }
     const surfaceHere = (): Surface => view.surfaceAt(x, y, z);
     // The place's own sounds (BUILD-LIST 1.9): beds by distance, the windmill's wobble and Orin's clicks before the fix.
-    const beds = createAmbience({ sound: shell.sound, cues: shell.cues, place: visit, seed: `${seed}`, clockTower: view.clockTowerAt() });
+    const clockTower = view.clockTowerAt();
+    const beds = createAmbience({ sound: shell.sound, cues: shell.cues, place: visit, seed: `${seed}`, clockTower });
     // The player this visit opened for. A start-over replaces that id before close, and this visit
     // must not write itself onto the new player's save.
     const openedFor = shell.save.current().player;
@@ -291,7 +293,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         return p?.mode === 'stick' ? p.bolt : 0;
     }
     let actions: Action[] = [];
-    let lastNamed: Stop | null = null;
+    const namedOnce = new Set<Stop>();
     const reach = (target: string) => {
         const pos = view.anchors.get(target)?.getPosition();
         return pos ? Math.hypot(x - pos.x, z - pos.z) < 2.8 && Math.abs(y + 0.9 - pos.y) < 2.3 : false;
@@ -432,10 +434,13 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         title.hidden =
             !near || s.phase === 'done' || (!!s.last?.correct && game.state().round?.template === 'brake');
         if (near) title.textContent = words.stops[near];
-        // with reading aloud on, each place's name is said once as it shows
+        // with reading aloud on, each place's name is said the first time it shows in a visit, not at every return
+        // (the film listen-back heard "Bea's scale" seven times in 90 s as the child went back and forth)
         const named = !title.hidden && near ? near : null;
-        if (named && named !== lastNamed) shell.sound.sayWord(STOP_LINES[named], words.stops[named]);
-        lastNamed = named;
+        if (named && !namedOnce.has(named)) {
+            namedOnce.add(named);
+            shell.sound.sayWord(STOP_LINES[named], words.stops[named]);
+        }
         const busy = s.phase === 'plan' && (!!s.hand || !!drag);
         helpButton.hidden =
             busy ||
@@ -544,16 +549,20 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             }
         }
         if (speed > 0.05 || previousYaw !== yaw) idle = 0;
-        beds.update(x, z, view.finishing() ? 'fixed' : 'broken', dt);
+        beds.update(x, z, view.finishing() ? 'fixed' : 'broken', dt, view.millTurning() ? 'fixed' : 'broken');
         // A step for each foot the gait plants (BUILD-LIST 1.8), on the ground under the child, never on a timer.
         for (const contact of view.footfalls()) {
             if (!grounded) continue;
-            stepLog.push({ at: shell.clock.now, foot: contact.foot, gaitAt: contact.at });
-            cue(stepPool(surfaceHere(), speed > 2));
+            const ground = view.groundBody(x, y, z);
+            const surface = ground?.surface ?? 'grass';
+            stepLog.push({ at: shell.clock.now, foot: contact.foot, gaitAt: contact.at, surface, part: ground?.part ?? '' });
+            cue(stepPool(surface, speed > 2));
         }
         // Orin's clock strikes seven after the fix, a counting pace apart (BUILD-LIST 1.11); the bells swing with it.
+        // Heard across the island: a payoff near the tower, a far-off event from the windmill.
         if (bellTime && seconds >= bellTime && bellCount < ORIN_STRIKES) {
-            cue('orin-clock-chime');
+            const far = clockTower ? Math.hypot(x - clockTower[0], z - clockTower[1]) : Infinity;
+            cue('orin-clock-chime', { scale: strikeScale(far, KIND_GAIN.payoff, KIND_GAIN.farOff) });
             bellCount++;
             bellTime += ORIN_STRIKE_S;
         }
@@ -617,6 +626,13 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             return true;
         },
         frames: (after?: number) => view.movementLog(after),
+        /** For a check: the ground's sound surface and body part under the child, or under (px, pz) cast down from 40 m. */
+        ground(px?: number, pz?: number) {
+            if (px === undefined || pz === undefined) return view.groundBody(x, y, z);
+            const top = view.groundAt(px, pz, 40);
+            const g = top === null ? null : view.groundBody(px, top, pz);
+            return g && top !== null ? { ...g, y: top } : null;
+        },
         testGearlings: (count: 1 | 10) => view.testGearlings(count),
         standing: (): MorningEntry => ({ position: [x, y, z], facing: yaw }),
         read: () => ({
@@ -630,6 +646,8 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             sounds: soundLog.slice(),
             steps: stepLog.slice(),
             ambience: beds.report(),
+            clockTower,
+            millTurning: view.millTurning(),
             evidence: game.evidence(),
             places: placeBook,
             map: smallMap.read(),

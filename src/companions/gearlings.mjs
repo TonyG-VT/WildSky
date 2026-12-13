@@ -601,10 +601,18 @@ export class GearlingFlock {
                 const drive = unitH(move);
                 const axle = add(point, mul(drive, s.trailLookAhead));
                 const side = mul(rotateH(drive, 90), s.wheelTrack / 2 + s.collisionSkin);
-                if ([ahead, add(axle, side), sub(axle, side)].some(p => {
+                const unsupported = p => {
                     const support = this.world.groundAt(p[0], p[2], point[1]);
-                    return !support || point[1] - support.y > s.maxDrop;
-                })) {
+                    if (!support) return true;
+                    if (point[1] - support.y <= s.maxDrop) return false;
+                    // A diagonal tread probe reaches farther than the nose.
+                    // Split the descent to distinguish a slope from a lip.
+                    const mid = lerp3(point, p, 0.5);
+                    const step = this.world.groundAt(mid[0], mid[2], point[1]);
+                    return !step || point[1] - step.y > s.maxDrop || step.y - support.y > s.maxDrop;
+                };
+                const front = this.world.groundAt(ahead[0], ahead[2], point[1]);
+                if (!front || point[1] - front.y > s.maxDrop || unsupported(add(axle, side)) || unsupported(sub(axle, side))) {
                     agent.plan.wait = agent.plan.ledge = true;
                     agent.look = child.pos;
                     agent.commandSpeed = 0;

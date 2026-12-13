@@ -354,3 +354,16 @@ test('a drop outside the tread and its clearance does not block a supported path
     assert.ok(a.proposed[2] > a.pos[2]);
     assert.ok(!a.plan.wait);
 });
+
+test('two supported half steps down a cross slope are not a cliff under one tread', () => {
+    const flock = island();
+    const [a] = flock.agents;
+    flock.world.baseHeight = (x, z) => -0.8 * Math.max(0, z - 0.88) - 0.25 * x;
+    a.plan = { direct: true, corners: [] };
+    a.pos = [0, 0, 0.83];
+    a.proposed = [0, 0, 0.88];
+    const child = { pos: [0, -0.6, 3], yaw: 0, vel: [0, 0, 1] };
+    flock.moveOnTerrain(a, child, 0.05);
+    assert.ok(a.proposed[2] > a.pos[2]);
+    assert.ok(!a.plan.wait);
+});

@@ -5,11 +5,32 @@ import { G } from '../../../engine-tests/movement/src/ammo-world.mjs';
 import { CAM_MASK, visibleShare } from '../../../engine-tests/movement/src/camera.mjs';
 import { ViewCamera, DISTANCES } from '../../../engine-tests/movement/src/view-camera.mjs';
 import { MANUAL_TURN_ACCEL, MANUAL_TURN_SPEED } from '../../../engine-tests/movement/src/player.mjs';
+import { PIER } from '../../../engine-tests/greybox/src/layout.mjs';
 
 import { GroundDrive } from './ground-drive.mjs';
 import { TouchCamera } from './touch-camera.mjs';
 
 const FOOTING_TIME = 0.12;
+const stairs = PIER.stairs;
+const run = (stairs.x1 - stairs.x0) / (stairs.rises - 1);
+const levels = Array.from({ length: stairs.rises + 1 }, (_, i) => i ? i * PIER.top / stairs.rises : 0.035);
+// Leave room for the narrow trim and the outside edge of the supporting sole.
+const tread = { run, levels, z0: stairs.z0 + 0.06, z1: stairs.z1 - 0.06 };
+
+// Each box supports the capsule on its *edge* before its centre crosses
+// the riser. Follow the line through the tread centres for the drawing.
+// Blend into ordinary ground on the landings and along both side edges.
+function pierSteps(ch, height) {
+    const [x, y, z] = ch.pos;
+    const index = (x - stairs.x0) / run + 0.5;
+    const edge = Math.min(z - stairs.z0, stairs.z1 - z);
+    if (!ch.grounded || edge < 0 || index < -2 || index > stairs.rises + 1) return;
+    const i = clamp(Math.floor(index), 0, stairs.rises - 1);
+    const level = levels[i] + (levels[i + 1] - levels[i]) * clamp(index - i, 0, 1);
+    if (Math.abs(y - level) > ch.o.stepUp) return;
+    const weight = Math.min(1, edge / ch.o.radius, (index + 2) / 2, stairs.rises + 1 - index);
+    return { index, height: height + weight * (level - height) };
+}
 const RING = Array.from({length: 8}, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
 
 export class IslandWalk {
@@ -37,6 +58,7 @@ export class IslandWalk {
         this.turnRate = this.fallTime = this.steadyTime = 0;
         this.lastGroundY = ch.pos[1];
         this.needsLanding = false;
+        this.jumpedFromGround = false;
         this.drive = new GroundDrive();
         this.touchCamera = new TouchCamera();
         // The initial visit needs a verified starting point even with the clock paused.
@@ -51,14 +73,41 @@ export class IslandWalk {
         this.placement = { preserveLook };
     }
 
-    supportedAround(radius) {
-        const ch = this.child, [x, y, z] = ch.pos;
+    supportedAround(radius, [x, y, z] = this.child.pos) {
+        const ch = this.child;
         for (const [dx, dz] of RING) {
             const u = x + radius * dx, v = z + radius * dz;
             const hit = this.world.ray([u, y + ch.o.stepUp, v], [u, y - ch.o.stepDown, v], ch.mask);
             if (!hit.hit || ch.tiltHere(hit.normal) > ch.o.maxSlope) return false;
         }
         return true;
+    }
+
+    // On a tread or crate the round foot can rest on a sound edge with
+    // the centre ray in space. For a jump, look for room to step off it.
+    // Look across the capsule, then one radius farther for an exit from
+    // a low prop. A half-radius ring spans over 25 cm in every
+    // direction, wider than a 24 cm beam. A hop back up needs a full
+    // landing. Neither test makes this edge a saved return point.
+    hopLanding() {
+        const ch = this.child, [x, y, z] = ch.pos;
+        const { radius, stepUp, jumpHeight, height, maxSlope, skin } = ch.o;
+        for (const distance of [radius, 2 * radius, 3 * radius]) {
+            const reach = distance > 2 * radius ? jumpHeight : stepUp;
+            for (const [dx, dz] of RING) {
+                const u = x + distance * dx, v = z + distance * dz;
+                const hit = this.world.ray([u, y + reach, v], [u, y - height, v], ch.mask);
+                if (!hit.hit || ch.tiltHere(hit.normal) > maxSlope) continue;
+                const raised = hit.point[1] > y + stepUp;
+                if (!this.supportedAround(raised ? radius : radius / 2, hit.point)) continue;
+                // On a slope the round foot rests above the vertical ray.
+                const lift = radius * (1 / hit.normal[1] - 1);
+                if ((hit.point[1] < y - ch.o.stepDown || distance > 2 * radius) &&
+                    this.world.depth(ch.centreAt([u, hit.point[1] + skin + lift, v]), radius, height, ch.mask) >= 0.01) continue;
+                return true;
+            }
+        }
+        return false;
     }
 
     checkFooting() {
@@ -70,13 +119,14 @@ export class IslandWalk {
         }
         // A narrow path ends a fall, but a glancing hit or a foot wedged
         // between broken boards can register as grounded with no floor below.
-        if (!ch.floorUnder(0.08)) return;
-        // A thin ledge can catch the centre, even after a slide back up.
-        if (this.fallTime && this.needsLanding && !this.supportedAround(ch.o.radius)) return;
+        const centred = ch.groundKind === 'stable' && ch.floorUnder(0.08);
+        if (!centred || (this.fallTime && this.needsLanding && !this.supportedAround(ch.o.radius))) {
+            if (!this.fallTime || !this.jumpedFromGround || !this.hopLanding()) return;
+        }
         this.fallTime = 0;
         this.lastGroundY = ch.pos[1];
         // A return spot needs another 12 cm of floor beyond the capsule.
-        if (!this.supportedAround(ch.o.radius + 0.12)) return;
+        if (!centred || !this.supportedAround(ch.o.radius + 0.12)) return;
         this.safe = { position: ch.pos.slice(), yaw: ch.yaw };
     }
 
@@ -107,14 +157,25 @@ export class IslandWalk {
             // The rounded foot can already have rolled down the rim.
             this.fellFrom = Math.max(this.lastGroundY ?? previous[1], previous[1]);
             this.needsLanding = false;
+            this.jumpContactY = null;
         }
+        // A jump during the short grace period off a rim counts too. A
+        // tumble beyond a body height after landing on a rail is a fall.
+        // Measure that second drop from contact, including on a steep hill.
+        // Repeated attempts to jump from a trapped sliver cannot rearm it.
+        if (ch.mode === 'air') {
+            const tumbled = this.jumpContactY != null && y < this.jumpContactY - ch.o.height;
+            if (!this.jumping && (!this.fallTime || tumbled)) this.jumpedFromGround = false;
+            else if (this.jumping && !this.needsLanding) this.jumpedFromGround = true;
+        } else if (ch.grounded && this.jumpedFromGround) this.jumpContactY ??= y;
         // Remember the drop before testing a landing. A sliver too far
         // down to step back up can catch the feet even before the 80 cm
         // cut. A level jump at a walkable edge still ends normally.
         if (this.safe && (ch.mode === 'air' || this.fallTime)) {
             this.needsLanding ||= y < Math.max(this.fellFrom - ch.o.stepUp, this.safe.position[1] - 0.8);
         }
-        if (ch.mode === 'ground' && ch.grounded && ch.groundKind === 'stable' && ch.depth < 0.01) {
+        const jumpEdge = this.fallTime && this.jumpedFromGround && ch.groundKind === 'edge';
+        if (ch.mode === 'ground' && ch.grounded && (ch.groundKind === 'stable' || jumpEdge) && ch.depth < 0.01) {
             this.steadyTime += dt;
             if (this.steadyTime >= FOOTING_TIME) {
                 this.steadyTime = 0;
@@ -135,7 +196,7 @@ export class IslandWalk {
     // The kit already glides over discrete steps. At the ends of a continuous
     // ramp or a landing, carry its drawn vertical velocity into a damped
     // spring. At constant speed the drawing meets the capsule again.
-    bodyY(height, dt, onStairs, airborne) {
+    bodyY(height, dt, onStairs, airborne, pier = false) {
         const last = this.drawSpring;
         if (!last || dt <= 0) {
             this.drawSpring = { height, speed: 0, offset: 0, relativeSpeed: 0, stairsTime: onStairs ? 0 : -1, entryOffset: 0, drawn: height };
@@ -160,7 +221,7 @@ export class IslandWalk {
         const relative = last.relativeSpeed + last.speed - speed;
         // Hold onto uphill velocity when coming to rest, then settle back to
         // the tread. Travelling uses the kit's faster body response.
-        const w = onStairs && Math.abs(speed) >= 0.1 ? 28 : 12;
+        const w = pier ? 36 : onStairs && Math.abs(speed) >= 0.1 ? 28 : 12;
         const decay = Math.exp(-w * dt);
         const b = relative + w * last.offset;
         const offset = (last.offset + b * dt) * decay;
@@ -233,8 +294,16 @@ export class IslandWalk {
         } else this.velocity = [0, 0, 0];
 
         const floorSkin = ch.grounded && ch.mode === 'ground' ? ch.o.skin : 0;
-        const onStairs = ch.grounded && this.world.tagOf(ch.groundId) === 'stairs';
-        const drawn = [ch.pos[0], this.bodyY(ch.pos[1] + ch.visOff - floorSkin, dt, onStairs, ch.mode === 'air'), ch.pos[2]];
+        const ramp = ch.grounded && this.world.tagOf(ch.groundId) === 'stairs';
+        const height = ch.pos[1] + ch.visOff - floorSkin;
+        const pier = pierSteps(ch, height);
+        const onStairs = ramp || !!pier && ch.pos[0] >= stairs.x0 && ch.pos[0] < stairs.x1 &&
+            this.world.infoOf(ch.groundId)?.part?.startsWith('dock.stair.') === true;
+        const [nx, ny, nz] = ch.groundNormal;
+        const [vx, , vz] = this.velocity;
+        const speed = Math.hypot(vx, vz);
+        const grade = ch.grounded && speed > 0.001 && ny > 0.8 ? -(nx * vx + nz * vz) / (ny * speed) : 0;
+        const drawn = [ch.pos[0], this.bodyY(pier?.height ?? height, dt, ramp, ch.mode === 'air', !!pier), ch.pos[2]];
         this.camera.setDistance(DISTANCES[sample.distanceIndex]);
         const facing = this.bodyHeading(dt);
         this.facing = facing;
@@ -251,7 +320,8 @@ export class IslandWalk {
         const camera = this.camera.update(dt, target, sample);
         return {
             child: {position: ch.pos.slice(), velocity: this.velocity, facing,
-                grounded: ch.grounded, onStairs,
+                grounded: ch.grounded, onStairs, grade,
+                ...(pier && pier.index >= -1 && { tread: { index: pier.index, ...tread } }),
                 jumping: this.jumping, mode: ch.mode, carried: carried ? {...carried} : null },
             // Match a single take-off and landing pose to the capsule's flight.
             jumpPhase: this.jumping ? Math.max(0, Math.min(1,

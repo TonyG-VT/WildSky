@@ -6,6 +6,10 @@ export interface ChildPose {
     facing: number;
     grounded: boolean;
     onStairs: boolean;
+    /** Rise per metre along the direction of travel. */
+    grade?: number;
+    /** Continuous step number (integers at tread centres) and tread depth, including approach. */
+    tread?: { index: number; run: number; levels: readonly number[]; z0: number; z1: number };
     jumping: boolean;
     mode: string;
     carried: { kind: string; id?: string; index?: number } | null;

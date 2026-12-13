@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { readWorld } from '../../engine-tests/greybox/tools/read-world.mjs';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
+import { groundGait } from '../../src/game/morning/ground-gait.ts';
 import { IslandWalk } from '../../src/game/morning/island-walk.mjs';
 import { buildIslandWorld } from '../../src/game/morning/island-world.mjs';
 
@@ -42,4 +43,45 @@ it('walks past the sack cart without catching on the top of the fitted ramp', as
         lastX = frame.child.position[0];
     }
     expect(lastX + 82.16).toBeGreaterThan(2.4);
+});
+
+it('crosses the three pier boxes in both directions and leaves stair mode on each landing', async () => {
+    const tier = 'high', built = readWorld(tier);
+    // The island's tier meshes supply the drawn ground and rock underneath the way in.
+    const bytes = built.islandCollisionBytes;
+    const island = built.collision.islandTiers[tier].meshes
+        .filter((m: { name: string }) => m.name === 'island.ground' || m.name === 'island.rock')
+        .map((m: { name: string, positions: number[], indices: number[] }) => ({
+            name: `${m.name}.collision`,
+            positions: new Float32Array(bytes.buffer, bytes.byteOffset + m.positions[0], m.positions[1]),
+            indices: new Uint32Array(bytes.buffer, bytes.byteOffset + m.indices[0], m.indices[1]),
+        }));
+    const world = buildIslandWorld(await loadAmmo(), built.collision, built.collisionBytes, island, [], ['way-in']);
+    const idle = { walk: 0, turn: 0, run: false, jump: false, held: false, lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
+    // Formerly the north side of the second tread blocked the whole crossing.
+    for (const run of [false, true]) for (const dir of [1, -1]) {
+        const walk = new IslandWalk(world);
+        const stride = { speed: run ? 2.29 : 0.73, cycles: 2, duration: 1, offset: 0 };
+        const gait = groundGait({ walk: stride, run: stride });
+        walk.place(dir > 0 ? [23.2, 0.05, 12.35] : [26.2, 1.05, 12.35], 90 * dir);
+        for (let i = 0; i < 20; i++) walk.step(1 / 60, idle, null);
+        const plants = new Map<number, number>();
+        let x = 0;
+        for (let i = 0; i < (run ? 57 : 100); i++) {
+            const { child } = walk.step(1 / 60, { ...idle, walk: 1, run }, null);
+            x = child.position[0];
+            expect(child.grounded).toBe(true);
+            expect(child.onStairs).toBe(x >= 24 && x < 25);
+            const move = gait.step(1 / 60, child);
+            expect(move.clip.startsWith('stairs_')).toBe(child.onStairs);
+            if (child.onStairs && move.planted.includes(true)) {
+                expect(move.clip).toBe(run ? 'stairs_run' : 'stairs_walk');
+                plants.set(Math.round(child.tread!.index), move.planted.indexOf(true));
+            }
+        }
+        expect([...plants.keys()]).toEqual(dir > 0 ? [1, 2, 3] : [3, 2, 1]);
+        expect(plants.get(1)).toBe(plants.get(3));
+        expect(plants.get(2)).not.toBe(plants.get(1));
+        expect((x - 24.5) * dir).toBeGreaterThan(1);
+    }
 });

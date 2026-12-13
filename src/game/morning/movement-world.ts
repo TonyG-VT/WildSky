@@ -199,6 +199,10 @@ export async function createMorningWorld(root: Entity, installed: Entity[], tier
     );
     const spring = root.findByName('AWST_Trunk') as Entity | null;
     if (spring?.render) trees.push(...surfaces(spring.render));
+    // The rising spring path brings the lens up through the downhill oak.
+    // Its trunk is already solid. Only the camera needs the near crown.
+    const oak = root.findByName(tier === 'low' ? 'AWP_Tree_H08_Leaves_L1' : 'AWP_Tree_H08_Leaves') as Entity | null;
+    if (oak?.render) trim.push(...surfaces(oak.render).map((part) => ({ ...part, cameraOnly: true })));
     const lanes = ['windmill', 'clock-tower', 'houses', 'square', 'water', 'bakery', 'way-in', 'map-room'];
     const world = buildIslandWorld(
         ammo,

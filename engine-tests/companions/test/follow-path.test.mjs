@@ -214,3 +214,29 @@ test('a second row blocked by another Gearling requests a new path through the p
     assert.equal(a.pathBlocked, false);
     assert.ok(a.proposed[2] > 0);
 });
+
+test('a short wheel move cannot bypass the slope limit on a steep bank', () => {
+    const world = new StubWorld();
+    const from = [0, 0, 0], to = [0, 0, 0.03];
+    world.groundAt = (_x, z) => ({ y: -4 * z / 3, normal: [0, 0.6, -0.8] });
+    assert.equal(terrainStep(world, from, to, settings, true), null);
+    assert.ok(terrainStep(world, from, [0.03, 0, 0.002], settings, true));
+    world.groundAt = () => ({ y: -0.015, normal: [0, Math.sqrt(0.75), -0.5] });
+    assert.deepEqual(terrainStep(world, from, to, settings, true), [0, -0.015, 0.03]);
+});
+
+test('a hidden landing across a gap is unsuitable for rejoining the child', () => {
+    const flock = island();
+    const [a] = flock.agents;
+    const child = { pos: [0, 0, 0], yaw: 0 };
+    const camera = { seen: p => p[2] > -1.3 };
+    a.pos = [0, 0, -10];
+    a.outSince = 0;
+    flock.now = 2;
+    flock.world.baseHeight = (_x, z) => z > -1.1 && z < -0.5 ? -1 : 0;
+    flock.perhapsRejoin(a, child, camera, camera.seen);
+    assert.equal(a.teleported, false);
+    flock.world.baseHeight = () => 0;
+    flock.perhapsRejoin(a, child, camera, camera.seen);
+    assert.equal(a.teleported, true);
+});

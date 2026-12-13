@@ -808,7 +808,9 @@ export class GearlingFlock {
             ],
             middle: camera?.middle ?? { x: child.pos[0] + dirOf(child.yaw)[0] * 2, z: child.pos[2] + dirOf(child.yaw)[2] * 2 },
         });
-        if (!point) return;
+        // Out of view, the nearest solid spot may still be across a gap.
+        // Check the route in the direction the wheels would have to go.
+        if (!point || (this.world.staticGround && !clearLeg(this.world, point, child.pos, agent.body))) return;
         agent.wasVisible = agent.visible;
         agent.pos = point;
         agent.frame = this.world.groundAt(point[0], point[2], child.pos[1])?.frame ?? null;

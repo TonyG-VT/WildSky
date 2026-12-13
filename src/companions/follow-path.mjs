@@ -13,12 +13,22 @@ export function followState(previous, gap, settings) {
 
 // Probe the ground under the wheels and sweep the body above each riser.
 // Sampling the whole leg also catches gaps with solid ground on both banks.
-export function terrainStep(world, from, to, s, avoidRampSide = false) {
+export function terrainStep(world, from, to, s, downhill = false) {
     const ground = world.groundAt(to[0], to[2], from[1]);
     if (!ground || ground.y - from[1] > s.maxStep + 1e-4 || from[1] - ground.y > s.maxDrop + 1e-4) return null;
+    // A steep bank can drop just a few centimetres per tick. Check the
+    // front axle in the direction of travel. It can still be safe
+    // to traverse the same hillside along its contour.
+    if (downhill && ground.y < from[1] && ground.normal[1] < Math.cos(s.maxSlopeDeg * DEG)
+        && world.world?.bodies?.[ground.id]?.tag !== 'stairs') {
+        const reach = s.wheelBase / 2;
+        const ahead = add(from, mul(unitH(sub(to, from)), reach));
+        const support = world.groundAt(ahead[0], ahead[2], from[1]);
+        if (!support || from[1] - support.y > reach * Math.tan(s.maxSlopeDeg * DEG)) return null;
+    }
     // A coarse detour can aim across the raised side of a ramp even
     // when the child is already below it. Prefer staying on his level.
-    if (avoidRampSide && ground.y - from[1] > s.wheelRadius
+    if (downhill && ground.y - from[1] > s.wheelRadius
         && world.world?.bodies?.[ground.id]?.tag === 'stairs'
         && world.groundAt(from[0], from[2], from[1])?.id !== ground.id) return null;
     const point = [to[0], ground.y, to[2]];

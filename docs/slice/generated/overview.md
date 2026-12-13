@@ -1,6 +1,6 @@
 # Slice overview
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.4.1. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 2.0.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
 16 missions in story order. Missions with the same order number can be played in any order; "requires" says what must come first. A station is the mission's system, verb and kind of math; a mission back at an earlier station names it.
 
@@ -11,7 +11,7 @@ The story finishes when the child lands on the giant: the arrival, the roost, th
 | 1 | Dawn arrival (`arrival`) | Highwind Haven: Captain Gale's sky-ferry | — | — | — | — | — |
 | 2 | Gearlings home (`roost`) | Highwind Haven: Rafi's Gearling roost | arrival | clockwork helpers; find and lead; count one by one to ten | — | S1, S2 | mechanical-creatures, characters-respond |
 | 3 | The Crooked Windmill (`windmill`) | Highwind Haven: the Crooked Windmill on the hill above town, with its scaffold, brace depot and hoist, and later Mara's knotting post and bead bin | roost | structures; carry and attach; put two groups together | — | S4, S1 | grass-rolls, characters-respond |
-| 4 | Power returns, and the bridge (`bridge`) | Highwind Haven: the bridgehead, with the bead rack and the Gearling wheel | windmill | power; route and send; the missing part of ten | S6 | S2 | bridge-impossible-distance, own-reasoning, characters-respond |
+| 4 | Power returns, and the bridge (`bridge`) | Highwind Haven: the bridgehead, with the first bead rack and flat belt | windmill | power; route and send; the missing part of ten | S6 | S2 | bridge-impossible-distance, own-reasoning, characters-respond |
 | 5 | Crossing, and the crest (`crest`) | Meadowwake: the crest and its golden-hour view | bridge | — | — | — | crest-islands, mechanical-creatures |
 | 6 | The Whistling Stones (`stones`) | Meadowwake: the Whistling Stones ridge | crest | sound; roll and arrange; compare and order | S3 | S1 | mechanical-creatures, own-reasoning, characters-respond |
 | 6 | The Tumble Mill's bucket lift (`mill-lift`) | Meadowwake: the Tumble Mill, with its bucket lift, sluice gate and waterwheel | crest | water and weight; pour and ride; take away, and both sides the same | S5 | — | own-reasoning |

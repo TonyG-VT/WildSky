@@ -105,9 +105,10 @@ function cameraGroups(part) {
 }
 
 export function buildIslandWorld(Ammo, collision, bytes, island, extra, lanes) {
+    // The morning allows entry into the stream (11 Dec decision). Omit only
+    // the water access barriers. Keep the banks, well cover and other guards.
     const parts = structureCollision(collision, bytes).filter(
-        (p) => lanes.includes(p.place) &&
-            (p.name === 'square.well.keep-out' || !/keep[-.]?(?:out|in)/.test(p.name)),
+        p => lanes.includes(p.place) && !(p.place === 'water' && p.tag === 'keep-out'),
     );
     const steps = island.filter((p) => p.name === 'island.steps.collision');
     const ramps = island.filter((p) => p.name === 'island.steps.ramp.collision');

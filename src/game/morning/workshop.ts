@@ -11,6 +11,7 @@ import { createMorningWorld } from './movement-world.ts';
 import { inPlaceClip, JUMP_CYCLE_SECONDS, landingBlend } from './child-clip.ts';
 import { displayPose } from './display-pose.mjs';
 import { skeletonPose } from './skeleton-pose.ts';
+import { soleContact } from './sole-contact.ts';
 import { createTassel } from '../../actors/tassel/index.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import {
@@ -297,6 +298,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     const blendedHip = new Vec3();
     let sampledHip = false;
     const footBones = ['L_Foot', 'R_Foot'].map(name => body.findByName(name) as Entity);
+    const soles = soleContact(rig, footBones,
+        (body.findComponents('render') as RenderComponent[]).flatMap(r => r.meshInstances));
     let minBoneMargin = 1;
     // COMPANIONS-2: begin companion block; movement and camera code is unchanged.
     const tassel = createTassel(await containerFor(app, base + 'tassel.glb'), {
@@ -849,6 +852,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function pose(dt: number, frame: WalkFrame) {
         const ch = frame.child;
         skeleton?.restore();
+        soles.restore();
         player.root.setPosition(...frame.drawn);
         player.root.setLocalEulerAngles(0, ch.facing, 0);
         const speed = Math.hypot(ch.velocity[0], ch.velocity[2]);
@@ -890,6 +894,12 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
             blendedHip.add2(hipSamples[1], hipSamples[2]).mulScalar(3);
             hip.setLocalPosition(blendedHip.add(hipSamples[0]).add(hipSamples[3]).mulScalar(1 / 8));
         }
+        const floorY = frame.drawn[1];
+        soles.apply(dt, clip, floorY, frame.jumpPhase, ch.grounded ? ({ x, z }) => {
+            // Follow a gentle slope under a standing foot, never a different step.
+            const hit = world.ray([x, floorY + 0.04, z], [x, floorY - 0.04, z]);
+            if (hit.hit && hit.normal[1] > 0.9) return { y: hit.point[1], normal: hit.normal };
+        } : undefined);
         skeleton?.capture();
         if (ch.mode === 'climb') {
             carried.setLocalPosition(0.12, 0.72, -0.17);
@@ -1158,5 +1168,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function tookRespawn() {
         return walk.respawned;
     }
-    return { draw, startMovement, place, step, renderBetween, presentActions, testGearlings, movementLog, movementState: () => last, screen, anchors, floor, close, picture, tilt: () => tilt, tookRespawn };
+    return { draw, startMovement, place, step, renderBetween, presentActions, testGearlings, movementLog, movementState: () => last,
+        safeSpot: () => walk.safe, screen, anchors, floor, close, picture, tilt: () => tilt, tookRespawn };
 }

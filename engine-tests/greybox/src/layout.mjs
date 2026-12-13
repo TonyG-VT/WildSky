@@ -641,9 +641,6 @@ export function treeParts() {
     for (let x = ORCHARD.x0; x <= ORCHARD.x1; x += ORCHARD.step) for (let z = ORCHARD.z0; z <= ORCHARD.z1; z += ORCHARD.step) add(x, z, 1.6, `orchard.${String(++k).padStart(2, '0')}`);
     // the bridge's stone footing on the west rim (the bridge itself is a later copy)
     P.push(block('bridge.footing', [-116.8, -0.4, 1.6], [3.2, 1.1, 4.0], 90, { place: 'bridge', tag: 'wall', colour: C.stone }));
-    // the small islet off the east rim, out of reach (drawn only)
-    P.push(cyl('islet.top', 40, -24, 4, -11.8, -11.5, { col: null, place: 'islet', tag: 'decor', colour: C.grass }, { sides: 16 }));
-    P.push(cone('islet.rock', 40, -24, 4, -11.8, -22, { col: null, place: 'islet', tag: 'decor', colour: C.rock }, 16));
     return P;
 }
 

@@ -4,15 +4,15 @@
  "frame": "metres, glTF axes (+Y up); the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south",
  "files": {
   "haven-greybox.glb": {
-   "bytes": 4263972,
-   "sha256": "e82ff0a0d863d28a6bd0b7f1131a927bf26a24c938e348c9a229e5bf9088204c",
-   "parts": 671,
+   "bytes": 4258084,
+   "sha256": "140e2b69442e609af310a720687564c6d30a4c1f819dd168e3a521700ec623d5",
+   "parts": 669,
    "collision_nodes": 380
   },
   "haven-runtime.glb": {
-   "bytes": 50652,
-   "sha256": "32cc5f6048f5c4244065bb71da84439b2c5154dcc7565107147e4b8bcda5308a",
-   "parts": 3,
+   "bytes": 44532,
+   "sha256": "8b9d274402a56cd7c8816c79293b27f631459db70239c3d64b6834f31b702cc9",
+   "parts": 1,
    "collision_nodes": 0
   },
   "ferry-greybox.glb": {
@@ -3116,18 +3116,6 @@
     -114.8,
     0.7,
     3.2
-   ]
-  },
-  "islet": {
-   "lo": [
-    36,
-    -22,
-    -28
-   ],
-   "hi": [
-    44,
-    -11.5,
-    -20
    ]
   }
  }

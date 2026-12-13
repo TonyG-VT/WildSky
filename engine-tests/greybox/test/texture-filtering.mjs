@@ -64,7 +64,8 @@ for (const tier of ['low', 'high']) {
             assert.ok(active.roomAtlas);
             assert.ok(active.strengths.every(strength => time === 'dusk' ? strength > 1 : strength === 1),
                 tier + ' window-room light at ' + time);
-            assert.deepEqual(active.counts, time === 'dusk' ? { houses: 38, bakery: 3, square: 4, 'way-in': 4 } : {});
+            // Plum's bakery v33 (13 Dec) hangs five lanterns; the evening lights follow the real emitters (src/world/sky/practicals.ts).
+            assert.deepEqual(active.counts, time === 'dusk' ? { houses: 38, bakery: 5, square: 4, 'way-in': 4 } : {});
         }
         const planting = await page.evaluate(() => window.__grey.grassPlant);
         assert.ok(planting.porchBladesRemoved > 0, 'grass still covers the laid porch stones');

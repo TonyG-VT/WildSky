@@ -28,8 +28,10 @@ beforeAll(async () => {
 function approach(name: string, speed: number, yaw: number) {
     const table = name === 'bakery.table';
     const child = new Controller(table ? bakery : course.w, options);
-    const [x, floor, z] = table ? [-23, 0.15, 0.9] : (course.spots as Record<string, { pos: number[] }>)[name].pos;
-    const front = table ? 2.37 : 6;
+    // Plum's bakery v33 (aw-haven-bakery-v6 8.0.0, 13 Dec): the worktable spans x -24.83 to -24.07 and its near face
+    // is at z 3.66, 0.80 m above the floor at 0.15. The child starts 1.47 m short of it, as with the old table.
+    const [x, floor, z] = table ? [-24.45, 0.15, 2.19] : (course.spots as Record<string, { pos: number[] }>)[name].pos;
+    const front = table ? 3.66 : 6;
     const dir = dirOf(yaw);
     const wish = [speed * dir[0], speed * dir[2]];
     child.place([x - dir[0] * (front - z), floor + 0.02, z], yaw);

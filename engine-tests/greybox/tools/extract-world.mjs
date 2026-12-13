@@ -218,7 +218,12 @@ function writeScatterHeights(root, tier, scatter, floorAt) {
     for (const [name, rows] of Object.entries(scatter.sets)) {
         const values=new Int16Array(rows.pick.length);
         for (let i=0;i<values.length;i++) {
-            const y=floorAt(rows.xyz_blender[3*i], -rows.xyz_blender[3*i+1]);
+            // Keep the enlarged bakery floor and paved yard clear of ground cover.
+            // Keep source indices stable for both plant tiers using the usual missing-seat marker.
+            const x=rows.xyz_blender[3*i], z=-rows.xyz_blender[3*i+1];
+            const onBakery=(x>=-29.65 && x<=-20.95 && z>=-0.9 && z<=6.8) ||
+                (x>=-20.95 && x<=-17 && z>=-3.8 && z<=5.9);
+            const y=onBakery ? -Infinity : floorAt(x,z);
             if (!Number.isFinite(y)) values[i]=-32768;
             else {
                 const mm=Math.round(1000*y);

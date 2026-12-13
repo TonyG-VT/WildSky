@@ -33,15 +33,15 @@ export function spotsOf(built) {
     // the bakery, its trellis and roof
     add('bakery.yard-gate', [-17.2, 0.03, 0], -90, ['walk'], 'the yard\'s gate');
     add('bakery.door-out', [-20.35, 0.15, 0.35], -90, ['walk'], 'outside the bakery\'s door, on its step, facing it (the door faces the roost)');
-    add('bakery.inside', [-22.8, 0.15, 0.3], -90, ['walk'], 'inside the bakery (walked into), past the door\'s swing');
-    add('bakery.oven-front', [-24.0, 0.15, 2.6], -90, ['walk'], 'in front of the cold oven, on the back wall');
+    add('bakery.inside', [-22.84, 0.15, 0.35], -90, ['walk'], 'inside the bakery (walked into), past the door\'s swing');
+    add('bakery.oven-front', [-26.8, 0.15, 2.6], -90, ['walk'], 'in front of the cold oven, on the back wall');
     add('bakery.trellis-foot', [-20.79 + 0.42, 0.03, -2.6], -90, ['walk'], 'the trellis\'s foot in the yard');
     add('bakery.roof', [-21.25, 3.611, -2.6], -90, ['climb'], 'the stone top, up the trellis');
     add('bakery.trellis-top', [-21.255, 3.611, -2.6], 90, ['walk'], 'on the stone top at the trellis, facing the edge to climb down');
     add('bakery.gearling-04', [-21.535, 3.611, -1.75], 90, ['walk'], 'where Gearling 04 waits on the roof');
     add('bakery.gearling-05', [-21.335, 3.611, -3.4], 90, ['walk'], 'where Gearling 05 waits on the roof');
-    add('bakery.plum', [-19.6, 0.03, 3.0], 90, [], 'where Plum stands, by her bread window in the yard, facing the yard and the roost', { who: 'plum' });
-    add('bakery.shop-front', [-18.2, 0.03, 3.0], -90, ['walk'], 'in front of the bakery\'s bread window, before Plum');
+    add('bakery.plum', [-19.6, 0.03, 3.95], 90, [], 'where Plum stands, by her bread window in the yard, facing the yard and the roost', { who: 'plum' });
+    add('bakery.shop-front', [-18.2, 0.03, 3.95], -90, ['walk'], 'in front of the bakery\'s bread window, before Plum');
     // walls and gates
     add('gate.south', [0, 0, 20.3], 0, ['walk'], 'the south gate');
     add('gate.west', [-38.3, 0, 9.5], -90, ['walk'], 'the west gate, toward the square');

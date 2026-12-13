@@ -69,7 +69,7 @@ const newPlaces = {
     'place.bea-scale': [L.BEA.scale, 0, 'Bea\'s balance scale\'s foot (a 1.6 m post, a 1.2 m beam, tipped)'],
     'place.well': [[-56, 0, 17], 0, 'the well\'s middle'],
     'place.bridge-footing': [[-116.8, 0, 1.6], 270, 'the bridge\'s stone footing on the west rim (the bridge is a later copy)'],
-    'place.way-in.boardwalk': [[(L.WAY.board.x0 + L.WAY.board.x1) / 2, 0, 13], 270, 'the boardwalk over the notch (its gap 0.8 m)'],
+    'place.way-in.boardwalk': [[(L.WAY.board.x0 + L.WAY.board.x1) / 2, 0, 13], 270, `the boardwalk over the notch (its gap ${(L.WAY.board.gap[1] - L.WAY.board.gap[0]).toFixed(2)} m)`],
     'place.way-in.crates': [[(L.WAY.crates[2].x0 + L.WAY.crates[0].x1) / 2, 0, 13], 270, 'the three crate steps'],
     'place.way-in.bank': [[(L.WAY.bank.x0 + L.WAY.rise.x0) / 2, 0.9, 13], 270, 'the grassy bank to slide down (tagged slide)'],
 };

@@ -598,7 +598,7 @@ export class GearlingFlock {
                 const ahead = add(point, mul(unitH(sub(child.pos, point)), s.trailLookAhead));
                 const support = this.world.groundAt(ahead[0], ahead[2], point[1]);
                 if (!support || point[1] - support.y > s.maxDrop) {
-                    agent.plan.wait = true;
+                    agent.plan.wait = agent.plan.ledge = true;
                     agent.look = child.pos;
                     agent.commandSpeed = 0;
                     agent.followState = 'wait';

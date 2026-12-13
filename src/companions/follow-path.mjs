@@ -66,7 +66,7 @@ export function clearLeg(world, from, to, s) {
 // footprint. The child's grid tests standing room for a tall walking body
 // and can span ledges. Each follower still checks every step before driving.
 class FollowGrid extends NavGrid {
-    constructor(world, from, to, s) {
+    constructor(world, from, to, s, clearance = s.arriveRadius) {
         const margin = 3;
         const bounds = {
             minX: Math.min(from[0], to[0]) - margin, maxX: Math.max(from[0], to[0]) + margin,
@@ -75,6 +75,7 @@ class FollowGrid extends NavGrid {
         super(world, { bounds, cell: 0.2, radius: s.capsuleRadius, height: s.capsuleHeight,
             stepUp: s.maxStep, maxSlope: s.maxSlopeDeg, mantle: [Infinity, Infinity], drop: s.maxDrop });
         this.settings = s;
+        this.clearance = clearance;
         // Rounding can put the centre of the first cell on a porch edge.
         // Start at the actual footing without opening that cell to traffic.
         const [i, j] = this.cellOf(from[0], from[2]);
@@ -102,7 +103,7 @@ class FollowGrid extends NavGrid {
             // With a second row, probe the full turning clearance from
             // ground level and leave at least 28 cm for the smaller bodies.
             const packed = this.settings.gaps.length > 5;
-            const reach = this.radius + this.settings.arriveRadius;
+            const reach = this.radius + this.clearance;
             const radius = packed ? Math.max(0.28, reach) : reach;
             const middle = [x, ground.y + (packed ? radius : this.height / 2) + this.settings.groundQueryClearance, z];
             cell = { y: ground.y, ok: sphereClear(this.w, middle, radius) };
@@ -114,9 +115,17 @@ class FollowGrid extends NavGrid {
 
 const xyz = ([x, y, z]) => ({ x, y, z });
 
-function detour(world, from, to, s) {
-    const grid = new FollowGrid(world, from, to, s);
-    const path = grid.findPath(xyz(from), xyz(to), { maxOpen: s.gaps.length > 5 ? 1000 : 450 });
+function detour(world, from, to, s, requireComplete = false) {
+    const search = clearance => new FollowGrid(world, from, to, s, clearance)
+        .findPath(xyz(from), xyz(to), { maxOpen: s.gaps.length > 5 ? 1000 : 450 });
+    let path = search(s.arriveRadius);
+    // A lone body can fit between stalls even if there is no extra room
+    // to park there. Keep the full swept body and collision skin.
+    if (!path?.reachedGoal && s.gaps.length === 1 && Math.abs(from[1] - to[1]) <= s.maxStep) {
+        const narrow = search(s.collisionSkin);
+        if (narrow?.reachedGoal) path = narrow;
+    }
+    if (requireComplete && !path?.reachedGoal) return [];
     const corners = path?.corners.map(p => [p.x, p.y, p.z]) ?? [];
     if (!path?.reachedGoal && corners.length) {
         // Stop short of the barrier, facing across it. Never steer into the
@@ -151,7 +160,14 @@ export function terrainWaypoint(world, agent, trail, child, goal, now) {
             }
         }
     }
+    const atLedge = plan?.ledge;
     plan = agent.plan = { anchor: child.pos, corners: [], until: now + s.reactionMinS, rest: agent.restGoal };
+    // The closest reachable grid cell can shift along the lip on each
+    // retry. Leave a safe waiting spot only when the route connects.
+    if (atLedge && !detour(world, pos, child.pos, s, true).length) {
+        plan.wait = plan.ledge = true;
+        return pos;
+    }
     const leg = lerp3(pos, goal, Math.min(1, 1 / Math.max(0.01, distanceH(pos, goal))));
     if (!agent.pathBlocked && (child.onStairs || clearLeg(world, pos, leg, s))) {
         plan.direct = true;

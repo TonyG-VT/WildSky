@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GearlingFlock } from '../../../src/companions/gearlings.mjs';
-import { followState, terrainStep } from '../../../src/companions/follow-path.mjs';
+import { followState, terrainStep, terrainWaypoint } from '../../../src/companions/follow-path.mjs';
 import { findRejoinSpot } from '../../../src/companions/visibility.mjs';
 import { GEARLING_SETTINGS as settings } from '../../../src/companions/settings.mjs';
 import { angleDelta, distanceH, STEP } from '../../../src/companions/math.mjs';
@@ -296,4 +296,31 @@ test('the front wheels stop short of a deep drop on a level approach', () => {
     assert.deepEqual(a.proposed, a.pos);
     assert.equal(a.plan.wait, true);
     assert.deepEqual(a.look, child.pos);
+});
+
+test('a lone follower can use a narrow opening with full body clearance', () => {
+    const flock = island();
+    const [a] = flock.agents;
+    flock.world.addBox([-20, -1, 1.2], [0.25, 3, 1.6], { ground: false });
+    flock.world.addBox([0.75, -1, 1.2], [20, 3, 1.6], { ground: false });
+    a.pathBlocked = true;
+    const child = { pos: [0, 0, 4] };
+    const waypoint = terrainWaypoint(flock.world, a, flock.trail, child, [0, 0, 3], 0);
+    assert.ok(waypoint[0] > 0.2);
+    assert.ok(a.plan.corners.at(-1)[2] > 1.6);
+});
+
+test('a partial route on the upper ledge does not restart a blocked follower', () => {
+    const flock = island();
+    const [a] = flock.agents;
+    flock.world.baseHeight = (_x, z) => z < 1.2 ? 0 : -0.6;
+    a.plan = { direct: true, corners: [], anchor: [0, -0.6, 4] };
+    a.pos = [0, 0, 0.83];
+    a.proposed = [0, 0, 0.88];
+    const child = { pos: [0, -0.6, 4], yaw: 0, vel: [0, 0, 1] };
+    flock.moveOnTerrain(a, child, 0.05);
+    child.pos = [2, -0.6, 6];
+    assert.deepEqual(terrainWaypoint(flock.world, a, flock.trail, child, [2, -0.6, 4], 2), a.pos);
+    child.pos = [2, 0, 0];
+    assert.notDeepEqual(terrainWaypoint(flock.world, a, flock.trail, child, [2, 0, 0], 3), a.pos);
 });

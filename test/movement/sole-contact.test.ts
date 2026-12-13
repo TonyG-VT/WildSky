@@ -103,8 +103,13 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
         }
         const meshes = (body.findComponents('render') as RenderComponent[]).flatMap(r => r.meshInstances);
         const measure = measureSoles(meshes.find(m => m.skinInstance)!);
-        const contact = soleContact(body.findByName('BoneRoot')!,
-            ['L_Foot', 'R_Foot'].map(name => body.findByName(name)!), meshes);
+        const feet = ['L_Foot', 'R_Foot'].map(name => body.findByName(name)!);
+        const lengths = () => feet.flatMap(foot => {
+            const calf = foot.parent!;
+            return [foot.getPosition().distance(calf.getPosition()), calf.getPosition().distance(calf.parent!.getPosition())];
+        });
+        const bind = lengths();
+        const contact = soleContact(body.findByName('BoneRoot')!, feet, meshes);
         anim.playing = false;
         for (const clip of ['idle', 'walk', 'run', 'stairs_run', 'stairs_walk', 'walk_back',
             'run_back', 'stairs_run_back', 'stairs_walk_back', 'idle']) {
@@ -176,6 +181,7 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
                 if (move.time !== undefined) layer.activeStateCurrentTime = move.time + (move.back ? dt : -dt);
                 anim.update(dt);
                 contact.apply(dt, move.clip, child.position[1], undefined, floor, child, move);
+                lengths().forEach((length, j) => expect(length, route).toBeCloseTo(bind[j], 4));
                 const { low, centre } = measure(0, grade);
                 if (route !== 'run') expect(Math.min(...low), route).toBeLessThan(0.02);
                 for (const [side, p] of centre.entries()) {

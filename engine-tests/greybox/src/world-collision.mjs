@@ -17,7 +17,10 @@ function meshParts(meshes, buffer, lookup) {
         // The physical face of a crate must be continuous for a mantle. Straps and plank
         // grooves in its art collision otherwise catch the small probe under the ledge.
         const crate = /^way\.crate\.\d+$/.test(name);
-        if (crate) {
+        // Use the packed bounds of each pier tread too. The detailed hull
+        // catches a capsule on the north end of the second riser. Keep the
+        // three flat tops separate, with their original gaps and heights.
+        if (crate || /^dock\.stair\.[123]$/.test(name)) {
             const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
             for (let i = 0; i < pos.length; i++) {
                 const k = i % 3;

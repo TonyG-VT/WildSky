@@ -52,8 +52,8 @@
    "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09"
   },
   "aw-haven-island-v25": {
-   "version": "40.2.0",
-   "sha256": "e63c933aeac2a8611f17133bf84c94da5fda26b54b70a2750d4902a3dfda3ffc",
+   "version": "40.3.0",
+   "sha256": "90d7538c9a05d5398a3d871ed73ea54c3bce760307a26efe87c1fa4c2e47ba5f",
    "drawn": {
     "place": "anchor.roost",
     "lane": "island",
@@ -67,8 +67,8 @@
    }
   },
   "aw-haven-way-in": {
-   "version": "25.1.0",
-   "sha256": "1ba8b8c11bef78692a55691cbd5d5a0837ef8cc995f4ad621495bb6ddfa9dee3",
+   "version": "25.2.0",
+   "sha256": "5c25bfee9b7f2c17b8df29548e3c1dc4940bef23278238a646576e58df5683ac",
    "drawn": {
     "place": "anchor.roost",
     "lane": "way-in",
@@ -527,8 +527,8 @@
    "islandTiers": {
     "high": {
      "file": "haven-island-collision-high.bin",
-     "sha256": "4bc5619f78485c0e9dc9a0dcdaca96fc63f2a26e10fedbe2b68eaa7b3488e380",
-     "bytes": 5497944,
+     "sha256": "a063e52938e037e2aa1c138a7fc56b829baf97c9ce7148f6467806b79ee63a59",
+     "bytes": 5498352,
      "scatterHeights": {
       "file": "haven-plant-heights-high.bin",
       "sha256": "6e730021e73ef4f7e9b7795da8dfc5ef352a57e99de72098ec4290f0df5d6b05",
@@ -537,8 +537,8 @@
     },
     "low": {
      "file": "haven-island-collision-low.bin",
-     "sha256": "f91eda1bd62b8a3f7de63c52e363f073073a635576cacdc38053da68e12072b4",
-     "bytes": 3595272,
+     "sha256": "4aa254812b75c047bdec30aa805b7feefa6f023bee2e3623e91ff3fd1a7f67a4",
+     "bytes": 3595680,
      "scatterHeights": {
       "file": "haven-plant-heights-low.bin",
       "sha256": "e10e49b02f2de21569dbc9abf8f0e17072a405fc5a56d943a15b0def4bb5eae2",

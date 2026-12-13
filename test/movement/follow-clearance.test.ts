@@ -67,6 +67,21 @@ it('keeps the last exterior eye when the child drops through an unwalkable shell
     }
 });
 
+it('eases the automatic eye above an uphill bank without overriding deliberate aim', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([1, 0.1, 0.24]), { pos: [0, 1.52, -3.5], tag: 'ground' });
+    Object.assign(world, { hasCameraFaces: true });
+    const camera = new ViewCamera(world);
+    const target = { pos: [0, 0, 0], yaw: 0, moving: false, turning: false };
+    const goal = [0, 2, -3.5], look = [0, 0.82, 0];
+    camera.update(dt, target);
+    Object.assign(camera, { pose: { ...camera.pose, pos: goal, dist: len(sub(goal, look)) }, previousLook: look });
+    expect(camera.followStep(goal, look, target, dt, true)).toEqual(goal);
+    const next = camera.followStep(goal, look, target, dt, false);
+    expect(next[1]).toBeGreaterThan(goal[1]);
+    expect(len(sub(next, goal))).toBeLessThan(0.065);
+});
+
 it('frames crown and boots across both bakery landings and the return to follow', async () => {
     const built = readWorld('high');
     const world = buildIslandWorld(await loadAmmo(), built.collision, built.collisionBytes, [], [], ['bakery', 'way-in']);

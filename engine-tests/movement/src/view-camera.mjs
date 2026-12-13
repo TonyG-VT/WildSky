@@ -1259,6 +1259,18 @@ export class ViewCamera {
                 goal = point;
             }
         }
+        // On a steep descent the normal boom can skim the uphill ground
+        // at follower height. Leave space above the bank while the rear
+        // arm swings round. The same braking and ceiling sweeps apply.
+        if (this.w.hasCameraFaces && !manual && !target.climbing && !target.fallSpeed && flat > 2.3) {
+            const bank = this.w.ray(goal, add(goal, [0, -0.58, 0]), SOLIDS);
+            if (bank.hit && bank.normal[1] > 0.5 && bank.point[1] > feet[1] + 0.9 &&
+                this.w.tagOf(bank.id) === 'ground') {
+                const lift = Math.min(0.22, 0.58 * (1 - bank.fraction));
+                const higher = add(goal, [0, lift, 0]);
+                if (!this.w.sweepSphere(look, higher, this.o.radius, CAM_MASK).hit) goal = higher;
+            }
+        }
         const wanted = sub(goal, from);
         const handoff = this.shoulderTime > 0 && !target.fallSpeed && !manual;
         const gain = handoff ? 1 - Math.exp(-25 * dt) : 1;

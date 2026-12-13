@@ -35,6 +35,8 @@ export class IslandWalk {
         ch.place(position, yaw);
         ch.leftAt = ch.pressedAt = -1e9;
         this.turnRate = this.fallTime = this.steadyTime = 0;
+        this.lastGroundY = ch.pos[1];
+        this.needsLanding = false;
         this.drive = new GroundDrive();
         this.touchCamera = new TouchCamera();
         // The initial visit needs a verified starting point even with the clock paused.
@@ -47,10 +49,6 @@ export class IslandWalk {
         this.drawSpring = null;
         this.flightHeights = null;
         this.placement = { preserveLook };
-    }
-
-    belowRescueHeight() {
-        return this.safe && this.child.pos[1] < Math.max(this.fellFrom, this.safe.position[1]) - 0.8;
     }
 
     supportedAround(radius) {
@@ -73,17 +71,49 @@ export class IslandWalk {
         // A narrow path ends a fall, but a glancing hit or a foot wedged
         // between broken boards can register as grounded with no floor below.
         if (!ch.floorUnder(0.08)) return;
-        // Deep in the broken boards the centre ray can briefly hit a sliver.
-        // Keep timing the fall until the capsule itself has a landing.
-        if (this.fallTime && this.belowRescueHeight() && !this.supportedAround(ch.o.radius)) return;
+        // A thin ledge can catch the centre, even after a slide back up.
+        if (this.fallTime && this.needsLanding && !this.supportedAround(ch.o.radius)) return;
         this.fallTime = 0;
+        this.lastGroundY = ch.pos[1];
         // A return spot needs another 12 cm of floor beyond the capsule.
         if (!this.supportedAround(ch.o.radius + 0.12)) return;
         this.safe = { position: ch.pos.slice(), yaw: ch.yaw };
     }
 
+    returnToSafety(sample) {
+        this.place(this.safe.position, this.safe.yaw, true);
+        this.drive.block(sample);
+        this.respawned = true;
+    }
+
     updateFooting(dt, sample, previous) {
         const ch = this.child;
+        // A missed short jump can find stable rock under the broken walkway.
+        // Reuse the saved footing before that contact can cancel the fall timer.
+        // The seated plank and the restored deck keep supported feet above this cut.
+        const [x, y, z] = ch.pos;
+        const missedDock = previous[1] > -0.45 && y <= -0.45 &&
+            x >= 19.30 && x <= 20.70 && z >= 12 && z <= 14;
+        if (this.safe && missedDock && (ch.mode === 'air' || this.fallTime)) return this.returnToSafety(sample);
+
+        // A buffered jump takes off on the landing tick. Count a full
+        // landing even then, without saving a brief touch as a return spot.
+        if (this.fallTime && ch.events.some(e => e.type === 'land' && e.kind === 'stable') &&
+            ch.depth < 0.01 && ch.floorUnder(0.08) && this.supportedAround(ch.o.radius)) {
+            this.fallTime = 0;
+            this.lastGroundY = y;
+        }
+        if (ch.mode === 'air' && !this.fallTime) {
+            // The rounded foot can already have rolled down the rim.
+            this.fellFrom = Math.max(this.lastGroundY ?? previous[1], previous[1]);
+            this.needsLanding = false;
+        }
+        // Remember the drop before testing a landing. A sliver too far
+        // down to step back up can catch the feet even before the 80 cm
+        // cut. A level jump at a walkable edge still ends normally.
+        if (this.safe && (ch.mode === 'air' || this.fallTime)) {
+            this.needsLanding ||= y < Math.max(this.fellFrom - ch.o.stepUp, this.safe.position[1] - 0.8);
+        }
         if (ch.mode === 'ground' && ch.grounded && ch.groundKind === 'stable' && ch.depth < 0.01) {
             this.steadyTime += dt;
             if (this.steadyTime >= FOOTING_TIME) {
@@ -92,22 +122,14 @@ export class IslandWalk {
             }
         } else {
             this.steadyTime = 0;
-            if (ch.mode !== 'air' && ch.mode !== 'ground') this.fallTime = 0;
+            if (ch.mode !== 'air' && ch.mode !== 'ground') {
+                this.fallTime = 0;
+                this.lastGroundY = y;
+            }
         }
         if (ch.mode !== 'air' && !this.fallTime) return;
-        if (!this.fallTime) this.fellFrom = ch.pos[1];
         this.fallTime += dt;
-        // A missed short jump can find stable rock under the broken walkway.
-        // Reuse the saved footing before that contact can cancel the fall timer.
-        // The seated plank and the restored deck keep supported feet above this cut.
-        const [x, y, z] = ch.pos;
-        const missedDock = previous[1] > -0.45 && y <= -0.45 &&
-            x >= 19.30 && x <= 20.70 && z >= 12 && z <= 14;
-        if ((this.safe && missedDock) || (this.fallTime >= 1.95 && this.belowRescueHeight())) {
-            this.place(this.safe.position, this.safe.yaw, true);
-            this.drive.block(sample);
-            this.respawned = true;
-        }
+        if (this.safe && this.fallTime >= 1.95 && this.needsLanding) this.returnToSafety(sample);
     }
 
     // The kit already glides over discrete steps. At the ends of a continuous
@@ -202,9 +224,9 @@ export class IslandWalk {
             // Consume the kit's one-step event stream. Buffered and coyote jumps can start
             // later than the button press. An ordinary drop is airborne but isn't a jump.
             for (const e of ch.events) if (e.type === 'jump') this.jumping = true;
-            ch.events.length = 0;
             if (ch.grounded || ch.task) this.jumping = false;
             this.updateFooting(dt, sample, previous);
+            ch.events.length = 0;
             if (this.respawned) previous.splice(0, 3, ...ch.pos);
             this.velocity = ch.pos.map((v, i) => (v - previous[i]) / dt);
             this.drive.travelled(ch, this.velocity);

@@ -108,7 +108,7 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
             swingY = undefined;
             settling = lift = swingHeight = 0;
         },
-        plan(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, drop: number) {
+        plan(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, drawn: number) {
             const { support, span, clip } = gait;
             const signed = gait.feet[side] * (gait.back ? -1 : 1);
             // The support path travels backwards one stride per cycle. Blend
@@ -168,6 +168,19 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
                 if (hit && (down || lift < 0.02)) {
                     if (down && level && hit.normal[1] > 0.98) hit = tread(landing, hit, floorAt, travel);
                     hit = fitSole(landing, hit, floorAt, true);
+                    // A stride over a broken edge can see the floor of the
+                    // hollow below. Prefer the lip under the body if the next
+                    // surface is more than one step below the drawn ground.
+                    if (down && speed && !child.onStairs && hit.y < drawn - stepHeight) {
+                        const near = new Vec3(...child.position).addScaled(travel, -0.15);
+                        near.y = drawn;
+                        const lip = floorAt(near);
+                        if (lip && Math.abs(lip.y - drawn) < 0.10 && lip.normal[1] > 0.98) {
+                            hit = fitSole(near, lip, floorAt, true);
+                            landing.copy(near);
+                            ahead = 0;
+                        }
+                    }
                     next.lerp(next, landing.addScaled(travel, -ahead), planted ? 1 : blend);
                 }
                 // Never store a partly eased height as a floor measurement.
@@ -183,26 +196,37 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
                 rotation.setFromDirections(Vec3.UP, normal).mul(heading).mul(bind);
                 target.copy(next);
                 target.y = swingY + (soleHeight + clearance) / normal.y + lift;
+                // Leave a millimetre for the curved sole between the rim
+                // samples on inclined stair collision.
+                if (child.onStairs && normal.y < 0.98 && speed > 0) target.y += 0.001;
             }
             locked = planted;
             const hip = thigh.getPosition();
             const radius = Math.hypot(target.x - hip.x, target.z - hip.z);
             const need = hip.y - target.y - Math.sqrt(Math.max(0, reach * reach - radius * radius));
-            // The old swing limit is too short for a lower tread. Let the
-            // pelvis follow the reaching leg as it lands, never stretch it.
-            const limit = t > 0.5 ? Math.max(0.18, drop + 2.5 * dt) : 0.18;
-            return planted ? need : Math.min(limit, need);
+            if (planted) return need;
+            // In mid-swing the foot can clear a hollow without reaching for
+            // its bottom. Blend back to the full target near each contact.
+            if (need > 0 && !settling) target.y += Math.max(need - stepHeight, need * rising);
+            return 0;
         },
         solve(forward: Vec3) {
             const start = thigh.getPosition(), line = new Vec3().sub2(target, start);
-            const distance = Math.max(0.001, Math.min(reach, line.length()));
+            // Once the foot has landed the body may still coast past it.
+            // Share any residual reach between the two segments in proportion
+            // to their lengths. The sole stays rigid and the torso stays up.
+            const length = Math.max(0.001, line.length());
+            const extension = Math.max(1, length / reach);
+            const distance = length / extension;
             line.normalize();
             const along = (upper * upper - lower * lower + distance * distance) / (2 * distance);
             const bend = Math.sqrt(Math.max(0, upper * upper - along * along));
             const across = forward.clone().addScaled(line, -line.dot(forward)).normalize();
-            const knee = start.clone().addScaled(line, along).addScaled(across, bend);
+            const knee = start.clone().addScaled(line, along * extension).addScaled(across, bend * extension);
             aim(thigh, calf, knee);
+            calf.setPosition(knee);
             aim(calf, foot, target);
+            foot.setPosition(target);
             foot.setRotation(rotation);
             if (toe && toeBind) toe.setLocalRotation(toeBind);
         },
@@ -214,21 +238,42 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
 export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number[], rims: Vec3[][]) {
     const legs = feet.map((foot, i) => legFor(foot, heights[i], i, rims[i]));
     const spine = rig.findByName('Spine01');
+    const hip = rig.findByName('Hip') ?? rig;
+    let height: number | undefined;
     let drop = 0;
+
+    // Bound the displayed hip, including the clip's own bounce. The drawn
+    // ground follows a different spring from the collision body on steps.
+    function shift(dt: number, ground: number, requested: number) {
+        const raw = hip.getPosition().y - ground;
+        const goal = raw + requested;
+        const limit = Math.min(0.016, dt * 0.9);
+        height = height === undefined ? goal : Math.max(height - limit, Math.min(height + limit, goal));
+        return height - raw;
+    }
     return {
         joints: [...legs.flatMap(l => l.joints), ...(spine ? [spine] : [])],
         reset() {
             for (const leg of legs) leg.reset();
             drop = 0;
+            height = undefined;
         },
-        place(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor) {
+        airborne(dt: number, ground: number, lift: number) {
+            for (const leg of legs) leg.reset();
+            drop = 0;
+            return shift(dt, ground, Math.max(-0.02, Math.min(0.02, lift)));
+        },
+        place(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, ground = child.position[1]) {
             const angle = child.facing * Math.PI / 180;
             const forward = new Vec3(Math.sin(angle), 0, Math.cos(angle));
             if (spine && gait.lean)
                 spine.setRotation(new Quat().setFromAxisAngle(forward, -gait.lean).mul(spine.getRotation()));
-            const need = Math.max(0, ...legs.map(leg => leg.plan(dt, child, gait, floorAt, drop)));
-            drop = Math.max(need, drop - dt * 0.7);
-            rig.translate(0, -drop, 0);
+            const need = Math.max(0, ...legs.map(leg => leg.plan(dt, child, gait, floorAt, ground)));
+            // Only a supporting leg bears weight. The idle clip has its own
+            // lower stance, so release the extra crouch as the run blends out.
+            const crouch = gait.clip === 'idle' ? 0 : Math.min(need, 0.04);
+            drop += (crouch - drop) * (1 - Math.exp(-12 * dt));
+            rig.translate(0, shift(dt, ground, -drop), 0);
             for (const leg of legs) leg.solve(forward);
         },
     };

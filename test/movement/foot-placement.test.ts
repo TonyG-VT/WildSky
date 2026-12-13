@@ -25,8 +25,41 @@ function leg(rim: Vec3[] = []) {
         placement.place(1 / 60, child, gait, floor);
         return foot.getPosition().clone();
     };
-    return { child, gait, foot, place, placement };
+    return { child, gait, foot, place, placement, rig };
 }
+
+it('keeps a boot fixed while braking above a lower step without pulling the hips down', () => {
+    const { rig, foot, child, gait, placement, place } = leg();
+    const planted = place(0, steps(0));
+    let previous = rig.getPosition().y;
+    // The drawing rises ahead of the collision body while the last boot
+    // stays behind. Include a sharp clip change during the stop.
+    for (let tick = 1; tick <= 40; tick++) {
+        const drawn = Math.min(0.25, tick * 0.03);
+        const travel = Math.min(0.23, tick * 0.04);
+        gait.clip = tick <= 6 ? 'run' : 'idle';
+        child.position = [0, drawn - 0.08, travel];
+        rig.setPosition(0, drawn + (tick === 5 ? -0.04 : 0), travel);
+        placement.place(1 / 60, child, gait, steps(), drawn);
+        const height = rig.getPosition().y - drawn;
+        expect(Math.abs(height - previous)).toBeLessThan(0.02);
+        expect(height).toBeGreaterThan(-0.05);
+        expect(foot.getPosition().distance(planted)).toBeLessThan(0.00001);
+        previous = height;
+    }
+    expect(Math.abs(previous)).toBeLessThan(0.001);
+});
+
+it('releases the boot across a one-tick loss of support without resetting the hip height', () => {
+    const { rig, placement, place } = leg();
+    place(0, steps(-0.25));
+    const before = rig.getPosition().y;
+    rig.setPosition(0, 0, 0);
+    const air = placement.airborne(1 / 60, 0, 0.15);
+    expect(Math.abs(air - before)).toBeLessThan(0.02);
+    expect(place(0, steps(0.12)).y).toBeCloseTo(0.214, 5);
+    expect(Math.abs(rig.getPosition().y - air)).toBeLessThan(0.02);
+});
 
 it('holds the entire plant when the drawing moves off a step and the stair flag changes', () => {
     const { child, place, foot } = leg();

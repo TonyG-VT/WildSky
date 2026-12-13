@@ -340,3 +340,17 @@ test('a narrow ledge beside a drop leaves room for both treads before turning to
     assert.equal(a.plan.ledge, true);
     assert.deepEqual(a.look, child.pos);
 });
+
+test('a drop outside the tread and its clearance does not block a supported path', () => {
+    const flock = island();
+    const [a] = flock.agents;
+    const edge = a.body.wheelTrack / 2 + a.body.collisionSkin + 0.02;
+    flock.world.baseHeight = (x, z) => x > edge && z >= 1.2 ? -1.8 : 0;
+    a.plan = { direct: true, corners: [] };
+    a.pos = [0, 0, 0.83];
+    a.proposed = [0, 0, 0.88];
+    const child = { pos: [-1, -0.6, 3], yaw: 0, vel: [0, 0, 1] };
+    flock.moveOnTerrain(a, child, 0.05);
+    assert.ok(a.proposed[2] > a.pos[2]);
+    assert.ok(!a.plan.wait);
+});

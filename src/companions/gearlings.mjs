@@ -600,7 +600,7 @@ export class GearlingFlock {
                 // tread along the actual approach before turning to face him.
                 const drive = unitH(move);
                 const axle = add(point, mul(drive, s.trailLookAhead));
-                const side = mul(rotateH(drive, 90), s.wheelTrack / 2 + s.wheelRadius);
+                const side = mul(rotateH(drive, 90), s.wheelTrack / 2 + s.collisionSkin);
                 if ([ahead, add(axle, side), sub(axle, side)].some(p => {
                     const support = this.world.groundAt(p[0], p[2], point[1]);
                     return !support || point[1] - support.y > s.maxDrop;

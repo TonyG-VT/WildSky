@@ -201,7 +201,7 @@ export function createAttemptRules(save: SaveSink, saved?: AttemptSnapshot): Att
 
     async function credit(attempt: Attempt): Promise<CreditResult> {
         const previous = results.get(attempt.attemptId);
-        if (previous) return { saved: true, point: previous.point, total, record: copyAttemptResult(previous) };
+        if (previous) return { saved: true, point: 0, total, record: copyAttemptResult(previous) };
         if (!savedBefore || savedBefore.attemptId !== attempt.attemptId) {
             throw new Error('recordBefore must save this attempt before its result');
         }

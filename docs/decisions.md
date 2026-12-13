@@ -4,6 +4,13 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
+## 2026-12-13
+
+- About 2:10 AM (to the world thread), asked in a question box "The sky ferry, after your three asks: bigger back wings fixed firmly to the hull, brass fans instead of wooden ones, and more texture (pictures just above). Beside the design, the wings' shape and size match, but they're pale cream where the design's are warm gold. The small fins under the hull lie flat like pale leaves, where the design's are golden fans. Does it pass?" (pictures: the whole ferry beside its design from four sides, the wings and fins close up, the fans' brass, the ferry in the game), picked the answer button: "Pass" (its description: "The ferry is done as it is and goes into the game.")
+  - Claude's note: the ferry passed with the two differences the question named (cream wing cloth, flat fins under the hull); they stay unless the owner says otherwise. It goes into the library and the game.
+- After midnight, before the ferry (to the world thread), asked in a question box "Plum's bakery, built at 7 by 8 metres as you approved (pictures just above). Beside the design: the layout, roof, striped awning, arched door, oven and bread shelves match. The outside stone is paler and plainer than the design's. The inside wall stones are much bigger than the design's. The yard has fewer lived-in things (barrels, sacks, pots). Does it pass?" (pictures: the design beside ours outside and in, the inside from the doorway, a 6-second walk inside), picked the answer button: "Not yet" (its description: "It goes back for fixes. Say what to change, or I'll send it back for the four differences above.")
+  - Claude's note: no words of the owner's own came with it, so the bakery goes back for the differences the question named. The question named three, not four (Claude's miscount): the outside stone, paler and plainer than the design's; the inside wall stones, much bigger than the design's; the yard, with fewer lived-in things.
+
 ## 2026-12-12
 
 - About 6:40 PM (to the movement research thread), asked in a question box "On the iPad, how should the on-screen stick move the boy? This is only about the iPad: both research reports say the computer controls stay exactly as you set them. Today on the iPad, pushing the stick left or right turns him on the spot, the way A and D do.": "Walk where you push (Recommended)"

@@ -240,3 +240,24 @@ test('a hidden landing across a gap is unsuitable for rejoining the child', () =
     flock.perhapsRejoin(a, child, camera, camera.seen);
     assert.equal(a.teleported, true);
 });
+
+test('a blocked follower stays on the upper landing even when the camera looks away', () => {
+    const flock = island();
+    flock.world.baseHeight = (_x, z) => z < 1.2 ? 0 : -0.6;
+    const camera = { seen: () => false };
+    const step = (i, z) => flock.step({
+        t: i * STEP, pos: [0, z < 1.2 ? 0 : -0.6, z], yaw: 0, vel: [0, 0, 0],
+        grounded: true, jumping: false, carrying: false, onStairs: false,
+    }, { camera })[0];
+    let g;
+    for (let i = 0; i < 180; i++) {
+        g = step(i, 10);
+        assert.equal(g.teleported, false);
+        assert.equal(g.pos[1], 0);
+    }
+    assert.equal(g.state, 'wait');
+    const parked = g.pos;
+    for (let i = 180; i < 420; i++) g = step(i, -1);
+    assert.ok(distanceH(parked, g.pos) > 1);
+    assert.ok(distanceH(g.pos, g.target) <= settings.arriveRadius);
+});

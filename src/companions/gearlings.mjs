@@ -792,7 +792,9 @@ export class GearlingFlock {
         const offset = sub(agent.pos, child.pos);
         const behind = dot(offset, dirOf(child.yaw)) < 0;
         agent.visible = seen(add(agent.pos, [0, 0.25, 0]), agent.body.rejoinRadius);
-        if (distanceH(agent.pos, child.pos) > this.settings.rejoinDistance && behind && !agent.visible) {
+        // Looking away must not move a parked follower across an impassable
+        // ledge. Give the route planner time to find a way off this side.
+        if (!agent.plan?.wait && distanceH(agent.pos, child.pos) > this.settings.rejoinDistance && behind && !agent.visible) {
             if (agent.outSince === null) agent.outSince = this.now;
         } else agent.outSince = null;
         if (agent.outSince === null || this.now - agent.outSince <= this.settings.rejoinOutOfViewS) return;

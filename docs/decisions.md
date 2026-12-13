@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-13
 
+- About 3:10 PM (to the world thread, after its 2:22 PM hourly update, whose board showed the round house's stair side: the last try (23U), the new stone (23V) and design 12C, captioned "The colour is calmer and more natural, but the stones are still smooth pebbles with thick dark joints instead of rough fieldstone. Another pass started at 2:20 PM."): "Stone V23 looks good, just have it applied to the houses"
+- About 3:11 PM (same thread, right after): "23V*"
+  - Claude's note: read as: the round house's stone try 23V is passed as it is, and its stone goes on the houses. The 23w pass (started at 2:20 PM from the blind check's notes) was stopped at about 3:15 PM. Stage 24 puts 23V's stone on every house's stone walls and bases, each house in its own colours from before, because every house's colours are locked ("Yes, start there and lock"). Roofs, timbers, chimneys, plaster, the clock tower's stone, the map room and Plum's bakery stay as they are. The whole town comes to the owner before anything goes into the game. Job words: `~/ai-runs/aetherwild-world/town-stone/build/notes/lead-2026-12-13-23v-passed-houses.md`.
 - About 4:02 AM (to the demo thread, typed in place of an answer to the question box "...Should that idea go, so fixes don't add anything to the music (clip A)?", about the 5 December plan's line that each repair adds an instrument to the music): "Again, I don't understand the question of why this is being asked. A sound effect has nothing to do with the background music.
   
   You should research how background music in games works and sound effects have the AI team work on it or parts of our AI studio."

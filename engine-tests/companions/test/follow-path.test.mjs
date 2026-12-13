@@ -269,3 +269,31 @@ test('a diagonal descent still leaves the outer wheels exposed on a steep bank',
     world.groundAt = (_x, z) => ({ y: -1.2 * z, normal: [0, 1 / Math.sqrt(2.44), -1.2 / Math.sqrt(2.44)] });
     assert.equal(terrainStep(world, [0, 0, 0], [0.03, 0, 0.01], settings, true), null);
 });
+
+test('a Gearling with a resting slot still clears the front of a packed landing', () => {
+    const flock = new GearlingFlock({ world: new StubWorld(), count: 10, steps: 'skills', ladders: 'wait' });
+    for (const a of flock.agents) {
+        a.pos = a.index ? [a.index, 0, -2] : [0.3, 0, 1.25];
+        a.proposed = a.pos.slice();
+        a.followState = 'wait';
+        a.restGoal = a.pos;
+    }
+    const [a] = flock.agents;
+    flock.now = 3;
+    flock.separateTerrain({ pos: [0, 0, 0], yaw: 0 }, settings.maxSpeed * STEP);
+    assert.ok(a.proposed[0] > a.pos[0] && a.proposed[2] < a.pos[2]);
+});
+
+test('the front wheels stop short of a deep drop on a level approach', () => {
+    const flock = island();
+    flock.world.baseHeight = (_x, z) => z < 1.2 ? 0 : -0.6;
+    const [a] = flock.agents;
+    a.plan = { direct: true, corners: [] };
+    a.pos = [0, 0, 0.83];
+    a.proposed = [0, 0, 0.88];
+    const child = { pos: [0, -0.6, 4], yaw: 0, vel: [0, 0, 1] };
+    flock.moveOnTerrain(a, child, 0.05);
+    assert.deepEqual(a.proposed, a.pos);
+    assert.equal(a.plan.wait, true);
+    assert.deepEqual(a.look, child.pos);
+});

@@ -521,7 +521,9 @@ export class GearlingFlock {
                 // Start yielding at his shoulder to leave time to turn the
                 // wheels before he sets off on the new heading.
                 const pivot = this.now - (a.pivotAt ?? -Infinity) < s.reactionMaxS + s.reactionMinS;
-                const inFront = pass === 0 && (pivot || a.restGoal == null || !a.followState) && sinceTurn > s.turnRoundGraceS - s.reactionMaxS
+                // The second row can push a parked neighbour back into the
+                // path after its resting slot was chosen. Keep yielding.
+                const inFront = pass === 0 && (pivot || this.count > 5 || a.restGoal == null || !a.followState) && sinceTurn > s.turnRoundGraceS - s.reactionMaxS
                     && radius < exitRadius && dot(offset, front) > (pivot ? 0 : radius * entryCos);
                 if (inFront || radius < clearance) {
                     const side = dot(offset, right) >= 0 ? 1 : -1;
@@ -587,6 +589,21 @@ export class GearlingFlock {
             if (!point) {
                 if (!angle) agent.pathBlocked = true;
                 continue;
+            }
+            // On a level ledge the centre can still be supported while the
+            // treads hang over the lip. Leave room to face the child. The
+            // next route search runs when the child moves on.
+            if (!angle && downhill && agent.pos[1] - child.pos[1] > s.maxDrop
+                && Math.abs(point[1] - agent.pos[1]) < s.collisionSkin) {
+                const ahead = add(point, mul(unitH(sub(child.pos, point)), s.trailLookAhead));
+                const support = this.world.groundAt(ahead[0], ahead[2], point[1]);
+                if (!support || point[1] - support.y > s.maxDrop) {
+                    agent.plan.wait = true;
+                    agent.look = child.pos;
+                    agent.commandSpeed = 0;
+                    agent.followState = 'wait';
+                    return;
+                }
             }
             const travel = distance(agent.pos, point);
             const end = travel > limit ? lerp3(agent.pos, point, limit / travel) : point;
@@ -897,11 +914,13 @@ export class GearlingFlock {
         // Ease the remaining angle down to zero, staying on the shortest arc.
         // A distant follower has time to face the new heading when its
         // neighbour yields. Keep the quicker pivot for immediate clearance.
-        // In two rows the nearest neighbour can change every step. Keep
-        // the slower turn on level ground while they file past each other.
-        const close = this.count > 1 && this.count <= 5 && gap < s.frontCheckRadius + s.trailLookAhead;
+        // Give a second row the same slow pivot on a landing until everyone
+        // has had time to react to the child setting off again.
+        const close = this.count > 1 && gap < s.frontCheckRadius + s.trailLookAhead;
         const reversing = this.now - (agent.backTurnAt ?? -Infinity) < s.turnRoundGraceS;
-        const terrainRate = !reversing && (child.onStairs || close)
+        const climbing = child.onStairs && this.now - (agent.settleAt ?? -Infinity) > s.reactionMaxS;
+        const quickTurn = this.count > 5 ? climbing : child.onStairs || close;
+        const terrainRate = !reversing && quickTurn
             ? (urgent || yielding || closing > 0.2 ? turnRate : 2 * s.turnRateDeg)
             : 1.5 * s.turnRateDeg;
         const turn = agent.followState
@@ -1053,7 +1072,12 @@ export class GearlingFlock {
             const change = Math.abs(angleDelta(agent.childYaw ?? child.yaw, child.yaw));
             if (terrain && change > agent.body.turnRateDeg * dt && change < 45 && dot(child.vel, dirOf(child.yaw)) < -0.1)
                 agent.backTurnAt = this.now;
-            if (change > 0.1 && change < 45 && lengthH(child.vel) < 0.1) agent.pivotAt = this.now;
+            if (lengthH(child.vel) < 0.1) {
+                if (change > 0.1 && change < 45) agent.pivotAt = this.now;
+                // A long pause after pivoting can outlast the turn itself.
+                if (this.now - (agent.pivotAt ?? -Infinity) < this.settings.turnRoundGraceS
+                    || this.now - (agent.settleAt ?? -Infinity) < this.settings.reactionMaxS) agent.settleAt = this.now;
+            }
             if (change > 45) agent.turnRoundAt = this.now;
             if (change > 135) agent.reverseAt = this.now;
             agent.childYaw = child.yaw;

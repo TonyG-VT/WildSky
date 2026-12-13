@@ -33,3 +33,16 @@ it('keeps the well cover and stone banks in the morning world, with clear paths 
     expect(world.ray([2, 1, 0.5], [2, 0, 0.5]).hit).toBe(false);
     expect(world.bodies.filter(b => b.tag === 'garden-bed')).toHaveLength(2);
 });
+
+it.each(['high', 'low'])('keeps the stream open without dropping unrelated keep-outs on %s', async tier => {
+    const built = readWorld(tier);
+    const collision = structuredClone(built.collision);
+    // A new non-water guard should stay solid without a name whitelist.
+    const well = collision.meshes.find((m: { name: string }) => m.name === 'square.well.keep-out');
+    well.name = 'square.guard.keep-out';
+    const world = buildIslandWorld(await loadAmmo(), collision, built.collisionBytes, [], [], ['square', 'water']);
+    expect(world.ids.has('square.guard.keep-out')).toBe(true);
+    expect(world.ids.has('water.tail.kerb')).toBe(true);
+    expect(world.ids.has('water.tail.keep-out')).toBe(false);
+    expect(world.ray([-77.56, 12.15, -45.8], [-77.56, 12.15, -47.2]).hit).toBe(false);
+});

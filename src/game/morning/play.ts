@@ -329,6 +329,11 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                 });
         } else if (hand.kind === 'stick' && p.mode === 'stick') {
             if (s.mounted) {
+                // Tapping either end advances one notch. Dragging still sets the same value directly.
+                add('start', 'stick-foot', words.steps.foot, () => slide('start', s.start === p.end ? 0 : s.start + 1));
+                add('collar', 'ring', words.steps.ring, () =>
+                    slide('collar', s.collar === p.end + 3 ? s.start : s.collar + 1),
+                );
                 touch('takeMeasure', 'grip', words.actions.takeMeasure, () => {
                     s.mounted = false;
                     s.measured = true;

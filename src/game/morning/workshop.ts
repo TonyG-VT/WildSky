@@ -1,4 +1,7 @@
 import { publishChildPose, type Point3 } from '../../core/child-pose.ts';
+import type { UseTarget } from './action-button.ts';
+import { bakeryDoor } from './bakery-door.ts';
+import words from './lines.json';
 import { walkInput, type WalkPad } from './walk-input.ts';
 import { IslandWalk, type WalkFrame } from './island-walk.mjs';
 import { prepareFriends } from './gearlings.ts';
@@ -8,6 +11,8 @@ import { createMorningWorld } from './movement-world.ts';
 import { inPlaceClip, JUMP_CYCLE_SECONDS, landingBlend } from './child-clip.ts';
 import { displayPose } from './display-pose.mjs';
 import { skeletonPose } from './skeleton-pose.ts';
+import { groundGait, type Footwork } from './ground-gait.ts';
+import { soleContact } from './sole-contact.ts';
 import { createTassel } from '../../actors/tassel/index.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import {
@@ -272,6 +277,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         if (!['idle', 'walk', 'run', 'jump', 'mantle', 'climb_up', 'climb_down'].includes(track.name)) continue;
         const clip = inPlaceClip(track, track.name === 'jump' ? upAxis : undefined);
         body.anim!.assignAnimation(track.name, clip, undefined, 1, track.name !== 'jump');
+        // The code-driven turn adds alternating planted steps to his standing
+        // upper body. The captured 'turn' rotates the hip through half a circle.
+        if (track.name === 'idle') body.anim!.assignAnimation('turn_step', clip);
         if (track.name === 'walk' || track.name === 'run') {
             body.anim!.assignAnimation(track.name + '_back', clip, undefined, -1);
             const stairs = inPlaceClip(track, upAxis);
@@ -279,7 +287,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
             body.anim!.assignAnimation('stairs_' + track.name + '_back', stairs, undefined, -1);
         }
     }
-    body.anim!.baseLayer!.transition('idle', 0);
     body.anim!.playing = false; // Advance clips only on the fixed step.
     const tracing = shell.params.bot || shell.params.still;
     const rig = body.findByName('BoneRoot')!;
@@ -294,7 +301,12 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     const blendedHip = new Vec3();
     let sampledHip = false;
     const footBones = ['L_Foot', 'R_Foot'].map(name => body.findByName(name) as Entity);
+    const soles = soleContact(rig, footBones,
+        (body.findComponents('render') as RenderComponent[]).flatMap(r => r.meshInstances));
     let minBoneMargin = 1;
+    const gait = groundGait({ walk: soles.measure(body.anim!, 'walk'), run: soles.measure(body.anim!, 'run') });
+    body.anim!.baseLayer!.transition('idle', 0);
+    let footwork: Footwork;
     // COMPANIONS-2: begin companion block; movement and camera code is unchanged.
     const tassel = createTassel(await containerFor(app, base + 'tassel.glb'), {
         seed: 'morning',
@@ -404,6 +416,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     const cameraAt = new Vec3();
     const world = await createMorningWorld(root, installed, shell.params.tier, [guide.root, orin.root]);
     const walk = new IslandWalk(world);
+    const door = bakeryDoor(root, world);
+    let move: ReturnType<typeof walk.child.findAction> = null;
     let input: ReturnType<typeof walkInput>;
     const offPause = shell.clock.on('paused', () => input?.reset());
     let last: WalkFrame | null = null;
@@ -415,6 +429,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         input.reset();
         companions.reset(); // COMPANIONS-2: recreate follower history after a scene placement.
         walk.place(position, yaw);
+        gait.reset();
+        soles.reset();
     }
     const node = (key: string, e: Entity) => {
         anchors.set(key, e);
@@ -844,31 +860,26 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function pose(dt: number, frame: WalkFrame) {
         const ch = frame.child;
         skeleton?.restore();
+        soles.restore();
         player.root.setPosition(...frame.drawn);
         player.root.setLocalEulerAngles(0, ch.facing, 0);
-        const speed = Math.hypot(ch.velocity[0], ch.velocity[2]);
-        const angle = ch.facing * Math.PI / 180;
-        const backward = ch.velocity[0] * Math.sin(angle) + ch.velocity[2] * Math.cos(angle) < -0.03;
-        const gait = (ch.onStairs ? 'stairs_' : '') + (speed > 1.9 ? 'run' : 'walk');
-        const clip = ch.mode === 'climb' ? (ch.velocity[1] < 0 ? 'climb_down' : 'climb_up') :
-            ch.mode === 'mantle' ? 'mantle' : ch.jumping ? 'jump' :
-            speed > 0.04 ? gait + (backward ? '_back' : '') : 'idle';
-        const playbackRate = clip.includes('walk') ? speed / 0.8 : 1;
+        if (walk.respawned) {
+            gait.reset();
+            soles.reset();
+        }
+        footwork = gait.step(dt, ch, frame.touchMoving);
+        const { clip, time } = footwork;
         if (clip !== playing) {
-            // Backward playback enters at the other end of the stride. Give the
-            // idle pose time to blend into it without snapping the visible hip.
-            let blend = 0.14;
-            if (playing === 'jump') {
-                landing.start();
-                blend = 0;
-            } else if (clip === 'idle') blend = 0.28;
-            else if (playing === 'idle' && clip.endsWith('_back')) blend = 0.35;
-            // The component scales its transition clock along with the gait.
-            // Keep the blend in real game seconds when a walk plays faster.
-            body.anim!.baseLayer!.transition(clip, blend * playbackRate);
+            if (playing === 'jump') landing.start();
+            const moving = time !== undefined || clip === 'turn_step';
+            const blend = playing === 'jump' ? 0 : clip === 'idle' ? 0.15 : moving ? 0.12 : 0.14;
+            body.anim!.baseLayer!.transition(clip, blend);
             playing = clip;
         }
-        body.anim!.speed = playbackRate;
+        // Seek the destination phase before advancing. Component speed stays
+        // at one so even a changing gait cannot speed up the blend clock.
+        if (time !== undefined)
+            body.anim!.baseLayer!.activeStateCurrentTime = time + (footwork.back ? dt : -dt);
         if (clip === 'jump' && frame.jumpPhase !== undefined)
             body.anim!.baseLayer!.activeStateCurrentTime = Math.max(0, JUMP_CYCLE_SECONDS * frame.jumpPhase - dt);
         body.anim!.update(dt);
@@ -885,6 +896,13 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
             blendedHip.add2(hipSamples[1], hipSamples[2]).mulScalar(3);
             hip.setLocalPosition(blendedHip.add(hipSamples[0]).add(hipSamples[3]).mulScalar(1 / 8));
         }
+        const floorY = frame.drawn[1];
+        soles.apply(dt, clip, floorY, frame.jumpPhase, ch.grounded ? ({ x, z }) => {
+            // A planted foot may be above or below the hips' step on a ramp.
+            const range = ch.onStairs ? 0.30 : 0.08;
+            const hit = world.ray([x, floorY + range, z], [x, floorY - range, z]);
+            if (hit.hit && hit.normal[1] >= Math.cos(35 * Math.PI / 180)) return { y: hit.point[1], normal: hit.normal };
+        } : undefined, ch, footwork);
         skeleton?.capture();
         if (ch.mode === 'climb') {
             carried.setLocalPosition(0.12, 0.72, -0.17);
@@ -1023,8 +1041,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function step(dt: number, time: number, game: Morning) {
         const start = tracing ? performance.now() : 0;
         world.syncPeople();
+        if (last) door.step(dt, last.child.position);
         const movement = walk.step(dt, input.read(), game.hands().hand);
-        input.updateAction(walk.child);
+        move = walk.child.findAction();
         const controllerMs = tracing ? performance.now() - start : 0;
         pose(dt, movement);
         frame(dt, time, game, movement);
@@ -1070,6 +1089,30 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     }
     function screen(e: Entity) {
         return project(e.getPosition());
+    }
+    // Reproject against the displayed camera, including interpolated frames. The
+    // controller that chose a reachable rung or ledge also supplies its location.
+    function presentActions(targets: UseTarget[]) {
+        if (move?.kind === 'mantle') {
+            targets.push({ id: move.kind, label: words.actions.mantle, point: project(new Vec3(...move.point)) });
+        } else if (move?.kind === 'climb') {
+            const { pose, face, width, top } = move.ladder;
+            const [x, y, z] = pose.pos;
+            const rung = (side: number, height: number) =>
+                project(new Vec3(x + face[2] * side, y + height, z - face[0] * side));
+            const half = width / 2;
+            targets.push({
+                id: move.kind, label: words.actions.climb,
+                point: rung(0, move.descending ? top : Math.min(top, 1.3)),
+                corners: [rung(-half, 0), rung(half, 0), rung(half, top), rung(-half, top)],
+            });
+        }
+        const useDoor = last?.child.grounded && door.offer(last.child.position, last.child.facing);
+        if (useDoor) targets.push({
+            id: 'door', label: useDoor.label, act: useDoor.act,
+            point: project(useDoor.center), corners: useDoor.corners.map(project),
+        });
+        input.updateAction(targets);
     }
     function picture() {
         const feet = screen(player.root),
@@ -1128,5 +1171,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function tookRespawn() {
         return walk.respawned;
     }
-    return { draw, startMovement, place, step, renderBetween, testGearlings, movementLog, movementState: () => last, screen, anchors, floor, close, picture, tilt: () => tilt, tookRespawn };
+    return { draw, startMovement, place, step, renderBetween, presentActions, testGearlings, movementLog, movementState: () => last,
+        safeSpot: () => walk.safe, screen, anchors, floor, close, picture, tilt: () => tilt, tookRespawn };
 }

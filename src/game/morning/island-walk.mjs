@@ -4,7 +4,13 @@ import { angleBetween, wrapDeg, clamp } from '../../../engine-tests/movement/src
 import { G } from '../../../engine-tests/movement/src/ammo-world.mjs';
 import { CAM_MASK, visibleShare } from '../../../engine-tests/movement/src/camera.mjs';
 import { ViewCamera, DISTANCES } from '../../../engine-tests/movement/src/view-camera.mjs';
-import { MANUAL_TURN_ACCEL, MANUAL_TURN_SPEED, turnAndWalk } from '../../../engine-tests/movement/src/player.mjs';
+import { MANUAL_TURN_ACCEL, MANUAL_TURN_SPEED } from '../../../engine-tests/movement/src/player.mjs';
+
+import { GroundDrive } from './ground-drive.mjs';
+import { TouchCamera } from './touch-camera.mjs';
+
+const FOOTING_TIME = 0.12;
+const RING = Array.from({length: 8}, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
 
 export class IslandWalk {
     constructor(world) {
@@ -16,6 +22,9 @@ export class IslandWalk {
         this.facing = this.child.yaw;
         this.facingRate = 0;
         this.turnRate = 0;
+        this.safe = null;
+        this.drive = new GroundDrive();
+        this.touchCamera = new TouchCamera();
         this.fallTime = 0;
         this.jumping = false;
         this.respawned = false;
@@ -25,8 +34,12 @@ export class IslandWalk {
         const ch = this.child;
         ch.place(position, yaw);
         ch.leftAt = ch.pressedAt = -1e9;
-        this.safe = { position: [...ch.pos], yaw };
-        this.turnRate = this.fallTime = 0;
+        this.turnRate = this.fallTime = this.steadyTime = 0;
+        this.drive = new GroundDrive();
+        this.touchCamera = new TouchCamera();
+        // The initial visit needs a verified starting point even with the clock paused.
+        // Later placements must earn their own footing before replacing it.
+        if (!this.safe && ch.grounded && ch.groundKind === 'stable') this.checkFooting();
         this.facing = ch.yaw;
         this.aligningHeading = false;
         this.facingRate = 0;
@@ -34,6 +47,51 @@ export class IslandWalk {
         this.drawSpring = null;
         this.flightHeights = null;
         this.placement = { preserveLook };
+    }
+
+    checkFooting() {
+        const ch = this.child;
+        // Turning on a verified spot doesn't change the capsule's support.
+        if (!this.fallTime && this.safe && this.safe.position.every((p, i) => Math.abs(p - ch.pos[i]) < ch.o.skin)) {
+            this.safe.yaw = ch.yaw;
+            return;
+        }
+        // A narrow path ends a fall, but a glancing hit or a foot wedged
+        // between broken boards can register as grounded with no floor below.
+        if (!ch.floorUnder(0.08)) return;
+        this.fallTime = 0;
+        // For a return, require support in eight directions 12 cm beyond
+        // the capsule, within one walkable step up or down.
+        const [x, y, z] = ch.pos;
+        const radius = ch.o.radius + 0.12;
+        for (const [dx, dz] of RING) {
+            const u = x + radius * dx, v = z + radius * dz;
+            const hit = this.world.ray([u, y + ch.o.stepUp, v], [u, y - ch.o.stepDown, v], ch.mask);
+            if (!hit.hit || ch.tiltHere(hit.normal) > ch.o.maxSlope) return;
+        }
+        this.safe = { position: ch.pos.slice(), yaw: ch.yaw };
+    }
+
+    updateFooting(dt, sample) {
+        const ch = this.child;
+        if (ch.mode === 'ground' && ch.grounded && ch.groundKind === 'stable' && ch.depth < 0.01) {
+            this.steadyTime += dt;
+            if (this.steadyTime >= FOOTING_TIME) {
+                this.steadyTime = 0;
+                this.checkFooting();
+            }
+        } else {
+            this.steadyTime = 0;
+            if (ch.mode !== 'air' && ch.mode !== 'ground') this.fallTime = 0;
+        }
+        if (ch.mode !== 'air' && !this.fallTime) return;
+        if (!this.fallTime) this.fellFrom = ch.pos[1];
+        this.fallTime += dt;
+        if (this.safe && this.fallTime >= 1.95 && ch.pos[1] < Math.max(this.fellFrom, this.safe.position[1]) - 0.8) {
+            this.place(this.safe.position, this.safe.yaw, true);
+            this.drive.block(sample);
+            this.respawned = true;
+        }
     }
 
     // The kit already glides over discrete steps. At the ends of a continuous
@@ -120,7 +178,7 @@ export class IslandWalk {
     step(dt, sample, carried) {
         this.respawned = false;
         const ch = this.child;
-        const control = turnAndWalk(dt, ch, sample, this.turnRate);
+        const control = this.drive.read(dt, ch, sample, this.turnRate, this.placement ? null : this.camera.pose);
         this.turnRate = control.turnRate;
         if (dt > 0) {
             const previous = ch.pos.slice();
@@ -130,19 +188,10 @@ export class IslandWalk {
             for (const e of ch.events) if (e.type === 'jump') this.jumping = true;
             ch.events.length = 0;
             if (ch.grounded || ch.task) this.jumping = false;
-            if (ch.grounded && ch.depth < 0.01) {
-                this.safe = { position: ch.pos.slice(), yaw: ch.yaw };
-                this.fallTime = 0;
-            } else if (ch.mode === 'air') {
-                this.fallTime += dt;
-                if (this.fallTime >= 1.95 && ch.pos[1] < this.safe.position[1] - 0.8) {
-                    this.place(this.safe.position, this.safe.yaw, true);
-                    // place() is also how a visit puts the child down. Only a fall sets this, and only for this step.
-                    this.respawned = true;
-                    previous.splice(0, 3, ...ch.pos);
-                }
-            } else this.fallTime = 0;
+            this.updateFooting(dt, sample);
+            if (this.respawned) previous.splice(0, 3, ...ch.pos);
             this.velocity = ch.pos.map((v, i) => (v - previous[i]) / dt);
+            this.drive.travelled(ch, this.velocity);
         } else this.velocity = [0, 0, 0];
 
         const floorSkin = ch.grounded && ch.mode === 'ground' ? ch.o.skin : 0;
@@ -160,6 +209,7 @@ export class IslandWalk {
             this.camera.reset(target, this.placement.preserveLook);
             this.placement = null;
         }
+        this.touchCamera.follow(dt, this.camera, target, sample, this.drive.touch);
         const camera = this.camera.update(dt, target, sample);
         return {
             child: {position: ch.pos.slice(), velocity: this.velocity, facing,
@@ -169,7 +219,7 @@ export class IslandWalk {
             jumpPhase: this.jumping ? Math.max(0, Math.min(1,
                 0.5 - ch.vel[1] / (2 * Math.sqrt(2 * ch.o.gravity * ch.o.jumpHeight)))) : undefined,
             drawn, camera: {...camera, distance: this.camera.o.distance}, turnRate: this.turnRate,
-            held: sample.held, capsuleDepth: ch.depth,
+            touchMoving: this.drive.touch, held: sample.held, capsuleDepth: ch.depth,
         };
     }
 

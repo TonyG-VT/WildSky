@@ -30,6 +30,7 @@
       {"check": "name-dup", "file": "names", "where": "Ines", "set": {"names.1.name": "Ines"}},
       {"check": "name-bad-status", "file": "names", "where": "Ines", "set": {"names.0.status": "okay"}},
       {"check": "name-no-source", "file": "names", "where": "Gull Pier", "set": {"names.1.source.file": ""}},
+      {"check": "claude-note", "file": "names", "where": "Gull Pier", "set": {"names.1.status": "decided", "names.1.source.quote": "A silver spool hangs by the door."}},
       {"check": "name-quote-missing", "file": "names", "where": "Ines", "set": {"names.0.source.quote": "Ines makes nets"}}
     ],
     "beat_check": [

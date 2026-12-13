@@ -1390,7 +1390,7 @@ export class ViewCamera {
         const held = Boolean(input.held);
         if (input.lookYaw) this.lookYaw = wrapDeg(this.lookYaw + input.lookYaw);
         if (input.lookPitch) this.tilt = clamp(this.tilt + input.lookPitch, -o.up - base, o.down - base);
-        if (held || input.lookYaw || input.lookPitch) { this.settling = false; this.lookVel = 0; this.tiltVel = 0; }
+        if (target.touchFollow || held || input.lookYaw || input.lookPitch) { this.settling = false; this.lookVel = 0; this.tiltVel = 0; }
         // walking or turning with the mouse let go: back behind the child and to the default tilt, eased
         else if ((target.moving || target.turning) && (this.lookYaw !== 0 || this.tilt !== 0)) this.settling = true;
         if (this.settling) {

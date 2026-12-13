@@ -102,6 +102,7 @@ export class Controller {
 
     place(feet, yaw = this.yaw, frameId = null) {
         this.pos = feet.slice();
+        this.armUntil = 0;
         this.descent = null;
         this.stepWall = null;
         this.yaw = yaw;
@@ -180,6 +181,9 @@ export class Controller {
                 if (horizontalOnly) rem = sub(rem, mul(U, dot(rem, U)));
             }
             first = first ?? n;
+            // A short accelerating step can start inside the clearance margin.
+            // Pushing it back out on every blocked tick causes a 2 mm bounce.
+            if (horizontalOnly && L <= 3 * this.o.skin && travel === 0 && len(rem) < 1e-6) break;
             // keep a hair's clearance along the surface's normal
             pos = add(pos, mul(n, this.o.skin * 0.5));
         }
@@ -468,7 +472,9 @@ export class Controller {
         let c1 = along(c0, lift);
         // 2. forward, sliding along walls
         const arms = o.runningArms;
-        const armY = arms && Math.hypot(...wish) > arms.walkSpeed ? before0[1] + arms.height : null;
+        // The running arms still extend past the capsule during the stop blend.
+        if (arms && (input.runRequested || Math.hypot(...wish) > arms.walkSpeed)) this.armUntil = this.t + 0.15;
+        const armY = arms && this.t <= this.armUntil ? before0[1] + arms.height : null;
         let fwd = this.slide(c1, disp, true, this.mask, this.r, U, armY);
         // The speculative step-up can clip a shop sign while the child's head clears it.
         // Take the full, unraised path only when the entire real capsule clears that sweep.
@@ -654,7 +660,7 @@ export class Controller {
 
     ladderAction(hit, facing) {
         const down = this.roofTrellis(facing);
-        if (down) return { kind: 'climb', start: () => {
+        if (down) return { kind: 'climb', ladder: down.tr, descending: true, start: () => {
             this.descent = { tr: down.tr, until: this.t + down.d / this.o.climb.lineUpSpeed + 0.5 };
         } };
         if (!hit.hit || this.w.tagOf(hit.id) !== 'trellis') return null;
@@ -662,7 +668,7 @@ export class Controller {
         const local = toLocal(tr.pose, this.pos);
         if (local[2] < 0.05 || Math.abs(local[0]) > 0.35 || Math.abs(local[1]) > this.o.stepUp ||
             -dot(facing, tr.face) < Math.cos(45 * DEG)) return null;
-        return { kind: 'climb', start: () => this.startClimbUp(tr) };
+        return { kind: 'climb', ladder: tr, descending: false, start: () => this.startClimbUp(tr) };
     }
 
     ledgeAction(hit, facing) {
@@ -670,7 +676,7 @@ export class Controller {
         const tag = this.w.tagOf(hit.id);
         if (tag === 'trellis' || tag === 'trellis-rail' || tag === 'barrel') return null;
         const plan = this.ledgeAt(hit);
-        return plan ? { kind: 'mantle', start: () => this.startMantle(plan) } : null;
+        return plan ? { kind: 'mantle', point: [hit.point[0], plan.topY, hit.point[2]], start: () => this.startMantle(plan) } : null;
     }
 
     // ---------------------------------------------------------------- ledges

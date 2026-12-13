@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-13
 
+- Shortly before 5:55 PM (to the world thread, after hearing that one outside judge had passed the boy's new eyes, and that the lead's own look found them still smaller and sleepier than his drawing, with heavier lids and a thin lash line): "Why not have astra help and work on it"
+  - Claude's note: read as: have Codex Astra (the face's builder) fix the eyes' likeness now, instead of carrying it to a later milestone. Done at 5:56 PM: stage 07 of the eye trial, to open the upper lid at quiet, show less outer white, and give the upper lash line the drawings' weight and outer flick, inside the measured limits and keeping everything the judge passed. Fable's judgment of the old version (set for 11:05 PM) was stopped; after the new version is sealed, a fresh capture goes to Grok and then Fable. The brows' thickness and height stay with the plan's later brow step.
 - About 3:42 PM (to the world thread, with a screenshot of stage 39's far tree beside design C): "Look at it compared to the reference image."
 - Between about 3:31 and 3:41 PM (to the world thread, typed in place of an answer to the question box "Does the new great tree pass? ...", sent after three pictures and a turning film): "I want you to actually look at it and let me know your thoughts if it passes. And it solves the problems we previously mentioned."
   - Claude's note: Claude's answer: not a pass, and the earlier problems aren't solved. Beside design C (and design A) it's a different tree:

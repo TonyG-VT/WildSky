@@ -27,6 +27,12 @@ it('shows the hand only for a usable action and keeps both Jump controls separat
         const a = (await hand.boundingBox())!, b = (await jump.boundingBox())!;
         expect(a.y).toBeCloseTo(b.y);
         expect(a.x + a.width).toBeLessThan(b.x);
+        // Cancellation may arrive after a tick and must not use the hand.
+        const event = { pointerType: 'touch', pointerId: 72, button: 0, clientX: a.x + 20, clientY: a.y + 20 };
+        await hand.dispatchEvent('pointerdown', event);
+        expect(await step()).toBe('ground');
+        await hand.dispatchEvent('pointercancel', event);
+        expect(await step()).toBe('ground');
         await hand.tap();
         expect(await step()).toBe('mantle');
         expect(await hand.isVisible()).toBe(false);

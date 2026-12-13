@@ -182,17 +182,30 @@ export function actionButton(jump: HTMLElement, signal: AbortSignal, paused: () 
     window.addEventListener('pointerout', ev => {
         if (ev.relatedTarget === null && ev.pointerType === 'mouse') { mouse = null; paint(); }
     }, on);
+    // Wait for a completed tap. A cancelled hand press must never use a target,
+    // even if the next fixed step happens while the finger is still down.
+    let hand: { pointer: number; at: Point; id: string } | null = null;
     button.addEventListener('pointerdown', ev => {
         ev.preventDefault();
-        if (ev.button !== 0 || button.hidden) return;
+        if (ev.button !== 0 || button.hidden || hand || !selected) return;
+        hand = { pointer: ev.pointerId, at: point(ev), id: selected.id };
         button.setAttribute('data-pressed', '');
         try { button.setPointerCapture(ev.pointerId); } catch { /* released before capture */ }
-        use(selected);
     }, on);
-    const release = () => button.removeAttribute('data-pressed');
+    function release(ev?: PointerEvent) {
+        if (ev && hand?.pointer !== ev.pointerId) return;
+        const tap = hand;
+        hand = null;
+        button.removeAttribute('data-pressed');
+        if (ev?.type === 'pointerup' && tap && !button.hidden && selected?.id === tap.id &&
+            Math.hypot(ev.clientX - tap.at.x, ev.clientY - tap.at.y) < DRAG_THRESHOLD) use(selected);
+    }
+    button.addEventListener('pointermove', ev => {
+        if (hand && Math.hypot(ev.clientX - hand.at.x, ev.clientY - hand.at.y) >= DRAG_THRESHOLD) release(ev);
+    }, on);
     button.addEventListener('lostpointercapture', release, on);
-    button.addEventListener('pointerup', release, on);
-    button.addEventListener('pointercancel', release, on);
+    window.addEventListener('pointerup', release, on);
+    window.addEventListener('pointercancel', release, on);
     button.addEventListener('click', ev => {
         if (ev.detail === 0 && !button.hidden) use(selected);
     }, on);

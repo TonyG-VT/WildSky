@@ -464,7 +464,8 @@ it('keeps the hip steady while the camera follows a narrow platform drop', async
     let previousHip = 0;
     let dropAt = 0;
     let checked = 0;
-    for (let i = 0; i < 280; i++) {
+    // Include all 105 drop samples after the six-tick walk start.
+    for (let i = 0; i < 286; i++) {
         const frame = walker.step(1 / 60, {
             turn: 0, walk: i < 50 ? 0 : 1, run: false, jump: false, distanceIndex: 0,
             lookYaw: 0, lookPitch: 0, held: false,

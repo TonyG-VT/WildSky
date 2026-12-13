@@ -514,10 +514,11 @@ export class GearlingFlock {
                 const exitRadius = s.frontCheckRadius + 0.35 + (onSlope ? a.body.capsuleRadius : 0);
                 const sinceTurn = this.now - (a.turnRoundAt ?? -Infinity);
                 // A gradual pivot can turn a parked slot into the child's path.
-                // Yield to the live heading until the delayed slot catches up.
+                // Start yielding at his shoulder to leave time to turn the
+                // wheels before he sets off on the new heading.
                 const pivot = this.now - (a.pivotAt ?? -Infinity) < s.reactionMaxS + s.reactionMinS;
                 const inFront = pass === 0 && (pivot || a.restGoal == null || !a.followState) && sinceTurn > s.turnRoundGraceS - s.reactionMaxS
-                    && radius < exitRadius && dot(offset, front) > radius * entryCos;
+                    && radius < exitRadius && dot(offset, front) > (pivot ? 0 : radius * entryCos);
                 if (inFront || radius < clearance) {
                     const side = dot(offset, right) >= 0 ? 1 : -1;
                     const rim = s.frontCheckRadius - (pivot ? s.arriveSlowRadius : 0);

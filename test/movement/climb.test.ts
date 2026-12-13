@@ -203,11 +203,13 @@ it('turns the drawing and camera onto a ledge without changing the mantle path',
     const input = { walk: 1, turn: 0, run: false, jump: false, action: false, held: false,
         lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
     let frame = walk.step(0, input, null);
-    let began = false, finished = false, largestForcedYaw = 0;
+    let began = false, finished = false, largestForcedYaw = 0, pace = 0;
     for (let i = 0; i < 160; i++) {
         const previous = frame.child.facing, raw = physical.yaw;
         input.action = !began && physical.availableAction() === 'mantle';
-        physical.step(STEP, turnAndWalk(STEP, physical, input, 0).input);
+        // The reference capsule receives the same six-tick start on both sides of the mantle.
+        pace = physical.task ? 0 : Math.min(1.8, pace + 18 * STEP);
+        physical.step(STEP, turnAndWalk(STEP, physical, input, 0, pace).input);
         frame = walk.step(STEP, input, null);
         began ||= frame.child.mode === 'mantle';
         finished ||= began && frame.child.mode === 'ground';

@@ -6,6 +6,7 @@ export interface WalkFrame {
     drawn: Point3;
     jumpPhase?: number;
     turnRate: number;
+    touchMoving?: boolean;
     held: boolean;
     capsuleDepth: number;
     camera: {

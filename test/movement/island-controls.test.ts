@@ -21,12 +21,12 @@ describe('Haven manual controls', () => {
         expect(child.yaw).toBeCloseTo(-20);
     });
 
-    it('backs up along the facing axis at the requested gait speed', () => {
+    it('backs up at a walk even with Shift held', () => {
         const child = { yaw: 37, mode: 'ground' };
         for (const run of [false, true]) {
             const { wish, yaw } = turnAndWalk(dt, child, { ...input, run, walk: -1 }, 0).input;
             expect(yaw).toBe(37);
-            expect(Math.hypot(...wish)).toBeCloseTo(run ? 3.5 : 1.8);
+            expect(Math.hypot(...wish)).toBeCloseTo(1.8);
             expect(wish[0]).toBeLessThan(0);
             expect(wish[1]).toBeLessThan(0);
         }

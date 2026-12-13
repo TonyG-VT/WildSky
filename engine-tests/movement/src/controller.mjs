@@ -102,6 +102,7 @@ export class Controller {
 
     place(feet, yaw = this.yaw, frameId = null) {
         this.pos = feet.slice();
+        this.armUntil = 0;
         this.descent = null;
         this.stepWall = null;
         this.yaw = yaw;
@@ -180,6 +181,9 @@ export class Controller {
                 if (horizontalOnly) rem = sub(rem, mul(U, dot(rem, U)));
             }
             first = first ?? n;
+            // A short accelerating step can start inside the clearance margin.
+            // Pushing it back out on every blocked tick causes a 2 mm bounce.
+            if (horizontalOnly && L <= 3 * this.o.skin && travel === 0 && len(rem) < 1e-6) break;
             // keep a hair's clearance along the surface's normal
             pos = add(pos, mul(n, this.o.skin * 0.5));
         }
@@ -468,7 +472,9 @@ export class Controller {
         let c1 = along(c0, lift);
         // 2. forward, sliding along walls
         const arms = o.runningArms;
-        const armY = arms && Math.hypot(...wish) > arms.walkSpeed ? before0[1] + arms.height : null;
+        // The running arms still extend past the capsule during the stop blend.
+        if (arms && (input.runRequested || Math.hypot(...wish) > arms.walkSpeed)) this.armUntil = this.t + 0.15;
+        const armY = arms && this.t <= this.armUntil ? before0[1] + arms.height : null;
         let fwd = this.slide(c1, disp, true, this.mask, this.r, U, armY);
         // The speculative step-up can clip a shop sign while the child's head clears it.
         // Take the full, unraised path only when the entire real capsule clears that sweep.

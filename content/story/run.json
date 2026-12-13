@@ -52,7 +52,7 @@
       "ready": false,
       "spot": {
         "name": "bakery.shop-front",
-        "pos": [-18.2, 0.03, 3],
+        "pos": [-18.2, 0.03, 3.95],
         "yaw": -90,
         "radius": 3
       }
@@ -74,7 +74,7 @@
       "ready": false,
       "spot": {
         "name": "bakery.oven-front",
-        "pos": [-24, 0.15, 2.6],
+        "pos": [-26.8, 0.15, 2.6],
         "yaw": -90,
         "radius": 3
       }

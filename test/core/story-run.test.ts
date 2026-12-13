@@ -643,7 +643,7 @@ describe('story run progression and saving', () => {
         expect(run.state().current).toBe('mill-1');
         expect(run.state().resumed).toBe(false);
         expect(run.state().done).toEqual(['pick']);
-        expect(run.state().nextPlace).toMatchObject({ id: 'bakery-2', pos: [-24, 0.15, 2.6], yaw: -90, radius: 3 });
+        expect(run.state().nextPlace).toMatchObject({ id: 'bakery-2', pos: [-26.8, 0.15, 2.6], yaw: -90, radius: 3 });
 
         await expect(run.jump('no-such-part')).rejects.toThrow(/unknown part/);
         expect(run.state().current).toBe('mill-1');

@@ -60,7 +60,8 @@ const r5 = (v) => Math.round(v * 1e5) / 1e5;
 
 const out = { format: 'aetherwild.greybox.built-pieces/1', made_by: 'engine-tests/greybox/tools/extract-built.mjs', pieces: {} };
 for (const [id, entry] of Object.entries(lock.entries)) {
-    if (WORLD_PIECES[id]) continue;
+    // The ferry travels on its own ride frame. Its meshes are not island colliders.
+    if (id === 'aw-haven-ferry' || WORLD_PIECES[id]) continue;
     // the collision and markers come from the piece's main copy (a 2020 iPad tier `-low.glb` carries the same ones)
     const glbs = entry.files.filter((f) => f.path.endsWith('.glb'));
     const file = glbs.find((f) => !f.path.endsWith('-low.glb')) ?? glbs[0];

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { WalkFrame } from '../../src/game/morning/island-walk.d.mts';
 import { builtPage, game } from './built-page.ts';
 
-type Sample = WalkFrame & { feet: number[][] };
+type Sample = WalkFrame & { feet: number[][]; hip: number[] };
 
 it.each(['high', 'low'])('holds both boots on the untagged pier steps in both directions (%s)', async tier => {
     const site = await builtPage();
@@ -27,6 +27,9 @@ it.each(['high', 'low'])('holds both boots on the untagged pier steps in both di
             // above the sole. A locked but floating foot must fail too.
             let treadTicks = 0;
             for (let t = 1; t < rows.length; t++) {
+                const height = rows[t].hip[1] - rows[t].drawn[1];
+                const previous = rows[t - 1].hip[1] - rows[t - 1].drawn[1];
+                expect(Math.abs(height - previous)).toBeLessThanOrEqual(0.02);
                 rows[t].feet.forEach(([x, y, z], side) => {
                     const [px, py, pz] = rows[t - 1].feet[side];
                     if (Math.hypot(x - px, z - pz) >= 0.0005) return;

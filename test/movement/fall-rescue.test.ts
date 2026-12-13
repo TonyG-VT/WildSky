@@ -56,6 +56,79 @@ it.each([-1, 1])('returns once, back from the edge, until walk %i is released or
     expect(walk.step(dt, forward, null).child.position[2]).toBeGreaterThan(back);
 });
 
+it.each([0.4, 0.795, 0.95])('rescues a fall onto a sliver outside the dock after a %f m drop', async drop => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([1, 0.5, 1]), { pos: [0, -0.5, 0] });
+    // A 24 cm wide beam catches the centre. The foot rolls down the
+    // edge before leaving it, so in the shallowest case less than a
+    // step remains in air. The deepest rises above both cuts on lips.
+    world.add(world.box([0.12, 0.5, 2]), { pos: [0, -drop - 0.5, drop === 0.4 ? 3.7 : 3] });
+    if (drop > 0.8) {
+        for (let i = 0; i < 3; i++) {
+            world.add(world.box([0.12, 0.5, 1]), { pos: [0, -1.25 + i * 0.2, 3.25 + i * 0.4] });
+        }
+    }
+    const walk = new IslandWalk(world);
+    walk.place([0, 0.01, 0], 0);
+    const returns = [];
+    let left = -1, lowest = 0;
+    for (let i = 0; i < 300; i++) {
+        const { child } = walk.step(dt, i < 115 ? forward : idle, null);
+        if (!child.grounded && left < 0) {
+            left = i;
+            if (drop === 0.4) expect(child.position[1]).toBeLessThan(-0.1);
+        }
+        lowest = Math.min(lowest, child.position[1]);
+        if (i === 120) {
+            expect(child.grounded).toBe(true);
+            expect(child.position[1]).toBeCloseTo(drop > 0.8 ? -0.346 : 0.004 - drop, 2);
+        }
+        if (walk.respawned) {
+            returns.push(i - left);
+            expect(child.position[1]).toBeCloseTo(0, 2);
+            expect(child.position[2]).toBeLessThan(0.65);
+        }
+    }
+    expect(left).toBeGreaterThan(0);
+    expect(lowest).toBeLessThan(-drop + 0.01);
+    if (drop < 0.8) expect(lowest).toBeGreaterThan(-0.8);
+    expect(returns).toEqual([117]);
+});
+
+it.each([0.12, 1])('only restarts the clock on a supported jump from a lower floor of half-width %f', async width => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([1, 0.5, 1]), { pos: [0, -0.5, 0] });
+    world.add(world.box([width, 0.5, 8]), { pos: [0, -1.295, 9] });
+    const walk = new IslandWalk(world);
+    walk.place([0, 0.01, 0], 0);
+    const returns = [];
+    let jumps = 0;
+    for (let i = 0; i < 210; i++) {
+        // Buffer a jump just before each landing, leaving no steady ticks between jumps.
+        const jump = i === 60 || i === 110 || i === 158;
+        const { child } = walk.step(dt, { ...forward, jump }, null);
+        if (child.position[1] < -0.7 && child.velocity[1] > 3) jumps++;
+        if (walk.respawned) returns.push(i);
+    }
+    expect(jumps).toBeGreaterThanOrEqual(2);
+    if (width === 1) expect(returns).toEqual([]);
+    else expect(returns).toHaveLength(1);
+});
+
+it('keeps a level jump at a platform edge on the platform', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([1, 0.5, 1]), { pos: [0, -0.5, 0] });
+    const walk = new IslandWalk(world);
+    walk.place([0, 0.01, 0], 0);
+    walk.place([0, 0.01, 0.9], 0);
+    for (let i = 0; i < 240; i++) {
+        const { child } = walk.step(dt, { ...idle, jump: i === 0 }, null);
+        if (i === 20) expect(child.position[1]).toBeGreaterThan(0.7);
+        expect(walk.respawned).toBe(false);
+        expect(child.position[2]).toBeCloseTo(0.9);
+    }
+});
+
 it.each([
     [19.30, -0.449, 12, true],
     [20.70, -0.449, 14, true],
@@ -77,6 +150,20 @@ it.each([
     expect(walk.respawned).toBe(returns);
     if (returns) saved.position.forEach((v, i) => expect(child.position[i]).toBeCloseTo(v, 6));
     else expect(child.position[1]).toBeLessThan(y);
+});
+
+it('returns at the dock cut even when that tick lands on a broad rock', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([1, 0.5, 1]), { pos: [0, -0.5, 0] });
+    world.add(world.box([1, 0.5, 1]), { pos: [20, -0.995, 13] });
+    const walk = new IslandWalk(world);
+    walk.place([0, 0.01, 0], 0);
+    walk.place([20, 0.01, 13], 0);
+    for (let i = 0; i < 18; i++) walk.step(dt, idle, null);
+    expect(walk.respawned).toBe(false);
+    const { child } = walk.step(dt, idle, null);
+    expect(walk.respawned).toBe(true);
+    expect(child.position[0]).toBeCloseTo(0);
 });
 
 const approaches = (['high', 'low'] as const).flatMap(tier =>

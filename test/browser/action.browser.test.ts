@@ -8,12 +8,13 @@ it('shows the hand only for a usable action and keeps both Jump controls separat
         await page.locator('.morning-jump').waitFor();
         const hand = page.locator('.morning-action');
         const jump = page.locator('.morning-jump');
-        const place = (z: number, yaw: number) => game(page, `g => g.morning.place([-23,0.17,${z}],${yaw})`);
+        // Plum's bakery v33 (13 Dec): its worktable spans x -24.83 to -24.07, near face at z 3.66, 0.80 m up.
+        const place = (z: number, yaw: number) => game(page, `g => g.morning.place([-24.45,0.17,${z}],${yaw})`);
         const step = async (ms = 50) => {
             await game(page, `g => g.advance(${ms})`);
             return game<string>(page, 'g => g.morning.read().movement.child.mode');
         };
-        await place(0.9, 0);
+        await place(2.19, 0);
         expect(await hand.isVisible()).toBe(false);
         await page.keyboard.down('e');
         await page.keyboard.down('w');
@@ -49,19 +50,19 @@ it('shows the hand only for a usable action and keeps both Jump controls separat
         expect(await step(2000)).toBe('ground');
         expect(await hand.isVisible()).toBe(false);
 
-        await place(2.06, 180);
+        await place(3.35, 180);
         expect(await hand.isVisible()).toBe(false);
         await page.keyboard.press('e');
         expect(await step()).toBe('ground');
-        await place(2.06, 0);
+        await place(3.35, 0);
         expect(await hand.isVisible()).toBe(true);
         await page.keyboard.press('Space');
         expect(await step()).toBe('air');
         expect(await hand.isVisible()).toBe(false);
-        await place(2.06, 0);
+        await place(3.35, 0);
         await jump.tap();
         expect(await step()).toBe('air');
-        await place(2.06, 0);
+        await place(3.35, 0);
         await page.keyboard.press('e');
         expect(await step()).toBe('mantle');
 
@@ -152,7 +153,7 @@ for (const touch of [false, true]) {
             expect(await hit('door').getAttribute('aria-label')).toBe('Close the door');
 
             for (const [location, id] of [
-                ['[-23,0.17,2.06],0', 'mantle'],
+                ['[-24.45,0.17,3.35],0', 'mantle'],
                 ['[-20.37,0.05,-2.6],-90', 'climb'],
                 ['[-21.21,3.63,-2.6],90', 'climb'],
             ]) {

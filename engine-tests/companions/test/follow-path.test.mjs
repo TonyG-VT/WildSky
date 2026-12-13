@@ -121,6 +121,22 @@ test('a gradual turn at rest leaves the way clear on the first moving tick', () 
         || Math.abs(angleDelta(heading, 175)) >= settings.frontHalfAngleDeg);
 });
 
+test('a running reversal clears the wheels before the boy finishes turning', () => {
+    const flock = island();
+    for (let i = 0; i < 150; i++) tick(flock, i, 1.6, 35);
+    let z = 1.6;
+    for (let i = 1; i <= 32; i++) {
+        const speed = -Math.min(3.5, i * 0.3);
+        const yaw = Math.min(180, 35 + i * 500 * STEP);
+        z += speed * STEP;
+        const g = tick(flock, 149 + i, z, yaw, speed);
+        const heading = Math.atan2(g.pos[0], g.pos[2] - z) * 180 / Math.PI;
+        assert.ok(distanceH(g.pos, [0, 0, z]) >= settings.frontCheckRadius
+            || Math.abs(angleDelta(heading, yaw)) >= settings.frontHalfAngleDeg);
+        assert.ok(!g.teleported);
+    }
+});
+
 test('a wait at a blocked crossing ends when the child returns to reachable ground', () => {
     const flock = island(20);
     let g;

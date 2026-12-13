@@ -450,7 +450,11 @@ export class GearlingFlock {
         const angle = delayed.onStairs ? slot.angle * (this.count <= 4 ? 0.5 : 0.8) : slot.angle;
         const target = arcPoint({ ...slot, angle }, delayed, s);
         if (delayed.onStairs && walking) {
-            const forward = mul(unitH(delayed.vel), s.arriveSlowRadius);
+            // Leave room for a second reversal on a short switchback.
+            // Ease off the lead as the boy slows below walking pace.
+            const lead = this.now - (agent.backTurnAt ?? -Infinity) < s.turnRoundGraceS
+                ? Math.min(1, speed / 1.8) : 1;
+            const forward = mul(unitH(delayed.vel), s.arriveSlowRadius * lead);
             target[0] += forward[0];
             target[2] += forward[2];
         }
@@ -555,7 +559,13 @@ export class GearlingFlock {
         let move = sub(agent.proposed, agent.pos);
         const offset = sub(agent.pos, child.pos);
         const gap = lengthH(offset);
-        if (gap < s.frontCheckRadius && lengthH(child.vel) > 0.1 && this.now - (agent.turnRoundAt ?? -Infinity) > s.turnRoundGraceS) {
+        // A stick reversal changes travel before facing. Give way in the
+        // direction of travel while the child's heading catches up.
+        agent.givingWay = this.now - (agent.backTurnAt ?? -Infinity) < s.reactionMaxS
+            && gap < s.catchupDistance && dot(unitH(offset), unitH(child.vel)) > Math.cos(s.frontHalfAngleDeg * DEG);
+        if (agent.givingWay) {
+            move = mul(unitH(offset), limit);
+        } else if (gap < s.frontCheckRadius && lengthH(child.vel) > 0.1 && this.now - (agent.turnRoundAt ?? -Infinity) > s.turnRoundGraceS) {
             const side = dot(offset, dirOf(child.yaw + 90)) >= 0 ? 1 : -1;
             const normal = dirOf(child.yaw + side * (90 + s.frontHalfAngleDeg));
             // At a switchback, take the shortest exit from the front cone.
@@ -879,7 +889,8 @@ export class GearlingFlock {
         // A distant follower has time to face the new heading when its
         // neighbour yields. Keep the quicker pivot for immediate clearance.
         const close = this.count > 1 && gap < s.frontCheckRadius + s.trailLookAhead;
-        const terrainRate = child.onStairs || close
+        const reversing = this.now - (agent.backTurnAt ?? -Infinity) < s.turnRoundGraceS;
+        const terrainRate = !reversing && (child.onStairs || close)
             ? (urgent || yielding || closing > 0.2 ? turnRate : 2 * s.turnRateDeg)
             : 1.5 * s.turnRateDeg;
         const turn = agent.followState
@@ -887,7 +898,7 @@ export class GearlingFlock {
             : (angle > 15 ? turnRate : s.turnRateDeg) * dt;
         agent.yaw = wrapDeg(moveAngle(agent.yaw, heading, turn));
 
-        const mustMove = crowded || (inFront && (closing > 0 || ahead > gap * Math.cos(s.frontHalfAngleDeg * DEG)));
+        const mustMove = agent.givingWay || crowded || (inFront && (closing > 0 || ahead > gap * Math.cos(s.frontHalfAngleDeg * DEG)));
         if (!mustMove && (yielding || angle > (urgent ? 105 : 75))) {
             // A real jump must finish once airborne. Delay takeoff instead.
             if (agent.hop && agent.hop.elapsed > dt) return;
@@ -1004,6 +1015,8 @@ export class GearlingFlock {
                 : agent.reaction;
             if (!terrain) {
                 agent.restGoal = agent.plan = agent.followState = null;
+                agent.givingWay = false;
+                agent.backTurnAt = undefined;
             }
             agent.teleported = false;
             agent.wasVisible = false;
@@ -1027,6 +1040,8 @@ export class GearlingFlock {
                 agent.unfoldUntil = this.now + 0.3;
             }
             const change = Math.abs(angleDelta(agent.childYaw ?? child.yaw, child.yaw));
+            if (terrain && change > agent.body.turnRateDeg * dt && change < 45 && dot(child.vel, dirOf(child.yaw)) < -0.1)
+                agent.backTurnAt = this.now;
             if (change > 0.1 && change < 45 && lengthH(child.vel) < 0.1) agent.pivotAt = this.now;
             if (change > 45) agent.turnRoundAt = this.now;
             if (change > 135) agent.reverseAt = this.now;

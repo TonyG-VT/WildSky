@@ -4,14 +4,14 @@
  "frame": "metres, glTF axes (+Y up); the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south",
  "files": {
   "haven-greybox.glb": {
-   "bytes": 4263964,
-   "sha256": "7b46966835a5dd8063cbc3695ccb299200958994f90a1734426096dd76bc6e84",
+   "bytes": 4263972,
+   "sha256": "e82ff0a0d863d28a6bd0b7f1131a927bf26a24c938e348c9a229e5bf9088204c",
    "parts": 671,
    "collision_nodes": 380
   },
   "haven-runtime.glb": {
-   "bytes": 50640,
-   "sha256": "d5c9d18925752b6c6c804316d9b17a0aa20bace1fc178caecaa399334ab0e9c4",
+   "bytes": 50652,
+   "sha256": "32cc5f6048f5c4244065bb71da84439b2c5154dcc7565107147e4b8bcda5308a",
    "parts": 3,
    "collision_nodes": 0
   },
@@ -52,7 +52,7 @@
    "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09"
   },
   "aw-haven-island-v25": {
-   "version": "40.1.0",
+   "version": "40.2.0",
    "sha256": "e63c933aeac2a8611f17133bf84c94da5fda26b54b70a2750d4902a3dfda3ffc",
    "drawn": {
     "place": "anchor.roost",
@@ -67,7 +67,7 @@
    }
   },
   "aw-haven-way-in": {
-   "version": "25.0.0",
+   "version": "25.1.0",
    "sha256": "1ba8b8c11bef78692a55691cbd5d5a0837ef8cc995f4ad621495bb6ddfa9dee3",
    "drawn": {
     "place": "anchor.roost",
@@ -86,8 +86,8 @@
    }
   },
   "aw-haven-bakery-v6": {
-   "version": "7.1.0",
-   "sha256": "0c9b0cba49b4b642336f43435c02f7354f224cebe30bc63c03f4ef82807233fa",
+   "version": "8.0.0",
+   "sha256": "1146b4c1c52962c395ed329e42ba5ceb33af3c4c6945d2889960612d2e9677a5",
    "drawn": {
     "place": "anchor.roost",
     "lane": "bakery",
@@ -99,8 +99,8 @@
      "deg": 88
     },
     "replacedGrey": 51,
-    "high": "library/aw-haven-bakery-v6/bakery-v7.glb",
-    "low": "library/aw-haven-bakery-v6/bakery-v7-low.glb"
+    "high": "library/aw-haven-bakery-v6/bakery-v33.glb",
+    "low": "library/aw-haven-bakery-v6/bakery-v33-low.glb"
    }
   },
   "aw-haven-square-v16": {
@@ -522,8 +522,8 @@
   ],
   "collision": {
    "file": "haven-collision.bin",
-   "sha256": "b7797081a89d427cd99eef279e3a5500ec15d95d7648c4752aac9f3291ddf6aa",
-   "bytes": 14429172,
+   "sha256": "05d6fd0896a2ccb2f99744918ac3f0940da36144b583a689b018af42601d9c06",
+   "bytes": 14432052,
    "islandTiers": {
     "high": {
      "file": "haven-island-collision-high.bin",
@@ -531,7 +531,7 @@
      "bytes": 5497944,
      "scatterHeights": {
       "file": "haven-plant-heights-high.bin",
-      "sha256": "1d073c670e243a04ae0c5885ba6f6b1a88a4c1330cea8d85f69da3b9453b92a4",
+      "sha256": "6e730021e73ef4f7e9b7795da8dfc5ef352a57e99de72098ec4290f0df5d6b05",
       "bytes": 114310
      }
     },
@@ -541,7 +541,7 @@
      "bytes": 3595272,
      "scatterHeights": {
       "file": "haven-plant-heights-low.bin",
-      "sha256": "95376c9733042b492fd981cb51840b1325c74fafd2f71f50bb0b6d67af6c418a",
+      "sha256": "e10e49b02f2de21569dbc9abf8f0e17072a405fc5a56d943a15b0def4bb5eae2",
       "bytes": 114310
      }
     }
@@ -2013,9 +2013,9 @@
   },
   "bakery.inside": {
    "pos": [
-    -22.8,
+    -22.84,
     0.15,
-    0.3
+    0.35
    ],
    "yaw": -90,
    "frame": "world",
@@ -2026,7 +2026,7 @@
   },
   "bakery.oven-front": {
    "pos": [
-    -24,
+    -26.8,
     0.15,
     2.6
    ],
@@ -2106,7 +2106,7 @@
    "pos": [
     -19.6,
     0.03,
-    3
+    3.95
    ],
    "yaw": 90,
    "frame": "world",
@@ -2118,7 +2118,7 @@
    "pos": [
     -18.2,
     0.03,
-    3
+    3.95
    ],
    "yaw": -90,
    "frame": "world",

@@ -39,6 +39,8 @@ async function groundLook(shell: Shell, sky: Sky, island: Entity, root: Entity) 
 
     const { app, camera } = shell.stage;
     const { colours, porches } = await data('grass.json');
+    // Include the enlarged shop and the paved yard in the existing grass exclusion.
+    porches.components.push({"id": "bakery-7x8", "house": "bakery", "kind": "threshold", "polygons": [[[-29.65, -0.9], [-20.95, -0.9], [-20.95, 6.8], [-29.65, 6.8]], [[-20.95, -3.8], [-17, -3.8], [-17, 5.9], [-20.95, 5.9]]]});
     const mask = createPorchMask(porches);
     const grass = new Grass(app, { tier: shell.params.tier });
     const update = () => grass.update(camera.getPosition(), shell.clock.now / 1000);

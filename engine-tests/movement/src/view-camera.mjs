@@ -1739,10 +1739,19 @@ export class ViewCamera {
         // A fresh orbit in open space sets the bearing used for stick
         // travel. At a wall keep easing through the first drag sample.
         const openOrbit = this.pose && this.pose.dist >= full - 0.01 && !target.moving && !target.turning;
-        const grab = held && !this.dragging && (this.fallAim > 0 || openOrbit);
+        // Touch travel is relative to the displayed bearing. A swipe
+        // can start and finish between ticks, leaving a look delta
+        // even when the pointer is already up.
+        const swipe = target.touchFollow && (input.lookYaw || input.lookPitch);
+        const aimed = target.touchFollow && (Math.abs(this.lookYaw) > 0.5 || Math.abs(this.tilt) > 0.5);
+        const grab = swipe || (held && !this.dragging && (this.fallAim > 0 || openOrbit));
         this.dragging = held;
         if (this.pose && dt > 0) {
-            if (!grab) pos = this.followStep(pos, lookW, target, dt, held || this.settling);
+            // Don't move an explicitly aimed tablet shot to an automatic
+            // shoulder. Keep the fall and sight safeguards on a blocked shot.
+            const direct = aimed && !target.fallSpeed && !this.holdOutside &&
+                (!this.w.hasCameraFaces || !this.sightBlocked(pos, target.pos));
+            if (!grab && !direct) pos = this.followStep(pos, lookW, target, dt, held || this.settling || aimed);
             this.eyeVelocity = grab ? null : mul(sub(pos, this.pose.pos), 1 / dt);
         }
         // Compose from the eye that actually cleared the wall. The radial
@@ -1758,7 +1767,7 @@ export class ViewCamera {
         const compact = this.lowMix * clamp((1.45 - eyeDistance) / 0.65, 0, 1);
         // A nearby wall can push the eye sideways. Keep both shoulders inside a tablet-width shot.
         const lean = clamp(dot(sub(pos, lookW), right), -0.32, 0.32);
-        const sightPan = this.displayPan + (0.25 * lean - this.displayPan) * compact;
+        const sightPan = this.displayPan + ((aimed ? lean : 0.25 * lean) - this.displayPan) * compact;
         // Turn the picture toward open ground without a one-frame aim shift.
         const baseLimit = Math.min(1.10, eyeDistance * 0.445);
         // Only a long arm beside a long facade gets the extra shift. A short
@@ -1909,7 +1918,7 @@ export class ViewCamera {
         const tightFall = this.fallLedge && target.fallSpeed > 1.25 && distance < 0.97 * full;
         const aim = this.fallLook(dt, pos, lensLook, target.pos[1] + o.look, tightFall, manual);
         const desiredLook = manual ? aim : this.keepHead(pos, aim, target.pos);
-        const framed = !grab && this.pose && dt > 0 ? this.turnLens(pos, desiredLook, dt) : desiredLook;
+        const framed = !grab && !aimed && this.pose && dt > 0 ? this.turnLens(pos, desiredLook, dt) : desiredLook;
         const forward = norm(sub(framed, pos));
         const actualPitch = Math.asin(clamp(forward[1], -1, 1)) / DEG;
         this.previousLook = lookW;

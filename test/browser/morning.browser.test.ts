@@ -18,7 +18,6 @@ it('self-check plays the full mill and Bea through tablet touch, reopens a corre
         await page.locator('.aw-menu-button').tap();
         expect(await page.locator('.aw-menu-safe-spot').isVisible()).toBe(true);
         await page.locator('.aw-menu-big-captions').tap();
-        await page.locator('.aw-menu-big-captions').tap();
         expect(
             await page.locator('.morning-caption').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)),
         ).toBeGreaterThan(baseSize);

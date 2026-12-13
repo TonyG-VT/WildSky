@@ -103,7 +103,6 @@ describe('saves in Chromium', () => {
         await at('shell-view');
         await page.click('.aw-menu-button');
         await page.click('.aw-menu-grownups');
-        await page.click('.aw-menu-grownups');
         const q = await g<{ question: { words: string } }>('(g) => g.grownUp.state()');
         let answer = 0;
         for (let n = 11; n <= 99; n++) if (numberWord(n) === q.question.words) answer = n;

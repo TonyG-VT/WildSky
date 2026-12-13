@@ -4,6 +4,7 @@
 // notes list each call).
 import type { AppBase, Entity, GraphicsDevice, Material } from 'playcanvas';
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
+import type { CuePlayer } from '../audio/cues.ts';
 import type { Sound } from '../audio/sound.ts';
 import type { Captions } from '../captions/captions.ts';
 import type { BuildInfo } from '../core/build.ts';
@@ -55,6 +56,8 @@ export interface Shell {
     readonly save: SaveKeeper;
     readonly settings: SettingsHandle;
     readonly sound: Sound;
+    /** The sound cue table (src/audio/cues.ts): scenes send commands, never file names. */
+    readonly cues: CuePlayer;
     readonly captions: Captions;
     readonly places: Places;
     /** Where a new player starts when Start is pressed (a place the game added). */

@@ -84,6 +84,10 @@ export interface GameHooks {
     };
     readonly settings: { read(): Settings; set(change: Partial<Omit<Settings, 'v'>>): Settings };
     sound(): SoundReport;
+    /** The game clock's pause reasons now (the menu's "menu", a hidden page's "hidden", ...). */
+    pauseReasons(): readonly string[];
+    /** The sound's audio clock, in seconds: it stands still while the sound is suspended. */
+    audioTime(): number;
     captions(): CaptionsState;
     say(id: string, values?: Readonly<Record<string, number>>): Promise<void>;
     addLines(file: unknown): string[];
@@ -177,6 +181,8 @@ export function installHooks(p: HookParts): GameHooks {
         },
         settings: { read: () => p.settings.current(), set: (change) => p.settings.set(change) },
         sound: () => p.sound.report(),
+        pauseReasons: () => [...p.clock.pauseReasons],
+        audioTime: () => p.sound.audioTime(),
         captions: () => p.captions.state(),
         say: (id, values) => p.captions.say(id, values),
         addLines: (file) => p.captions.add(file, 'hooks'),

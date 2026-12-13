@@ -26,6 +26,8 @@ export const PICTURES = {
     captions: `<path ${LINE} d="M8 11h32a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H22l-8 7v-7H8a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3z"/>`
         + `<path class="aw-on-only" ${LINE} d="M13 19h22M13 26h14"/>`
         + `<path class="aw-off-only" ${LINE} d="M7 6l34 34"/>`,
+    /** A speaker beside three lines of words: reading aloud. */
+    readAloud: '<path d="M6 19h6l8-6v22l-8-6H6z" fill="currentColor"/>' + `<path ${LINE} d="M26 15h15M26 24h15M26 33h10"/>`,
     /** A big and a small letter A: bigger captions. */
     bigger: `<path ${LINE} d="M6 38l10-26 10 26M9.5 29h13"/><path ${LINE} d="M29 38l6.5-16 6.5 16M31.2 32.5h8.6"/>`,
     /** Four corners pointing out: full screen. */

@@ -108,6 +108,8 @@ describe('the shell in Chromium', () => {
     });
 
     it('opens with the corner button; a first tap says a button, a second does it', async () => {
+        // the two-tap rule is the reading-aloud rule (the sound plan's BUILD-LIST 1.6): reading off, one tap does it
+        await g('(g) => g.settings.set({ readAloud: true })');
         await page.click('.aw-menu-button');
         expect(await g('(g) => g.menu.state().open')).toBe(true);
         expect(await page.textContent('.aw-menu-captions .aw-menu-word')).toBe(words('menu.captions'));
@@ -116,7 +118,7 @@ describe('the shell in Chromium', () => {
         expect(await g('(g) => g.menu.state().armed')).toBe('captions');
         expect(await g('(g) => g.settings.read().captions')).toBe(true);
         const said = await g<Array<{ id: string }>>('(g) => g.sound().said');
-        expect(said.at(-1)?.id).toBe('menu.captions');
+        expect(said.at(-1)?.id).toBe('ui.captions.01');
         await page.click('.aw-menu-captions');
         expect(await g('(g) => g.settings.read().captions')).toBe(false);
         expect(await page.getAttribute('html', 'data-aw-captions')).toBe('off');
@@ -261,6 +263,7 @@ describe('the shell in Chromium', () => {
         expect(await g('(g) => g.save.read().place')).toBe('shell-view');
         expect(await page.isVisible('.aw-start-go')).toBe(true);
         expect(await g('(g) => g.paused()')).toBe(false);
+        await g('(g) => g.settings.set({ readAloud: false })');
         await page.click('.aw-start-go');
         await page.waitForFunction(() => (window as unknown as { __game: { place(): string } }).__game.place() === 'shell-view', undefined, { timeout: 5000 });
     });

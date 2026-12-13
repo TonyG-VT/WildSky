@@ -8,6 +8,7 @@
 // menu, the grown-up step and the start screen; let the game's parts plug in (src/game/index.ts); build
 // every shader behind the cover; then go to the title, and say ready.
 import { GameClock } from '../library/rh-game-clock/index.ts';
+import { createCues, playOrder } from './audio/cues.ts';
 import { createSound } from './audio/sound.ts';
 import { mountCaptions } from './captions/captions.ts';
 import { BUILD } from './core/build.ts';
@@ -37,7 +38,17 @@ import { mountMenu } from './ui/menu/menu.ts';
 import { problemShown, showProblem } from './ui/problem.ts';
 import { mountSaveNotice } from './ui/save-notice.ts';
 import { mountStart } from './ui/start.ts';
-import { words } from './ui/words.ts';
+import { mountSoundOn } from './ui/sound-on.ts';
+import { musicArea } from './audio/music-places.ts';
+import { lineFor, words } from './ui/words.ts';
+import type { WordId } from './core/words.ts';
+import screenVoices from '../content/voice/screen/index.json';
+
+/** The game clock's pause reason while the page is hidden (the menu's is "menu"). */
+export const HIDDEN_PAUSE = 'hidden';
+
+/** The plain voice's recordings (voice A, every word read aloud: content/voice/screen/, tools/voice/import_voice.mjs). */
+const SCREEN_CLIPS = import.meta.glob<string>('../content/voice/screen/clips/**/*.ogg', { query: '?url', import: 'default', eager: true });
 
 const errors = captureErrors();
 const params = readParams(window.location.search);
@@ -127,7 +138,9 @@ async function start(): Promise<void> {
     const save = await openPlayerSave(store, onError);
     if (save.problem) console.warn(save.problem);
     // the family sees when play isn't being saved; another window that saved since stops play here
-    const saveNotice = mountSaveNotice({ save, stop: () => clock.pause('save') });
+    // the notice says its words only while reading aloud is on; the sound is made just below
+    let sayNotice: (id: WordId) => void = () => undefined;
+    const saveNotice = mountSaveNotice({ save, stop: () => clock.pause('save'), say: (id) => sayNotice(id) });
     const settings = createSettings(params.memorySave ? null : pageSettingStore());
 
     // ---------- a lost graphics device (engine proof 4) ----------
@@ -155,11 +168,36 @@ async function start(): Promise<void> {
     // ---------- sound, captions, places ----------
     const sound = createSound({ clock, audible: !params.bot, onError, look: () => save.current().look });
     sound.apply(settings.current());
+    sound.useVoices({ index: screenVoices, fileUrl: (file) => SCREEN_CLIPS[`../content/voice/screen/${file}`] });
+    // the cue table (BUILD-LIST 1.7): seeded by the page's seed, so a check replays the same takes
+    const cues = createCues(sound, clock, { seed: params.seed });
+    sound.useCues((command) => { void cues.play(command, { offClock: true }); });
+    const sayWord = (id: WordId, said = words(id)): void => sound.sayWord(lineFor(id), said);
+    sayNotice = (id) => sayWord(id);
     settings.onChange((s) => sound.apply(s));
     // Browsers hold sound back until the person taps or presses a key: any first one wakes it.
     const wake = (): void => sound.wake();
     window.addEventListener('pointerdown', wake, { capture: true });
     window.addEventListener('keydown', wake, { capture: true });
+    // A hidden page (another tab, the iPad's home screen, a locked screen) pauses the game on its own reason and
+    // freezes the sound where it is (the sound plan's BUILD-LIST 1.4). Back in view the sound is woken, and the game
+    // waits under that reason until the sound runs again, so nothing plays on in silence (Gemini's check of the plan,
+    // item 6); with no sound to wait for (before the first tap, or a silent bot run) it carries on at once.
+    let ranBeforeHiding = false;
+    const hidden = (): boolean => clock.pauseReasons.includes(HIDDEN_PAUSE);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            if (!hidden()) ranBeforeHiding = sound.running();
+            clock.pause(HIDDEN_PAUSE);
+            sound.suspend();
+            return;
+        }
+        if (!hidden()) return;
+        if (!ranBeforeHiding) { clock.resume(HIDDEN_PAUSE); return; }
+        sound.wake();
+        if (sound.running()) clock.resume(HIDDEN_PAUSE);
+    });
+    sound.onRunning(() => { if (hidden() && document.visibilityState === 'visible') clock.resume(HIDDEN_PAUSE); });
     const captions = mountCaptions({ clock, voice: sound.voice, settings, onError });
     const places = createPlaces(onError);
     places.add({ id: START_PLACE, menu: false });
@@ -175,7 +213,7 @@ async function start(): Promise<void> {
     let hooks: GameHooks | null = null;
 
     const shell: Shell = {
-        params, build: BUILD, clock, stage, save, settings, sound, captions, places, safeSpots, events, onError,
+        params, build: BUILD, clock, stage, save, settings, sound, cues, captions, places, safeSpots, events, onError,
         firstPlace(id) { first = id; },
         startActions(actions) { runStart = actions; startView?.update(); },
         startNote(note) { startView?.setNote(note); pendingNote = note; },
@@ -239,6 +277,7 @@ async function start(): Promise<void> {
     // ---------- the screens ----------
     startView = mountStart({
         places, fullScreen,
+        say: sayWord, reading: () => settings.current().readAloud, tap: () => sound.tap(),
         onStart: async () => {
             sound.wake();
             await enterOrSay(resumePlace());
@@ -257,10 +296,14 @@ async function start(): Promise<void> {
         }
     });
     startView.setNote(pendingNote);
+    const soundOn = mountSoundOn({
+        places, settings, running: () => sound.running(), onRunning: (l) => sound.onRunning(l), wake: () => sound.wake(),
+        say: () => sayWord('sound-on'), tap: () => sound.tap(), isVisit: (id) => musicArea(id) === 'visit'
+    });
     save.onChange(() => { if (places.current() === START_PLACE) startView?.update(); });
     const menu = mountMenu({
         clock, settings, places, safeSpots, fullScreen,
-        say: (id, said) => sound.sayWord(id, said),
+        say: sayWord, tap: () => sound.tap(),
         grownUp: (veil, onClose) => mountGrownUp({
             random, build: BUILD, newPlayer, roost: toRoost, canRoost: () => places.has('roost'),
             facts: () => factSources.flatMap((f) => { try { return [...f()]; } catch (err) { onError(`grown-up page: ${text(err)}`); return []; } }),
@@ -295,6 +338,9 @@ async function start(): Promise<void> {
 
     const deviceRecovery = recovery;
     (hooks as unknown as Record<string, unknown>)['deviceRecovery'] = { report: () => deviceRecovery.report(), log: () => deviceRecovery.log() };
+    (hooks as unknown as Record<string, unknown>)['cues'] = { report: () => cues.report() };
+    (hooks as unknown as Record<string, unknown>)['soundOn'] = { state: () => soundOn.state() };
+    (hooks as unknown as Record<string, unknown>)['soundTaps'] = () => sound.taps();
 
     // ---------- every shader behind the cover, then the title ----------
     // a device lost and made again while warming took what was built with it: warm again until none was
@@ -328,6 +374,8 @@ async function start(): Promise<void> {
     }
     startView.update();
     menu.update();
+    // every sound, read behind the title in play order (BUILD-LIST 1.15): taps, beds, steps, the rest, then the plain voice
+    for (const url of [...playOrder(), ...Object.values(SCREEN_CLIPS)]) void sound.prefetch(url);
     stage.cover.lift();
     await stage.frames.waitFrames(2);
     hooks.ready = true;

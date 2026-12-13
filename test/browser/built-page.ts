@@ -130,9 +130,20 @@ function serveDist(): Promise<Server> {
         res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Content-Length': statSync(file).size });
         createReadStream(file).pipe(res);
     });
+    // AW_TEST_PORTS="5554-5557" keeps the servers inside those ports, the first free one each time (a job whose rules
+    // allow only some ports); unset, the system picks any free port.
+    const [lo, hi] = (process.env['AW_TEST_PORTS'] ?? '').split('-').map(Number);
+    const ports = lo && hi && hi >= lo ? Array.from({ length: hi - lo + 1 }, (_, i) => lo + i) : [0];
     return new Promise((done, fail) => {
-        server.once('error', fail);
-        server.listen(0, '127.0.0.1', () => done(server));
+        const next = (i: number): void => {
+            if (i >= ports.length) {
+                fail(new Error(`no free port in ${process.env['AW_TEST_PORTS']}`));
+                return;
+            }
+            server.once('error', (e: NodeJS.ErrnoException) => (e.code === 'EADDRINUSE' && ports[i] !== 0 ? next(i + 1) : fail(e)));
+            server.listen(ports[i], '127.0.0.1', () => done(server));
+        };
+        next(0);
     });
 }
 

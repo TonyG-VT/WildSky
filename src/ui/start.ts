@@ -8,9 +8,11 @@
 // Start calls the shell, which wakes the sound and moves play to where the save says.
 // No engine here, no timers.
 import { START_PLACE, type Places } from '../core/places.ts';
+import type { WordId } from '../core/words.ts';
 import type { FullScreen } from '../page/full-screen.ts';
 import { el, picture, setShown } from './dom.ts';
 import { PICTURES } from './pictures.ts';
+import { sayFirstGroup } from './say-first.ts';
 import { words } from './words.ts';
 import './ui.css';
 
@@ -27,6 +29,12 @@ export interface StartDeps {
         readonly onKeepPlaying: () => Promise<void>;
     };
     readonly root?: HTMLElement;
+    /** Says a button's word (sound.sayWord: only while reading aloud is on). */
+    readonly say?: (id: WordId, text: string) => void;
+    /** True while reading aloud is on: the first tap says the button, the second does it (say-first.ts). */
+    readonly reading?: () => boolean;
+    /** The soft screen tap. */
+    readonly tap?: () => void;
 }
 
 export interface StartState {
@@ -124,9 +132,13 @@ export function mountStart(deps: StartDeps): StartView {
         return invoke(deps.onStart);
     }
 
-    go.addEventListener('click', (e) => { e.stopPropagation(); void press(); });
+    // The same rule as the menu's buttons (the sound plan's BUILD-LIST 1.6): with reading aloud off, a tap makes the
+    // screen tap and does the job at once; with it on, the first tap says the button's word and a second does it.
+    const group = sayFirstGroup({ reading: () => deps.reading?.() ?? false, ...(deps.tap ? { tap: deps.tap } : {}) });
+    const goWordId = (): WordId => (currentMode() === 'continue' ? 'title.continue' : currentMode() === 'new' ? 'title.new' : 'title.start');
+    group.add(go, { say: () => deps.say?.(goWordId(), words(goWordId())), act: () => { void press(); } });
     go.addEventListener('pointerdown', (e) => e.stopPropagation());
-    fresh.addEventListener('click', (e) => { e.stopPropagation(); void pressNew(); });
+    group.add(fresh, { say: () => deps.say?.('title.new', words('title.new')), act: () => { void pressNew(); } });
     fresh.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     function update(): void {
@@ -139,6 +151,7 @@ export function mountStart(deps: StartDeps): StartView {
             go.focus({ preventScroll: true });
         } else if (!here && screen.dataset['shown'] === 'true') {
             setShown(screen, false);
+            group.disarm();
         }
     }
     deps.places.onChange(() => update());

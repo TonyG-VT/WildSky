@@ -12,6 +12,8 @@ export interface SaveNoticeDeps {
     readonly save: Pick<SaveKeeper, 'health' | 'onHealth' | 'current'> & Partial<Pick<SaveKeeper, 'retryWrite'>>;
     /** Stops play behind the message when another window saved since this one did (the game clock's pause). */
     readonly stop: () => void;
+    /** Says a notice's words in the plain voice (sound.sayWord: only while reading aloud is on). */
+    readonly say?: (id: WordId) => void;
     /** Opens the page again (Try again). Default: reload the page. */
     readonly reload?: () => void;
     readonly root?: HTMLElement;
@@ -85,9 +87,11 @@ export function mountSaveNotice(deps: SaveNoticeDeps): SaveNotice {
             }
             return;
         }
+        const was = showing;
         showing = WORDS[health.state] ?? null;
         box.hidden = showing === null;
         if (showing) text.textContent = words(showing);
+        if (showing && showing !== was) deps.say?.(showing);
         again.hidden = !health.retry;
     }
     deps.save.onHealth(show);

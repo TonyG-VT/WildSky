@@ -7,7 +7,7 @@ import { createTestClock, flushMicrotasks } from '../../library/rh-game-clock/in
 import { createLineLibrary } from '../../library/rh-captions/library.ts';
 import { createReadingSpeaker } from '../../src/captions/speaker.ts';
 import type { Mixer, MixerReport, PlayOptions, Playing } from '../../src/audio/mixer.ts';
-import { createSound, wordLineId } from '../../src/audio/sound.ts';
+import { createSound } from '../../src/audio/sound.ts';
 import { VOICE_INDEX_SCHEMA, type VoiceIndex } from '../../src/audio/voice-index.ts';
 import { DEFAULT_SETTINGS } from '../../src/core/settings.ts';
 import { volumeGain } from '../../src/core/volume.ts';
@@ -23,6 +23,8 @@ function fakeMixer(): Mixer & { played: Played[]; muted: boolean; music: number;
         audioTime: () => 0,
         wake() { m.woke++; running = true; },
         onRunning() { /* not needed */ },
+        suspend() { running = false; },
+        taps: () => null,
         load: async (url: string) => (url.includes('missing') ? null : ({ duration: 2, url } as unknown as AudioBuffer)),
         prefetch: async () => true,
         has: () => true,
@@ -54,10 +56,11 @@ const index: VoiceIndex = {
     schema: VOICE_INDEX_SCHEMA,
     lines: {
         'roost.hello': { speaker: 'rafi', levels: { early: { clips: [{ f: 'hello.ogg' }] } } },
-        [wordLineId('menu.quit')]: { speaker: 'menu', levels: { early: { clips: [{ f: 'quit.ogg' }] } } }
+        'ui.quit.01': { speaker: 'voice', levels: { early: { clips: [{ f: 'quit.ogg' }] } } },
+        'card.next-day': { speaker: 'voice', levels: { early: { clips: [{ f: 'next-day.ogg' }] } } }
     },
     numbers: {},
-    clips: { 'hello.ogg': { d: 1.5, w: [['Hello!', 'Hello', 0.1, 0.7, 0.1, 0.7, 0, 6]] }, 'quit.ogg': { d: 0.6, w: [] } }
+    clips: { 'hello.ogg': { d: 1.5, w: [['Hello!', 'Hello', 0.1, 0.7, 0.1, 0.7, 0, 6]] }, 'quit.ogg': { d: 0.6, w: [] }, 'next-day.ogg': { d: 1, w: [] } }
 };
 
 const looks: VoiceIndex = {
@@ -180,18 +183,46 @@ describe('the sound director', () => {
         expect(mixer.played[1]!.options.offset).toBeCloseTo(0.5, 2);
     });
 
-    it('says a button\'s word: its recording when there is one, else the device\'s own speech, and nothing when the sound is off', () => {
+    it('says a button\'s word only while reading aloud is on: its recording, else the device\'s own speech (logged), and nothing when the sound is off', () => {
         const mixer = fakeMixer();
         const spoken: Array<[string, number]> = [];
         const sound = createSound({ clock: createTestClock(), mixer, speak: (t, v) => { spoken.push([t, v]); return true; } });
         sound.useVoices({ index, fileUrl: (f) => `/voice/${f}` });
         sound.wake();
-        sound.sayWord('menu.quit', 'Quit');
-        sound.sayWord('menu.music', 'Music');
-        sound.apply({ ...DEFAULT_SETTINGS, sound: false });
-        sound.sayWord('menu.voices', 'Voices');
-        expect(sound.report().said).toEqual([{ id: 'menu.quit', how: 'recording' }, { id: 'menu.music', how: 'device' }, { id: 'menu.voices', how: 'silent' }]);
+        // the default: reading aloud off says nothing, records nothing and never uses the device's voice
+        sound.sayWord('ui.quit.01', 'Stop for now');
+        sound.sayWord(null, 'Music');
+        expect(sound.report().said).toEqual([]);
+        expect(sound.report().readAloud).toBe(false);
+        sound.apply({ ...DEFAULT_SETTINGS, readAloud: true });
+        sound.sayWord('ui.quit.01', 'Stop for now');
+        sound.sayWord('ui.music.01', 'Music');
+        sound.apply({ ...DEFAULT_SETTINGS, readAloud: true, sound: false });
+        sound.sayWord('ui.voices.01', 'Voices');
+        expect(sound.report().said).toEqual([{ id: 'ui.quit.01', how: 'recording' }, { id: 'ui.music.01', how: 'device' }, { id: 'ui.voices.01', how: 'silent' }]);
         expect(spoken).toEqual([['Music', 1]]);
+        expect(sound.report().misses.join()).toMatch(/read aloud: ui\.music\.01/);
+    });
+
+    it('keeps the plain voice\'s lines (a time card) silent until reading aloud is on', async () => {
+        const mixer = fakeMixer();
+        const sound = createSound({ clock: createTestClock(), mixer, speak: null });
+        sound.useVoices({ index, fileUrl: (f) => `/voice/${f}` });
+        sound.wake();
+        expect(await sound.voice.line('card.next-day', 'early', {})).toBeNull();
+        expect(sound.report().misses).toEqual([]);
+        expect(await sound.voice.line('roost.hello', 'early', {})).not.toBeNull();
+        sound.apply({ ...DEFAULT_SETTINGS, readAloud: true });
+        expect(await sound.voice.line('card.next-day', 'early', {})).not.toBeNull();
+    });
+
+    it('makes the screen tap through the cue table', () => {
+        const sound = createSound({ clock: createTestClock(), mixer: fakeMixer(), speak: null });
+        const asked: string[] = [];
+        sound.tap();
+        sound.useCues((command) => asked.push(command));
+        sound.tap();
+        expect(asked).toEqual(['screen-tap']);
     });
 
     it('plays the recording made for the look the child picked (the outside review, 2026-12-06)', async () => {

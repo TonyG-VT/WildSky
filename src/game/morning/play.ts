@@ -54,11 +54,24 @@ export interface Action {
     label: string;
     act: () => void;
 }
+/**
+ * A command for the sound cue table (src/audio/cues.ts): the object's own sound (the sound plan's BUILD-LIST 1.7 and
+ * 1.12). A result is what the thing really does: no sound means right or wrong on its own.
+ */
+export type MorningCue =
+    | 'weight-pickup-small' | 'weight-pickup-heavy' | 'weight-set-pan' | 'weight-in-sack' | 'weight-remove-pan'
+    | 'scale-catch-lift' | 'scale-catch-set' | 'scale-level' | 'scale-too-heavy' | 'scale-too-light'
+    | 'brace-pickup' | 'brace-return-peg' | 'brace-board-lay' | 'brace-slide-block' | 'brace-tap'
+    | 'brace-fit' | 'bolt-tighten' | 'brace-long-jam' | 'brace-short-swing'
+    | 'measuring-stick-pickup' | 'measuring-stick-lay' | 'notch-tap'
+    | 'gauge-lamp-set' | 'brake-release' | 'gauge-success' | 'mill-start-smooth' | 'brake-grab' | 'help-offer';
 interface Effects {
     change(): void;
-    sound(cue: 'lift' | 'place' | 'catch' | 'chime' | 'help'): void;
+    sound(cue: MorningCue): void;
     close(other: boolean): void;
 }
+/** The weights from 4 up are the larger ones the child carries from farther around the square. */
+export const HEAVY_WEIGHT = 4;
 export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: Checkpoint, ledger?: Ledger) {
     const job = morningRules(visit, seed, saved?.rules, ledger);
     let state = job.snapshot();
@@ -109,8 +122,22 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
             s.failed = true;
             s.misses = (s.misses ?? 0) + 1;
         }
-        fx.sound(result.correct ? 'chime' : 'catch');
+        for (const cue of resultSounds(result)) fx.sound(cue);
         update();
+    }
+    /** What the object does when it's let go: the pans, the brace, the brake and gauge, the rail (BUILD-LIST 1.12). */
+    function resultSounds(result: Result): MorningCue[] {
+        const w = result.world;
+        if (w.kind === 'pans') {
+            const p = state.round?.problem;
+            const mine = p?.kind === 'balance' && p.left.includes('?') ? 'left' : 'right';
+            return ['scale-catch-lift', w.down === 'level' ? 'scale-level' : w.down === mine ? 'scale-too-heavy' : 'scale-too-light'];
+        }
+        if (w.kind === 'brace') return w.fit === 'fits' ? ['brace-fit', 'bolt-tighten'] : [w.fit === 'too-long' ? 'brace-long-jam' : 'brace-short-swing'];
+        // too few lamps: a brace passes with none left and the brake grabs; too many: the brake just holds
+        if (w.kind === 'gauge') return w.set === w.lamps ? ['brake-release', 'gauge-success', 'mill-start-smooth'] : w.set < w.lamps ? ['brake-release', 'brake-grab'] : ['brake-release'];
+        if (w.kind === 'rack') return ['brace-board-lay'];
+        return [];
     }
     const release = (plan: Plan) => {
         if (plan.move === 'stick') s.committed = true;
@@ -148,7 +175,7 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
         s.helped = true;
         s.hint = hint;
         if (level === 'together') s.fetched = true;
-        fx.sound('help');
+        fx.sound('help-offer');
         update();
     }
     function reset() {
@@ -168,10 +195,10 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
         const list: Action[] = [];
         const add = (id: string, target: string, label: string, fn: () => void) =>
             list.push({ id, target, label, act: fn });
-        const touch = (id: string, target: string, label: string, fn: () => void) =>
+        const touch = (id: string, target: string, label: string, fn: () => void, cue: MorningCue | null) =>
             add(id, target, label, () => {
                 fn();
-                fx.sound('place');
+                if (cue) fx.sound(cue);
                 update();
             });
         if (s.phase === 'done') {
@@ -192,7 +219,7 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                       : p.mode === 'order'
                         ? 'rail-handle'
                         : 'bolts';
-            if (s.last?.correct) add('next', handle, words.actions.next, advance);
+            if (s.last?.correct) add('next', handle, words.actions.next, () => { if (p.kind === 'balance') fx.sound('scale-catch-set'); advance(); });
             else
                 touch('return', p.kind === 'balance' ? loadPan : handle, words.actions.return, () => {
                     s.phase = 'return';
@@ -200,18 +227,18 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                     s.mounted = false;
                     if (p.kind === 'balance') s.hand = { kind: 'basket' };
                     if (p.mode === 'order') s.hand = { kind: 'spares' };
-                });
+                }, p.kind === 'balance' ? 'weight-remove-pan' : 'brace-pickup');
             return list;
         }
         if (s.phase === 'return') {
             const target = p.kind === 'balance' ? 'basket' : p.mode === 'gauge' ? 'count-post' : 'rack-shelf';
-            add('retry', target, words.actions.retry, reset);
+            add('retry', target, words.actions.retry, () => { fx.sound(p.kind === 'balance' ? 'scale-catch-set' : 'brace-return-peg'); reset(); });
             return list;
         }
         if (round().template === 'rack-show' || p.mode === 'show') {
             touch('watch', 'guide', words.actions.watch, () => {
                 s.phase = 'show';
-            });
+            }, p.kind === 'balance' ? null : 'brace-tap');
             return list;
         }
         if (p.kind === 'balance') {
@@ -225,22 +252,23 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                         s.loads.push(i);
                         s.hand = null;
                     },
+                    p.mode === 'sack' ? 'weight-in-sack' : 'weight-set-pan',
                 );
+                // no take records a weight going back on its stand: a weight set down is the nearest
                 touch('shelf', 'home-' + i, words.actions.shelf, () => {
                     s.hand = null;
-                });
+                }, 'weight-set-pan');
             } else {
                 stock.forEach((n, i) => {
                     if (!s.loads.includes(i))
                         touch('weight-' + i, 'weight-' + i, words.actions.weight + ' ' + n, () => {
                             s.hand = { kind: 'weight', index: i };
-                            fx.sound('lift');
-                        });
+                        }, n >= HEAVY_WEIGHT ? 'weight-pickup-heavy' : 'weight-pickup-small');
                 });
                 if (s.loads.length)
                     touch('unload', loadPan, words.actions.unload, () => {
                         s.hand = { kind: 'weight', index: s.loads.pop()! };
-                    });
+                    }, 'weight-remove-pan');
                 add('releaseScale', 'catch', words.actions.releaseScale, () =>
                     release({ move: 'load', weights: s.loads.map((i) => stock[i]) }),
                 );
@@ -261,11 +289,11 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                     s.measured = false;
                     s.trial = false;
                     s.mounted = false;
-                });
+                }, 'measuring-stick-pickup');
             if (p.mode === 'fit')
                 touch('inspect', 'bolts', words.actions.measure, () => {
                     s.inspected = true;
-                });
+                }, 'brace-tap');
             if (p.mode !== 'stick' || s.measured || !s.committed)
                 p.pieces.forEach((v, i) => {
                     if (!s.order.includes(v.id))
@@ -273,13 +301,12 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                             s.hand = { kind: 'spare', id: v.id };
                             s.heldUp = false;
                             s.trial = p.mode === 'stick' ? !s.measured : p.mode === 'fit' && !s.inspected;
-                            fx.sound('lift');
-                        });
+                        }, 'brace-pickup');
                 });
             if (p.mode === 'order' && s.order.length) {
                 touch('undo', s.order[s.order.length - 1], words.actions.undo, () => {
                     s.hand = { kind: 'spare', id: s.order.pop()! };
-                });
+                }, 'brace-pickup');
                 if (s.order.length === p.pieces.length)
                     add('releaseRack', 'rail-handle', words.actions.releaseRack, () =>
                         release({
@@ -296,7 +323,7 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                 s.hand = null;
                 s.heldUp = false;
                 s.trial = false;
-            });
+            }, 'brace-return-peg');
             if (p.mode === 'order') {
                 const raised =
                     p.pieces.find((v) => v.id === hand.id)!.start > Math.min(...p.pieces.map((v) => v.start));
@@ -304,11 +331,11 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                     touch('align', 'datum', words.actions.align, () => {
                         s.aligned = true;
                         s.hand = null;
-                    });
+                    }, 'brace-slide-block');
                 touch('rail', 'rail-slot', words.actions.rail, () => {
                     s.order.push(hand.id);
                     s.hand = null;
-                });
+                }, 'brace-board-lay');
             } else if (s.heldUp) {
                 add('releaseFit', 'far-bolt', words.actions.releaseFit, () =>
                     s.trial
@@ -321,12 +348,12 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                 );
                 touch('lift', 'bolts', words.actions.takeBrace, () => {
                     s.heldUp = false;
-                });
+                }, 'brace-pickup');
             } else
                 touch('hold', 'bolts', words.actions.hold, () => {
                     s.heldUp = true;
                     s.at = site();
-                });
+                }, 'brace-tap');
         } else if (hand.kind === 'stick' && p.mode === 'stick') {
             if (s.mounted) {
                 // Tapping either end advances one notch. Dragging still sets the same value directly.
@@ -337,17 +364,17 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
                 touch('takeMeasure', 'grip', words.actions.takeMeasure, () => {
                     s.mounted = false;
                     s.measured = true;
-                });
+                }, 'measuring-stick-pickup');
             } else {
                 touch('measure', 'bolts', words.actions.measure, () => {
                     s.at = site();
                     s.mounted = true;
                     s.measured = false;
-                });
+                }, 'measuring-stick-lay');
                 touch('park', 'stick-rest', words.actions.shelf, () => {
                     s.hand = null;
                     s.trial = false;
-                });
+                }, 'measuring-stick-lay');
             }
         }
         return list;
@@ -359,13 +386,13 @@ export function playMorning(visit: VisitId, seed: number, fx: Effects, saved?: C
             s.start = Math.max(0, Math.min(p.end, value));
             s.collar = Math.max(s.start, s.collar);
         } else s.collar = Math.max(s.start, Math.min(p.end + 3, value));
-        fx.sound('place');
+        fx.sound('notch-tap');
         update();
     }
     function dial(n: number) {
         if (state.round?.problem.mode === 'gauge' && s.phase === 'plan') {
             s.dial = Math.max(0, Math.min(10, n));
-            fx.sound('place');
+            fx.sound('gauge-lamp-set');
             update();
         }
     }

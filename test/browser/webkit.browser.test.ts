@@ -44,7 +44,6 @@ describe('the shell in WebKit', () => {
         await g('(g) => g.waitFrames(8)');
         expect(await g<number>('(g) => g.now()')).toBe(before);
         await page.click('.aw-menu-resume');
-        await page.click('.aw-menu-resume');
         expect(await g('(g) => g.menu.state().open')).toBe(false);
     });
 

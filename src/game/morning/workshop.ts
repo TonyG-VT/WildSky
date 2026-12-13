@@ -12,6 +12,7 @@ import { inPlaceClip, JUMP_CYCLE_SECONDS, landingBlend } from './child-clip.ts';
 import { displayPose } from './display-pose.mjs';
 import { skeletonPose } from './skeleton-pose.ts';
 import { groundGait, type Footwork } from './ground-gait.ts';
+import { ORIN_FIRST_STRIKE_S, ORIN_STRIKE_S, ORIN_STRIKES, surfaceOfBody, type Surface } from './sounds.ts';
 import { soleContact } from './sole-contact.ts';
 import { footFloor } from './foot-placement.ts';
 import { createTassel } from '../../actors/tassel/index.ts';
@@ -859,7 +860,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         }
         world.refreshWork(dynamic);
     }
+    let frameTime = 0;
     function pose(dt: number, frame: WalkFrame) {
+        frameTime += dt;
         const ch = frame.child;
         skeleton?.restore();
         soles.restore();
@@ -870,6 +873,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
             soles.reset();
         }
         footwork = gait.step(dt, ch, frame.touchMoving);
+        noteContacts(footwork, frameTime);
         const { clip, time } = footwork;
         if (clip !== playing) {
             if (playing === 'jump') landing.start();
@@ -979,7 +983,11 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
             const g = Math.max(0, Math.min(1, (showTime - 1) / 2));
             growth?.setLocalScale(g, g, g);
             roots?.setLocalScale(g, g, g);
-            for (const bell of clockBells) bell.setLocalEulerAngles(0, 0, Math.sin(showTime * 9.67) * 19);
+            // Orin's clock strikes seven, ORIN_STRIKE_S apart (scene.ts plays each strike): one swing per strike,
+            // at its widest as the strike sounds, then the bells hang still.
+            const k = (showTime - ORIN_FIRST_STRIKE_S) / ORIN_STRIKE_S;
+            const angle = k < -0.25 || k > ORIN_STRIKES - 0.75 ? 0 : 19 * Math.cos(2 * Math.PI * k);
+            for (const bell of clockBells) bell.setLocalEulerAngles(0, 0, angle);
         }
         // Touch hit testing and framing use this tick's pose, even between GPU frames.
         updateProjection();
@@ -1025,6 +1033,30 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     // A test drains the ring by frame number. An ordinary visit pays for no visibility probes.
     const trace: ReturnType<typeof sample>[] = [];
     const traceCapacity = 60 * 120;
+    // The ground under a point, for the footstep and landing sounds (the sound plan's BUILD-LIST 1.8): a ray down
+    // into the movement world, its body's name read through the world's own name list. Read only.
+    const bodyNames = new Map<number, string>();
+    function surfaceAt(x: number, y: number, z: number): Surface {
+        const hit = world.ray([x, y + 0.6, z], [x, y - 1.6, z]);
+        if (!hit.hit) return 'grass';
+        if (!bodyNames.has(hit.id)) for (const [name, id] of world.ids) bodyNames.set(id, name);
+        return surfaceOfBody(bodyNames.get(hit.id) ?? world.tagOf(hit.id) ?? '');
+    }
+    // Each foot's plant as the gait gives it (ground-gait.ts: a foot is planted inside its support window), read
+    // after the gait steps and before the sole placement can hold a foot: one contact per new plant while walking
+    // or running. The sound plays a step for each (scene.ts), not on a timer.
+    const contacts: Array<{ foot: number; at: number }> = [];
+    let wasPlanted: boolean[] = [true, true];
+    function noteContacts(work: Footwork, time: number) {
+        const travelling = /^(stairs_)?(walk|run)(_back)?$/.test(work.clip);
+        work.planted.forEach((on, foot) => {
+            if (travelling && on && !wasPlanted[foot]) contacts.push({ foot, at: time });
+        });
+        wasPlanted = travelling ? [...work.planted] : [true, true];
+    }
+    function footfalls() {
+        return contacts.splice(0);
+    }
     function movementLog(after = -1) {
         const out = [];
         for (let i = Math.max(0, after + 1, frameNumber - traceCapacity + 1); i <= frameNumber; i++) {
@@ -1167,6 +1199,16 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function tookRespawn() {
         return walk.respawned;
     }
-    return { draw, startMovement, place, step, renderBetween, presentActions, testGearlings, movementLog, movementState: () => last,
+    return { draw, startMovement, place, step, renderBetween, presentActions, testGearlings, movementLog, surfaceAt, footfalls,
+        /** True once the visit is mended (the mill turns, the scale is level): the place's sounds follow it. */
+        finishing: () => finishing,
+        /** The walkable top under (x, z) in the movement world, decks included, cast down from fromY; null if none. */
+        groundAt: (x: number, z: number, fromY: number): number | null => {
+            const hit = world.ray([x, fromY, z], [x, fromY - 40, z]);
+            return hit.hit ? hit.point[1] : null;
+        },
+        /** Where Orin's clock tower stands (x, z), for its clicks; null when it isn't in this world. */
+        clockTowerAt: (): [number, number] | null => { const p = clockBells[0]?.getPosition(); return p ? [p.x, p.z] : null; },
+        movementState: () => last,
         safeSpot: () => walk.safe, screen, anchors, floor, close, picture, tilt: () => tilt, tookRespawn };
 }

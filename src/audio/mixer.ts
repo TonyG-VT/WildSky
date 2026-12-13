@@ -73,6 +73,17 @@ export interface MixerReport {
     readonly music: number;
 }
 
+export interface MixTaps {
+    readonly master: AudioNode;
+    readonly voice: AudioNode;
+    readonly effects: AudioNode;
+    readonly music: AudioNode;
+    readonly outdoors: AudioNode;
+    readonly beds: AudioNode;
+    /** The beds bus and the outdoor beds together after their dip under speech, as they enter the limiter. */
+    readonly ducked: AudioNode;
+}
+
 export interface Mixer {
     running(): boolean;
     /** Web Audio seconds, for scheduling ramps and sources together. */
@@ -81,6 +92,17 @@ export interface Mixer {
     wake(): void;
     /** Calls back each time the sound starts running. */
     onRunning(listener: () => void): void;
+    /**
+     * Freezes the audio clock (AudioContext.suspend): every playing sound stops where it is, no gain is touched.
+     * For a hidden page; the next wake() carries on from the same audio time.
+     */
+    suspend(): void;
+    /**
+     * The mix's own points, for a film that measures each layer before the shared limiter (the build-checks skill):
+     * the master as it goes to the speakers, the voices, the effects after their dip under speech, the music after its
+     * volume, the outdoor beds and the beds bus. Null until the sound has started. Read only: connect, never change.
+     */
+    taps(): MixTaps | null;
     /** Reads and decodes a recording. The same address is read once. Null if it can't be played. */
     load(url: string): Promise<AudioBuffer | null>;
     /** Reads a recording's bytes ahead, so playing it later needs no network. True once they're in memory. */
@@ -313,6 +335,13 @@ export function createMixer(onError?: (message: string) => void): Mixer {
             }
         },
         onRunning(listener) { listeners.push(listener); },
+        taps() {
+            if (!output || !buses || !musicBuses || !effectsDuck || !duck) return null;
+            return { master: output, voice: buses.voice, effects: effectsDuck, music: musicBuses.beds, outdoors: buses.outdoors, beds: buses.beds, ducked: duck };
+        },
+        suspend() {
+            if (ctx && ctx.state === 'running') ctx.suspend().catch((err: unknown) => onError?.(`sound: ${text(err)}`));
+        },
         load(url) {
             const known = loaded.get(url);
             if (known) return known;

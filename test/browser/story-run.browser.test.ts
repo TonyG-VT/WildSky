@@ -64,7 +64,6 @@ describe('the story run in Chromium', () => {
                 // Quit via the real in-game menu.
                 await page.keyboard.press('Escape');
                 await page.click('.aw-menu-quit');
-                await page.click('.aw-menu-quit');
                 await page.waitForFunction(
                     () => (window as unknown as { __game: { place(): string } }).__game.place() === 'start',
                     undefined,

@@ -1,5 +1,5 @@
 // The settings kept on this computer, apart from the player's save: the menu's Sound switch, the three
-// volume sliders, and the captions (on or off, and bigger). They stay through "start over as a new
+// volume sliders, the captions (on or off, and bigger) and reading aloud (on or off). They stay through "start over as a new
 // player" and the next visit, as Riverheart's music volume did (src/audio/music.ts, build/b9-10).
 // Engine-free and page-free: it is handed a store shaped like the page's localStorage.
 //
@@ -7,7 +7,7 @@
 import { isRecord } from './json.ts';
 import { VOLUME_START, volumePlace } from './volume.ts';
 
-export const SETTINGS_VERSION = 1;
+export const SETTINGS_VERSION = 2;
 /** Where the settings are kept on this computer (localStorage). */
 export const SETTINGS_KEY = 'aetherwild.settings';
 
@@ -23,10 +23,17 @@ export interface Settings {
     readonly captions: boolean;
     /** The caption card's words are bigger. */
     readonly bigCaptions: boolean;
+    /**
+     * Reading aloud: the plain voice (voice A) says each word the game shows a child, a button's word on its first
+     * tap. Off until a parent turns it on: the owner, 13 December 2026, 3:31 AM, "Voice 1, but it shouldn't be set
+     * as the default to play. If the parents want to turn it on, they can."
+     */
+    readonly readAloud: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
-    v: SETTINGS_VERSION, sound: true, music: VOLUME_START, voices: VOLUME_START, sounds: VOLUME_START, captions: true, bigCaptions: false
+    v: SETTINGS_VERSION, sound: true, music: VOLUME_START, voices: VOLUME_START, sounds: VOLUME_START, captions: true, bigCaptions: false,
+    readAloud: false
 });
 
 /** The part of the page's localStorage the settings need. */
@@ -37,7 +44,10 @@ export interface SettingStore {
 
 type Raw = Record<string, unknown>;
 /** SETTINGS_MIGRATIONS[n] turns version n settings into version n + 1. Version 1 is the first. */
-export const SETTINGS_MIGRATIONS: Readonly<Record<number, (old: Raw) => Raw>> = {};
+export const SETTINGS_MIGRATIONS: Readonly<Record<number, (old: Raw) => Raw>> = {
+    // version 2 adds reading aloud, off
+    1: (old) => ({ ...old, readAloud: false })
+};
 
 const place = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1 ? volumePlace(v) : fallback);
 const flag = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
@@ -61,7 +71,8 @@ export function settingsOf(raw: unknown): Settings {
         voices: place(data['voices'], d.voices),
         sounds: place(data['sounds'], d.sounds),
         captions: flag(data['captions'], d.captions),
-        bigCaptions: flag(data['bigCaptions'], d.bigCaptions)
+        bigCaptions: flag(data['bigCaptions'], d.bigCaptions),
+        readAloud: flag(data['readAloud'], d.readAloud)
     };
 }
 

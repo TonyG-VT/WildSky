@@ -16,14 +16,24 @@ import type { Haven } from './haven.ts';
 import { workshop } from './workshop.ts';
 import words from './lines.json';
 import { speakAmounts } from './narration.ts';
-import lift from '../../../audio/game/roost/gearling/rock-02.wav?url';
-import place from '../../../audio/game/roost/perch/land-01.wav?url';
-import catchSound from '../../../audio/game/roost/gearling/rock-03.wav?url';
-import bell from '../../../audio/game/chimes/chime-07.wav?url';
-import help from '../../../audio/game/roost/help/offer.wav?url';
-import chime from '../../../audio/game/chimes/chime-03.wav?url';
+import { ORIN_FIRST_STRIKE_S, ORIN_STRIKE_S, ORIN_STRIKES, stepPool, type Surface } from './sounds.ts';
+import { createAmbience } from '../../audio/ambience.ts';
+import { sayFirstGroup } from '../../ui/say-first.ts';
+/** The plain voice's line for each place name a visit shows (content/lines/screens.lines.json); the scale's is the visit button's. */
+const STOP_LINES: Readonly<Record<Stop, string>> = {
+    rack: 'ui.stop.rack.01', pier: 'ui.stop.pier.01', mound: 'ui.stop.mound.01', flume: 'ui.stop.flume.01',
+    brake: 'ui.stop.brake.01', scale: 'ui.visit.bea.01', weights: 'ui.stop.weights.01', rail: 'ui.stop.rail.01'
+};
 import './scene.css';
-const files = { lift, place, step: place, catch: catchSound, bell, help, chime };
+/**
+ * How long after its command each sound waits, in game ms (the rest play at once): a result sounds once the thing
+ * has moved (the pans swing after the catch lifts, the bolts tighten after the brace seats), and the mill starts
+ * once the last lamp lights and the brake lets go.
+ */
+const CUE_DELAY_MS: Readonly<Record<string, number>> = {
+    'scale-level': 450, 'scale-too-heavy': 450, 'scale-too-light': 450, 'bolt-tighten': 350,
+    'gauge-success': 250, 'brake-grab': 300, 'mill-start-smooth': 900
+};
 const levels = ['world', 'attention', 'strategy', 'scaffold', 'steps', 'together'];
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 export interface MorningEntry { position: [number, number, number]; facing: number }
@@ -106,7 +116,8 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     let [x, y, z] = entry?.position ?? saved?.position ?? start;
     let yaw = entry?.facing ?? saved?.facing ?? (mill && !saved ? -90 : 160);
     let lastViewYaw = yaw;
-    let grounded = true, footfall = 0;
+    let grounded = true;
+    const stepLog: { at: number; foot: number; gaitAt: number }[] = [];
     const events = new AbortController(), opts = { signal: events.signal };
     const places = new Map<Stop, NextPlace>();
     for (const id of Object.keys(stops) as Stop[]) {
@@ -129,12 +140,21 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         if (hand.kind === 'weight') return 'weight:' + hand.index;
         return hand.kind;
     }
+    // Every sound goes through the cue table (src/audio/cues.ts, BUILD-LIST 1.7): the scene names the moment, never a file.
     const soundLog: { at: number; url: string; gain: number }[] = [];
-    function cue(k: keyof typeof files) {
-        const gain = k === 'step' ? 0.095 : k === 'bell' ? 0.62 : 0.5;
-        soundLog.push({ at: shell.clock.now, url: files[k], gain });
-        void shell.sound.clip(files[k], 'sound', { gain });
+    function cue(command: string) {
+        const delay = CUE_DELAY_MS[command] ?? 0;
+        const play = () => {
+            if (!active) return;
+            soundLog.push({ at: shell.clock.now, url: command, gain: shell.cues.cue(command)?.gain ?? 0 });
+            void shell.cues.play(command);
+        };
+        if (delay === 0) play();
+        else void shell.clock.wait(delay, { label: `morning sound ${command}` }).then(play, () => undefined);
     }
+    const surfaceHere = (): Surface => view.surfaceAt(x, y, z);
+    // The place's own sounds (BUILD-LIST 1.9): beds by distance, the windmill's wobble and Orin's clicks before the fix.
+    const beds = createAmbience({ sound: shell.sound, cues: shell.cues, place: visit, seed: `${seed}`, clockTower: view.clockTowerAt() });
     // The player this visit opened for. A start-over replaces that id before close, and this visit
     // must not write itself onto the new player's save.
     const openedFor = shell.save.current().player;
@@ -271,6 +291,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         return p?.mode === 'stick' ? p.bolt : 0;
     }
     let actions: Action[] = [];
+    let lastNamed: Stop | null = null;
     const reach = (target: string) => {
         const pos = view.anchors.get(target)?.getPosition();
         return pos ? Math.hypot(x - pos.x, z - pos.z) < 2.8 && Math.abs(y + 0.9 - pos.y) < 2.3 : false;
@@ -411,6 +432,10 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         title.hidden =
             !near || s.phase === 'done' || (!!s.last?.correct && game.state().round?.template === 'brake');
         if (near) title.textContent = words.stops[near];
+        // with reading aloud on, each place's name is said once as it shows
+        const named = !title.hidden && near ? near : null;
+        if (named && named !== lastNamed) shell.sound.sayWord(STOP_LINES[named], words.stops[named]);
+        lastNamed = named;
         const busy = s.phase === 'plan' && (!!s.hand || !!drag);
         helpButton.hidden =
             busy ||
@@ -435,7 +460,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     function change() {
         if (!active) return;
         if (game.hands().phase === 'answer' && game.hands().last?.correct && game.site() === 'brake' && !bellTime)
-            bellTime = seconds + 0.18;
+            bellTime = seconds + ORIN_FIRST_STRIKE_S;
         view.draw(game);
         refresh();
         checkpoint();
@@ -466,12 +491,17 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         game.hands().at === game.site()
     )
         game.hands().mounted = true;
-    helpButton.onclick = () => {
-        if (!shell.clock.paused) {
-            idle = 0;
-            game.assist();
+    // The help button follows the menu's rule (BUILD-LIST 1.6): reading aloud on, the first tap says "Ask Tassel."
+    const helpGroup = sayFirstGroup({ reading: () => shell.settings.current().readAloud, tap: () => shell.sound.tap() });
+    helpGroup.add(helpButton, {
+        say: () => shell.sound.sayWord('ui.ask-tassel.01', words.actions.help),
+        act: () => {
+            if (!shell.clock.paused) {
+                idle = 0;
+                game.assist();
+            }
         }
-    };
+    });
     let crossed = 0, jumpFromLanding: number | null = null;
     function flumeLanding() {
         if (Math.abs(z + 61.35) > 0.85 || Math.abs(y - 18.45) > 0.22) return null;
@@ -498,9 +528,10 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         const speed = Math.hypot(pose.velocity[0], pose.velocity[2]);
         if (wasGrounded && pose.jumping) {
             jumpFromLanding ??= flumeLanding();
-            cue('lift');
+            cue(`${surfaceHere()}-jump`);
             idle = 0;
         }
+        if (!wasGrounded && grounded) cue(`${surfaceHere()}-land`);
         if (jumpFromLanding !== null) {
             // The middle of the trough is solid. A crossing may use it between two jumps.
             if (y < 18.2 || Math.abs(z + 61.35) > 1 || x < -83.4 || x > -78.0) jumpFromLanding = null;
@@ -513,17 +544,18 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             }
         }
         if (speed > 0.05 || previousYaw !== yaw) idle = 0;
-        if (speed > 0.05 && grounded) {
-            footfall += dt;
-            if (footfall > (speed > 2 ? 0.38 : 0.51)) {
-                footfall = 0;
-                cue('step');
-            }
+        beds.update(x, z, view.finishing() ? 'fixed' : 'broken', dt);
+        // A step for each foot the gait plants (BUILD-LIST 1.8), on the ground under the child, never on a timer.
+        for (const contact of view.footfalls()) {
+            if (!grounded) continue;
+            stepLog.push({ at: shell.clock.now, foot: contact.foot, gaitAt: contact.at });
+            cue(stepPool(surfaceHere(), speed > 2));
         }
-        if (bellTime && seconds >= bellTime && bellCount < 7) {
-            cue('bell');
+        // Orin's clock strikes seven after the fix, a counting pace apart (BUILD-LIST 1.11); the bells swing with it.
+        if (bellTime && seconds >= bellTime && bellCount < ORIN_STRIKES) {
+            cue('orin-clock-chime');
             bellCount++;
-            bellTime += 0.65;
+            bellTime += ORIN_STRIKE_S;
         }
         sync();
     }
@@ -537,7 +569,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     updateSmallMap(0, true);
     mark();
     checkpoint();
-    if (game.hands().last?.correct && game.site() === 'brake') bellTime = 0.18;
+    if (game.hands().last?.correct && game.site() === 'brake') bellTime = ORIN_FIRST_STRIKE_S;
     let remainder = 0;
     const fixedStep = 1 / 60;
     const off = shell.clock.on('tick', ({ dt }) => {
@@ -555,6 +587,35 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     });
     return {
         place: placePlayer,
+        /**
+         * For a film or a check: does the action with this id the way a child's tap or E would, after stepping the
+         * child next to its target when it's out of reach (as place() does). False when no such action is offered.
+         */
+        act(id: string): boolean {
+            // a round takes no action until the child has arrived at its place (invoke): step there, as walking would
+            if (game.state().round && !game.hands().introduced) {
+                const goal = places.get(destinationOf(game));
+                if (goal) placePlayer([goal.pos[0], goal.pos[1], goal.pos[2]], yaw);
+                return false;
+            }
+            const action = game.actions().find((a) => a.id === id);
+            if (!action || shell.clock.paused) return false;
+            const pos = view.anchors.get(action.target)?.getPosition();
+            if (pos && !reach(action.target)) {
+                // the nearest spot around the target with a floor in reach (the brake stands on the mill's raised deck)
+                const from = Math.atan2(x - pos.x, z - pos.z);
+                for (let k = 0; k < 16; k++) {
+                    const a = from + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), r = k < 8 ? 1.3 : 0.8;
+                    const px = pos.x + Math.sin(a) * r, pz = pos.z + Math.cos(a) * r, floor = view.groundAt(px, pz, pos.y + 1.2) ?? view.floor(px, pz);
+                    if (Math.abs(floor + 0.9 - pos.y) >= 2.3) continue;
+                    placePlayer([px, floor, pz], Math.atan2(pos.x - px, pos.z - pz));
+                    break;
+                }
+            }
+            if (!reach(action.target)) return false;
+            invoke(action);
+            return true;
+        },
         frames: (after?: number) => view.movementLog(after),
         testGearlings: (count: 1 | 10) => view.testGearlings(count),
         standing: (): MorningEntry => ({ position: [x, y, z], facing: yaw }),
@@ -567,6 +628,8 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             crossed,
             bellCount,
             sounds: soundLog.slice(),
+            steps: stepLog.slice(),
+            ambience: beds.report(),
             evidence: game.evidence(),
             places: placeBook,
             map: smallMap.read(),
@@ -574,6 +637,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         close() {
             checkpoint();
             active = false;
+            beds.close();
             freshAim();
             setNextPlace(null);
             offNextPlace();
@@ -582,6 +646,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             offReturn();
             offSettings();
             events.abort();
+            helpGroup.dispose();
             ui.remove();
             view.close();
         },

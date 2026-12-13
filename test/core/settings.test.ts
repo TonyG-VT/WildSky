@@ -10,7 +10,7 @@ function store(start: Record<string, string> = {}): SettingStore & { data: Recor
 
 describe('the settings', () => {
     it('start with the sound on, every slider at its own level and the captions on at their usual size', () => {
-        expect(DEFAULT_SETTINGS).toEqual({ v: SETTINGS_VERSION, sound: true, music: VOLUME_START, voices: VOLUME_START, sounds: VOLUME_START, captions: true, bigCaptions: false });
+        expect(DEFAULT_SETTINGS).toEqual({ v: SETTINGS_VERSION, sound: true, music: VOLUME_START, voices: VOLUME_START, sounds: VOLUME_START, captions: true, bigCaptions: false, readAloud: false });
         expect(readSettings(null)).toEqual(DEFAULT_SETTINGS);
         expect(readSettings(store())).toEqual(DEFAULT_SETTINGS);
     });
@@ -56,5 +56,27 @@ describe('the settings', () => {
         expect(soundIsOff({ ...DEFAULT_SETTINGS, sound: false }, true)).toBe(true);
         expect(soundIsOff({ ...DEFAULT_SETTINGS, voices: 0 }, true)).toBe(true);
         expect(soundIsOff({ ...DEFAULT_SETTINGS, music: 0, sounds: 0 }, true)).toBe(false);
+    });
+
+    describe('reading aloud (the sound plan, BUILD-LIST 1.5)', () => {
+        it('is off by default: the owner, "it shouldn\'t be set as the default to play"', () => {
+            expect(DEFAULT_SETTINGS.readAloud).toBe(false);
+            expect(SETTINGS_VERSION).toBe(2);
+        });
+
+        it('reads a stored version 1 as version 2 with reading aloud off, keeping everything else', () => {
+            const old = { v: 1, sound: false, music: 0.3, voices: 0.5, sounds: 0.2, captions: false, bigCaptions: true };
+            expect(settingsOf(old)).toEqual({ ...old, v: 2, readAloud: false });
+            expect(readSettings(store({ [SETTINGS_KEY]: JSON.stringify(old) })).readAloud).toBe(false);
+        });
+
+        it('keeps the switch through a reload, and through starting over (settings are not the save)', () => {
+            const kept = store();
+            createSettings(kept).set({ readAloud: true });
+            expect(createSettings(kept).current().readAloud).toBe(true);
+            expect(readSettings(kept).readAloud).toBe(true);
+            createSettings(kept).set({ readAloud: false });
+            expect(readSettings(kept).readAloud).toBe(false);
+        });
     });
 });

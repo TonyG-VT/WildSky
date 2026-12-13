@@ -194,3 +194,23 @@ test('off-camera recovery skips a level centre if a wheel would land on a cliff'
     });
     assert.ok(point && Math.abs(point[0] - 2) < 1e-6);
 });
+
+test('a second row blocked by another Gearling requests a new path through the passage', () => {
+    const flock = new GearlingFlock({ world: new StubWorld(), count: 10, steps: 'skills', ladders: 'wait' });
+    const a = flock.agents[0];
+    // All steering angles still enter the other body's footprint.
+    for (const other of flock.agents) other.pos = [0, 0, 5];
+    a.pos = [0, 0, 0];
+    a.proposed = [0, 0, 0.05];
+    const peer = flock.agents[1];
+    peer.pos = [0, 0, a.body.separation + peer.body.separation + 0.005];
+    const child = { pos: [0, 0, 4], yaw: 0, vel: [0, 0, 1] };
+    flock.moveOnTerrain(a, child, 0.05);
+    assert.deepEqual(a.proposed, a.pos);
+    assert.equal(a.pathBlocked, true);
+    peer.pos = [1, 0, 0];
+    a.proposed = [0, 0, 0.05];
+    flock.moveOnTerrain(a, child, 0.05);
+    assert.equal(a.pathBlocked, false);
+    assert.ok(a.proposed[2] > 0);
+});

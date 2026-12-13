@@ -89,8 +89,13 @@ class FollowGrid extends NavGrid {
         const ground = this.w.groundAt(x, z, refY);
         let cell = null;
         if (ground && !isObstacle(this.w, ground.id) && ground.normal[1] >= Math.cos(this.maxSlope * DEG)) {
-            const middle = [x, ground.y + this.height / 2 + this.settings.groundQueryClearance, z];
-            cell = { y: ground.y, ok: sphereClear(this.w, middle, this.radius + this.settings.arriveRadius) };
+            // With a second row, probe the full turning clearance from
+            // ground level and leave at least 28 cm for the smaller bodies.
+            const packed = this.settings.gaps.length > 5;
+            const reach = this.radius + this.settings.arriveRadius;
+            const radius = packed ? Math.max(0.28, reach) : reach;
+            const middle = [x, ground.y + (packed ? radius : this.height / 2) + this.settings.groundQueryClearance, z];
+            cell = { y: ground.y, ok: sphereClear(this.w, middle, radius) };
         }
         this.cache.set(key, cell);
         return cell;
@@ -101,7 +106,7 @@ const xyz = ([x, y, z]) => ({ x, y, z });
 
 function detour(world, from, to, s) {
     const grid = new FollowGrid(world, from, to, s);
-    const path = grid.findPath(xyz(from), xyz(to), { maxOpen: 450 });
+    const path = grid.findPath(xyz(from), xyz(to), { maxOpen: s.gaps.length > 5 ? 1000 : 450 });
     const corners = path?.corners.map(p => [p.x, p.y, p.z]) ?? [];
     if (!path?.reachedGoal && corners.length) {
         // Stop short of the barrier, facing across it. Never steer into the
@@ -143,9 +148,13 @@ export function terrainWaypoint(world, agent, trail, child, goal, now) {
         return goal;
     }
     const points = trail.points;
-    let destination = goal;
+    // Two rows aiming for the same trail sample can jam at a corner.
+    // Search farther around it toward the child's known footing, then
+    // resume the assigned slot as soon as the direct leg opens.
+    const packed = s.gaps.length > 5 && !child.onStairs;
+    let destination = packed ? child.pos : goal;
     let last = null;
-    for (let i = points.length - 1; !agent.restGoal && i >= 0; i--) {
+    for (let i = points.length - 1; !packed && !agent.restGoal && i >= 0; i--) {
         const p = points[i];
         if (p.t > child.t || distanceH(p.pos, child.pos) < s.childClearance + s.queueGap) continue;
         if (child.t - p.t > 6) break;

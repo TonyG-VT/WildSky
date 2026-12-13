@@ -595,7 +595,12 @@ export class GearlingFlock {
             // Reserve accepted moves and the old positions of peers that
             // might still be blocked. Keep the original 51 cm floor for stand-ins.
             if (this.agents.some(other => other !== agent &&
-                distanceH(end, other.index < agent.index ? other.proposed : other.pos) < Math.max(0.51, s.separation + other.body.separation))) continue;
+                distanceH(end, other.index < agent.index ? other.proposed : other.pos) < Math.max(0.51, s.separation + other.body.separation))) {
+                // A full second row can block a narrow passage as completely
+                // as a wall. A successful steering correction clears the flag.
+                if (!angle && this.count > 5) agent.pathBlocked = true;
+                continue;
+            }
             if (point[1] - agent.pos[1] > 0.01) agent.skillNow = agent.type.stepSkill;
             agent.pathBlocked = false;
             agent.proposed = end;
@@ -888,7 +893,9 @@ export class GearlingFlock {
         // Ease the remaining angle down to zero, staying on the shortest arc.
         // A distant follower has time to face the new heading when its
         // neighbour yields. Keep the quicker pivot for immediate clearance.
-        const close = this.count > 1 && gap < s.frontCheckRadius + s.trailLookAhead;
+        // In two rows the nearest neighbour can change every step. Keep
+        // the slower turn on level ground while they file past each other.
+        const close = this.count > 1 && this.count <= 5 && gap < s.frontCheckRadius + s.trailLookAhead;
         const reversing = this.now - (agent.backTurnAt ?? -Infinity) < s.turnRoundGraceS;
         const terrainRate = !reversing && (child.onStairs || close)
             ? (urgent || yielding || closing > 0.2 ? turnRate : 2 * s.turnRateDeg)

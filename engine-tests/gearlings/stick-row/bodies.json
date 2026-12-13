@@ -1,0 +1,78 @@
+[
+  {
+    "id": "digger",
+    "friend": "Rusty",
+    "passedShell": true,
+    "library": "aw-gearling-digger",
+    "version": "1.0.0",
+    "glb": "library/aw-gearling-digger/digger.glb",
+    "rig": "library/aw-gearling-digger/rig-map.json",
+    "expectSha256Prefix": "4f75c7de9de2",
+    "expectBytes": 6288132
+  },
+  {
+    "id": "tractor",
+    "friend": "the tractor",
+    "passedShell": true,
+    "library": "aw-gearling-tractor",
+    "version": "1.0.0",
+    "glb": "library/aw-gearling-tractor/tractor.glb",
+    "rig": "library/aw-gearling-tractor/rig-map.json"
+  },
+  {
+    "id": "grabber",
+    "friend": "the grabber",
+    "passedShell": true,
+    "library": "aw-gearling-grabber",
+    "version": "1.0.0",
+    "glb": "library/aw-gearling-grabber/grabber.glb",
+    "rig": "library/aw-gearling-grabber/rig-map.json"
+  },
+  {
+    "id": "rover",
+    "friend": "the rover",
+    "passedShell": true,
+    "library": "aw-gearling-rover",
+    "version": "1.0.0",
+    "glb": "library/aw-gearling-rover/rover.glb",
+    "rig": "library/aw-gearling-rover/rig-map.json"
+  },
+  {
+    "id": "paddleboat",
+    "friend": "the boat",
+    "passedShell": true,
+    "library": "aw-gearling-paddleboat",
+    "version": "1.0.0",
+    "glb": "library/aw-gearling-paddleboat/paddleboat.glb",
+    "rig": "library/aw-gearling-paddleboat/rig-map.json"
+  },
+  {
+    "id": "flyer",
+    "friend": "the flyer",
+    "passedShell": true,
+    "library": "aw-gearling-flyer",
+    "version": "1.0.0",
+    "glb": "library/aw-gearling-flyer/flyer.glb",
+    "rig": "library/aw-gearling-flyer/rig-map.json"
+  },
+  {
+    "id": "lamp",
+    "friend": "Sunny",
+    "passedShell": false,
+    "library": null,
+    "version": null,
+    "source": "lane/gearling-lamp at 1a831e2c2a3f719652ef1a651a3482e3b06f8f60",
+    "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-lamp/engine-tests/gearlings/models/lamp/lamp.glb",
+    "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-lamp/engine-tests/gearlings/models/lamp/rig-map.json"
+  },
+  {
+    "id": "hopper",
+    "friend": "the hopper",
+    "passedShell": false,
+    "library": null,
+    "version": null,
+    "source": "lane/gearling-hopper at b3e27669ad87a33c0d65b6385139980a5f6073ba",
+    "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-hopper/engine-tests/gearlings/models/hopper/hopper.glb",
+    "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-hopper/engine-tests/gearlings/models/hopper/rig-map.json"
+  }
+]

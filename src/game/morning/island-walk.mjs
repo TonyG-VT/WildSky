@@ -82,7 +82,7 @@ export class IslandWalk {
         this.safe = { position: ch.pos.slice(), yaw: ch.yaw };
     }
 
-    updateFooting(dt, sample) {
+    updateFooting(dt, sample, previous) {
         const ch = this.child;
         if (ch.mode === 'ground' && ch.grounded && ch.groundKind === 'stable' && ch.depth < 0.01) {
             this.steadyTime += dt;
@@ -97,7 +97,13 @@ export class IslandWalk {
         if (ch.mode !== 'air' && !this.fallTime) return;
         if (!this.fallTime) this.fellFrom = ch.pos[1];
         this.fallTime += dt;
-        if (this.fallTime >= 1.95 && this.belowRescueHeight()) {
+        // A missed short jump can find stable rock under the broken walkway.
+        // Reuse the saved footing before that contact can cancel the fall timer.
+        // The seated plank and the restored deck keep supported feet above this cut.
+        const [x, y, z] = ch.pos;
+        const missedDock = previous[1] > -0.45 && y <= -0.45 &&
+            x >= 19.30 && x <= 20.70 && z >= 12 && z <= 14;
+        if ((this.safe && missedDock) || (this.fallTime >= 1.95 && this.belowRescueHeight())) {
             this.place(this.safe.position, this.safe.yaw, true);
             this.drive.block(sample);
             this.respawned = true;
@@ -198,7 +204,7 @@ export class IslandWalk {
             for (const e of ch.events) if (e.type === 'jump') this.jumping = true;
             ch.events.length = 0;
             if (ch.grounded || ch.task) this.jumping = false;
-            this.updateFooting(dt, sample);
+            this.updateFooting(dt, sample, previous);
             if (this.respawned) previous.splice(0, 3, ...ch.pos);
             this.velocity = ch.pos.map((v, i) => (v - previous[i]) / dt);
             this.drive.travelled(ch, this.velocity);

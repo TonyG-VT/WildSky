@@ -42,7 +42,7 @@ it.each([-1, 1])('returns once, back from the edge, until walk %i is released or
         if (walk.respawned) {
             returns++;
             expect(left).toBeGreaterThan(0);
-            expect(i - left).toBeLessThanOrEqual(120);
+            expect(i - left).toBe(117);
             back = child.position[2];
             expect(Math.abs(back)).toBeLessThan(0.65);
         }
@@ -57,15 +57,38 @@ it.each([-1, 1])('returns once, back from the edge, until walk %i is released or
 });
 
 it.each([
-    { side: 1, input: forward, device: 'W' },
-    { side: -1, input: forward, device: 'W' },
-    { side: -1, input: { ...idle, stick: { x: 0, y: 0.6 } }, device: 'stick' },
-])('rescues a child wedged below the broken boards from side $side with $device held', async ({ side, input }) => {
-    const built = readWorld('high');
-    // c20 moved the broken boards from the way-in pack into the island's drawn ground and rock. These tier meshes
-    // match the island glb's island.ground.collision and island.rock.collision nodes, triangle for triangle.
+    [19.30, -0.449, 12, true],
+    [20.70, -0.449, 14, true],
+    [20, -0.45, 13, false],
+    [20, -0.40, 13, false],
+    [19.29, -0.449, 13, false],
+    [20.71, -0.449, 13, false],
+    [20, -0.449, 11.99, false],
+    [20, -0.449, 14.01, false],
+] as const)('returns immediately only on a downward crossing inside the dock at (%f, %f, %f)', async (x, y, z, returns) => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([1, 0.5, 1]), { pos: [0, -0.5, 0] });
+    const walk = new IslandWalk(world);
+    walk.place([0, 0.01, 0], 0);
+    const saved = walk.safe;
+    if (!saved) throw new Error('No saved footing on the starting platform');
+    walk.place([x, y, z], 90);
+    const { child } = walk.step(dt, idle, null);
+    expect(walk.respawned).toBe(returns);
+    if (returns) saved.position.forEach((v, i) => expect(child.position[i]).toBeCloseTo(v, 6));
+    else expect(child.position[1]).toBeLessThan(y);
+});
+
+const approaches = (['high', 'low'] as const).flatMap(tier =>
+    [1, -1].flatMap(side => [
+        { tier, side, input: forward, device: 'W' },
+        { tier, side, input: { ...idle, stick: { x: 0, y: 0.6 } }, device: 'stick' },
+    ]));
+it.each(approaches)('returns once at the $tier dock from side $side with $device held', async ({ tier, side, input }) => {
+    const built = readWorld(tier);
+    // The island's tier meshes supply the drawn ground and rock underneath the way in.
     const bytes = built.islandCollisionBytes;
-    const island = built.collision.islandTiers.high.meshes
+    const island = built.collision.islandTiers[tier].meshes
         .filter((m: { name: string }) => m.name === 'island.ground' || m.name === 'island.rock')
         .map((m: { name: string, positions: number[], indices: number[] }) => ({
             name: `${m.name}.collision`,
@@ -74,7 +97,7 @@ it.each([
         }));
     const world = buildIslandWorld(await loadAmmo(), built.collision, built.collisionBytes, island, [], ['way-in']);
     const walk = new IslandWalk(world);
-    walk.place([side > 0 ? 21.3 : 18.9, 0.02, 13], -90 * side);
+    walk.place([side > 0 ? 22.45 : 17.55, 0.015, 13], -90 * side);
     for (let i = 0; i < 40; i++) walk.step(dt, idle, null);
     let returns = 0, lowest = 0, fell = -1;
     for (let i = 0; i < 360; i++) {
@@ -83,7 +106,8 @@ it.each([
         lowest = Math.min(lowest, child.position[1]);
         if (walk.respawned) {
             returns++;
-            expect(i - fell).toBe(117);
+            expect(fell).toBeGreaterThanOrEqual(0);
+            expect(i - fell).toBeLessThan(1.95 / dt);
         }
         if (returns) {
             expect(child.grounded).toBe(true);
@@ -91,7 +115,9 @@ it.each([
             expect((child.position[0] - 20) * side).toBeGreaterThan(0.7);
         }
     }
-    expect(lowest).toBeLessThan(-0.8);
+    // The crossing step already reports the saved position, so the last fall sample is just above the cut.
+    expect(lowest).toBeLessThan(-0.35);
+    expect(lowest).toBeGreaterThan(-0.45);
     expect(returns).toBe(1);
 });
 

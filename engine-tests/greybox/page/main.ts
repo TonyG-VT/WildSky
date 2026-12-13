@@ -126,7 +126,11 @@ async function main(): Promise<void> {
     if (hidden.has('sea')) for (const e of sky.root.find((n) => /^aw-sky-sea/.test(n.name)) as Entity[]) e.enabled = false;
 
     // ---------------------------------------------------------------------------------- the grey box itself
-    const [havenRes, ferryRes] = await Promise.all([loadContainer(stage, '/art/3d/greybox/haven-runtime.glb'), loadContainer(stage, '/art/3d/greybox/ferry-greybox.glb')]);
+    const ferryUrl = `/engine-tests/greybox/library/aw-haven-ferry/ferry-${tier}.glb`;
+    const [havenRes, ferryRes] = await Promise.all([
+        loadContainer(stage, '/art/3d/greybox/haven-runtime.glb'),
+        loadContainer(stage, ferryUrl)
+    ]);
     const haven = havenRes.instantiateRenderEntity();
     hideCollision(haven);
     app.root.addChild(haven);
@@ -135,8 +139,15 @@ async function main(): Promise<void> {
     const ferry = ferryRes.instantiateRenderEntity();
     hideCollision(ferry);
     app.root.addChild(ferry);
+    sky.addWorldMaterials(ferry);
     if (hidden.has('ferry')) ferry.enabled = false;
-    const gateLeaf = ferry.findByName('ferry.gate') as Entity | null;
+    // Both hinges are exported in their open berth pose. Keep their individual
+    // local rotations so switching shots never accumulates a turn.
+    const gateLeaves = ['ferry.gate', 'ferry.gate.fore'].map(name => {
+        const leaf = ferry.findByName(name);
+        if (!leaf) throw new Error(`Missing ${name} in ${ferryUrl}`);
+        return { leaf, open: leaf.getLocalRotation().clone() };
+    });
     const overCabin = ferry.find((e) => /^ferry\.(helm|balloon|tether|wheel)/.test(e.name) && !e.name.endsWith('.collision')) as Entity[];
     const showOverCabin = (on: boolean): void => { for (const e of overCabin) e.enabled = on; };
     type Drawn = { place: string; lane: string; high: string; low: string | null; replaces: string[]; replacedGrey: number; open?: { node: string; deg: number } };
@@ -333,6 +344,9 @@ async function main(): Promise<void> {
         const p = motion(t);
         ferry.setPosition(p.pos[0], p.pos[1], p.pos[2]);
         ferry.setRotation(p.rot[0], p.rot[1], p.rot[2], p.rot[3]);
+        for (const { leaf, open } of gateLeaves) {
+            leaf.setLocalRotation(t >= motion.arriveAt ? open : Quat.IDENTITY);
+        }
     }
     const onFerry = (l: V3): V3 => { const m = ferry.getWorldTransform(); const v = new Vec3(); m.transformPoint(new Vec3(l[0], l[1], l[2]), v); return [v.x, v.y, v.z]; };
     const docked = ferryMotion({ docked: true });
@@ -398,7 +412,6 @@ async function main(): Promise<void> {
         if (S.ferry === 'docked') placeFerry(docked, 0);
         else if (S.ferry === 'hold') placeFerry(sailing, sailing.holdAt + 5);
         else if (S.ferry === 'start') placeFerry(sailing, 0);
-        if (gateLeaf) gateLeaf.enabled = S.ferry !== 'docked';
         showOverCabin(!S.deckOff);
         if (!S.deckOff) figure(onFerry([-3.5, FERRY.helm.top, -0.3]), PERSON, 1.7);
         if (S.child === 'bow') figure(onFerry([5.7, 0, 0]), CHILD);
@@ -438,7 +451,6 @@ async function main(): Promise<void> {
         clearFigures();
         people();
         placeFerry(docked, 0);
-        if (gateLeaf) gateLeaf.enabled = false;
         showOverCabin(true);
         figure(onFerry([-3.5, FERRY.helm.top, -0.3]), PERSON, 1.7);
         if (v.kind === 'free') {
@@ -730,7 +742,7 @@ async function main(): Promise<void> {
         recordedWheelTime = undefined;
         clearFigures();
         people();
-        if (gateLeaf) gateLeaf.enabled = true;
+        placeFerry(opening, 2);
         showOverCabin(true);
         (hook['caption'] as (on: boolean) => void)(false);
         openingFigures = { gale: figure([0, 0, 0], PERSON, 1.7), child: figure([0, 0, 0], CHILD) };
@@ -802,7 +814,6 @@ async function main(): Promise<void> {
         clearFigures();
         people();
         placeFerry(docked, 0);
-        if (gateLeaf) gateLeaf.enabled = false;
         const start = spots['roost.plaza']!.pos;
         hook['walkState'] = startLiveWalk(stage, sim, figure(start, CHILD), installed.get('barrel')!, grass, canvas, { pos: start, yaw: -90 });
         (hook['caption'] as (on: boolean) => void)(false);

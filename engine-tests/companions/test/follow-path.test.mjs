@@ -261,3 +261,11 @@ test('a blocked follower stays on the upper landing even when the camera looks a
     assert.ok(distanceH(parked, g.pos) > 1);
     assert.ok(distanceH(g.pos, g.target) <= settings.arriveRadius);
 });
+
+test('a diagonal descent still leaves the outer wheels exposed on a steep bank', () => {
+    const world = new StubWorld();
+    // The ground falls 1.2 m per metre across the bank. Driving diagonally
+    // reduces the drop along the axle centreline but leaves one side lower.
+    world.groundAt = (_x, z) => ({ y: -1.2 * z, normal: [0, 1 / Math.sqrt(2.44), -1.2 / Math.sqrt(2.44)] });
+    assert.equal(terrainStep(world, [0, 0, 0], [0.03, 0, 0.01], settings, true), null);
+});

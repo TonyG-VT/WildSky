@@ -247,13 +247,13 @@
       ]
     },
     "aw-haven-island-v25": {
-      "version": "40.0.0",
+      "version": "40.1.0",
       "kind": "model",
       "title": "Highwind Haven's floating island, carved ground, summit and riverbed",
-      "record_sha256": "229e24caa8be062acdf0963da8d801ad1e76289e86e9e2c1774a6b423b52d03f",
-      "library_commit": "dbb3cf76b3a7d8677a0e6f84e02f05be34dcb624",
-      "library_dirty": true,
-      "used_at": "2026-12-12T09:37:59.091Z",
+      "record_sha256": "a4d7b68b72f9a8a1a54263ccc8a241d20d1114fe2c917d12a852cd8633188f56",
+      "library_commit": "93bfa570b22d0abbe5ffb387001c53c09dcbc18c",
+      "library_dirty": false,
+      "used_at": "2026-12-12T21:33:48.697Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -279,16 +279,16 @@
         {
           "path": "library/aw-haven-island-v25/island-v40-low.glb",
           "role": "game-ready",
-          "bytes": 117036040,
-          "sha256": "b900e43de8c7f41a684b88c7fc8f64164982747c7b7eb0cdf08bf16d531f4a4c",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r18/places/island/bbfc6211f5e01b4d/island-v40-low.glb"
+          "bytes": 121000392,
+          "sha256": "4e1b2474dba40b99185f8d989ea924af7d611f5b72fa4bc22f274be41cd40a3e",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r20/soft/island-v40-low.glb"
         },
         {
           "path": "library/aw-haven-island-v25/island-v40.glb",
           "role": "game-ready",
-          "bytes": 164864840,
-          "sha256": "28e80eaadaa9039a6755efb9e00ff92bc7a82f29530112c1f86b39a142ecf56a",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r18/places/island/bbfc6211f5e01b4d/island-v40.glb"
+          "bytes": 170368000,
+          "sha256": "b3a7ba2bcf0c8047a63727051d3f91b48ad19f771d34c6ea8c9a31c93067afc8",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r20/soft/island-v40.glb"
         },
         {
           "path": "library/aw-haven-island-v25/porches-v19.json",

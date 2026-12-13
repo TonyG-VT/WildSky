@@ -56,9 +56,19 @@ it.each([-1, 1])('returns once, back from the edge, until walk %i is released or
     expect(walk.step(dt, forward, null).child.position[2]).toBeGreaterThan(back);
 });
 
-it.each([1, -1])('rescues a child wedged below the c19 boards from direction %i with W held', async side => {
+it.each([1, -1])('rescues a child wedged below the broken boards from direction %i with W held', async side => {
     const built = readWorld('high');
-    const world = buildIslandWorld(await loadAmmo(), built.collision, built.collisionBytes, [], [], ['way-in']);
+    // c20 moved the broken boards from the way-in pack into the island's drawn ground and rock. These tier meshes
+    // match the island glb's island.ground.collision and island.rock.collision nodes, triangle for triangle.
+    const bytes = built.islandCollisionBytes;
+    const island = built.collision.islandTiers.high.meshes
+        .filter((m: { name: string }) => m.name === 'island.ground' || m.name === 'island.rock')
+        .map((m: { name: string, positions: number[], indices: number[] }) => ({
+            name: `${m.name}.collision`,
+            positions: new Float32Array(bytes.buffer, bytes.byteOffset + m.positions[0], m.positions[1]),
+            indices: new Uint32Array(bytes.buffer, bytes.byteOffset + m.indices[0], m.indices[1]),
+        }));
+    const world = buildIslandWorld(await loadAmmo(), built.collision, built.collisionBytes, island, [], ['way-in']);
     const walk = new IslandWalk(world);
     walk.place([side > 0 ? 21.3 : 18.9, 0.02, 13], -90 * side);
     for (let i = 0; i < 40; i++) walk.step(dt, idle, null);

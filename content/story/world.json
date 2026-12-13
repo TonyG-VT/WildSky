@@ -1,6 +1,6 @@
 {
   "format": "story-continuity/world@1",
-  "about": "Aetherwild's playable demo. Facts from content/story/facts.json (each rule names the fact it comes from). The walk reads the generated scenes in content/story/ink/.",
+  "about": "WildSky's playable demo. Facts from content/story/facts.json (each rule names the fact it comes from). The walk reads the generated scenes in content/story/ink/.",
   "player": {
     "speakers": [
       "child"
@@ -85,7 +85,7 @@
     "Champ",
     "Hike",
     "Tock",
-    "Aetherwild",
+    "WildSky",
     "Highwind",
     "Haven"
   ],

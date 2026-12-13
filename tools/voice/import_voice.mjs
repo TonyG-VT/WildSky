@@ -78,7 +78,8 @@ for (const [id, line] of Object.entries(lines)) {
 const index = {
   schema: 'aetherwild/voice-index/1',
   note: 'Made by tools/voice/import_voice.mjs from the voices job\'s picks. Don\'t edit: run it again.',
-  standIn: true,
+  // the voices job's roost voices were stand-ins; a FINAL.json for picked voices says standIn: false
+  standIn: final.standIn ?? true,
   made: final.made,
   fromLines: final.from_lines,
   voices: final.voices,

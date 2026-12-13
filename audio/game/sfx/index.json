@@ -1,0 +1,1404 @@
+{
+ "format": "aetherwild/sound-files/1",
+ "note": "Made by tools/audio/import_sounds.py from content/sound/pools.json. Do not edit: run it again.",
+ "pools": {
+  "bolt-tighten": [
+   {
+    "f": "bolt-tighten/06-windmill-t1.ogg",
+    "take": "06-windmill__bolt-tighten/t1",
+    "sha1": "427cf8ab22b5"
+   },
+   {
+    "f": "bolt-tighten/06-windmill-t2.ogg",
+    "take": "06-windmill__bolt-tighten/t2",
+    "sha1": "87155491e3fc"
+   },
+   {
+    "f": "bolt-tighten/06-windmill-t4.ogg",
+    "take": "06-windmill__bolt-tighten/t4",
+    "sha1": "47cb63b64c5b"
+   }
+  ],
+  "brace-board-lay": [
+   {
+    "f": "brace-board-lay/06-windmill-t1.ogg",
+    "take": "06-windmill__brace-board-lay/t1",
+    "sha1": "58057f1aa72f"
+   },
+   {
+    "f": "brace-board-lay/06-windmill-t4.ogg",
+    "take": "06-windmill__brace-board-lay/t4",
+    "sha1": "66037c246486"
+   },
+   {
+    "f": "brace-board-lay/06-windmill-t3.ogg",
+    "take": "06-windmill__brace-board-lay/t3",
+    "sha1": "ad2b19732142"
+   },
+   {
+    "f": "brace-board-lay/06-windmill-t2.ogg",
+    "take": "06-windmill__brace-board-lay/t2",
+    "sha1": "39cb0ac637af"
+   }
+  ],
+  "brace-fit": [
+   {
+    "f": "brace-fit/06-windmill-t2.ogg",
+    "take": "06-windmill__brace-fit/t2",
+    "sha1": "3867a5d00033"
+   },
+   {
+    "f": "brace-fit/06-windmill-t4.ogg",
+    "take": "06-windmill__brace-fit/t4",
+    "sha1": "2bcaed376d9a"
+   },
+   {
+    "f": "brace-fit/06-windmill-t3.ogg",
+    "take": "06-windmill__brace-fit/t3",
+    "sha1": "425be7538915"
+   },
+   {
+    "f": "brace-fit/06-windmill-t1.ogg",
+    "take": "06-windmill__brace-fit/t1",
+    "sha1": "615ff2fe056c"
+   }
+  ],
+  "brace-long-jam": [
+   {
+    "f": "brace-long-jam/06-windmill-t4.ogg",
+    "take": "06-windmill__brace-long-jam/t4",
+    "sha1": "4d326148ac81"
+   },
+   {
+    "f": "brace-long-jam/06-windmill-t1.ogg",
+    "take": "06-windmill__brace-long-jam/t1",
+    "sha1": "8593f619eb96"
+   }
+  ],
+  "brace-pickup": [
+   {
+    "f": "brace-pickup/06-windmill-t3.ogg",
+    "take": "06-windmill__brace-pickup/t3",
+    "sha1": "c34e43fb9d53"
+   },
+   {
+    "f": "brace-pickup/06-windmill-t4.ogg",
+    "take": "06-windmill__brace-pickup/t4",
+    "sha1": "828e880b5d0a"
+   },
+   {
+    "f": "brace-pickup/06-windmill-t2.ogg",
+    "take": "06-windmill__brace-pickup/t2",
+    "sha1": "03bdedfa4518"
+   },
+   {
+    "f": "brace-pickup/06-windmill-t1.ogg",
+    "take": "06-windmill__brace-pickup/t1",
+    "sha1": "e1448318a761"
+   }
+  ],
+  "brace-return-peg": [
+   {
+    "f": "brace-return-peg/06-windmill-t1.ogg",
+    "take": "06-windmill__brace-return-peg/t1",
+    "sha1": "6c04457a0ea6"
+   },
+   {
+    "f": "brace-return-peg/06-windmill-t4.ogg",
+    "take": "06-windmill__brace-return-peg/t4",
+    "sha1": "e3f10373af82"
+   },
+   {
+    "f": "brace-return-peg/06-windmill-t3.ogg",
+    "take": "06-windmill__brace-return-peg/t3",
+    "sha1": "47dbf73e9340"
+   },
+   {
+    "f": "brace-return-peg/06-windmill-t2.ogg",
+    "take": "06-windmill__brace-return-peg/t2",
+    "sha1": "8745345d2461"
+   }
+  ],
+  "brace-short-swing": [
+   {
+    "f": "brace-short-swing/06-windmill-t2.ogg",
+    "take": "06-windmill__brace-short-swing/t2",
+    "sha1": "446ea6a19510"
+   },
+   {
+    "f": "brace-short-swing/06-windmill-t4.ogg",
+    "take": "06-windmill__brace-short-swing/t4",
+    "sha1": "a1a87a571b95"
+   },
+   {
+    "f": "brace-short-swing/06-windmill-t3.ogg",
+    "take": "06-windmill__brace-short-swing/t3",
+    "sha1": "1af20f063d07"
+   },
+   {
+    "f": "brace-short-swing/06-windmill-t1.ogg",
+    "take": "06-windmill__brace-short-swing/t1",
+    "sha1": "2fcf759ebef4"
+   }
+  ],
+  "brace-slide-block": [
+   {
+    "f": "brace-slide-block/06-windmill-t2.ogg",
+    "take": "06-windmill__brace-slide-block/t2",
+    "sha1": "3c3f39dbc48d"
+   },
+   {
+    "f": "brace-slide-block/06-windmill-t3.ogg",
+    "take": "06-windmill__brace-slide-block/t3",
+    "sha1": "e28df3d29cce"
+   },
+   {
+    "f": "brace-slide-block/06-windmill-t4.ogg",
+    "take": "06-windmill__brace-slide-block/t4",
+    "sha1": "9b1184bdcdd6"
+   },
+   {
+    "f": "brace-slide-block/06-windmill-t1.ogg",
+    "take": "06-windmill__brace-slide-block/t1",
+    "sha1": "cec7db33dbd9"
+   }
+  ],
+  "brace-tap": [
+   {
+    "f": "brace-tap/06-windmill-t4.ogg",
+    "take": "06-windmill__brace-tap/t4",
+    "sha1": "39c1d791fbed"
+   },
+   {
+    "f": "brace-tap/06-windmill-t2.ogg",
+    "take": "06-windmill__brace-tap/t2",
+    "sha1": "c4ed5aab533b"
+   },
+   {
+    "f": "brace-tap/06-windmill-t3.ogg",
+    "take": "06-windmill__brace-tap/t3",
+    "sha1": "4a22d8c3c57a"
+   }
+  ],
+  "brake-grab": [
+   {
+    "f": "brake-grab/06-windmill-t1.ogg",
+    "take": "06-windmill__brake-grab/t1",
+    "sha1": "0d3c9a72335a"
+   },
+   {
+    "f": "brake-grab/06-windmill-t3.ogg",
+    "take": "06-windmill__brake-grab/t3",
+    "sha1": "52dc00b6793c"
+   },
+   {
+    "f": "brake-grab/06-windmill-t4.ogg",
+    "take": "06-windmill__brake-grab/t4",
+    "sha1": "76c90a0a4df1"
+   },
+   {
+    "f": "brake-grab/06-windmill-t2.ogg",
+    "take": "06-windmill__brake-grab/t2",
+    "sha1": "e0fc8cfef884"
+   }
+  ],
+  "brake-release": [
+   {
+    "f": "brake-release/06-windmill-t1.ogg",
+    "take": "06-windmill__brake-release/t1",
+    "sha1": "9f467e7f6b0b"
+   },
+   {
+    "f": "brake-release/06-windmill-t2.ogg",
+    "take": "06-windmill__brake-release/t2",
+    "sha1": "ac991280ae0c"
+   },
+   {
+    "f": "brake-release/06-windmill-t3.ogg",
+    "take": "06-windmill__brake-release/t3",
+    "sha1": "322f06db2481"
+   },
+   {
+    "f": "brake-release/06-windmill-t4.ogg",
+    "take": "06-windmill__brake-release/t4",
+    "sha1": "7515b416c4e2"
+   }
+  ],
+  "gauge-lamp-set": [
+   {
+    "f": "gauge-lamp-set/06-windmill-t4.ogg",
+    "take": "06-windmill__gauge-lamp-set/t4",
+    "sha1": "a4faf3ecc157"
+   },
+   {
+    "f": "gauge-lamp-set/06-windmill-t3.ogg",
+    "take": "06-windmill__gauge-lamp-set/t3",
+    "sha1": "abc279a8265b"
+   },
+   {
+    "f": "gauge-lamp-set/06-windmill-t2.ogg",
+    "take": "06-windmill__gauge-lamp-set/t2",
+    "sha1": "f735269606cb"
+   }
+  ],
+  "gauge-success": [
+   {
+    "f": "gauge-success/06-windmill-t1.ogg",
+    "take": "06-windmill__gauge-success/t1",
+    "sha1": "18e880849c0e"
+   },
+   {
+    "f": "gauge-success/06-windmill-t4.ogg",
+    "take": "06-windmill__gauge-success/t4",
+    "sha1": "6cb33f7e2de4"
+   },
+   {
+    "f": "gauge-success/06-windmill-t2.ogg",
+    "take": "06-windmill__gauge-success/t2",
+    "sha1": "38f08f026189"
+   },
+   {
+    "f": "gauge-success/06-windmill-t3.ogg",
+    "take": "06-windmill__gauge-success/t3",
+    "sha1": "937d95878f78"
+   }
+  ],
+  "grass-jump": [
+   {
+    "f": "grass-jump/02-way-in-t2.ogg",
+    "take": "02-way-in__grass-jump/t2",
+    "sha1": "3a02970fe8bd"
+   },
+   {
+    "f": "grass-jump/02-way-in-t4.ogg",
+    "take": "02-way-in__grass-jump/t4",
+    "sha1": "c5fe865ebaac"
+   },
+   {
+    "f": "grass-jump/02-way-in-t3.ogg",
+    "take": "02-way-in__grass-jump/t3",
+    "sha1": "75ed3e282e83"
+   },
+   {
+    "f": "grass-jump/02-way-in-t1.ogg",
+    "take": "02-way-in__grass-jump/t1",
+    "sha1": "0cc37b9eb659"
+   }
+  ],
+  "grass-land": [
+   {
+    "f": "grass-land/02-way-in-t4.ogg",
+    "take": "02-way-in__grass-land/t4",
+    "sha1": "64e4914d44dc"
+   },
+   {
+    "f": "grass-land/02-way-in-t3.ogg",
+    "take": "02-way-in__grass-land/t3",
+    "sha1": "40f1d6cbee0a"
+   },
+   {
+    "f": "grass-land/02-way-in-t1.ogg",
+    "take": "02-way-in__grass-land/t1",
+    "sha1": "826e3a927e14"
+   },
+   {
+    "f": "grass-land/02-way-in-t2.ogg",
+    "take": "02-way-in__grass-land/t2",
+    "sha1": "11438805dece"
+   }
+  ],
+  "help-offer": [
+   {
+    "f": "help-offer/04-roost-t1.ogg",
+    "take": "04-roost__help-offer/t1",
+    "sha1": "839d3345d82a"
+   },
+   {
+    "f": "help-offer/04-roost-t2.ogg",
+    "take": "04-roost__help-offer/t2",
+    "sha1": "519a9b78b066"
+   }
+  ],
+  "measuring-stick-lay": [
+   {
+    "f": "measuring-stick-lay/06-windmill-t4.ogg",
+    "take": "06-windmill__measuring-stick-lay/t4",
+    "sha1": "28b610b2b727"
+   }
+  ],
+  "measuring-stick-pickup": [
+   {
+    "f": "measuring-stick-pickup/06-windmill-t4.ogg",
+    "take": "06-windmill__measuring-stick-pickup/t4",
+    "sha1": "4a6aca53675c"
+   }
+  ],
+  "mill-broken-loop": [
+   {
+    "f": "mill-broken-loop/06-windmill-t1.ogg",
+    "take": "06-windmill__mill-broken-loop/t1",
+    "sha1": "8a9235805e28",
+    "lufs": -22.9
+   },
+   {
+    "f": "mill-broken-loop/06-windmill-t3.ogg",
+    "take": "06-windmill__mill-broken-loop/t3",
+    "sha1": "8215fffaf477",
+    "lufs": -23.0
+   }
+  ],
+  "mill-smooth-loop": [
+   {
+    "f": "mill-smooth-loop/06-windmill-t3.ogg",
+    "take": "06-windmill__mill-smooth-loop/t3",
+    "sha1": "2593858e1aab",
+    "lufs": -22.9
+   },
+   {
+    "f": "mill-smooth-loop/06-windmill-t2.ogg",
+    "take": "06-windmill__mill-smooth-loop/t2",
+    "sha1": "ea1d9be5f250",
+    "lufs": -22.9
+   }
+  ],
+  "mill-start-smooth": [
+   {
+    "f": "mill-start-smooth/06-windmill-t1.ogg",
+    "take": "06-windmill__mill-start-smooth/t1",
+    "sha1": "06cb9f5cda75"
+   },
+   {
+    "f": "mill-start-smooth/06-windmill-t2.ogg",
+    "take": "06-windmill__mill-start-smooth/t2",
+    "sha1": "2a7079c9764a"
+   }
+  ],
+  "notch-tap": [
+   {
+    "f": "notch-tap/06-windmill-t2.ogg",
+    "take": "06-windmill__notch-tap/t2",
+    "sha1": "ec225711b669"
+   },
+   {
+    "f": "notch-tap/06-windmill-t3.ogg",
+    "take": "06-windmill__notch-tap/t3",
+    "sha1": "4a4e3a86b075"
+   },
+   {
+    "f": "notch-tap/06-windmill-t4.ogg",
+    "take": "06-windmill__notch-tap/t4",
+    "sha1": "48520ec07d5e"
+   },
+   {
+    "f": "notch-tap/06-windmill-t1.ogg",
+    "take": "06-windmill__notch-tap/t1",
+    "sha1": "3b024f9dc66b"
+   }
+  ],
+  "orin-clock-chime": [
+   {
+    "f": "orin-clock-chime/06-windmill-t4.ogg",
+    "take": "06-windmill__orin-clock-chime/t4",
+    "sha1": "fdae83f3acc3"
+   },
+   {
+    "f": "orin-clock-chime/06-windmill-t2.ogg",
+    "take": "06-windmill__orin-clock-chime/t2",
+    "sha1": "926b324b698b"
+   },
+   {
+    "f": "orin-clock-chime/06-windmill-t3.ogg",
+    "take": "06-windmill__orin-clock-chime/t3",
+    "sha1": "06270d37eff6"
+   },
+   {
+    "f": "orin-clock-chime/06-windmill-t1.ogg",
+    "take": "06-windmill__orin-clock-chime/t1",
+    "sha1": "4d356622b255"
+   }
+  ],
+  "orin-clock-click": [
+   {
+    "f": "orin-clock-click/03-town-t4.ogg",
+    "take": "03-town__orin-clock-click/t4",
+    "sha1": "14d7ae579288"
+   },
+   {
+    "f": "orin-clock-click/03-town-t1.ogg",
+    "take": "03-town__orin-clock-click/t1",
+    "sha1": "0d3804111c9a"
+   },
+   {
+    "f": "orin-clock-click/03-town-t3.ogg",
+    "take": "03-town__orin-clock-click/t3",
+    "sha1": "e13f9dae6041"
+   },
+   {
+    "f": "orin-clock-click/03-town-t2.ogg",
+    "take": "03-town__orin-clock-click/t2",
+    "sha1": "380003a16e58"
+   }
+  ],
+  "paving-jump": [
+   {
+    "f": "paving-jump/03-town-t2.ogg",
+    "take": "03-town__paving-jump/t2",
+    "sha1": "ac7de1f7a16e"
+   },
+   {
+    "f": "paving-jump/03-town-t4.ogg",
+    "take": "03-town__paving-jump/t4",
+    "sha1": "360d3c5c9cac"
+   },
+   {
+    "f": "paving-jump/03-town-t1.ogg",
+    "take": "03-town__paving-jump/t1",
+    "sha1": "733205cf9c7c"
+   },
+   {
+    "f": "paving-jump/03-town-t3.ogg",
+    "take": "03-town__paving-jump/t3",
+    "sha1": "fd094b71df49"
+   }
+  ],
+  "paving-land": [
+   {
+    "f": "paving-land/03-town-t1.ogg",
+    "take": "03-town__paving-land/t1",
+    "sha1": "9e5296fef227"
+   },
+   {
+    "f": "paving-land/03-town-t3.ogg",
+    "take": "03-town__paving-land/t3",
+    "sha1": "bf784ab55d6e"
+   },
+   {
+    "f": "paving-land/03-town-t2.ogg",
+    "take": "03-town__paving-land/t2",
+    "sha1": "f194695cddaf"
+   },
+   {
+    "f": "paving-land/03-town-t4.ogg",
+    "take": "03-town__paving-land/t4",
+    "sha1": "588ed89ca0e4"
+   }
+  ],
+  "rock-jump": [
+   {
+    "f": "rock-jump/02-way-in-t1.ogg",
+    "take": "02-way-in__rock-jump/t1",
+    "sha1": "22166b808727"
+   },
+   {
+    "f": "rock-jump/02-way-in-t2.ogg",
+    "take": "02-way-in__rock-jump/t2",
+    "sha1": "5a9a233aa505"
+   },
+   {
+    "f": "rock-jump/02-way-in-t4.ogg",
+    "take": "02-way-in__rock-jump/t4",
+    "sha1": "d5f81500964b"
+   },
+   {
+    "f": "rock-jump/02-way-in-t3.ogg",
+    "take": "02-way-in__rock-jump/t3",
+    "sha1": "19fc7260b29c"
+   }
+  ],
+  "rock-land": [
+   {
+    "f": "rock-land/02-way-in-t4.ogg",
+    "take": "02-way-in__rock-land/t4",
+    "sha1": "766ba9ee142b"
+   },
+   {
+    "f": "rock-land/02-way-in-t2.ogg",
+    "take": "02-way-in__rock-land/t2",
+    "sha1": "ec1a00945187"
+   },
+   {
+    "f": "rock-land/02-way-in-t1.ogg",
+    "take": "02-way-in__rock-land/t1",
+    "sha1": "cd75c40b5894"
+   },
+   {
+    "f": "rock-land/02-way-in-t3.ogg",
+    "take": "02-way-in__rock-land/t3",
+    "sha1": "448e528d6beb"
+   }
+  ],
+  "scale-catch-lift": [
+   {
+    "f": "scale-catch-lift/07-scale-t7.ogg",
+    "take": "07-scale__scale-catch-lift/t7",
+    "sha1": "d8a6e4e8b3fe"
+   }
+  ],
+  "scale-catch-set": [
+   {
+    "f": "scale-catch-set/07-scale-24.ogg",
+    "take": "07-scale__scale-catch-set/24",
+    "sha1": "af139a2e9d6b"
+   },
+   {
+    "f": "scale-catch-set/07-scale-23.ogg",
+    "take": "07-scale__scale-catch-set/23",
+    "sha1": "d9c8e441cac8"
+   },
+   {
+    "f": "scale-catch-set/07-scale-22.ogg",
+    "take": "07-scale__scale-catch-set/22",
+    "sha1": "766a61d8992e"
+   },
+   {
+    "f": "scale-catch-set/07-scale-21.ogg",
+    "take": "07-scale__scale-catch-set/21",
+    "sha1": "61e739de9bdc"
+   },
+   {
+    "f": "scale-catch-set/07-scale-25.ogg",
+    "take": "07-scale__scale-catch-set/25",
+    "sha1": "ab0c2278798b"
+   }
+  ],
+  "scale-level": [
+   {
+    "f": "scale-level/07-scale-t1.ogg",
+    "take": "07-scale__scale-level/t1",
+    "sha1": "28e406ce7cb8"
+   },
+   {
+    "f": "scale-level/07-scale-t2.ogg",
+    "take": "07-scale__scale-level/t2",
+    "sha1": "3bd9a1d9854b"
+   },
+   {
+    "f": "scale-level/07-scale-t3.ogg",
+    "take": "07-scale__scale-level/t3",
+    "sha1": "78b7a3877301"
+   },
+   {
+    "f": "scale-level/07-scale-t4.ogg",
+    "take": "07-scale__scale-level/t4",
+    "sha1": "f776033633f4"
+   }
+  ],
+  "scale-too-heavy": [
+   {
+    "f": "scale-too-heavy/07-scale-22.ogg",
+    "take": "07-scale__scale-too-heavy/22",
+    "sha1": "621f60fcabf0"
+   },
+   {
+    "f": "scale-too-heavy/07-scale-23.ogg",
+    "take": "07-scale__scale-too-heavy/23",
+    "sha1": "502c844aa9c8"
+   },
+   {
+    "f": "scale-too-heavy/07-scale-21.ogg",
+    "take": "07-scale__scale-too-heavy/21",
+    "sha1": "a084a61fd73f"
+   },
+   {
+    "f": "scale-too-heavy/07-scale-24.ogg",
+    "take": "07-scale__scale-too-heavy/24",
+    "sha1": "a724507ecda7"
+   },
+   {
+    "f": "scale-too-heavy/07-scale-25.ogg",
+    "take": "07-scale__scale-too-heavy/25",
+    "sha1": "cf8128be7da4"
+   }
+  ],
+  "scale-too-light": [
+   {
+    "f": "scale-too-light/07-scale-23.ogg",
+    "take": "07-scale__scale-too-light/23",
+    "sha1": "81f5a1d247f6"
+   },
+   {
+    "f": "scale-too-light/07-scale-25.ogg",
+    "take": "07-scale__scale-too-light/25",
+    "sha1": "8e8b87d0b7ee"
+   },
+   {
+    "f": "scale-too-light/07-scale-22.ogg",
+    "take": "07-scale__scale-too-light/22",
+    "sha1": "f7beb84baa99"
+   },
+   {
+    "f": "scale-too-light/07-scale-21.ogg",
+    "take": "07-scale__scale-too-light/21",
+    "sha1": "f2cceed3a1b8"
+   },
+   {
+    "f": "scale-too-light/07-scale-24.ogg",
+    "take": "07-scale__scale-too-light/24",
+    "sha1": "b1cd7e060871"
+   }
+  ],
+  "screen-tap": [
+   {
+    "f": "screen-tap/01-ferry-t3.ogg",
+    "take": "01-ferry__name-card-tap/t3",
+    "sha1": "29a6e0d1708f"
+   },
+   {
+    "f": "screen-tap/01-ferry-t4.ogg",
+    "take": "01-ferry__name-card-tap/t4",
+    "sha1": "7f9ba0154e08"
+   },
+   {
+    "f": "screen-tap/01-ferry-t2.ogg",
+    "take": "01-ferry__name-card-tap/t2",
+    "sha1": "90a9f49a74f8"
+   },
+   {
+    "f": "screen-tap/07-scale-t1.ogg",
+    "take": "07-scale__ui-answer-tap/t1",
+    "sha1": "d1737da590c1"
+   }
+  ],
+  "steps.grass.run": [
+   {
+    "f": "steps.grass.run/02-way-in-t1-01.ogg",
+    "take": "02-way-in__grass-run/t1#01",
+    "sha1": "7c36f503e898"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t1-02.ogg",
+    "take": "02-way-in__grass-run/t1#02",
+    "sha1": "6560578f9149"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t1-03.ogg",
+    "take": "02-way-in__grass-run/t1#03",
+    "sha1": "9b0b22130386"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t2-04.ogg",
+    "take": "02-way-in__grass-run/t2#04",
+    "sha1": "ef72762acee3"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t2-05.ogg",
+    "take": "02-way-in__grass-run/t2#05",
+    "sha1": "d55aa1011add"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t2-06.ogg",
+    "take": "02-way-in__grass-run/t2#06",
+    "sha1": "f80e384434fc"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t2-07.ogg",
+    "take": "02-way-in__grass-run/t2#07",
+    "sha1": "40bbf7ef5e3c"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t2-08.ogg",
+    "take": "02-way-in__grass-run/t2#08",
+    "sha1": "19415f74047e"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t3-09.ogg",
+    "take": "02-way-in__grass-run/t3#09",
+    "sha1": "6e5869548645"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t3-10.ogg",
+    "take": "02-way-in__grass-run/t3#10",
+    "sha1": "d27b565cdf7d"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t3-11.ogg",
+    "take": "02-way-in__grass-run/t3#11",
+    "sha1": "9183c841328e"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t3-12.ogg",
+    "take": "02-way-in__grass-run/t3#12",
+    "sha1": "3606cde34285"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t4-13.ogg",
+    "take": "02-way-in__grass-run/t4#13",
+    "sha1": "36debba0587b"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t4-14.ogg",
+    "take": "02-way-in__grass-run/t4#14",
+    "sha1": "8ca03d187049"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t4-15.ogg",
+    "take": "02-way-in__grass-run/t4#15",
+    "sha1": "f3f27e6f5f3d"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t4-16.ogg",
+    "take": "02-way-in__grass-run/t4#16",
+    "sha1": "be5313ebc2d3"
+   },
+   {
+    "f": "steps.grass.run/02-way-in-t4-17.ogg",
+    "take": "02-way-in__grass-run/t4#17",
+    "sha1": "1683611973de"
+   }
+  ],
+  "steps.grass.walk": [
+   {
+    "f": "steps.grass.walk/02-way-in-t1-01.ogg",
+    "take": "02-way-in__grass-walk/t1#01",
+    "sha1": "d26f937e8db2"
+   },
+   {
+    "f": "steps.grass.walk/02-way-in-t2-02.ogg",
+    "take": "02-way-in__grass-walk/t2#02",
+    "sha1": "74c9b33d8237"
+   },
+   {
+    "f": "steps.grass.walk/02-way-in-t3-03.ogg",
+    "take": "02-way-in__grass-walk/t3#03",
+    "sha1": "82df409b9562"
+   },
+   {
+    "f": "steps.grass.walk/02-way-in-t4-04.ogg",
+    "take": "02-way-in__grass-walk/t4#04",
+    "sha1": "5e85e7b03c7a"
+   }
+  ],
+  "steps.paving.run": [
+   {
+    "f": "steps.paving.run/03-town-t1-01.ogg",
+    "take": "03-town__paving-run/t1#01",
+    "sha1": "dd67e4b38336"
+   },
+   {
+    "f": "steps.paving.run/03-town-t1-02.ogg",
+    "take": "03-town__paving-run/t1#02",
+    "sha1": "c2e36bc71c22"
+   },
+   {
+    "f": "steps.paving.run/03-town-t1-03.ogg",
+    "take": "03-town__paving-run/t1#03",
+    "sha1": "4ba6998dd5f4"
+   },
+   {
+    "f": "steps.paving.run/03-town-t1-04.ogg",
+    "take": "03-town__paving-run/t1#04",
+    "sha1": "79e4be7fe71e"
+   },
+   {
+    "f": "steps.paving.run/03-town-t1-05.ogg",
+    "take": "03-town__paving-run/t1#05",
+    "sha1": "a6a80682a41e"
+   },
+   {
+    "f": "steps.paving.run/03-town-t1-06.ogg",
+    "take": "03-town__paving-run/t1#06",
+    "sha1": "96438cdd6220"
+   },
+   {
+    "f": "steps.paving.run/03-town-t1-07.ogg",
+    "take": "03-town__paving-run/t1#07",
+    "sha1": "3b3d7412e53b"
+   },
+   {
+    "f": "steps.paving.run/03-town-t2-08.ogg",
+    "take": "03-town__paving-run/t2#08",
+    "sha1": "400afcf40830"
+   },
+   {
+    "f": "steps.paving.run/03-town-t2-09.ogg",
+    "take": "03-town__paving-run/t2#09",
+    "sha1": "e780db464366"
+   },
+   {
+    "f": "steps.paving.run/03-town-t2-10.ogg",
+    "take": "03-town__paving-run/t2#10",
+    "sha1": "bb509201d681"
+   },
+   {
+    "f": "steps.paving.run/03-town-t2-11.ogg",
+    "take": "03-town__paving-run/t2#11",
+    "sha1": "bb4b3fc370e3"
+   },
+   {
+    "f": "steps.paving.run/03-town-t2-12.ogg",
+    "take": "03-town__paving-run/t2#12",
+    "sha1": "734003194998"
+   },
+   {
+    "f": "steps.paving.run/03-town-t2-13.ogg",
+    "take": "03-town__paving-run/t2#13",
+    "sha1": "62ffa674daf7"
+   },
+   {
+    "f": "steps.paving.run/03-town-t2-14.ogg",
+    "take": "03-town__paving-run/t2#14",
+    "sha1": "428c9984cf71"
+   },
+   {
+    "f": "steps.paving.run/03-town-t3-15.ogg",
+    "take": "03-town__paving-run/t3#15",
+    "sha1": "cdb602b9387a"
+   },
+   {
+    "f": "steps.paving.run/03-town-t3-16.ogg",
+    "take": "03-town__paving-run/t3#16",
+    "sha1": "59146ae6e8e6"
+   },
+   {
+    "f": "steps.paving.run/03-town-t3-17.ogg",
+    "take": "03-town__paving-run/t3#17",
+    "sha1": "e5db4332f2bd"
+   },
+   {
+    "f": "steps.paving.run/03-town-t3-18.ogg",
+    "take": "03-town__paving-run/t3#18",
+    "sha1": "05eb31e44cc8"
+   },
+   {
+    "f": "steps.paving.run/03-town-t3-19.ogg",
+    "take": "03-town__paving-run/t3#19",
+    "sha1": "0c1243d2d753"
+   },
+   {
+    "f": "steps.paving.run/03-town-t3-20.ogg",
+    "take": "03-town__paving-run/t3#20",
+    "sha1": "bc812386b38d"
+   },
+   {
+    "f": "steps.paving.run/03-town-t3-21.ogg",
+    "take": "03-town__paving-run/t3#21",
+    "sha1": "3d1373c23ad7"
+   },
+   {
+    "f": "steps.paving.run/03-town-t3-22.ogg",
+    "take": "03-town__paving-run/t3#22",
+    "sha1": "e5ccf7446ecc"
+   },
+   {
+    "f": "steps.paving.run/03-town-t4-23.ogg",
+    "take": "03-town__paving-run/t4#23",
+    "sha1": "0baba01683dc"
+   },
+   {
+    "f": "steps.paving.run/03-town-t4-24.ogg",
+    "take": "03-town__paving-run/t4#24",
+    "sha1": "9d24b4fc0923"
+   },
+   {
+    "f": "steps.paving.run/03-town-t4-25.ogg",
+    "take": "03-town__paving-run/t4#25",
+    "sha1": "bdb806c0a87c"
+   },
+   {
+    "f": "steps.paving.run/03-town-t4-26.ogg",
+    "take": "03-town__paving-run/t4#26",
+    "sha1": "9f3e2efc7b4d"
+   },
+   {
+    "f": "steps.paving.run/03-town-t4-27.ogg",
+    "take": "03-town__paving-run/t4#27",
+    "sha1": "d0b3c03d2e04"
+   },
+   {
+    "f": "steps.paving.run/03-town-t4-28.ogg",
+    "take": "03-town__paving-run/t4#28",
+    "sha1": "09ebfad2a882"
+   }
+  ],
+  "steps.paving.walk": [
+   {
+    "f": "steps.paving.walk/03-town-t1-01.ogg",
+    "take": "03-town__paving-walk/t1#01",
+    "sha1": "3a8df169e9b4"
+   },
+   {
+    "f": "steps.paving.walk/03-town-t2-02.ogg",
+    "take": "03-town__paving-walk/t2#02",
+    "sha1": "6a09dbacd65c"
+   },
+   {
+    "f": "steps.paving.walk/03-town-t2-03.ogg",
+    "take": "03-town__paving-walk/t2#03",
+    "sha1": "7e61567c9c16"
+   },
+   {
+    "f": "steps.paving.walk/03-town-t3-04.ogg",
+    "take": "03-town__paving-walk/t3#04",
+    "sha1": "559d636f3987"
+   },
+   {
+    "f": "steps.paving.walk/03-town-t4-05.ogg",
+    "take": "03-town__paving-walk/t4#05",
+    "sha1": "1d58588c3a33"
+   },
+   {
+    "f": "steps.paving.walk/03-town-t4-06.ogg",
+    "take": "03-town__paving-walk/t4#06",
+    "sha1": "99dc2d2c7063"
+   }
+  ],
+  "steps.rock.run": [
+   {
+    "f": "steps.rock.run/02-way-in-t1-01.ogg",
+    "take": "02-way-in__rock-run/t1#01",
+    "sha1": "667b7b6017ee"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t1-02.ogg",
+    "take": "02-way-in__rock-run/t1#02",
+    "sha1": "54119277eae1"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t1-03.ogg",
+    "take": "02-way-in__rock-run/t1#03",
+    "sha1": "a3076bab5118"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t1-04.ogg",
+    "take": "02-way-in__rock-run/t1#04",
+    "sha1": "554fa2d36923"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t1-05.ogg",
+    "take": "02-way-in__rock-run/t1#05",
+    "sha1": "c6915f69a5a3"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t1-06.ogg",
+    "take": "02-way-in__rock-run/t1#06",
+    "sha1": "66372784fc72"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t2-07.ogg",
+    "take": "02-way-in__rock-run/t2#07",
+    "sha1": "d907244eedda"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t2-08.ogg",
+    "take": "02-way-in__rock-run/t2#08",
+    "sha1": "5f05d6db3f49"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t2-09.ogg",
+    "take": "02-way-in__rock-run/t2#09",
+    "sha1": "73812eab52ef"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t2-10.ogg",
+    "take": "02-way-in__rock-run/t2#10",
+    "sha1": "503f2b78708c"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t2-11.ogg",
+    "take": "02-way-in__rock-run/t2#11",
+    "sha1": "bb0f95a8b702"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t2-12.ogg",
+    "take": "02-way-in__rock-run/t2#12",
+    "sha1": "031c8e41e9f5"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t2-13.ogg",
+    "take": "02-way-in__rock-run/t2#13",
+    "sha1": "426c59276fff"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t3-14.ogg",
+    "take": "02-way-in__rock-run/t3#14",
+    "sha1": "85b2efcf376e"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t3-15.ogg",
+    "take": "02-way-in__rock-run/t3#15",
+    "sha1": "5bda721c4481"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t3-16.ogg",
+    "take": "02-way-in__rock-run/t3#16",
+    "sha1": "27cdd48d600e"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t3-17.ogg",
+    "take": "02-way-in__rock-run/t3#17",
+    "sha1": "ff124fd6e573"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t3-18.ogg",
+    "take": "02-way-in__rock-run/t3#18",
+    "sha1": "62805c0899b7"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t3-19.ogg",
+    "take": "02-way-in__rock-run/t3#19",
+    "sha1": "310130086c91"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t3-20.ogg",
+    "take": "02-way-in__rock-run/t3#20",
+    "sha1": "d121df5107e3"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t4-21.ogg",
+    "take": "02-way-in__rock-run/t4#21",
+    "sha1": "7e45b18c2e82"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t4-22.ogg",
+    "take": "02-way-in__rock-run/t4#22",
+    "sha1": "7859d3abcc52"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t4-23.ogg",
+    "take": "02-way-in__rock-run/t4#23",
+    "sha1": "557b2a19ef4f"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t4-24.ogg",
+    "take": "02-way-in__rock-run/t4#24",
+    "sha1": "70b5ca4641d5"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t4-25.ogg",
+    "take": "02-way-in__rock-run/t4#25",
+    "sha1": "8712cfc1bf86"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t4-26.ogg",
+    "take": "02-way-in__rock-run/t4#26",
+    "sha1": "71a8da67982b"
+   },
+   {
+    "f": "steps.rock.run/02-way-in-t4-27.ogg",
+    "take": "02-way-in__rock-run/t4#27",
+    "sha1": "5239895f4c20"
+   }
+  ],
+  "steps.rock.walk": [
+   {
+    "f": "steps.rock.walk/02-way-in-t5-01.ogg",
+    "take": "02-way-in__rock-walk/t5#01",
+    "sha1": "4f14a0bab74a"
+   },
+   {
+    "f": "steps.rock.walk/02-way-in-t5-02.ogg",
+    "take": "02-way-in__rock-walk/t5#02",
+    "sha1": "29728ec5cd8b"
+   },
+   {
+    "f": "steps.rock.walk/02-way-in-t6-03.ogg",
+    "take": "02-way-in__rock-walk/t6#03",
+    "sha1": "da0c2cb6eef8"
+   },
+   {
+    "f": "steps.rock.walk/02-way-in-t6-04.ogg",
+    "take": "02-way-in__rock-walk/t6#04",
+    "sha1": "8253981da9be"
+   },
+   {
+    "f": "steps.rock.walk/02-way-in-t7-05.ogg",
+    "take": "02-way-in__rock-walk/t7#05",
+    "sha1": "627df5979402"
+   },
+   {
+    "f": "steps.rock.walk/02-way-in-t8-06.ogg",
+    "take": "02-way-in__rock-walk/t8#06",
+    "sha1": "316389e41508"
+   },
+   {
+    "f": "steps.rock.walk/02-way-in-t8-07.ogg",
+    "take": "02-way-in__rock-walk/t8#07",
+    "sha1": "9c50d4d997ad"
+   }
+  ],
+  "steps.wood.run": [
+   {
+    "f": "steps.wood.run/01-ferry-t1-01.ogg",
+    "take": "01-ferry__wood-run/t1#01",
+    "sha1": "485653ac2bf0"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t1-02.ogg",
+    "take": "01-ferry__wood-run/t1#02",
+    "sha1": "587ff855681a"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t1-03.ogg",
+    "take": "01-ferry__wood-run/t1#03",
+    "sha1": "1528453b7340"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t1-04.ogg",
+    "take": "01-ferry__wood-run/t1#04",
+    "sha1": "887d9692f017"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t2-05.ogg",
+    "take": "01-ferry__wood-run/t2#05",
+    "sha1": "9df011dbd38b"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t2-06.ogg",
+    "take": "01-ferry__wood-run/t2#06",
+    "sha1": "08e7a3c4169c"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t2-07.ogg",
+    "take": "01-ferry__wood-run/t2#07",
+    "sha1": "d002bb81cc53"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t2-08.ogg",
+    "take": "01-ferry__wood-run/t2#08",
+    "sha1": "182a3a89cd23"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t4-09.ogg",
+    "take": "01-ferry__wood-run/t4#09",
+    "sha1": "1caee203c92f"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t4-10.ogg",
+    "take": "01-ferry__wood-run/t4#10",
+    "sha1": "706e0b389f00"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t4-11.ogg",
+    "take": "01-ferry__wood-run/t4#11",
+    "sha1": "860c5b0ea35d"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t4-12.ogg",
+    "take": "01-ferry__wood-run/t4#12",
+    "sha1": "829681942f40"
+   },
+   {
+    "f": "steps.wood.run/01-ferry-t4-13.ogg",
+    "take": "01-ferry__wood-run/t4#13",
+    "sha1": "29ef4601dce4"
+   }
+  ],
+  "steps.wood.walk": [
+   {
+    "f": "steps.wood.walk/01-ferry-t1-01.ogg",
+    "take": "01-ferry__wood-walk/t1#01",
+    "sha1": "e616044bb012"
+   },
+   {
+    "f": "steps.wood.walk/01-ferry-t3-02.ogg",
+    "take": "01-ferry__wood-walk/t3#02",
+    "sha1": "719d2d539bb4"
+   },
+   {
+    "f": "steps.wood.walk/01-ferry-t4-03.ogg",
+    "take": "01-ferry__wood-walk/t4#03",
+    "sha1": "3efaa9eb769f"
+   }
+  ],
+  "town-morning-loop": [
+   {
+    "f": "town-morning-loop/03-town-t2.ogg",
+    "take": "03-town__town-morning-loop/t2",
+    "sha1": "756e193938e0",
+    "lufs": -23.0
+   },
+   {
+    "f": "town-morning-loop/03-town-t3.ogg",
+    "take": "03-town__town-morning-loop/t3",
+    "sha1": "10b0ec828e22",
+    "lufs": -23.0
+   },
+   {
+    "f": "town-morning-loop/03-town-t4.ogg",
+    "take": "03-town__town-morning-loop/t4",
+    "sha1": "c477ed48a9ef",
+    "lufs": -27.2
+   },
+   {
+    "f": "town-morning-loop/03-town-t1.ogg",
+    "take": "03-town__town-morning-loop/t1",
+    "sha1": "63958d088e9e",
+    "lufs": -22.9
+   }
+  ],
+  "weight-in-sack": [
+   {
+    "f": "weight-in-sack/07-scale-t1.ogg",
+    "take": "07-scale__weight-in-sack/t1",
+    "sha1": "a9dcc118d6c4"
+   },
+   {
+    "f": "weight-in-sack/07-scale-t3.ogg",
+    "take": "07-scale__weight-in-sack/t3",
+    "sha1": "fd8d75af48c2"
+   },
+   {
+    "f": "weight-in-sack/07-scale-t2.ogg",
+    "take": "07-scale__weight-in-sack/t2",
+    "sha1": "587ba88d55fe"
+   },
+   {
+    "f": "weight-in-sack/07-scale-t4.ogg",
+    "take": "07-scale__weight-in-sack/t4",
+    "sha1": "c3c1508f206f"
+   }
+  ],
+  "weight-pickup-heavy": [
+   {
+    "f": "weight-pickup-heavy/07-scale-21.ogg",
+    "take": "07-scale__weight-pickup-heavy/21",
+    "sha1": "2ebbcfc9aaa1"
+   },
+   {
+    "f": "weight-pickup-heavy/07-scale-25.ogg",
+    "take": "07-scale__weight-pickup-heavy/25",
+    "sha1": "5c15866bd1c0"
+   },
+   {
+    "f": "weight-pickup-heavy/07-scale-24.ogg",
+    "take": "07-scale__weight-pickup-heavy/24",
+    "sha1": "761553f677cf"
+   },
+   {
+    "f": "weight-pickup-heavy/07-scale-22.ogg",
+    "take": "07-scale__weight-pickup-heavy/22",
+    "sha1": "6a1b817db5ca"
+   }
+  ],
+  "weight-pickup-small": [
+   {
+    "f": "weight-pickup-small/07-scale-t1.ogg",
+    "take": "07-scale__weight-pickup-small/t1",
+    "sha1": "b5a8350567f9"
+   },
+   {
+    "f": "weight-pickup-small/07-scale-t2.ogg",
+    "take": "07-scale__weight-pickup-small/t2",
+    "sha1": "baf745a70b78"
+   },
+   {
+    "f": "weight-pickup-small/07-scale-t3.ogg",
+    "take": "07-scale__weight-pickup-small/t3",
+    "sha1": "83775bf362d0"
+   },
+   {
+    "f": "weight-pickup-small/07-scale-t4.ogg",
+    "take": "07-scale__weight-pickup-small/t4",
+    "sha1": "83340992b628"
+   }
+  ],
+  "weight-remove-pan": [
+   {
+    "f": "weight-remove-pan/07-scale-t3.ogg",
+    "take": "07-scale__weight-remove-pan/t3",
+    "sha1": "afec57a17541"
+   },
+   {
+    "f": "weight-remove-pan/07-scale-t1.ogg",
+    "take": "07-scale__weight-remove-pan/t1",
+    "sha1": "e261fd663e6d"
+   },
+   {
+    "f": "weight-remove-pan/07-scale-t4.ogg",
+    "take": "07-scale__weight-remove-pan/t4",
+    "sha1": "941735fa2f07"
+   },
+   {
+    "f": "weight-remove-pan/07-scale-t2.ogg",
+    "take": "07-scale__weight-remove-pan/t2",
+    "sha1": "05a06dfd6ed0"
+   }
+  ],
+  "weight-set-pan": [
+   {
+    "f": "weight-set-pan/07-scale-t1.ogg",
+    "take": "07-scale__weight-set-pan/t1",
+    "sha1": "5888c97f9968"
+   },
+   {
+    "f": "weight-set-pan/07-scale-t4.ogg",
+    "take": "07-scale__weight-set-pan/t4",
+    "sha1": "c5cdae63d465"
+   },
+   {
+    "f": "weight-set-pan/07-scale-t2.ogg",
+    "take": "07-scale__weight-set-pan/t2",
+    "sha1": "17ca4586ea46"
+   },
+   {
+    "f": "weight-set-pan/07-scale-t3.ogg",
+    "take": "07-scale__weight-set-pan/t3",
+    "sha1": "bae073255fbf"
+   }
+  ],
+  "windmill-wobble-distant-loop": [
+   {
+    "f": "windmill-wobble-distant-loop/03-town-t4.ogg",
+    "take": "03-town__windmill-wobble-distant-loop/t4",
+    "sha1": "cbedecfcb367",
+    "lufs": -22.9
+   },
+   {
+    "f": "windmill-wobble-distant-loop/03-town-t2.ogg",
+    "take": "03-town__windmill-wobble-distant-loop/t2",
+    "sha1": "027e9b78ef76",
+    "lufs": -22.9
+   },
+   {
+    "f": "windmill-wobble-distant-loop/03-town-t3.ogg",
+    "take": "03-town__windmill-wobble-distant-loop/t3",
+    "sha1": "902fa102f6d8",
+    "lufs": -23.0
+   }
+  ],
+  "wood-jump": [
+   {
+    "f": "wood-jump/01-ferry-t3.ogg",
+    "take": "01-ferry__wood-jump/t3",
+    "sha1": "4b246b52c88e"
+   },
+   {
+    "f": "wood-jump/01-ferry-t1.ogg",
+    "take": "01-ferry__wood-jump/t1",
+    "sha1": "42178eee9cb3"
+   },
+   {
+    "f": "wood-jump/01-ferry-t4.ogg",
+    "take": "01-ferry__wood-jump/t4",
+    "sha1": "9803716a8d75"
+   },
+   {
+    "f": "wood-jump/01-ferry-t2.ogg",
+    "take": "01-ferry__wood-jump/t2",
+    "sha1": "e48dd891a764"
+   }
+  ],
+  "wood-land": [
+   {
+    "f": "wood-land/01-ferry-t4.ogg",
+    "take": "01-ferry__wood-land/t4",
+    "sha1": "78fd4413b671"
+   },
+   {
+    "f": "wood-land/01-ferry-t2.ogg",
+    "take": "01-ferry__wood-land/t2",
+    "sha1": "c396253dc3db"
+   },
+   {
+    "f": "wood-land/01-ferry-t3.ogg",
+    "take": "01-ferry__wood-land/t3",
+    "sha1": "4f2dc16193a5"
+   },
+   {
+    "f": "wood-land/01-ferry-t1.ogg",
+    "take": "01-ferry__wood-land/t1",
+    "sha1": "06b5a7f332b8"
+   }
+  ]
+ }
+}

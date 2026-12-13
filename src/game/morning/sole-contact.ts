@@ -1,7 +1,10 @@
 import {
     Quat, SEMANTIC_BLENDINDICES, SEMANTIC_BLENDWEIGHT, Vec3,
-    type GraphNode, type MeshInstance,
+    type AnimComponent, type GraphNode, type MeshInstance,
 } from 'playcanvas';
+import type { ChildPose } from '../../core/child-pose.ts';
+import { measureStride, type Footwork } from './ground-gait.ts';
+import { footPlacement } from './foot-placement.ts';
 import { meshPositions } from './mesh-positions.ts';
 
 interface Influence {
@@ -67,11 +70,32 @@ function lowest(boot: Influence[][]) {
 // variants, filtered hip and interrupted blends. Only the drawing moves.
 export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInstance[]) {
     const { boots, bones } = bootVertices(feet, meshes);
-    const raw = [rig, ...feet].map(node => ({ node, position: new Vec3(), rotation: new Quat() }));
+    const heights = feet.map((foot, i) => foot.getPosition().y - lowest(boots[i]));
+    const placement = footPlacement(rig, feet, heights);
+    const raw = [rig, ...placement.joints].map(node => ({ node, position: new Vec3(), rotation: new Quat() }));
     const up = feet.map(foot => foot.getRotation().clone().invert().transformVector(Vec3.UP));
     const normal = new Vec3(), axis = new Vec3(), tilt = new Quat(), rotation = new Quat();
     let adjusted = false, lift = 0, stance = 0;
     return {
+        // Play each loaded loop at native time before the first visible pose.
+        // Track a point under the ankle on each sole in the model's +Z facing.
+        measure(anim: AnimComponent, clip: 'walk' | 'run') {
+            const layer = anim.baseLayer!;
+            layer.transition(clip, 0);
+            const duration = layer.activeStateDuration;
+            const count = Math.max(30, Math.round(duration * 30));
+            const samples = Array.from({ length: count }, (_, i) => {
+                layer.activeStateCurrentTime = duration * i / count;
+                anim.update(0);
+                return feet.map((foot, i) => foot.getRotation().transformVector(up[i])
+                    .mulScalar(-heights[i]).add(foot.getPosition()));
+            });
+            return measureStride(samples, duration);
+        },
+        reset() {
+            placement.reset();
+            lift = stance = 0;
+        },
         restore() {
             if (!adjusted) return;
             for (const { node, position, rotation } of raw) {
@@ -81,13 +105,19 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
             adjusted = false;
         },
         apply(dt: number, clip: string, ground: number, jumpPhase?: number,
-            floorAt?: (p: Vec3) => { y: number; normal: number[] } | undefined) {
+            floorAt?: (p: Vec3) => { y: number; normal: number[] } | undefined,
+            child?: ChildPose, gait?: Footwork) {
+            if (!child?.grounded) placement.reset();
             if (clip === 'mantle' || clip.startsWith('climb') || boots.some(b => !b.length)) return;
             for (const { node, position, rotation } of raw) {
                 position.copy(node.getLocalPosition());
                 rotation.copy(node.getLocalRotation());
             }
             adjusted = true;
+            if (child?.grounded && gait && floorAt) {
+                placement.place(dt, child, gait, ground, floorAt);
+                return;
+            }
             // Ease onto both feet when stopping. Limit the split to small
             // differences so a raised swing leg stays raised during a blend.
             const fade = dt > 0 ? 1 - Math.exp(-dt / 0.055) : 1;

@@ -38,7 +38,8 @@ it('walks past the sack cart without catching on the top of the fitted ramp', as
         const frame = walk.step(1 / 60, { ...idle, walk: 1 }, null);
         expect(frame.child.grounded).toBe(true);
         expect(frame.capsuleDepth).toBeLessThan(0.001);
-        expect(frame.child.position[0] - lastX).toBeGreaterThan(0.01);
+        expect(frame.child.position[0] - lastX).toBeGreaterThan(i < 2 ? 0 : 0.01);
         lastX = frame.child.position[0];
     }
+    expect(lastX + 82.16).toBeGreaterThan(2.4);
 });

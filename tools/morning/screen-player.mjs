@@ -43,7 +43,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         await finger('touchStart', cx, cy);
         const box = await page.locator('.morning-pad[data-active]').boundingBox();
         assert.ok(box, 'Visible left thumb control');
-        const radius = box.width * 0.35;
+        const radius = 44;
         let x = cx, y = cy, ax = 0, ay = 0;
         const sendMove = async () => {
             await finger('touchMove', x, y);
@@ -101,12 +101,10 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         } else if (fromZ < -35 && zz > 0 && xx < -55) {
             // Leave Mara's hill on the southern path, and come to Bea from the west of her stall.
             if (await page.evaluate(() => window.__game.morning.read().position[1] > 14)) {
-                // Pass the road arrow before rounding the v32 deck post.
+                // Pass the road arrow and take the brake ladder back down.
                 await walkLeg(-91.59, -45.78);
-                await walkLeg(-91.32, -45.7);
-                await face(0);
-                await hold(0, 0.8, 850);
-                await step(700);
+                await walkLeg(-92, -45.72);
+                await climb(0, 15, true);
                 await walkLeg(-90.8, -44.85);
                 await walkLeg(-90.85, -42.4);
             }
@@ -131,27 +129,30 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
     }
     async function walkLeg(xx, zz, { pullUp = false } = {}) {
         const read = () => page.evaluate(() => {
-            const m = window.__game.morning.read().movement.child;
-            return { position: m.position, facing: m.facing };
+            const { child: m, camera: { pos, look } } = window.__game.morning.read().movement;
+            return { position: m.position, facing: m.facing, view: Math.atan2(look[0] - pos[0], look[2] - pos[2]) };
         });
-        const wrap = (a) => ((a + 540) % 360) - 180;
+        // On longer paths, look along the route so the next landmark is
+        // ahead of the camera even when the last turn was a sideways walk.
+        const { position: [startX, , startZ] } = await read();
+        if (Math.hypot(xx - startX, zz - startZ) > 5)
+            await lineUp(Math.atan2(xx - startX, zz - startZ) * 180 / Math.PI);
         let best = Infinity, stall = 0, hops = 0;
         await touchPad(async (move, jump, action) => {
             for (let attempt = 0; attempt < 500; attempt++) {
-                const { position: [x, , z], facing } = await read();
+                const { position: [x, , z], facing, view } = await read();
                 const dx = xx - x, dz = zz - z, dist = Math.hypot(dx, dz);
                 if (dist < 0.16) break;
-                const heading = Math.atan2(dx, dz) * 180 / Math.PI;
-                const error = wrap(heading - facing);
-                const turn = Math.max(-1, Math.min(1, -error / 28));
-                const forward = Math.abs(error) > 35 ? 0 : Math.min(1, Math.max(0.22, dist / 1.4));
-                await move(turn, forward);
-                if (pullUp && forward && await page.locator(hand('mantle')).isVisible()) {
+                // Push toward the mark in screen space. Re-aim as the view turns.
+                const angle = Math.atan2(dx, dz) - view;
+                const push = Math.min(1, Math.max(0.22, dist / 1.4));
+                await move(-Math.sin(angle) * push, Math.cos(angle) * push);
+                if (pullUp && await page.locator(hand('mantle')).isVisible()) {
                     await action('mantle');
                     pullUp = false;
                     stall = 0;
                 }
-                const ms = Math.abs(error) > 18 || dist < 1.4 ? 110 : Math.min(550, 175 * dist);
+                const ms = dist < 1.4 ? 110 : Math.min(Math.abs(Math.sin(angle)) > 0.3 ? 200 : 550, 175 * dist);
                 await step(ms);
                 if (realTime && dist < 1.4) await move(0, 0);
                 if (dist < best - 0.035) { best = dist; stall = 0; }
@@ -166,18 +167,33 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             }
         });
     }
+    // Looking at an object without walking now takes a right-thumb drag.
     async function face(heading) {
-        await touchPad(async (move) => {
-            for (let i = 0; i < 135; i++) {
-                const { child, turnRate } = await page.evaluate(() => window.__game.morning.read().movement);
-                const error = ((heading - child.facing + 540) % 360) - 180;
-                if (Math.abs(error) < 2 && Math.abs(turnRate) < 15) return;
-                const predicted = error + turnRate * Math.abs(turnRate) / (2 * 720);
-                await move(Math.max(-1, Math.min(1, -predicted / 12)), 0);
-                await step(Math.abs(error) > 25 ? 125 : 50);
+        const origin = await page.evaluate(() => {
+            for (const fx of [0.74, 0.68, 0.8]) for (const fy of [0.32, 0.5, 0.65, 0.2]) {
+                const x = Math.round(innerWidth * fx), y = Math.round(innerHeight * fy);
+                if (document.elementFromPoint(x, y) instanceof HTMLCanvasElement) return [x, y];
             }
-            throw Error('Could not face ' + heading);
         });
+        assert.ok(origin, 'Room for the right thumb');
+        const [x, y] = origin;
+        for (let i = 0; i < 8; i++) {
+            const yaw = await page.evaluate(() => window.__game.morning.read().movement.camera.yaw);
+            const error = ((heading - yaw + 900) % 360) - 180;
+            if (Math.abs(error) < 2) return;
+            const dx = Math.sign(error) * (8 + Math.min(Math.abs(error) / 0.30, 165));
+            await finger('touchStart', x, y);
+            await finger('touchMove', x + dx, y);
+            await finger('touchEnd');
+            await step(80);
+        }
+        throw Error('Could not face ' + heading);
+    }
+    // At a post or a beam, the camera can take longer than the swipe to
+    // reach the requested view. Line up before committing to a straight push.
+    async function lineUp(heading) {
+        await face(heading);
+        await step(1000);
     }
     async function hold(turn, forward, ms) {
         await touchPad(async (move) => {
@@ -185,21 +201,32 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             await step(ms);
         });
     }
-    async function climb(yaw, top) {
-        await face(yaw);
+    async function climb(yaw, top, descending = false) {
+        await lineUp(yaw);
         await touchPad(async (move, _jump, action) => {
-            await move(0, 0.8);
+            if (!descending) await move(0, 0.8);
             let pressed = false, joined = false;
             for (let i = 0; i < 110; i++) {
-                if (!pressed && await page.locator(hand('climb')).isVisible()) {
+                if (descending && !joined) {
+                    const view = await page.evaluate(() => {
+                        const { pos, look } = window.__game.morning.read().movement.camera;
+                        return Math.atan2(look[0] - pos[0], look[2] - pos[2]);
+                    });
+                    const angle = yaw * Math.PI / 180 - view;
+                    await move(-0.5 * Math.sin(angle), 0.5 * Math.cos(angle));
+                }
+                if (!pressed && (!descending || i > 0) && await page.locator(hand('climb')).isVisible()) {
                     await action('climb');
                     pressed = true;
                 }
                 await step(220);
                 const child = await page.evaluate(() => window.__game.morning.read().movement.child);
                 assert.ok(pressed || child.mode !== 'climb', 'Walking cannot mount the ladder');
+                // Pull down only once he has taken the ladder.
+                if (descending && !joined && child.mode === 'climb') await move(0, -0.8);
                 joined ||= child.mode === 'climb';
-                if (joined && child.mode === 'ground' && child.position[1] > top - 0.08) return;
+                if (joined && child.mode === 'ground' &&
+                    (descending ? child.position[1] < top - 0.5 : child.position[1] > top - 0.08)) return;
             }
             throw Error('Did not finish the ladder at ' + top + ' m');
         });
@@ -218,7 +245,8 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         }
         if (!(await loc.count()) && await page.locator(object(id)).count()) {
             // A reached object can still be outside the child's view. Look around for its handle.
-            for (let i = 0; i < 18 && !(await loc.count()); i++) await hold(1, 0, 220);
+            const yaw = await page.evaluate(() => window.__game.morning.read().movement.camera.yaw);
+            for (let i = 1; i <= 18 && !(await loc.count()); i++) await face(yaw - 20 * i);
         }
         if (!(await loc.count()))
             throw Error(
@@ -271,19 +299,28 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             await walkLeg(-82.6, -62.98);
             await climb(0, 18.45);
             await walkLeg(-82.18, -61.35);
-            await face(90);
+            await lineUp(90);
             await touchPad(async (move, jump) => {
                 await move(0, 1);
                 // The built trough crosses the gap. Land inside it, hop its far lip, and reach the second board.
                 await jump();
-                await step(640);
-                await step(250);
-                let at = await page.evaluate(() => window.__game.morning.read().movement.child);
+                await step(800);
+                // Wait for solid footing at the far lip. The first grounded tick
+                // can still have enough speed to overshoot the next board.
+                const read = () => page.evaluate(() => window.__game.morning.read().movement.child);
+                let at = await read();
+                for (let i = 0; i < 12 && at.position[0] < -79.45; i++) {
+                    if (at.grounded && Math.abs(at.velocity[0]) < 0.05 && at.position[0] > -81.2) break;
+                    await step(65);
+                    at = await read();
+                }
                 if (at.position[0] < -79.45 && at.grounded) {
+                    // The second jump lands lower. Ease off the rim to leave room for braking.
+                    await move(0, 0.84);
                     await jump();
                     await step(250);
                     for (let i = 0; i < 20; i++) {
-                        at = await page.evaluate(() => window.__game.morning.read().movement.child);
+                        at = await read();
                         if (at.position[0] > -79.05) break;
                         await step(60);
                     }
@@ -291,10 +328,13 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             });
             await wait(430);
             const child = await page.evaluate(() => window.__game.morning.read().movement.child);
-            assert.ok(child.position[0] > -79.45 && child.position[1] > 18.15, 'Crossed the gap onto the far landing');
+            assert.ok(child.grounded && Math.abs(child.position[0] + 78.75) < 0.59 &&
+                Math.abs(child.position[1] - 18.45) < 0.22, 'Crossed the gap onto the far landing at ' + child.position);
             log.push('jump');
-            await face(0);
-            await hold(0, 0.8, 1300);
+            // Look out past the end of the trough toward the open bank.
+            // Carry enough speed off the board to land beyond the steep slope.
+            await lineUp(22);
+            await hold(0, 1, 1300);
             await wait(1300);
             await walkLeg(path.at(-1)[0], path.at(-1)[1] + 0.36);
             await face(180);
@@ -307,7 +347,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             const approach = [[-90.85, -42.4], [-90.8, -44.85], [-92, -44.84]];
             if (back) {
                 await walkLeg(-91.65, -45.6);
-                await face(0);
+                await lineUp(0);
                 await hold(0, 0.8, 1750);
                 await wait(1000);
                 path = [...approach.toReversed().slice(1), path[0]];
@@ -566,6 +606,9 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                     for (const piece of pins) {
                         if (!stockSeen.has(piece.id)) {
                             await walk(piece.x - 0.28, piece.z + 0.88);
+                            // The view may still be looking back down the path.
+                            // Turn toward the stack before counting its seams.
+                            if (piece.z < 16) await lineUp(160);
                             await wait(100);
                             const seams = await marks(piece.id);
                             assert.ok(seams.length, 'Count the visible stack');

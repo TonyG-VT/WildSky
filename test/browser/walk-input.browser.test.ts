@@ -72,8 +72,9 @@ it('floats a left stick under either thumb position, runs at the rim and looks w
         await touch('touchCancel');
         await expect.poll(opacity).toBe(0);
         const restored = await advance(page, 2000);
-        expect(restored.camera.lookYaw).toBeCloseTo(0);
-        expect(restored.camera.tilt).toBeCloseTo(0);
+        // Pulling toward the camera never triggers the keyboard return.
+        expect(restored.camera.lookYaw).toBeCloseTo(run.camera.lookYaw);
+        expect(restored.camera.tilt).toBeCloseTo(run.camera.tilt);
         expect(restored.child.velocity[2]).toBeCloseTo(0);
 
         const jump = page.locator('.morning-jump');
@@ -107,13 +108,15 @@ it('keeps the mouse free between drags and backs up with the keyboard on a compu
         const free = await advance(page);
         expect(free.held).toBe(false);
         expect(free.camera.lookYaw).toBeCloseTo(drag.camera.lookYaw);
+        await page.keyboard.down('Shift');
         await page.keyboard.down('s');
-        expect((await advance(page)).child.velocity[2]).toBeLessThan(-1);
+        expect((await advance(page, 250)).child.velocity[2]).toBeCloseTo(-1.8);
+        await page.keyboard.up('Shift');
         await page.keyboard.up('s');
         expect((await advance(page, 2000)).camera.lookYaw).toBeCloseTo(0);
         await page.keyboard.down('Shift');
         await page.keyboard.down('ArrowUp');
-        expect((await advance(page)).child.velocity[2]).toBeGreaterThan(2);
+        expect((await advance(page, 200)).child.velocity[2]).toBeCloseTo(3.5);
         await page.keyboard.up('ArrowUp');
         await page.keyboard.up('Shift');
         await page.keyboard.down('a');
@@ -124,4 +127,40 @@ it('keeps the mouse free between drags and backs up with the keyboard on a compu
         await page.keyboard.up('ArrowRight');
         await page.keyboard.press('Space');
         expect((await advance(page)).child.mode).toBe('air');
+    }));
+
+it('cancels unconsumed touch events, consumes the threshold once and ignores W repeats after reset', () =>
+    island(true, async page => {
+        const pointer = async (kind: string, x: number, y: number, target = 'canvas') => {
+            await page.locator(target).first().dispatchEvent('pointer' + kind, {
+                clientX: x, clientY: y, pointerId: 77, pointerType: 'touch',
+                button: 0, buttons: kind === 'up' ? 0 : 1, bubbles: true, cancelable: true,
+            });
+        };
+        await pointer('down', 710, 320);
+        await pointer('move', 818, 320);
+        await pointer('cancel', 818, 320);
+        await pointer('down', 1090, 730, '.morning-jump');
+        await pointer('cancel', 1090, 730, '.morning-jump');
+        const cancelled = await advance(page);
+        expect(cancelled.camera.lookYaw).toBe(0);
+        expect(cancelled.child.grounded).toBe(true);
+        await pointer('down', 710, 320);
+        await pointer('move', 716, 320);
+        expect((await advance(page)).held).toBe(false);
+        await pointer('move', 818, 320);
+        await pointer('move', 818, 370);
+        const drag = await advance(page);
+        expect(drag.camera.lookYaw).toBeCloseTo(30);
+        expect(drag.camera.tilt).toBeCloseTo(10);
+        await pointer('up', 818, 370);
+        await page.keyboard.down('w');
+        await advance(page, 250);
+        await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+        await page.keyboard.down('w'); // Playwright sends a repeat for a still-held key.
+        expect((await advance(page)).child.velocity[2]).toBeCloseTo(0);
+        await page.keyboard.up('w');
+        await page.keyboard.down('w');
+        expect((await advance(page)).child.velocity[2]).toBeCloseTo(1.8);
+        await page.keyboard.up('w');
     }));

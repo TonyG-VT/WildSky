@@ -186,10 +186,14 @@ export async function createMorningWorld(root: Entity, installed: Entity[], tier
     const trim = installed.flatMap((model) =>
         (model.findComponents('render') as RenderComponent[]).flatMap((r) => {
             const sign = [r.entity.name, r.entity.parent?.name].find((name) => name?.endsWith('_sign_board'));
-            // The walking hull omits the hearth tools and the outside of the landing rock.
-            // Use the installed tier’s actual triangles. The moving door keeps its own hull.
-            if (/^(bakery_(iron|brass|wood|cloth|inside_hearth)|way_rock_rock|island\.rock\.near)$/.test(r.entity.name))
+            // Room trim and projecting rock extend outside the walking hull.
+            // Use the installed tier's actual triangles. The door has a moving hull.
+            const name = r.entity.name;
+            if (/^bakery_(iron|brass|wood|cloth|inside_hearth|oak|dressed)$/.test(name) ||
+                /^AW_MAP_ROOM_(flower_white|flower_pink|oak|rope)$/.test(name) ||
+                name === 'way_rock_rock' || name === 'island.rock.near') {
                 return surfaces(r).map((part) => ({ ...part, cameraOnly: true }));
+            }
             return sign ? surfaces(r, sign) : [];
         }),
     );

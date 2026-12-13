@@ -1229,6 +1229,20 @@ export class ViewCamera {
         const original = goal;
         if (this.w.hasCameraFaces && !manual && !target.fallSpeed && !target.climbing)
             goal = this.roomToTurn(goal, look, feet, dt);
+        // Turning just inside a doorway can put the eye on the far
+        // side of the jamb even though the eye's sweep is clear. Bring
+        // the old bearing through first, leaving room for the next step.
+        if (this.w.hasCameraFaces && !manual && !target.fallSpeed && !target.climbing && target.moving && this.pose.dist > 2.1) {
+            const lead = add(goal, mul(sub(goal, from), 1.5));
+            const wall = this.w.sweepSphere(look, lead, 0.28, G.CAMERA_ONLY);
+            if (wall.hit) {
+                const arm = sub(from, this.previousLook);
+                const carry = add(look, mul(arm, 1 - Math.min(0.1, PULL_SPEED * dt / len(arm))));
+                if (!this.sightBlocked(carry, feet) &&
+                    !this.w.sweepSphere(from, carry, this.o.radius, CAM_MASK | G.THIN).hit)
+                    goal = carry;
+            }
+        }
         // Ease the last few centimetres onto and off a replacement arc.
         // Chasing its exact endpoint with the full incoming speed would
         // overshoot, then reverse against the same tool on the next tick.
@@ -1299,6 +1313,12 @@ export class ViewCamera {
             // island. Brake outside even if the ray to the hood is still clear.
             const dropping = target.fallSpeed > 1 && !this.w.ray(look, add(look, [0, -20, 0]), CAM_MASK).hit;
             const blocked = dropping || this.sightBlocked(next, feet);
+            if (!dropping && (blocked || this.holdOutside) && this.sightBlocked(from, feet)) {
+                // A child can walk behind a post. Only hold an exterior
+                // view while it still shows the child or the fall continues.
+                this.holdOutside = false;
+                return next;
+            }
             if (blocked || this.holdOutside) {
                 this.clearTime = blocked ? 0 : this.clearTime + dt;
                 this.holdOutside = this.clearTime < 0.10;

@@ -513,11 +513,15 @@ export class GearlingFlock {
                 const onSlope = Math.abs(a.pos[1] - child.pos[1]) > s.maxStep;
                 const exitRadius = s.frontCheckRadius + 0.35 + (onSlope ? a.body.capsuleRadius : 0);
                 const sinceTurn = this.now - (a.turnRoundAt ?? -Infinity);
-                const inFront = pass === 0 && (a.restGoal == null || !a.followState) && sinceTurn > s.turnRoundGraceS - s.reactionMaxS
+                // A gradual pivot can turn a parked slot into the child's path.
+                // Yield to the live heading until the delayed slot catches up.
+                const pivot = this.now - (a.pivotAt ?? -Infinity) < s.reactionMaxS + s.reactionMinS;
+                const inFront = pass === 0 && (pivot || a.restGoal == null || !a.followState) && sinceTurn > s.turnRoundGraceS - s.reactionMaxS
                     && radius < exitRadius && dot(offset, front) > radius * entryCos;
                 if (inFront || radius < clearance) {
                     const side = dot(offset, right) >= 0 ? 1 : -1;
-                    const nearRim = inFront && radius > s.frontCheckRadius && sinceTurn > s.turnRoundGraceS;
+                    const rim = s.frontCheckRadius - (pivot ? s.arriveSlowRadius : 0);
+                    const nearRim = inFront && radius > rim && sinceTurn > s.turnRoundGraceS;
                     // Only move farther down a slope for a nearby child at
                     // rest. On a switchback, clear to the side instead.
                     const away = inFront && !nearRim
@@ -550,7 +554,7 @@ export class GearlingFlock {
         let move = sub(agent.proposed, agent.pos);
         const offset = sub(agent.pos, child.pos);
         const gap = lengthH(offset);
-        if (gap < s.frontCheckRadius && lengthH(child.vel) > 0.1 && this.now - agent.turnRoundAt > s.turnRoundGraceS) {
+        if (gap < s.frontCheckRadius && lengthH(child.vel) > 0.1 && this.now - (agent.turnRoundAt ?? -Infinity) > s.turnRoundGraceS) {
             const side = dot(offset, dirOf(child.yaw + 90)) >= 0 ? 1 : -1;
             const normal = dirOf(child.yaw + side * (90 + s.frontHalfAngleDeg));
             // At a switchback, take the shortest exit from the front cone.
@@ -1022,6 +1026,7 @@ export class GearlingFlock {
                 agent.unfoldUntil = this.now + 0.3;
             }
             const change = Math.abs(angleDelta(agent.childYaw ?? child.yaw, child.yaw));
+            if (change > 0.1 && change < 45 && lengthH(child.vel) < 0.1) agent.pivotAt = this.now;
             if (change > 45) agent.turnRoundAt = this.now;
             if (change > 135) agent.reverseAt = this.now;
             agent.childYaw = child.yaw;

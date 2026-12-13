@@ -110,6 +110,17 @@ test('a short turn across the yaw wrap slows down without overshooting', () => {
     assert.ok(angleDelta(a.yaw, heading) < 0.01);
 });
 
+test('a gradual turn at rest leaves the way clear on the first moving tick', () => {
+    const flock = island();
+    let g;
+    for (let i = 0; i < 150; i++) g = tick(flock, i, 1.6, 35);
+    for (let i = 1; i <= 70; i++) g = tick(flock, 149 + i, 1.6, 35 + 2 * i);
+    g = tick(flock, 220, 1.575, 175, -1.5);
+    const heading = Math.atan2(g.pos[0], g.pos[2] - 1.575) * 180 / Math.PI;
+    assert.ok(distanceH(g.pos, [0, 0, 1.575]) >= settings.frontCheckRadius
+        || Math.abs(angleDelta(heading, 175)) >= settings.frontHalfAngleDeg);
+});
+
 test('a wait at a blocked crossing ends when the child returns to reachable ground', () => {
     const flock = island(20);
     let g;

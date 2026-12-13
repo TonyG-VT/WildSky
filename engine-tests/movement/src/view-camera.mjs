@@ -155,6 +155,7 @@ export class ViewCamera {
         this.eyeVelocity = null;
         this.dragging = false;
         this.holdOutside = false;
+        this.shoulderTime = 0;
         this.clearTime = 0;
         this.hy = l[1];
         this.hv = 0;
@@ -1187,7 +1188,10 @@ export class ViewCamera {
     // clear bearing, and let the usual follow reclaim it on the way out.
     roomToTurn(goal, look, feet, dt) {
         const distance = 1.92;
-        if (this.bodyFlat(goal, look) >= distance || !this.w.contactsOf(
+        if (this.bodyFlat(goal, look) >= distance) return goal;
+        // Under a beam the low view is deliberate. Override it only for a
+        // drawn obstruction. In an open alley use the clear shoulder first.
+        if (this.lowMix > 0.05 && this.bodyFlat(this.pose.pos, feet) < 1.2 && !this.w.contactsOf(
             this.w.sphereShape(distance), look, G.CAMERA_ONLY, 'lens|' + distance).length) return goal;
         const old = sub(this.pose.pos, this.previousLook);
         const yaw = Math.atan2(old[0], old[2]) / DEG;
@@ -1195,9 +1199,10 @@ export class ViewCamera {
         const angle = angleBetween(yaw, Math.atan2(wanted[0], wanted[2]) / DEG);
         const spin = clamp(angle, -100 * dt, 100 * dt);
         const mask = CAM_MASK | G.THIN;
-        for (const offset of [spin, 0, -spin, -3 * spin, -6 * spin, -12 * spin, -20 * spin]) {
+        const offsets = [spin, 0, -spin, -3 * spin, -6 * spin, -12 * spin, -20 * spin];
+        for (const lift of [0.29, 0.75, 0]) for (const offset of offsets) {
             const point = add(look, mul(dirOf(yaw + offset), distance));
-            point[1] += 0.29;
+            point[1] += lift;
             if (!this.w.sweepSphere(look, point, this.o.radius + 0.035, mask).hit &&
                 !this.w.sweepSphere(this.pose.pos, point, this.o.radius, mask).hit &&
                 !this.sightBlocked(point, feet)) return point;
@@ -1218,12 +1223,16 @@ export class ViewCamera {
         const feet = target.pos;
         const from = this.pose.pos;
         const prior = mul(this.eyeVelocity ?? [0, 0, 0], dt);
-        const change = (this.lowMix > 0.9 && this.bodyFlat(from, feet) < 0.95 ? 110 : EYE_ACCEL) * dt * dt;
+        const low = this.lowMix > 0.9 && this.bodyFlat(from, feet) < 0.95;
         // Turning rapidly on a short arm can orbit faster than the lens
         // can pan. Keep pace with the child, limiting only the orbit.
         const original = goal;
         if (this.w.hasCameraFaces && !manual && !target.fallSpeed && !target.climbing)
             goal = this.roomToTurn(goal, look, feet, dt);
+        // Ease the last few centimetres onto and off a replacement arc.
+        // Chasing its exact endpoint with the full incoming speed would
+        // overshoot, then reverse against the same tool on the next tick.
+        this.shoulderTime = goal !== original ? 0.12 : Math.max(0, this.shoulderTime - dt);
         const flat = this.bodyFlat(goal, look);
         if (flat < 1.3 && this.bodyFlat(from, this.previousLook) < 1.3 && !this.fallLedge) {
             const a = sub(from, this.previousLook), b = sub(goal, look);
@@ -1237,9 +1246,11 @@ export class ViewCamera {
             }
         }
         const wanted = sub(goal, from);
-        const maxSpeed = 12;
-        const desired = mul(wanted, Math.min(1, maxSpeed * dt / Math.max(1e-8, len(wanted))));
+        const handoff = this.shoulderTime > 0 && !target.fallSpeed && !manual;
+        const gain = handoff ? 1 - Math.exp(-25 * dt) : 1;
+        const desired = mul(wanted, Math.min(gain, 12 * dt / Math.max(1e-8, len(wanted))));
         const delta = sub(desired, prior);
+        const change = (low ? 110 : handoff ? 165 : EYE_ACCEL) * dt * dt;
         let step = add(prior, mul(delta, Math.min(1, change / Math.max(1e-8, len(delta)))));
         // A fast approach also has to stop before it loses the crown.
         // Reserve headroom as the eye descends under a beam, using the
@@ -1275,8 +1286,9 @@ export class ViewCamera {
         let next = add(from, step);
         // A chord across the short ring can cut the hood. Carry the old
         // bearing along with the child if the new one has no room yet.
-        const minRadius = Math.max(EYE_CLEAR, this.pose.dist - PULL_SPEED * dt);
-        if (!this.fallLedge && len(sub(next, look)) < minRadius && !this.raisedCover && this.lowMix < 0.001) {
+        const minRadius = this.raisedCover || this.lowMix >= 0.001 ? EYE_CLEAR :
+            Math.max(EYE_CLEAR, this.pose.dist - PULL_SPEED * dt);
+        if (!this.fallLedge && len(sub(next, look)) < minRadius) {
             const arm = sub(next, look);
             const outside = add(look, mul(norm(arm), minRadius + 0.0001));
             if (len(sub(sub(outside, from), prior)) <= 0.064 * (60 * dt) ** 2 &&
@@ -1704,8 +1716,8 @@ export class ViewCamera {
             pos = this.rescueEye(pos, target.pos);
         }
         pos = this.clearLens(pos, lookW, dt);
-        // A new grab takes over immediately, including a look from a ledge.
-        const grab = held && !this.dragging;
+        // Hand a ledge look back immediately. Ordinary drags continue the current motion.
+        const grab = held && !this.dragging && this.fallAim > 0;
         this.dragging = held;
         if (this.pose && dt > 0) {
             if (!grab) pos = this.followStep(pos, lookW, target, dt, held || this.settling);
@@ -1853,6 +1865,14 @@ export class ViewCamera {
             const maxDown = crownPitch + Math.atan(0.84 * Math.tan(o.fov * DEG / 2)) / DEG;
             const room = Math.max(lensPitch, maxDown);
             lensPitch = Math.min(Math.max(lensPitch, want), room);
+        }
+        // Boot framing can be computed at an unobstructed goal on
+        // the opposite side of a corner. Refit at the actual eye first.
+        if (!manualAim && !this.fallLedge && eyeDistance < 2.3 && this.lowMix < 0.05) {
+            const top = Math.atan2(pos[1] - target.pos[1] - 1.46, Math.max(0.01, this.bodyFlat(pos, target.pos)));
+            const bottom = Math.atan2(pos[1] - target.pos[1], Math.max(0.01, this.bodyFlat(pos, target.pos)));
+            const field = Math.atan(0.82 * Math.tan(o.fov * DEG / 2));
+            lensPitch = Math.min(lensPitch, Math.max(top + field, bottom - field) / DEG);
         }
         // The corner and boot additions sit after the look-up ease. Run the
         // finished pitch through the same 96°/s limit, both ways.

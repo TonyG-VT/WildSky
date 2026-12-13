@@ -1,5 +1,7 @@
 // Resolve the same locked files for a local visit and a self-contained build.
 import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { existsSync, readFileSync, createReadStream } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
@@ -93,6 +95,18 @@ function grassData() {
     return JSON.stringify({ colours: read('grass-colours.json'), porches: read('porches-v19.json') });
 }
 export function morningAssets() {
+    // Each bake has its own Bullet heap. Share the result between visits
+    // on a dev server, and regenerate both tiers on every production build.
+    const routes = new Map();
+    function returnGrid(tier) {
+        if (!routes.has(tier)) {
+            const script = resolve(grey, '../../tools/morning/return-grid.mjs');
+            routes.set(tier, promisify(execFile)(process.execPath, [script, tier], {
+                encoding: 'buffer', maxBuffer: 2 ** 21,
+            }).then(({ stdout }) => stdout));
+        }
+        return routes.get(tier);
+    }
     return {
         name: 'haven-morning-assets',
         configureServer(server) {
@@ -105,20 +119,34 @@ export function morningAssets() {
                     return;
                 }
                 const asset = assets.get(key);
-                if (!asset) return next();
+                const tier = /^return-(high|low)\.bin$/.exec(key)?.[1];
+                if (!asset && !tier) return next();
                 try {
+                    if (tier) {
+                        res.setHeader('Content-Type', 'application/octet-stream');
+                        res.end(await returnGrid(tier));
+                        return;
+                    }
                     if (!paths.has(key)) paths.set(key, asset());
                     const mime = key.endsWith('.glb') ? 'model/gltf-binary'
                         : key.endsWith('.json') ? 'application/json' : 'application/octet-stream';
                     res.setHeader('Content-Type', mime);
                     createReadStream(await paths.get(key)).on('error', next).pipe(res);
                 } catch (error) {
+                    if (tier) routes.delete(tier);
                     paths.delete(key);
                     next(error);
                 }
             });
         },
         async generateBundle() {
+            // A standalone loading page has no movement world to query.
+            if ([...this.getModuleIds()].some(id => id.endsWith('/game/morning/movement-world.ts'))) {
+                await Promise.all(['high', 'low'].map(async tier => {
+                    const source = await returnGrid(tier);
+                    this.emitFile({ type: 'asset', fileName: 'morning-assets/return-' + tier + '.bin', source });
+                }));
+            }
             this.emitFile({ type: 'asset', fileName: 'morning-assets/grass.json', source: grassData() });
             for (const [name, file] of assets)
                 this.emitFile({ type: 'asset', fileName: 'morning-assets/' + name, source: readFileSync(await file()) });

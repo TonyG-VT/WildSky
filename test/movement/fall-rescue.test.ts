@@ -29,6 +29,21 @@ it('rejects brief contacts and ground with a missing corner, then accepts a stea
     expect(walk.safe?.position[0]).toBeCloseTo(8);
 });
 
+it('recognises a full landing just before rescue without saving the brief contact', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    world.add(world.box([3, 0.5, 1]), { pos: [0, -0.5, 0] });
+    const walk = new IslandWalk(world);
+    walk.place([0, 0.01, 0], 0);
+    walk.place([2, 0.01, 0], 0);
+    // The capsule has just cleared an edge between two steady-footing checks.
+    const falling = Object.assign(walk, { fellFrom: 0.6, fallTime: 1.94, needsLanding: true });
+    const { child } = walk.step(dt, idle, null);
+    expect(walk.respawned).toBe(false);
+    expect(child.position[0]).toBeCloseTo(2);
+    expect(falling.fallTime).toBe(0);
+    expect(walk.safe?.position[0]).toBeCloseTo(0);
+});
+
 it.each([-1, 1])('returns once, back from the edge, until walk %i is released or reversed', async direction => {
     const world = new AmmoWorld(await loadAmmo());
     world.add(world.box([1, 0.5, 1]), { pos: [0, -0.5, 0] });
@@ -249,4 +264,43 @@ it('ends a fall on a narrow walkway even if it is too narrow to become a return 
         }
     }
     expect(walk.safe?.position[1]).toBeCloseTo(0, 1);
+});
+
+// Two identical broad landings at different elevations. Only the staircase
+// at the side gives the child a route out. No dependence on sea level, the
+// material underfoot, or how long he happens to stay still on the first hit.
+it.each([0, 22])('only ends a long fall on a floor with an exit from a %i m plateau', async top => {
+    const ammo = await loadAmmo();
+    for (const stairs of [false, true]) for (const buffered of [false, true]) {
+        const world = new AmmoWorld(ammo);
+        const floor = (x: number, y: number, z: number, a: number, b: number) =>
+            world.add(world.box([a, 0.25, b]), { pos: [x, top + y - 0.25, z] });
+        floor(0, 0, 0, 2, 2);
+        floor(0, -4.5, 4.5, 2, 2.5);
+        if (stairs) {
+            floor(2.8, -4.5, 5.5, 0.8, 1.5);
+            for (let i = 1; i <= 18; i++) floor(2.8, -4.5 + 0.25 * i, 4.2 - 0.6 * (i - 1), 0.8, 0.3);
+            floor(2.8, 0, -7, 0.8, 0.7);
+            floor(0, 0, -4.5, 2, 2.5);
+        }
+        const walk = new IslandWalk(world);
+        walk.place([0, top + 0.015, 0], 0);
+        const returns = [];
+        let savedLow = false, touched = false, bounced = false, finalY = top;
+        for (let tick = 0; tick < 330; tick++) {
+            const { child } = walk.step(dt, { ...idle, walk: +(tick < 140), jump: buffered && tick === 132 }, null);
+            if (child.position[1] < top - 4) {
+                touched = true;
+                if (child.velocity[1] > 3) bounced = true;
+            }
+            finalY = child.position[1];
+            if (walk.safe && walk.safe.position[1] < top - 4) savedLow = true;
+            if (walk.respawned) returns.push(tick);
+        }
+        expect(touched).toBe(true);
+        expect(bounced).toBe(buffered);
+        expect(savedLow).toBe(stairs);
+        expect(returns).toEqual(stairs ? [] : [195]);
+        expect(finalY).toBeCloseTo(stairs ? top - 4.5 : top, 2);
+    }
 });

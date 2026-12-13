@@ -154,17 +154,20 @@ function fixtures(root: Entity, world: MorningWorld) {
 }
 
 export async function createMorningWorld(root: Entity, installed: Entity[], tier: TierId, people: Entity[]) {
-    const [factory, response, walk] = await Promise.all([
+    const [factory, response, walk, routes] = await Promise.all([
         loadFactory(),
         fetch(structureUrl),
         fetch(import.meta.env.BASE_URL + 'morning-assets/plants-walking-v34.json'),
+        fetch(import.meta.env.BASE_URL + 'morning-assets/return-' + tier + '.bin'),
     ]);
     if (!response.ok) throw new Error('The island buildings could not load');
     if (!walk.ok) throw new Error('The plant walking surfaces could not load');
-    const [ammo, bytes, plantWalk] = await Promise.all([
+    if (!routes.ok) throw new Error('The island return routes could not load');
+    const [ammo, bytes, plantWalk, levels] = await Promise.all([
         factory.call({}, { locateFile: () => ammoWasm }),
         response.arrayBuffer(),
         walk.json(),
+        routes.arrayBuffer(),
     ]);
     const island = installed[0].findComponents('render') as RenderComponent[];
     const terrain = island.filter((r) => r.entity.name.endsWith('.collision') || r.entity.name === 'island.beds.soil')
@@ -298,6 +301,7 @@ export async function createMorningWorld(root: Entity, installed: Entity[], tier
     // Each visit owns its heap. Releasing its root and last controller lets the entire Wasm
     // heap be collected at once, including Bullet's per-shape scratch objects.
     return Object.assign(world, {
+        returnGrid: new Int16Array(levels),
         syncPeople,
         refreshWork,
         dispose() {

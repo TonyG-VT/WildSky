@@ -77,13 +77,18 @@ function soleRim(boot: Influence[][], foot: GraphNode, height: number) {
             p.z += w * (m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14]);
         }
         return p.sub(foot.getPosition());
-    }).filter(p => p.y + height < 0.015);
+    }).filter(p => p.y + height < 0.035);
     if (!points.length) return [];
-    const rim = Array.from({ length: 12 }, (_, i) => {
-        const angle = i * Math.PI / 6;
-        const dir = new Vec3(Math.sin(angle), -0.5, Math.cos(angle));
-        return points.reduce((a, b) => a.dot(dir) > b.dot(dir) ? a : b);
-    });
+    // Keep the low heel and toe contacts when sampling the lip. The
+    // upturned edge can touch a bank before the flat sole reaches it.
+    const sole = points.filter(p => p.y + height < 0.015);
+    const outline = (samples: Vec3[], count: number, down: number) =>
+        Array.from({ length: count }, (_, i) => {
+            const angle = i * 2 * Math.PI / count;
+            const dir = new Vec3(Math.sin(angle), -down, Math.cos(angle));
+            return samples.reduce((a, b) => a.dot(dir) > b.dot(dir) ? a : b);
+        });
+    const rim = [...outline(sole, 12, 0.5), ...outline(points, 24, 0.1)];
     // A ramp can cut across the middle of the boot. Include the lowest
     // point of each patch as well as the outside edge at these seams.
     const patches = new Map<string, Vec3>();
@@ -182,6 +187,9 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
             // contacts immediately, keeping the hip continuous across it.
             const shift = child ? placement.airborne(dt, ground, lift) : lift;
             rig.translate(0, shift, 0);
+            // During a jump or brief loss of support, the animated feet are
+            // free. Translating ankles back to the ground lengthens the shins.
+            if (child) return;
             for (let i = 0; i < feet.length; i++) {
                 const sole = Math.max(support - 2 * balance, shifts[i]);
                 feet[i].translate(0, sole - shift + (1 - stance) * Math.max(0, lift - target), 0);

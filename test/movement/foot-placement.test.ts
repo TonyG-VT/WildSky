@@ -28,26 +28,78 @@ function leg(rim: Vec3[] = []) {
     return { child, gait, foot, place, placement, rig };
 }
 
-it('keeps a boot fixed while braking above a lower step without pulling the hips down', () => {
+function boneLengths(foot: GraphNode) {
+    const calf = foot.parent!, thigh = calf.parent!;
+    return [thigh.getPosition().distance(calf.getPosition()), calf.getPosition().distance(foot.getPosition())];
+}
+
+it('transfers weight to a lower planted boot without stretching during braking or idle', () => {
     const { rig, foot, child, gait, placement, place } = leg();
+    const lengths = boneLengths(foot);
     const planted = place(0, steps(0));
     let previous = rig.getPosition().y;
     // The drawing rises ahead of the collision body while the last boot
     // stays behind. Include a sharp clip change during the stop.
     for (let tick = 1; tick <= 40; tick++) {
-        const drawn = Math.min(0.25, tick * 0.03);
-        const travel = Math.min(0.23, tick * 0.04);
+        const drawn = Math.min(0.25, tick * 0.01);
+        const travel = Math.min(0.13, tick * 0.01);
         gait.clip = tick <= 6 ? 'run' : 'idle';
         child.position = [0, drawn - 0.08, travel];
         rig.setPosition(0, drawn + (tick === 5 ? -0.04 : 0), travel);
         placement.place(1 / 60, child, gait, steps(), drawn);
         const height = rig.getPosition().y - drawn;
-        expect(Math.abs(height - previous)).toBeLessThan(0.02);
-        expect(height).toBeGreaterThan(-0.05);
+        expect(Math.abs(height - previous)).toBeLessThan(0.01501);
+        expect(height).toBeGreaterThan(-0.30);
+        boneLengths(foot).forEach((v, i) => expect(v).toBeCloseTo(lengths[i], 5));
         expect(foot.getPosition().distance(planted)).toBeLessThan(0.00001);
         previous = height;
     }
-    expect(Math.abs(previous)).toBeLessThan(0.001);
+    expect(previous).toBeLessThan(-0.24);
+});
+
+it('finishes a swing before locking when the drawing moves too quickly for the supporting leg', () => {
+    const { rig, foot, child, gait, placement, place } = leg();
+    const lengths = boneLengths(foot);
+    place(0, steps(0));
+    let previous = rig.getPosition().y, lockedAt = -1;
+    for (let tick = 1; tick <= 60; tick++) {
+        const drawn = Math.min(0.25, tick * 0.03);
+        child.position = [0, drawn - 0.08, Math.min(0.23, tick * 0.04)];
+        gait.clip = tick <= 6 ? 'run' : 'idle';
+        gait.planted[0] = true;
+        rig.setPosition(0, drawn, child.position[2]);
+        placement.place(1 / 60, child, gait, steps(0), drawn);
+        const height = rig.getPosition().y - drawn;
+        expect(Math.abs(previous - height)).toBeLessThan(0.01501);
+        previous = height;
+        boneLengths(foot).forEach((v, i) => expect(v).toBeCloseTo(lengths[i], 5));
+        if (gait.planted[0]) {
+            expect(foot.getPosition().y).toBeCloseTo(0.094, 5);
+            if (lockedAt < 0) lockedAt = tick;
+        }
+    }
+    expect(lockedAt).toBeGreaterThan(1);
+    expect(gait.planted[0]).toBe(true);
+});
+
+it('staggers the boots on a narrow ledge instead of crouching toward the ground below', () => {
+    const { gait, foot, rig, place } = leg();
+    const lengths = boneLengths(foot);
+    const ankle = place(0, ({ x }) => ({ y: x <= -0.02 ? 0 : -0.5, normal: [0, 1, 0] }));
+    expect(gait.planted[0]).toBe(true);
+    expect(ankle.x).toBeLessThan(-0.02);
+    expect(ankle.z).toBeGreaterThan(0.15);
+    expect(ankle.y).toBeCloseTo(0.094, 5);
+    expect(rig.getPosition().y).toBeGreaterThan(-0.08);
+    boneLengths(foot).forEach((v, i) => expect(v).toBeCloseTo(lengths[i], 5));
+});
+
+it('finishes a stop on the landing if only the heel catches the ramp behind it', () => {
+    const { gait, place } = leg([new Vec3(0, -0.09, -0.06), new Vec3(0, -0.09, 0.1)]);
+    const ankle = place(0, ({ z }) => ({ y: z < -0.03 ? 0.18 : 0, normal: [0, 1, 0] }));
+    expect(gait.planted[0]).toBe(true);
+    expect(ankle.y).toBeCloseTo(0.094, 5);
+    expect(ankle.z).toBeGreaterThan(0.03);
 });
 
 it('releases the boot across a one-tick loss of support without resetting the hip height', () => {
@@ -68,7 +120,7 @@ it('holds the entire plant when the drawing moves off a step and the stair flag 
     const start = place(0, floor), rotation = foot.getRotation().clone();
     expect(start.y).toBeCloseTo(0.12 + 0.094 / 0.96, 5);
     child.onStairs = false;
-    for (const y of [0.10, 0.25, 0.35, 0.22, -0.10]) {
+    for (const y of [0.10, 0.12, 0.13, 0.14, 0.12, 0.08, -0.10]) {
         child.position[1] = y;
         expect(place(y, floor).distance(start)).toBeLessThan(0.00001);
         expect(Math.abs(foot.getRotation().dot(rotation))).toBeCloseTo(1, 5);

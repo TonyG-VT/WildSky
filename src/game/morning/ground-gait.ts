@@ -10,6 +10,8 @@ export interface Stride {
 
 const turn = 2 * Math.PI;
 const centred = (x: number) => x - Math.round(x);
+// Transfer the weight a little downhill of centre to leave time for lift-off.
+export const transfer = 0.12;
 
 // These captures loop in place. Find the dominant alternating footfall in
 // the height difference. Read the median rearward travel of the supporting
@@ -50,11 +52,15 @@ export type Footwork = ReturnType<ReturnType<typeof groundGait>['step']>;
 export function groundGait(strides: { walk: Stride; run: Stride }) {
     let facing: number | undefined, phase = 0, turningFor = 0;
     let running = false, stepping = false;
+    let lead: number | undefined;
+    let footPhase = 0;
     return {
         reset() {
             facing = undefined;
             phase = turningFor = 0;
             running = stepping = false;
+            lead = undefined;
+            footPhase = 0;
         },
         step(dt: number, child: ChildPose, touchMoving = false) {
             const [x, , z] = child.velocity;
@@ -84,15 +90,37 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
             if (stepping) phase += Math.abs(yaw) * dt / 90;
             else if (travel) phase += (back ? -1 : 1) * frequency * dt;
             const time = (phase + stride.offset) / stride.cycles;
-            const support = stepping ? 0.25 : running || child.onStairs ? 0.105 : 0.155;
-            const feet = [centred(phase), centred(phase - 0.5)];
+            // The pier's boxes are much shorter than half a captured stride.
+            // Match each footfall to a tread, leaving the upper body on its
+            // normal clock. Pick the nearer leading leg once on entry.
+            const { tread } = child;
+            const crossing = travel && tread && Math.abs(x) > 0.7 * speed;
+            let span = travel ? speed / frequency : 0;
+            if (crossing) {
+                span = 2 * tread.run * speed / Math.abs(x);
+                const cycle = (tread.index + transfer) * Math.sign(back ? -x : x) / 2;
+                lead ??= Math.round((footPhase - cycle) * 2) / 2;
+                footPhase = cycle + lead;
+            } else {
+                lead = undefined;
+                if (travel) {
+                    // Shorten the stride progressively as the grade rises.
+                    // Long uphill plants bend the supporting knee too far,
+                    // while long downhill plants fall outside the leg's arc.
+                    const grade = Math.min(0.5, Math.abs(child.grade ?? 0));
+                    span = Math.min(span, 1.8 - 1.65 * grade);
+                    footPhase += (back ? -1 : 1) * speed * dt / span;
+                } else if (stepping) footPhase = phase;
+            }
+            const support = crossing ? 0.16 : stepping ? 0.25 : running || child.onStairs ? 0.105 : 0.155;
+            const feet = [centred(footPhase), centred(footPhase - 0.5)];
             const planted = feet.map(p => clip === 'idle' || Math.abs(p) <= support);
             const lean = travel && !back ? 5 * Math.max(-1, Math.min(1, yaw * speed / (120 * 3.5))) : 0;
             return {
-                clip, phase, feet, planted, support, lean, rate, back, yaw,
+                clip, phase, feet, planted, support, lean, rate, back, yaw, crossing: !!crossing,
                 base: travel ? stride.speed : undefined,
                 // Beyond the playback limits, scale stride, never the game clock.
-                span: travel ? speed / frequency : 0,
+                span,
                 time: travel ? (time - Math.floor(time)) * stride.duration : undefined,
             };
         },

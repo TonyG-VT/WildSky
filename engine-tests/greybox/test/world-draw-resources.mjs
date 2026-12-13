@@ -64,7 +64,7 @@ export async function checkWorldDrawResources(page, tier) {
     assert.equal(report.fullTree, tier === 'high');
     assert.ok(report.mediumTree && report.far);
     assert.equal(report.greyAtBoot, false);
-    assert.deepEqual(report.survivorNames, ['bridge.footing', 'islet.rock', 'islet.top']);
+    assert.deepEqual(report.survivorNames, ['bridge.footing']);
     assert.ok(report.oldMeshes > 0 && report.released && report.survivorsAlive);
     assert.equal(report.still.uploads, 0);
     assert.equal(report.still.rebuilds, 0);

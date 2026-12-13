@@ -136,15 +136,17 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
         apply(dt: number, clip: string, ground: number, jumpPhase?: number,
             floorAt?: Floor,
             child?: ChildPose, gait?: Footwork) {
-            if (!child?.grounded) placement.reset();
-            if (clip === 'mantle' || clip.startsWith('climb') || boots.some(b => !b.length)) return;
+            if (clip === 'mantle' || clip.startsWith('climb') || boots.some(b => !b.length)) {
+                placement.reset();
+                return;
+            }
             for (const { node, position, rotation } of raw) {
                 position.copy(node.getLocalPosition());
                 rotation.copy(node.getLocalRotation());
             }
             adjusted = true;
             if (child?.grounded && gait && floorAt) {
-                placement.place(dt, child, gait, floorAt);
+                placement.place(dt, child, gait, floorAt, ground);
                 return;
             }
             // Ease onto both feet when stopping. Limit the split to small
@@ -176,10 +178,13 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
             // paving and its collision. The swing foot still lifts freely.
             const limit = 0.002;
             lift = target + limit * Math.tanh((lift - target) * (1 - fade) / limit);
-            rig.translate(0, lift, 0);
+            // A stair edge can lose support for just a tick. Release the
+            // contacts immediately, keeping the hip continuous across it.
+            const shift = child ? placement.airborne(dt, ground, lift) : lift;
+            rig.translate(0, shift, 0);
             for (let i = 0; i < feet.length; i++) {
                 const sole = Math.max(support - 2 * balance, shifts[i]);
-                feet[i].translate(0, sole - lift + (1 - stance) * Math.max(0, lift - target), 0);
+                feet[i].translate(0, sole - shift + (1 - stance) * Math.max(0, lift - target), 0);
             }
         },
     };

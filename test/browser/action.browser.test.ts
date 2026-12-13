@@ -26,7 +26,17 @@ it('shows the hand only for a usable action and keeps both Jump controls separat
         expect(await hand.innerText()).toBe('');
         const a = (await hand.boundingBox())!, b = (await jump.boundingBox())!;
         expect(a.y).toBeCloseTo(b.y);
-        expect(a.x + a.width).toBeLessThan(b.x);
+        expect(b.x - (a.x + a.width)).toBe(12);
+        for (const button of [hand, jump]) {
+            expect(await button.boundingBox()).toMatchObject({ width: 128, height: 128 });
+            // A round button can report a square box but miss a tap in the corner.
+            expect(await button.evaluate(el => {
+                const { left, top, right, bottom } = el.getBoundingClientRect();
+                return [left + 1, right - 1].every(x => [top + 1, bottom - 1].every(y =>
+                    document.elementFromPoint(x, y)?.closest('button') === el,
+                ));
+            })).toBe(true);
+        }
         // Cancellation may arrive after a tick and must not use the hand.
         const event = { pointerType: 'touch', pointerId: 72, button: 0, clientX: a.x + 20, clientY: a.y + 20 };
         await hand.dispatchEvent('pointerdown', event);

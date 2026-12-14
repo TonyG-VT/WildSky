@@ -970,7 +970,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         pans.forEach((e) => e?.setLocalEulerAngles(0, 0, -tilt));
         if (sails)
             sails.setLocalEulerAngles(0, 0, sailsTurn() ? -45 - time * 28 : -45 + Math.sin(time * 2.3) * 1.6);
-        if (wheel) wheel.setLocalEulerAngles(sailsTurn() ? time * 34 : Math.sin(time * 2.3) * 2, 0, 0);
+        if (wheel) wheel.setLocalEulerAngles(sailsTurn() ? time * haven.wheelDegreesPerSecond : Math.sin(time * 2.3) * 2, 0, 0);
         if (!mill) {
             const t = finishing ? Math.min(1, showTime / 1.3) : 0;
             sold.setPosition(-62.66 - 0.64 * t, 1.14 + 0.26 * Math.sin(t * Math.PI), 3.97 + 0.17 * t);

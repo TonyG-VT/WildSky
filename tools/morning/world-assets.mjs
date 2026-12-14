@@ -54,7 +54,15 @@ model('tassel', 'aw-tassel', cast['aw-tassel']);
 displays('island', island);
 displays('houses', houses);
 displays('plants', plants);
-displays('water', water);
+displays('river-stones', water);
+// Keep both packed tiers and their matching per-vertex flow data together.
+for (const [name, sha256] of Object.entries({
+    'water-game-v13.glb': 'b4b6ad7172909d0bb809e017d2492369b841ffc0e31f3364c1aa9b608949ef1c',
+    'water-game-lite-v13.glb': '51ac7c1b4a9df726379e88e859c2fb4c4fa948a3f2cd77c55414a6d374e87d95',
+    'water-pieces-v13.json': 'e159ceb62f9da72a98c955f983aab42e10acc5d3e7560073b17df7e6f2c657f6',
+})) {
+    assets.set(name, () => lockedFile('water-v13', { path: '../../art/3d/greybox/water-v13/' + name, sha256 }));
+}
 displays('tree', 'aw-haven-spring-tree');
 displays('mill', 'aw-haven-windmill-v2');
 displays('tower', 'aw-haven-clock-tower');
@@ -65,7 +73,6 @@ displays('bakery', 'aw-haven-bakery-v6');
 displays('wayIn', 'aw-haven-way-in');
 sidecar(houses, 'path-lamp-v37.bin', 'path-lamp-v37.glb');
 sidecar(houses, 'path-lamp-seats.json');
-sidecar(water, 'water-pieces-v10.json');
 for (const entry of lock.entries[plants].files) {
     const name = entry.path.split('/').pop();
     if (name.endsWith('.json')) sidecar(plants, name);

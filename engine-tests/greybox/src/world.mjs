@@ -13,7 +13,7 @@ import { worldCollision } from './world-collision.mjs';
 import { spotsOf } from './spots.mjs';
 
 export const STEP = 1 / 60;
-export const WHEEL_DEGREES_PER_SECOND = 14;
+export const WHEEL_DEGREES_PER_SECOND = 24.2;      // water v13: an overshot wheel this size under this flume's water (how: wheel.how in water-pieces-v13.json)
 export const GROUPS = { static: G.STATIC, thin: G.THIN, walkOnly: G.WALK_ONLY, ferry: G.FERRY, trellis: G.TRELLIS, dock: G.DOCK };
 
 export class GreyWorld extends AmmoWorld {

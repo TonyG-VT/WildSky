@@ -1,7 +1,7 @@
 import { Entity, Mesh, SEMANTIC_NORMAL, TYPE_INT8, StandardMaterial, type RenderComponent } from 'playcanvas';
 import { applyIslandLook } from '../../../engine-tests/greybox/page/island-look.mjs';
 import { createPorchMask, filterPorchTurf } from '../../../engine-tests/greybox/page/porch-mask.mjs';
-import { bindHavenWater, type HavenWaterData } from '../../../engine-tests/greybox/page/haven-water.ts';
+import { bindHavenWater, useRiverStones, type HavenWaterData } from '../../../engine-tests/greybox/page/haven-water.ts';
 import { Water } from '../../world/water/index.ts';
 import { installHavenGL } from './haven-gl.mjs';
 import { loadPlants } from './plants.ts';
@@ -19,6 +19,7 @@ const base = import.meta.env.BASE_URL + 'morning-assets/';
 export interface Haven {
     root: Entity;
     installed: Entity[];
+    wheelDegreesPerSecond: number;
 }
 
 async function groundLook(shell: Shell, sky: Sky, island: Entity, root: Entity) {
@@ -61,11 +62,15 @@ async function data(name: string) {
     return response.json();
 }
 
-async function waterLook(shell: Shell, sky: Sky, root: Entity, river: Entity) {
+async function waterLook(shell: Shell, sky: Sky, root: Entity, river: Entity, mill: Entity) {
     const { app, device } = shell.stage;
     const water = new Water(device);
-    const bindings: HavenWaterData = await data('water-pieces-v10.json');
-    const animate = bindHavenWater(shell.stage, sky, water, river, shell.params.tier, bindings, true);
+    const bindings: HavenWaterData = await data('water-pieces-v13.json');
+    const wheelData = bindings.tiers[shell.params.tier === 'low' ? 'lite' : 'high'].wheel;
+    if (!wheelData) throw new Error('Missing wheel flow data');
+    const wheel = mill.findByName(wheelData.node);
+    if (!(wheel instanceof Entity)) throw new Error('Missing windmill wheel');
+    const animate = bindHavenWater(shell.stage, sky, water, river, shell.params.tier, bindings, true, wheel);
     const update = () => {
         const seconds = shell.clock.now / 1000;
         water.update(seconds);
@@ -76,7 +81,7 @@ async function waterLook(shell: Shell, sky: Sky, root: Entity, river: Entity) {
         app.off('prerender', update);
         for (const material of water.materials) material.destroy();
     });
-    return water;
+    return { water, wheelDegreesPerSecond: wheelData.deg_per_s };
 }
 
 // v38 cuts only the displayed ground. Its new mesh uses separate vertex streams.
@@ -135,8 +140,9 @@ export async function loadHaven(shell: Shell, sky: Sky): Promise<Haven> {
         // Keep the island first. Walking and the sight tests read it separately.
         const island = await add('island');
         await add('tower');
-        await add('mill');
-        const river = await add('water');
+        const mill = await add('mill');
+        const river = await add(tier === 'low' ? 'water-game-lite-v13' : 'water-game-v13', false);
+        useRiverStones(river, await loadModel(app, url('river-stones'), tier), tier);
         const springTree = await add('tree', false);
         const square = await containerFor(app, url('square'));
         applyWorldAnisotropy(square, tier, app.graphicsDevice.maxAnisotropy);
@@ -151,7 +157,7 @@ export async function loadHaven(shell: Shell, sky: Sky): Promise<Haven> {
         await add('wayIn');
         await add('map-room');
         await loadPlants(shell, root, springTree, url('plants'));
-        const water = await waterLook(shell, sky, root, river);
+        const { water, wheelDegreesPerSecond } = await waterLook(shell, sky, root, river, mill);
         // Grass attaches to the live scene. Install its GLSL instancing shader
         // before yielding to the next frame, even during the loading cover.
         const grass = await groundLook(shell, sky, island, root);
@@ -176,7 +182,7 @@ export async function loadHaven(shell: Shell, sky: Sky): Promise<Haven> {
             app.root.removeChild(root);
         }
         installHavenGL(shell.stage.device, root, grass);
-        return { root, installed };
+        return { root, installed, wheelDegreesPerSecond };
     } catch (error) {
         root.destroy();
         throw error;

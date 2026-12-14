@@ -32,3 +32,5 @@ art/anim/source/actorcore/
 
 # Game-specific display models. See engine-tests/greybox/data/ground-models.json.
 /art/3d/greybox/ground/*/*.glb
+/art/3d/greybox/water-v13/*.glb
+/art/3d/greybox/water-v13/water-pieces-v13.json

@@ -20,7 +20,7 @@ import { createSky, type Sky } from '../../../src/world/sky/sky.ts';
 import type { AirRecord } from '../../../src/world/sky/look.ts';
 import { isTimeName, type TimeName } from '../../../src/world/sky/times.ts';
 import { Water } from '../../../src/world/water/index.ts';
-import { bindHavenWater } from './haven-water.ts';
+import { bindHavenWater, useRiverStones } from './haven-water.ts';
 import { Plants } from './plants.ts';
 import { springTreeGrowth, type GrowthNode } from './spring-tree.ts';
 import { markersForTier } from './terrain-markers.ts';
@@ -188,9 +188,12 @@ async function main(): Promise<void> {
         const file = tier === 'low' && d.low ? d.low : d.high;
         const original = '/engine-tests/greybox/' + file;
         const replacement = groundModels[file as keyof typeof groundModels];
-        const url = (d.lane === 'bakery' && q.get('drawn-url')) || (replacement ? '/' + replacement.path : original);
+        const displayUrl = replacement ? '/' + replacement.path : original;
+        const waterDir = '/art/3d/greybox/water-v13/';
+        const url = d.lane === 'water' ? waterDir + (tier === 'low' ? 'water-game-lite-v13.glb' : 'water-game-v13.glb')
+            : (d.lane === 'bakery' && q.get('drawn-url')) || displayUrl;
         // The ground release supplies geometry only. Its companion data stays with the locked originals.
-        companions.set(d.lane, original.slice(0, original.lastIndexOf('/') + 1));
+        companions.set(d.lane, d.lane === 'water' ? waterDir : original.slice(0, original.lastIndexOf('/') + 1));
         let piece: Entity;
         if (d.lane === 'plants') {
             plants = await Plants.load(app, { version: parseInt(builtPieces.pieces['aw-haven-plants'].version, 10), placedUrl: url, tier, base: url.slice(0, url.lastIndexOf('/') + 1), hide: plantHide, seats: builtPieces.collision.islandTiers[tier] }, u => loadContainer(stage, u));
@@ -206,6 +209,10 @@ async function main(): Promise<void> {
             }
             const res = await loadContainer(stage, url, bytes);
             piece = res.instantiateRenderEntity();
+            if (d.lane === 'water') {
+                const stones = await loadContainer(stage, displayUrl);
+                useRiverStones(piece, stones.instantiateRenderEntity(), tier);
+            }
             if (d.lane === 'spring-tree') {
                 const source = res as ContainerResource & { data: { gltf: { nodes: GrowthNode[] } } };
                 hook['springTree'] = springTreeGrowth(piece, source.data.gltf.nodes);
@@ -295,9 +302,9 @@ async function main(): Promise<void> {
         return response.json();
     }
     const [bindings, porches, colours] = await Promise.all([
-        companion('water', 'water-pieces-v10.json'), companion('island', 'porches-v19.json'), companion('island', 'grass-colours.json'),
+        companion('water', 'water-pieces-v13.json'), companion('island', 'porches-v19.json'), companion('island', 'grass-colours.json'),
     ]);
-    const animateWater = bindHavenWater(stage, sky, water, installed.get('water')!, tier, bindings, installed.has('windmill'));
+    const animateWater = bindHavenWater(stage, sky, water, installed.get('water')!, tier, bindings, installed.has('windmill'), wheel);
     // The square owns its well. The water lane supplies the river, pool and falls.
     const well = installed.get('square')?.find(n => /well.*water/i.test(n.name)) as Entity[];
     for (const e of well) if (e.render) water.add('still', e.render.meshInstances, () => ({ x: 1, z: 0 }));
@@ -825,9 +832,9 @@ async function main(): Promise<void> {
     app.on('prerender', () => {
         const s = clock.now / 1000;
         water.update(s);
-        animateWater(s);
         sails.setLocalRotation(spin.setFromAxisAngle(Vec3.FORWARD, 20 * s).mul2(sailsRest, spin));
         wheel.setLocalRotation(spin.setFromAxisAngle(Vec3.RIGHT, WHEEL_DEGREES_PER_SECOND * (liveSim?.t ?? recordedWheelTime ?? s)).mul2(wheelRest, spin));
+        animateWater(s);      // water v13: after the wheel has been turned (the wheel's water reads the angle off its node)
         plants?.update(cam.getPosition(), s);
         if (grass) {
             grass.update(cam.getPosition(), s);

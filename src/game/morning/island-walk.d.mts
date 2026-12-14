@@ -12,6 +12,8 @@ export interface WalkFrame {
     camera: {
         pos: Point3; look: Point3; fov: number; yaw: number; pitch: number;
         dist: number; full: number; tilt: number; lookYaw: number;
+        /** Actual horizontal bearing within 5° of the child’s facing. Desktop only. */
+        eyeBehind?: boolean;
         settling: boolean; behind: number; distance: number;
     };
 }

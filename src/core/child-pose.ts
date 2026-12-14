@@ -4,6 +4,8 @@ export interface ChildPose {
     position: Point3;
     velocity: Point3;
     facing: number;
+    /** The desktop view is within 5° behind the child, measured at the solved eye. */
+    cameraBehind?: boolean;
     grounded: boolean;
     onStairs: boolean;
     /** Rise per metre along the direction of travel. */

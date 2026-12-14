@@ -15,7 +15,7 @@
 // close side wall can displace the eye while the lens still keeps a view of the way ahead.
 import { G } from './ammo-world.mjs';
 import { CAM_MASK as SOLIDS } from './camera.mjs';
-import { add, sub, dot, len, mul, norm, dirOf, toWorld, toLocal, qYaw, headingOfQ, wrapDeg, angleBetween, DEG, clamp, IDENTITY } from './math.mjs';
+import { add, sub, dot, len, mul, norm, dirOf, headingOf, toWorld, toLocal, qYaw, headingOfQ, wrapDeg, angleBetween, DEG, clamp, IDENTITY } from './math.mjs';
 
 export const DISTANCES = [3.5, 4.25, 5.0];
 const PULL_SPEED = 4.4; // metres per second
@@ -34,6 +34,9 @@ const LOOK_SPEED = 119; // degrees/s, including simultaneous pan and tilt
 // The body's own turn and the return behind the child share this ceiling.
 // The body is not slowed. A return that would stack past it waits.
 const SHARED = 180;
+// A 1.46 m child fits in 68% of the 55° frame from this far back, with
+// 4% above the head and 28% below the soles for the caption card.
+const CAPTION_ARM = 2.2;
 
 export class ViewCamera {
     constructor(world, opts = {}) {
@@ -157,6 +160,7 @@ export class ViewCamera {
         this.thinSide = null;
         this.eyeVelocity = null;
         this.dragging = false;
+        this.orbitFraming = false;
         this.holdOutside = false;
         this.orbitYaw = null;
         this.headingStep = 0;
@@ -523,6 +527,38 @@ export class ViewCamera {
     // away while the eye is still beside the hood, so the head fills the picture.
     bodyFlat(pos, feet) {
         return Math.hypot(pos[0] - feet[0], pos[2] - feet[2]);
+    }
+
+    // On a compressed orbit, leave room for the caption where the physical
+    // sightline allows it. Check the whole chord before steering out.
+    roomForCaption(eye, look) {
+        const arm = sub(eye, look);
+        const radius = len(arm);
+        if (radius >= CAPTION_ARM) return eye;
+        const yaw = headingOf(-arm[0], -arm[2]);
+        const pitch = Math.atan2(arm[1], Math.hypot(arm[0], arm[2])) / DEG;
+        for (const lift of [0, 10, 20, 30]) {
+            const aim = Math.min(60, pitch + lift);
+            const point = add(look, mul(this.direction(yaw, aim), CAPTION_ARM));
+            if (this.w.sweepSphere(look, point, this.o.radius, CAM_MASK | G.THIN).hit) continue;
+            if (this.w.sweepSphere(this.pose.pos, point, this.o.radius, CAM_MASK | G.THIN).hit) continue;
+            return point;
+        }
+        return eye;
+    }
+
+    // Fit the child into the space above a two-line caption using the actual
+    // swept eye. A shortened arm can put the feet below the picture even
+    // when the requested orbit would have framed the whole child.
+    orbitPitch(eye, focus, feet, pitch) {
+        const dx = focus[0] - eye[0], dz = focus[2] - eye[2];
+        const depth = ((feet[0] - eye[0]) * dx + (feet[2] - eye[2]) * dz) / Math.max(0.01, Math.hypot(dx, dz));
+        const half = Math.tan(this.o.fov * DEG / 2);
+        const down = y => Math.atan2(eye[1] - feet[1] - y, Math.max(0.01, depth));
+        const sole = down(0) - Math.atan(0.44 * half);
+        const head = down(1.46) + Math.atan(0.92 * half);
+        // A very short arm cannot fit both. Keep the face in the free area.
+        return clamp(clamp(pitch, Math.min(head, sole) / DEG, head / DEG), -this.o.up, this.o.down);
     }
 
     // Where a point lands in a 16:9 frame. y is 0 at the top. Null when it is behind the lens.
@@ -1278,9 +1314,9 @@ export class ViewCamera {
         if (reach >= 1.92) return goal;
         // A wide replacement arc can put a guide between the child and
         // the eye as the player backs up. Keep the shorter swept shoulder
-        // available while a person is within reach of that arc.
+        // available within one short arm plus body clearance.
         const nearPerson = this.travelFollow && this.w.bodies?.some(body =>
-            body.tag === 'person' && !body.off && len(sub(body.pos, look)) < 2.6);
+            body.tag === 'person' && !body.off && len(sub(body.pos, look)) < 1.5);
         const distance = nearPerson ? 1 : 1.92;
         if (reach >= distance) return goal;
         // Under a beam the low view is deliberate. Override it only for a
@@ -1307,6 +1343,36 @@ export class ViewCamera {
             !this.sightBlocked(this.pose.pos, feet) &&
             !this.w.ray(this.pose.pos, look, mask).hit) return this.pose.pos;
         return goal;
+    }
+
+    // The wall shoulder, boots and corner can shorten or replace the boom
+    // after its spring has moved. Ease that displacement in the moving
+    // child's frame. Translation and steering still arrive on this tick.
+    easeShoulder(goal, look, target, dt) {
+        const from = this.pose.pos;
+        const arm = sub(from, this.previousLook);
+        const a = this.headingStep * DEG, c = Math.cos(a), s = Math.sin(a);
+        const carried = add(look, [c * arm[0] + s * arm[2], arm[1], c * arm[2] - s * arm[0]]);
+        const correction = sub(goal, carried);
+        if (len(correction) < 0.0001) return goal;
+        // A shoulder can begin to unwind on the same step as the forecast
+        // shortens. Wait for room, except when lifting to frame the boots.
+        const moving = target.moving || target.turning;
+        const hold = moving && !this.bootPitch && (this.releaseLimit < len(arm) - 0.05 || this.releaseHold > 0);
+        // During a fast turn the clear side of a post can change in a few
+        // ticks. Respond faster as the turn builds to avoid a pause there.
+        const response = moving ? 8 + 16 * clamp(Math.abs(this.headingStep) / (120 * dt), 0, 1) : 12;
+        const eased = add(carried, mul(correction, 1 - Math.exp(-response * dt)));
+        const feet = target.pos;
+        const limit = len(sub(carried, feet)) + (hold ? 0 : moving ? 1.6 : 3.1) * dt;
+        const next = sub(eased, feet);
+        const distance = len(next);
+        const candidate = distance > limit ? add(feet, mul(next, limit / distance)) : eased;
+        const mask = CAM_MASK | G.THIN;
+        if (this.w.sweepSphere(look, candidate, this.o.radius, mask).hit ||
+            this.w.sweepSphere(from, candidate, this.o.radius, mask).hit ||
+            this.sightBlocked(candidate, feet)) return goal;
+        return candidate;
     }
 
     // After a corner correction the goal can be on the other side of a
@@ -1379,6 +1445,10 @@ export class ViewCamera {
                 if (!this.w.sweepSphere(look, eased, this.o.radius, CAM_MASK).hit) goal = eased;
             }
         }
+        // At full extension the grade filter already supplies the eased height.
+        if (this.travelFollow && !this.orbitFraming && !this.fallLedge && this.lowMix < 0.05 && flat > 1.6 &&
+            (flat < this.o.distance - 0.01 || this.bodyFlat(from, this.previousLook) < this.o.distance - 0.01))
+            goal = this.easeShoulder(goal, look, target, dt);
         const wanted = sub(goal, from);
         const handoff = this.shoulderTime > 0 && !target.fallSpeed && !manual;
         const gain = handoff ? 1 - Math.exp(-25 * dt) : 1;
@@ -1612,13 +1682,21 @@ export class ViewCamera {
         this.orbitYaw = orbitNow;
 
         const yaw = wrapDeg(this.baseYaw + this.lookYaw);
-        // looking up, the aim rises to 0.9 m above the chest (above the head), so the child sits low in the picture
-        // and the view past it is open; at the default tilt it stays on the chest
-        const upShare = clamp(-this.tilt / (o.up + base), 0, 1);
+        // Keep the desktop orbit on the chest. Raising its pivot while
+        // looking up drops the child behind the caption. Touch keeps its arc.
+        const touch = target.touchFollow || input.touchOrbit;
+        const upShare = touch ? clamp(-this.tilt / (o.up + base), 0, 1) : 0;
         // Above a pit the smoothed height is still on the rim. Aim at the child.
         const aimFeet = this.pitHold ? l[1] : this.hy;
         const lookL = [l[0], aimFeet + o.look + 0.9 * upShare, l[2]];
-        const pitch0 = base + this.tilt;
+        let pitch0 = base + this.tilt;
+        // The lens already eases through a fast drag. Keep the arm from
+        // arriving first and lifting the child out of the picture.
+        if (!touch && this.pose && dt > 0 && this.tilt && !(held && !this.dragging)) {
+            const old = sub(this.pose.pos, this.previousLook);
+            const previous = Math.atan2(old[1], Math.hypot(old[0], old[2])) / DEG;
+            pitch0 = clamp(pitch0, previous - BEAM_LEVEL_SPEED * dt, previous + BEAM_LEVEL_SPEED * dt);
+        }
         const full = Math.hypot(o.distance, o.height - o.look);
         const first = !this.pose;
         // Reserve the existing orbit for touch, free look, moving platforms
@@ -1636,6 +1714,16 @@ export class ViewCamera {
         const lookW = toWorld(lv, lookL);
         const heading = wrapDeg(yaw + this.lastHeading);
         const cast = (pitch, radius) => this.boomClearance(lookW, this.direction(heading, pitch), full, radius);
+        // The requested arc may enter the floor. Rest its full-length arm
+        // on that plane instead of pulling the eye towards the boots.
+        if (!touch && pitch0 < 0) {
+            const ground = cast(pitch0, o.radius + 0.22);
+            if (ground.normal?.[1] > 0.5) {
+                const grade = Math.atan2(dot(ground.normal, this.direction(heading, 0)), ground.normal[1]);
+                const drop = Math.sin(pitch0 * DEG + grade) * ground.distance / full;
+                pitch0 = Math.max(pitch0, (Math.asin(drop) - grade) / DEG);
+            }
+        }
         const basePath = cast(pitch0, o.radius);
         let extra = 0;
         // A low ceiling wants a lower eye. A bank can be cleared with a higher
@@ -1953,11 +2041,17 @@ export class ViewCamera {
         const aimed = target.touchFollow && (Math.abs(this.lookYaw) > 0.5 || Math.abs(this.tilt) > 0.5);
         const grab = swipe || (held && !this.dragging && (this.fallAim > 0 || openOrbit));
         this.dragging = held;
+        // The easing can finish while the arm is still on the wrong side
+        // of a post. Hand back when the actual eye and arm have caught up.
+        this.orbitFraming = !touch && !target.fallSpeed && !target.climbing && !target.jumping &&
+            !!(held || this.lookYaw || this.tilt || this.settling ||
+                (this.pose && this.orbitFraming && (!this.pose.eyeBehind || this.pose.dist <= CAPTION_ARM + 0.01)));
         if (this.pose && dt > 0) {
             // Don't move an explicitly aimed tablet shot to an automatic
             // shoulder. Keep the fall and sight safeguards on a blocked shot.
             const direct = aimed && !target.fallSpeed && !this.holdOutside &&
                 (!this.w.hasCameraFaces || !this.sightBlocked(pos, target.pos));
+            if (this.orbitFraming && !grab) pos = this.roomForCaption(pos, lookW);
             if (!grab && !direct) pos = this.stayOutsidePit(this.followStep(pos, lookW, target, dt, held || this.settling || aimed), target, dt);
             this.eyeVelocity = grab ? null : mul(sub(pos, this.pose.pos), 1 / dt);
         }
@@ -2115,6 +2209,7 @@ export class ViewCamera {
             const field = Math.atan(0.82 * Math.tan(o.fov * DEG / 2));
             lensPitch = Math.min(lensPitch, Math.max(top + field, bottom - field) / DEG);
         }
+        if (this.orbitFraming) lensPitch = this.orbitPitch(pos, focus, target.pos, lensPitch);
         // The corner and boot additions sit after the look-up ease. Run the
         // finished pitch through the same 96°/s limit, both ways.
         if (!manualAim && this.pose && dt > 0) {
@@ -2133,8 +2228,14 @@ export class ViewCamera {
         const forward = norm(sub(framed, pos));
         const actualPitch = Math.asin(clamp(forward[1], -1, 1)) / DEG;
         this.previousLook = lookW;
+        // settling tracks the input spring. A wall can keep the actual eye
+        // on the wrong side long after that spring has finished.
+        const toChild = sub(target.pos, pos);
+        const eyeBehind = Math.hypot(toChild[0], toChild[2]) > 0.01 &&
+            Math.abs(angleBetween(target.yaw, headingOf(toChild[0], toChild[2]))) <= 5;
         this.pose = { pos, look: framed, up: [0, 1, 0], fov: o.fov, yaw: heading, pitch: manual ? actualPitch : Math.min(LOOK_UP_CAP, actualPitch),
             dist: eyeDistance, full, tilt: this.tilt, lookYaw: this.lookYaw, settling: this.settling, baseVel: this.baseVel,
+            ...(!touch && { eyeBehind }),
             behind: wrapDeg(this.baseYaw + this.lastHeading), dt, frame: this.frames };
         return this.pose;
     }

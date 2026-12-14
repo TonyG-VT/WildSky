@@ -140,7 +140,7 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
             providers.add(provider);
             return () => { providers.delete(provider); };
         },
-        async setFollowers(ids, starts) {
+        async setFollowers(ids, starts, formation) {
             const next = roster(ids);
             const request = ++revision;
             const loaded = await Promise.all(next.map(id => {
@@ -157,7 +157,7 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
                 model.destroy();
                 crew.delete(id);
             }
-            trail.set(next, standing(), starts);
+            trail.set(next, standing(), starts, formation);
             draw(0, true);
         },
         followers: () => trail.read().map(f => ({ ...f, position: [...f.position], destination: [...f.destination] })),

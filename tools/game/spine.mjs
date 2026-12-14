@@ -173,6 +173,12 @@ async function play(tier) {
         assert.equal(await reply.getAttribute('data-armed'), 'true');
         assert.equal(await read(() => window.__game.wayIn.state().save.bankReply.status), 'open');
         for (let i = 0; i < 12; i++) await advance(250);
+        // Releasing W leaves the boy braking on the bank. Measure from the
+        // settled choice, immediately before the tap that commits the reply.
+        const settled = await read(() => window.__game.morning.read().movement.child);
+        assert.ok(settled.grounded, 'reply offered off the bank');
+        console.log(tier, 'braking before reply (m)', Math.hypot(settled.position[0] - bank[0], settled.position[2] - bank[2]));
+        bank = settled.position;
         await reply.tap();
         await until('Rafi leaving for town', () => window.__game.run.state().current === 'town');
         const saved = await read(async () => (await window.__game.save.stored()).sections['way-in']);
@@ -199,6 +205,9 @@ async function play(tier) {
         };
         const report = await play(page, tick, beat, { walk: true });
         await here('bakery-1');
+        const loan = await read(() => window.__game.save.read().sections.roostStory);
+        assert.ok(loan?.whistle, 'missing whistle loan');
+        assert.deepEqual(loan.workers, ['crawler', 'tractor', 'lift', 'grabber']);
         await check();
         assert.ok(performance.now() - at <= stepLimit, 'roost handoff over 60 seconds');
         console.log(tier, 'Roost', (report.elapsedMs / 60000).toFixed(2), 'game minutes');
@@ -206,11 +215,26 @@ async function play(tier) {
     async function bakery(bot) {
         // Use the yard gate and the bakery lane's verified interior and hill
         // route. Leave time for both speakers, including the longer recordings.
+        const loan = await read(() => window.__game.save.read().sections.roostStory?.workers);
+        async function checkWorkers(stop) {
+            if (!loan?.length) return; // An earlier roost card has no whistle loan.
+            const { boy, crew } = await read(() => {
+                const m = window.__game.morning.read();
+                return { boy: m.movement.child.position, crew: m.followers };
+            });
+            assert.deepEqual(crew.map(f => f.id), loan);
+            const distances = crew.map(f => Math.hypot(f.position[0] - boy[0], f.position[2] - boy[2]));
+            console.log(tier, stop, 'worker distances (m)', distances.map(d => d.toFixed(2)).join(' '));
+            assert.ok(distances[0] < 1.8, 'crawler separated from the boy');
+            assert.ok(crew.slice(1).every(f => f.position[0] < boy[0]), 'workers behind the boy');
+            if (stop === 'Mara') assert.ok(distances.every(d => d < 7), 'workers missed the hill');
+        }
         async function walk(points) {
             for (const [x, z] of points) await bot.walk(x, z);
         }
         await step('Plum at the bread window', async () => {
             assert.equal(await read(() => window.__game.place()), 'part.island');
+            await checkWorkers('Roost departure');
             if (await read(() => window.__game.morning.read().position[0] > -7)) await bot.walk(-7.1, 3.4);
             await walk([[-13.2, 0.7], [-17.2, 0], [-18.2, 3.95]]);
             await until('Plum at the window', () => window.__game.bakery1.state().heard.includes('plum.after.01'));
@@ -233,6 +257,7 @@ async function play(tier) {
             }
             const state = await read(() => window.__game.bakery1.state());
             assert.ok(state.heard.includes('mara.after.01') && state.sailPinned);
+            await checkWorkers('Mara');
         });
         await step('Hill to the scaffold', async () => {
             await walk([[-88.5, -40.7], [-93, -42.5]]);
@@ -347,7 +372,15 @@ async function play(tier) {
             await here('town');
         });
         await step('Town', async () => {
-            assert.equal(await read(() => window.__game.morning.read().nextPlace.id), 'roost');
+            const town = await read(() => {
+                const m = window.__game.morning.read();
+                return { next: m.nextPlace?.id, generation: m.generation, position: m.movement.child.position };
+            });
+            assert.equal(town.next, 'roost');
+            assert.equal(town.generation, generation);
+            const delta = Math.hypot(town.position[0] - bank[0], town.position[2] - bank[2]);
+            console.log(tier, 'live displacement during Rafi handoff (m)', delta);
+            assert.ok(delta < 0.15, 'live position changed during Rafi handoff');
             const safe = await read(() => window.__game.safeSpot.last());
             assert.ok(Math.hypot(safe.x - 5.5673, safe.z - 13) <= 3.51, 'safe ground is not on the bank');
             assert.ok(Math.hypot(safe.x - bank[0], safe.z - bank[2]) < 0.15, 'boy moved during Rafi handoff');
@@ -369,6 +402,7 @@ async function play(tier) {
         assert.equal(await read(() => window.__game.morning.read().generation), generation);
         const newMill = await read(() => !!window.__game.mill?.read());
         if (newMill) {
+            assert.deepEqual(await read(() => window.__game.morning.read().followers), []);
             const { playMill } = await import('../../test/browser/part-mill-1-inputs.mjs');
             await playMill(page, { step });
         } else {

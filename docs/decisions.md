@@ -4,6 +4,11 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
+## 2026-12-14
+
+- About 10:30 AM (to the push thread, the one making the demo playable for the CTO), on waking, typed: "It looks like it might not happen today he's still out of the office / What is the progress resport, I just woke up."
+  - Claude's note: the push thread reads this as the CTO meeting maybe not being today. Its working choices: the copy the owner has had on 5436 since 9:35 AM (`bd652db8`) stays saved as the CTO copy, tagged `cto-copy-1214`, so there is always one ready to show; work goes on improving the first 15 minutes in batches, and the owner's copy moves only when a batch passes the full gate, the spine bots on both quality tiers, the start check and a blind check that finds it no worse than `bd652db8`; the quiet switch stays; when the owner gives a new meeting time, the copy freezes 2 hours before it.
+
 ## 2026-12-13
 
 - About 4:33 AM on 14 December (to the world thread), while Claude was redoing the raised arms a third time, typed: "We really don't have time for you to fix this right now and learn it 

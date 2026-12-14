@@ -39,17 +39,21 @@ describe('the story run in Chromium', () => {
         const device = await g<{ isWebGPU: boolean }>('(g) => g.device()');
         expect(device.isWebGPU).toBe(true);
         expect(await g('(g) => g.place()')).toBe('start');
-        expect(await g('(g) => g.start.state().mode')).toBe('new');
+        expect(await g('(g) => g.start.state().mode')).toBe('start');
         expect(await page.textContent('.aw-start-go .aw-start-word')).toBe('Start');
         expect(await page.isVisible('.aw-start-new')).toBe(false);
 
         // Start a new game from the title screen.
         await page.click('.aw-start-go');
 
-        const visited: string[] = [];
+        await page.waitForFunction(() => (window as any).__game.run.state().current === 'ferry');
+        expect(await g('g => g.save.read().look')).toBe('look-1');
+        expect(await page.locator('.aw-standin[data-part="pick"]').count()).toBe(0);
+        const visited = await g<string[]>('g => g.run.state().done');
+        expect(visited).toEqual(['pick']);
         let testedQuitAndReload = false;
 
-        for (const spec of manifest.parts) {
+        for (const spec of manifest.parts.slice(1)) {
             await page.waitForFunction(
                 (expectedId) => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === expectedId,
                 spec.id,
@@ -208,9 +212,9 @@ describe('the story run in Chromium', () => {
         expect(await g('g => g.run.state().saved')).toBe('mill-1');
         await page.click('.aw-start-new');
         await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
-        await page.locator('.aw-standin[data-part="pick"]').waitFor();
+        await page.locator('.aw-standin[data-part="ferry"]').waitFor();
         expect(await g('g => g.save.read().player')).not.toBe(player);
-        expect(await g('g => g.run.state().done')).toEqual([]);
+        expect(await g('g => g.run.state().done')).toEqual(['pick']);
         // Starting over from the end resets the run before the old screen leaves.
         // Its previous completion must never carry into the new player's save.
         await g("g => g.run.jump('mill-1')");
@@ -220,10 +224,10 @@ describe('the story run in Chromium', () => {
         expect(await g('async g => (await g.save.stored()).ended')).toBe(true);
         await page.locator('.aw-ending').getByText('Start over').click();
         await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
-        await page.locator('.aw-standin[data-part="pick"]').waitFor();
+        await page.locator('.aw-standin[data-part="ferry"]').waitFor();
         await g('g => g.save.settled()');
         expect(await g('async g => g.save.stored()')).toMatchObject({
-            look: 'look-1', ended: false, docked: false, sections: { run: { current: 'pick', done: [] } }
+            look: 'look-1', ended: false, docked: false, sections: { run: { current: 'ferry', done: ['pick'] } }
         });
         expect(await g('g => g.errors')).toEqual([]);
         expect([...site.pageErrors, ...site.missing, ...site.outside]).toEqual([]);
@@ -246,27 +250,27 @@ describe('the story run in Chromium', () => {
         // 1. Failed save on a stand-in part -> notice shows Try again, survives unrelated write, Try again advances without reload.
         await page.click('.aw-start-go');
         await page.waitForFunction(
-            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'pick',
+            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'ferry',
             undefined,
             { timeout: 15_000 }
         );
         await g('(g) => g.save.settled()');
         await page.evaluate('window.__failPuts = 1');
-        await page.click('.aw-standin[data-part="pick"] .aw-standin-next');
+        await page.click('.aw-standin[data-part="ferry"] .aw-standin-next');
         await page.waitForSelector('.aw-save-notice', { state: 'visible', timeout: 10_000 });
         expect(await page.isVisible('.aw-save-notice-again')).toBe(true);
-        expect(await g<string | null>('(g) => g.run.state().current')).toBe('pick');
+        expect(await g<string | null>('(g) => g.run.state().current')).toBe('ferry');
 
         // An unrelated section write must NOT clear the notice or advance the story.
         await g('(g) => g.save.write({ sections: { practice: { n: 1 } } })');
         expect(await page.isVisible('.aw-save-notice')).toBe(true);
         expect(await page.isVisible('.aw-save-notice-again')).toBe(true);
-        expect(await g<string | null>('(g) => g.run.state().current')).toBe('pick');
+        expect(await g<string | null>('(g) => g.run.state().current')).toBe('ferry');
 
-        // Clicking Try again moves once to ferry without reloading the page and hides the notice.
+        // Clicking Try again moves once to way-in without reloading the page and hides the notice.
         await page.click('.aw-save-notice-again');
         await page.waitForFunction(
-            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'ferry',
+            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'way-in',
             undefined,
             { timeout: 15_000 }
         );

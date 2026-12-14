@@ -110,3 +110,7 @@
     }
     .aw-menu-button:active { box-shadow: 0 0 20px 6px #ffdc90; }
 }
+
+.aw-grownup-parts { display: grid; gap: 8px; }
+.aw-grownup-parts:empty { display: none; }
+.aw-grownup-parts .aw-grownup-action { font-size: 18px; }

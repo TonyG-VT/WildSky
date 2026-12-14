@@ -1,29 +1,24 @@
-// The start screen (the direction, section 3: "tap to start (this also starts the sound)"). The name and
-// one big button; the first tap or key starts the game and its sound (browsers hold sound back until the
-// person taps or presses a key on the page) and asks for full screen, as Riverheart's Start did. It shows
-// whenever play is at the title ("start"): when the page opens, and after Quit. A copy that leaves out what
-// isn't built yet says so under the button (the direction, section 1).
-//
-// Made from Riverheart's start screen (src/ui/start.ts, build/b9-10), without its chapter ask: here
-// Start calls the shell, which wakes the sound and moves play to where the save says.
-// No engine here, no timers.
+// The title owns 0.01–06. Keep the words and the reader on the same
+// button even when a previous save is discovered or replaced.
 import { START_PLACE, type Places } from '../core/places.ts';
-import type { WordId } from '../core/words.ts';
 import type { FullScreen } from '../page/full-screen.ts';
 import { el, picture, setShown } from './dom.ts';
 import { PICTURES } from './pictures.ts';
 import { sayFirstGroup } from './say-first.ts';
-import { words } from './words.ts';
+import { words, type WordId } from './words.ts';
 import './ui.css';
+import { mountDawn } from './dawn.ts';
 
 export interface StartDeps {
     readonly places: Places;
     readonly fullScreen: FullScreen;
+    readonly onSettings: () => void;
     /** Start was pressed: wake the sound and move play on. */
     readonly onStart: () => Promise<void>;
     /** Story run actions, when the run has playable parts (shows New game / Keep playing). */
     readonly run?: {
         readonly active: () => boolean;
+        readonly hasPlayer: () => boolean;
         readonly canContinue: () => boolean;
         readonly onNewGame: () => Promise<void>;
         readonly onKeepPlaying: () => Promise<void>;
@@ -72,33 +67,34 @@ export function mountStart(deps: StartDeps): StartView {
     fresh.type = 'button';
     fresh.hidden = true;
     fresh.append(el('span', 'aw-start-word', words('title.new')));
-    actions.append(go, fresh);
+    const settings = el('button', 'aw-start-settings');
+    settings.type = 'button';
+    settings.setAttribute('aria-haspopup', 'dialog');
+    settings.append(picture(PICTURES.settings, 'aw-button-picture'), el('span', 'aw-start-word', words('title.settings')));
+    actions.append(go, fresh, settings);
     const note = el('p', 'aw-start-note');
     screen.append(name, actions, note);
+    mountDawn(screen);
     root.appendChild(screen);
 
     function currentMode(): 'start' | 'new' | 'continue' {
         if (!deps.run?.active()) return 'start';
-        return deps.run.canContinue() ? 'continue' : 'new';
+        if (deps.run.canContinue()) return 'continue';
+        return deps.run.hasPlayer() ? 'new' : 'start';
     }
 
     function syncButtons(): void {
         const mode = currentMode();
         screen.dataset['mode'] = mode;
-        if (mode === 'continue') {
-            goWord.textContent = words('title.continue');
-            go.dataset['action'] = 'continue';
-            fresh.hidden = false;
-            fresh.dataset['action'] = 'new';
-        } else if (mode === 'new') {
-            goWord.textContent = words('title.start');
-            go.dataset['action'] = 'new';
-            fresh.hidden = true;
-        } else {
-            goWord.textContent = words('title.start');
-            go.dataset['action'] = 'start';
-            fresh.hidden = true;
-        }
+        goWord.textContent = words(goWordId());
+        go.dataset['action'] = mode;
+        fresh.hidden = mode !== 'continue';
+        fresh.dataset['action'] = 'new';
+    }
+
+    function goWordId(): WordId {
+        const mode = currentMode();
+        return mode === 'continue' ? 'title.continue' : mode === 'new' ? 'title.new' : 'title.start';
     }
 
     let pressed = false;
@@ -123,7 +119,7 @@ export function mountStart(deps: StartDeps): StartView {
     function press(): Promise<void> {
         const mode = currentMode();
         if (mode === 'continue' && deps.run) return invoke(deps.run.onKeepPlaying);
-        if (mode === 'new' && deps.run) return invoke(deps.run.onNewGame);
+        if (deps.run?.active()) return invoke(deps.run.onNewGame);
         return invoke(deps.onStart);
     }
 
@@ -135,13 +131,16 @@ export function mountStart(deps: StartDeps): StartView {
     // The same rule as the menu's buttons (the sound plan's BUILD-LIST 1.6): with reading aloud off, a tap makes the
     // screen tap and does the job at once; with it on, the first tap says the button's word and a second does it.
     const group = sayFirstGroup({ reading: () => deps.reading?.() ?? false, ...(deps.tap ? { tap: deps.tap } : {}) });
-    const goWordId = (): WordId => (currentMode() === 'continue' ? 'title.continue' : 'title.start');
     group.add(go, { say: () => deps.say?.(goWordId(), words(goWordId())), act: () => { void press(); } });
     go.addEventListener('pointerdown', (e) => e.stopPropagation());
     group.add(fresh, { say: () => deps.say?.('title.new', words('title.new')), act: () => { void pressNew(); } });
     fresh.addEventListener('pointerdown', (e) => e.stopPropagation());
 
+    group.add(settings, { say: () => deps.say?.('title.settings', words('title.settings')), act: deps.onSettings });
+    settings.addEventListener('pointerdown', e => e.stopPropagation());
+
     function update(): void {
+        if (screen.dataset['mode'] !== currentMode()) group.disarm();
         syncButtons();
         const here = deps.places.current() === START_PLACE && deps.places.going() === null;
         if (here && screen.dataset['shown'] !== 'true') {

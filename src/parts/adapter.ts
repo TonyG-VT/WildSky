@@ -5,6 +5,7 @@
 import { getNextPlace, onNextPlaceChange, setNextPlace, type NextPlace } from '../core/next-place.ts';
 import { START_PLACE } from '../core/places.ts';
 import type { PartDriver, RunPartHandle } from '../core/story-run.ts';
+import type { StoryIsland } from '../game/morning/story.ts';
 import type { Shell } from '../game/shell.ts';
 import type { Part } from './part.ts';
 
@@ -27,7 +28,7 @@ function sameNextPlace(a: NextPlace | null, b: NextPlace | null): boolean {
     );
 }
 
-export function createPlacesDriver(shell: Shell, parts: ReadonlyMap<string, Part>, onLoadFailure?: () => void): PlacesPartDriver {
+export function createPlacesDriver(shell: Shell, parts: ReadonlyMap<string, Part>, onLoadFailure?: () => void, island?: StoryIsland): PlacesPartDriver {
     let partManagesNext = false;
     let writingFromRun = false;
 
@@ -46,7 +47,9 @@ export function createPlacesDriver(shell: Shell, parts: ReadonlyMap<string, Part
         async startPart(id, run: RunPartHandle) {
             const part = parts.get(id);
             if (!part) throw new Error(`story-run: no part registered for "${id}"`);
-            partManagesNext = Boolean(part.ownsNextPlace);
+            island?.setPart?.(id, !run.continued);
+            publishFromRun(null);
+            partManagesNext = id === 'pick' || id === 'ferry' || Boolean(part.ownsNextPlace);
             const off = onNextPlaceChange((place) => {
                 if (!writingFromRun && place !== null) {
                     partManagesNext = true;

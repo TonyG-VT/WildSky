@@ -19,7 +19,7 @@ async function play(tier) {
     });
     site.context.on('requestfailed', req => issues.push(req.url() + ' ' + req.failure()?.errorText));
     site.context.on('response', res => { if (res.status() >= 400) issues.push(res.status() + ' ' + res.url()); });
-    let page;
+    let page, generation, bank;
     const read = (fn) => page.evaluate(fn);
     const advance = (ms) => page.evaluate(n => window.__game.advance(n), ms);
     async function check() {
@@ -83,15 +83,22 @@ async function play(tier) {
             assert.equal(await read(() => window.__game.device().isWebGPU), true);
             assert.equal(await read(() => window.__game.params.tier), tier);
             assert.equal(await read(() => window.__game.place()), 'start');
+            await shot('pick');
             await page.getByRole('button', { name: 'Start', exact: true }).click();
-            await here('pick');
             await page.locator('.aw-start').waitFor({ state: 'hidden' });
         });
         const bot = screenPlayer(page, advance);
-        await step('Pick', async () => { await card('pick'); await here('ferry'); });
+        await step('Pick', async () => {
+            await here('ferry');
+            assert.equal(await read(() => window.__game.save.read().look), 'look-1');
+            assert.equal(await page.locator('.aw-standin[data-part="pick"]').count(), 0);
+        });
         await step('Ferry', async () => { await card('ferry'); await here('way-in'); });
         await step('Dock gap, crates and bank', async () => {
             assert.equal(await read(() => window.__game.morning.read().nextPlace.id), 'town');
+            generation = await read(() => window.__game.morning.read().generation);
+            assert.ok(generation > 0);
+            assert.deepEqual(await read(() => window.__game.morning.read().followers), []);
             const keys = page.keyboard;
             let jumped = false, climbed = 0;
             await keys.down('Shift');
@@ -122,10 +129,16 @@ async function play(tier) {
             assert.ok(jumped && climbed > 0, 'did not run, jump and climb');
             assert.ok(await page.locator('.aw-standin[data-part="way-in"]').isVisible(), 'never reached Rafi');
         });
-        await step('Rafi', async () => { await card('way-in'); await here('town'); });
+        await step('Rafi', async () => {
+            bank = await read(() => window.__game.morning.read().movement.child.position);
+            await card('way-in');
+            await here('town');
+        });
         await step('Town', async () => {
             assert.equal(await read(() => window.__game.morning.read().nextPlace.id), 'roost');
-            assert.ok(await read(() => window.__game.safeSpot.last().x < 7), 'safe ground is still on the dock');
+            const safe = await read(() => window.__game.safeSpot.last());
+            assert.ok(Math.hypot(safe.x - 5.5673, safe.z - 13) <= 3.51, 'safe ground is not on the bank');
+            assert.ok(Math.hypot(safe.x - bank[0], safe.z - bank[2]) < 0.15, 'boy moved during Rafi handoff');
             await page.keyboard.down('w');
             try {
                 for (let i = 0; i < 80; i++) {
@@ -139,6 +152,9 @@ async function play(tier) {
         await step('Bakery', async () => { await card('bakery-1'); await here('mill-1'); });
         // Use the same tablet viewport and real controls as the existing morning visit test.
         await step('To the rack', async () => {
+            assert.equal(await read(() => window.__game.morning.read().generation), generation);
+            assert.deepEqual(await read(() => window.__game.morning.read().followers.map(friend => friend.id)),
+                ['crawler', 'tractor', 'lift', 'grabber']);
             await page.setViewportSize({ width: 1024, height: 768 });
             await advance(500);
             await bot.walk(-97.55, -49.5);
@@ -146,6 +162,7 @@ async function play(tier) {
         });
         await bot.mill('alone', { clockEnding: true, step });
         await step('Seven strikes and end save', async () => {
+            await read(() => window.__game.save.settled());
             await advance(7000);
             assert.equal(await read(() => window.__game.morning.read().bellCount), 6);
             await advance(500);
@@ -158,6 +175,7 @@ async function play(tier) {
             assert.deepEqual(save.sections.run.done, order);
             assert.equal(save.sections.run.current, null);
             assert.equal(save.sections['mill-morning'].hands.phase, 'done');
+            assert.equal(save.sections['mill-morning'].strikes, 7);
             assert.equal(save.place, 'demo-end');
             assert.equal(save.look, 'look-1');
             assert.ok(save.docked && save.ended);
@@ -183,7 +201,7 @@ async function play(tier) {
             assert.deepEqual(await read(() => window.__game.run.state().done), order);
             await page.locator('.aw-ending').getByText('Start over').click();
             await page.locator('.aw-restart').getByRole('button', { name: 'Start over' }).click();
-            await here('pick');
+            await here('ferry');
             assert.equal(await read(() => window.__game.save.read().sections['mill-morning']), undefined);
             assert.equal(await read(() => window.__game.save.read().ended), false);
         });

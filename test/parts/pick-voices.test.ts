@@ -85,7 +85,8 @@ function harness(name: string | null = null) {
                 for (const line of next) lines.set(line.id, line);
                 return [...fileIssues, ...lineIssues.values()];
             },
-            say: (id: string, _: unknown, signal?: AbortSignal) => speaker.say(id, { level: 'early', signal })
+            say: (id: string, values?: Readonly<Record<string, number>>, signal?: AbortSignal) =>
+                speaker.say(id, { level: 'early', values, signal })
         },
         stage: { camera: { getPosition: () => ({ clone() { return this; } }) },
             frames: { onFrame(fn: () => void) { frames.add(fn); return () => frames.delete(fn); } } },
@@ -103,6 +104,18 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('script words and button rules', () => {
+    it('passes the lesson numbers through the shared caption reader to the take selector', async () => {
+        const { shell, clock } = harness();
+        const select = vi.spyOn(shell.sound.voice, 'line');
+        const values = { gap: 7, piece: 5 };
+        const done = sayStory(shell, { id: 'mara-0178', speaker: 'Mara', values,
+            text: 'This gap is seven blocks long. This piece is five.' });
+        await flushMicrotasks();
+        expect(select).toHaveBeenCalledWith('mara-0178', 'early', values);
+        await clock.stepAsync(10000);
+        await done;
+    });
+
     it('uses a cast take with reading off, and declines a stale take even on the same ID', async () => {
         const { shell, heard, clock } = harness();
         const original = { id: 'bea-0039', speaker: 'Bea', text: 'Oh! Now the sack side’s too heavy.' };

@@ -25,6 +25,7 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
     let scene: Awaited<ReturnType<typeof morningScene>> | null = null;
     let fromMill: MorningEntry | undefined;
     let walkEntry: MorningEntry | undefined;
+    let resumeAt: MorningEntry | undefined;
     let millEntry: MorningEntry | undefined;
     let part: string | null = null;
     let jump = false, generation = 0;
@@ -139,9 +140,10 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
         ground: (px?: number, pz?: number) => scene?.ground(px, pz) ?? null,
     });
     return {
-        setPart(id, direct) {
+        setPart(id, direct, footing) {
             part = id;
             jump = direct;
+            resumeAt = footing;
             // No physical travel for presenter jumps. A fresh opening discards any
             // suspended task, input providers and pending asynchronous model arrivals.
             if (direct && scene?.stage) close();
@@ -149,10 +151,11 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
         },
         stage: () => scene?.stage ?? null,
         async walk(entry) {
-            walkEntry = entry;
+            walkEntry = resumeAt ?? entry;
+            resumeAt = undefined;
             const continuing = scene?.stage && !jump;
             if (shell.places.current() !== ISLAND) await shell.places.go(ISLAND);
-            else if (!scene) await open('mill-morning', entry, 'walk');
+            else if (!scene) await open('mill-morning', walkEntry, 'walk');
             if (continuing && scene) {
                 const here = scene.standing();
                 if (here.facing !== entry.facing) scene.place(here.position, entry.facing);

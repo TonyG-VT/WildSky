@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { createEvents } from '../../src/core/events.ts';
 import { memoryStore, type SaveStore } from '../../src/core/save.ts';
+import { createStoryRun } from '../../src/core/story-run.ts';
 import { openPlayerSave, saveStory, storyFlags } from '../../src/game/save.ts';
+import { resumedWalk } from '../../src/parts/adapter.ts';
+import { storyPart } from '../../src/parts/card.ts';
 import { lessonSession } from '../../src/parts/part.ts';
+import { wireRunEvents } from '../../src/parts/run.ts';
 
 const open = (store: SaveStore) => openPlayerSave(store, () => {});
 const move = { moveId: 'brace-1', resource: 'repair', objectId: 'brace', from: 'tray', to: 'beam', amount: 1 } as const;
@@ -12,6 +17,20 @@ const choice = {
 } as const;
 
 describe('player checkpoints', () => {
+    it('reopens at the dock before the roost and uses saved island footing from the roost onward', () => {
+        const saved = { place: 'part.island', x: 7, y: 2, z: -4, yaw: 22 };
+        for (const part of ['way-in', 'town']) {
+            const entry = resumedWalk(part, saved)!;
+            expect(entry.position).toEqual(storyPart('way-in').spot!.pos);
+            expect(entry.facing).toBeCloseTo(-90, -1);
+        }
+        for (const part of ['roost', 'bakery-1', 'mill-1']) {
+            expect(resumedWalk(part, saved)).toEqual({ position: [7, 2, -4], facing: 22 });
+            expect(resumedWalk(part, null)).toBeUndefined();
+            expect(resumedWalk(part, { ...saved, place: 'mill-morning' })).toBeUndefined();
+        }
+    });
+
     it('merges simultaneous story cues without losing an answer or a pending move', async () => {
         const store = memoryStore();
         const save = await open(store);
@@ -78,6 +97,42 @@ describe('player checkpoints', () => {
         const after = lessonSession(await open(store)).roost;
         expect((await after.quit()).returned).toEqual([]);
         expect(after.snapshot().reservations).toEqual([{ gearlingId: 'flyer', padId: '5' }]);
+    });
+
+    it('returns the first unseated find when Quit arrives during a storage retry', async () => {
+        const store = memoryStore();
+        let failFirstFind = true;
+        const save = await open({
+            ...store,
+            async write(data, expected) {
+                if (failFirstFind && data.sections.gearlingLessons) {
+                    failFirstFind = false;
+                    throw new Error('disk full');
+                }
+                await store.write(data, expected);
+            }
+        });
+        const events = createEvents();
+        const run = createStoryRun({
+            manifest: { format: 'aetherwild/story-run/1', parts: [{ id: 'roost', heading: 'Roost', ready: true, spot: null }] },
+            includeUnready: false, save,
+            driver: { hasPart: () => true, async startPart() {}, async stopPart() {}, async toTitle() {} }
+        });
+        wireRunEvents(events, run, save);
+        await run.startNew();
+        const finding = lessonSession(save).roost.recordFind({ gearlingId: 'boat', siteId: 'grass' });
+        await new Promise<void>(resolve => {
+            const off = save.onHealth(h => { if (h.retry) { off(); resolve(); } });
+        });
+        expect(save.section('gearlingLessons')).toBeUndefined();
+        const quitting = events.emit('quit');
+        await run.settled();
+        expect(await save.retryWrite()).toBe(true);
+        expect((await finding).saved).toBe(true);
+        await quitting;
+        const reopened = await open(store);
+        expect(lessonSession(reopened).roost.snapshot().finds).toEqual([]);
+        expect(reopened.section('gearlingLessons')).toMatchObject({ kind: 'roost-quit-return' });
     });
 
     it('never lets an outstanding retry or an old lesson replace the next player', async () => {

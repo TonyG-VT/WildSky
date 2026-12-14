@@ -33,7 +33,7 @@ export interface HavenStage {
 
 /** The story can use the same island for consecutive walks without starting a lesson. */
 export interface StoryIsland {
-    setPart?(id: string, jump: boolean): void;
+    setPart?(id: string, jump: boolean, resumeAt?: MorningEntry): void;
     stage(): HavenStage | null;
     walk(entry: MorningEntry): Promise<void>;
     hint(text: string): void;

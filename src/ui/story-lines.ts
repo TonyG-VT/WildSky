@@ -8,6 +8,8 @@ export type StoryAnchor = () => { x: number; y: number } | null;
 export interface StoryLine extends SpokenWords {
     /** Viewport pixels, normally the speaker's crown. Null when off camera. */
     readonly anchor?: StoryAnchor;
+    /** For takes indexed by number. Text still gives the full spoken wording. */
+    readonly values?: Readonly<Record<string, number>>;
 }
 
 /** Project a moving mark in the game camera, using the canvas's displayed size. */
@@ -99,7 +101,7 @@ export async function sayStory(shell: Shell, line: StoryLine, signal?: AbortSign
         bindStoryLine(shell.sound.voice, words);
     }
     // say() clears the old caption synchronously before loading a take.
-    const playing = shell.captions.say(id, undefined, signal);
+    const playing = shell.captions.say(id, line.values, signal);
     const release = positionCard(shell, { ...line, id }, signal);
     try {
         await playing;

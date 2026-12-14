@@ -87,7 +87,13 @@ async function play(tier) {
             await page.getByRole('button', { name: 'Start', exact: true }).click();
             await page.locator('.aw-start').waitFor({ state: 'hidden' });
         });
-        const bot = screenPlayer(page, advance);
+        const bot = screenPlayer(page, advance, async round => {
+            // Stepping the game clock does not step IndexedDB. The game publishes
+            // the answer (and its Next or Return control) only after the write.
+            await page.locator(`.morning-ui[data-round="${round}"][data-phase="answer"]`).waitFor({ state: 'attached' });
+            const checkpoint = await read(async () => (await window.__game.save.stored()).sections['mill-morning']);
+            assert.equal(checkpoint.hands.phase, 'answer', round + ' feedback preceded its save');
+        });
         await step('Pick', async () => {
             await here('ferry');
             assert.equal(await read(() => window.__game.save.read().look), 'look-1');

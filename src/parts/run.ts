@@ -85,11 +85,15 @@ export function collectParts(
     return { parts, realParts };
 }
 
-export function wireRunEvents(events: Shell['events'], run: StoryRun): void {
-    events.on('quit', () => {
+export function wireRunEvents(events: Shell['events'], run: StoryRun, save?: Shell['save']): void {
+    events.on('quit', async () => {
         if (run.state().current !== null) {
             void run.quit();
         }
+        // Queue behind even the very first find. Its section isn't visible
+        // until storage succeeds, possibly after the family presses Try again.
+        // The lesson does no write when there are no unseated finds to return.
+        if (save) await lessonSession(save).roost.quit();
     });
     events.on('new-player', async () => {
         await run.reset();
@@ -134,14 +138,7 @@ export async function mountStoryRun(shell: Shell, sky: Sky, island: StoryIsland)
         ...(!shell.params.standins && { ending })
     });
 
-    wireRunEvents(shell.events, run);
-    shell.events.on('quit', async () => {
-        // Only an explicit exit sends finds back. Walking away, the menu and
-        // a page reload leave accepted seats and pending transfers intact.
-        if (shell.save.section('gearlingLessons') !== undefined) {
-            await lessonSession(shell.save).roost.quit();
-        }
-    });
+    wireRunEvents(shell.events, run, shell.save);
     run.onChange(({ current, done }) => {
         const saved = shell.save.current();
         // A direct presenter entry may bypass pick on an empty player.

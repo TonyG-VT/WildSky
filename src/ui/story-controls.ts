@@ -4,7 +4,7 @@ import { actions } from '../game/morning/lines.json';
 import type { Shell } from '../game/shell.ts';
 import { el, picture } from './dom.ts';
 import { sayFirstGroup } from './say-first.ts';
-import { sayStory, worldAnchor, type StoryAnchor } from './story-lines.ts';
+import { sayStory, worldAnchor, type StoryLine } from './story-lines.ts';
 export { sayStory, worldAnchor, type StoryAnchor, type StoryLine } from './story-lines.ts';
 
 interface Options { readonly signal?: AbortSignal }
@@ -14,7 +14,7 @@ interface ReplyOptions extends Options {
     /** Override world displacement on a moving deck, or while another actor leads. */
     readonly walkedOn?: () => boolean;
 }
-export interface Reply { readonly id: string; readonly text: string; readonly anchor?: StoryAnchor }
+export type Reply = Omit<StoryLine, 'speaker'>;
 
 const talk = '<path d="M5 9h38v25H23l-9 7v-7H5z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>'
     + '<path d="M13 21h22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5" stroke-dasharray=".1 11"/>';

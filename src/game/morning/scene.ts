@@ -351,11 +351,15 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
                 shell.onError(String(e));
             });
     }
+    let lastFooting: ReturnType<typeof view.safeSpot> | undefined;
+    let lastHeading: number | undefined;
     function mark() {
         // An interaction can happen while balancing on an edge. Use the
         // walker's verified footing for the menu's return as well.
         const safe = view.safeSpot();
-        if (!safe) return;
+        if (!safe || (walking && lastFooting === safe && lastHeading === safe.yaw)) return;
+        lastFooting = safe;
+        lastHeading = safe.yaw;
         const [x, y, z] = safe.position;
         shell.save.markSafeSpot({ place: walking ? 'part.island' : visit, x, y, z, yaw: safe.yaw });
     }
@@ -753,6 +757,9 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         if (mapStepCuts(Math.hypot(x - prevX, y - prevY, z - prevZ), view.tookRespawn())) freshAim();
         yaw = pose.facing;
         grounded = pose.grounded;
+        // Remember verified ground for the next story or lesson write. This
+        // updates the menu's return point without writing to disk every step.
+        if (walking && grounded) mark();
         const speed = Math.hypot(pose.velocity[0], pose.velocity[2]);
         if (wasGrounded && pose.jumping) {
             jumpFromLanding ??= flumeLanding();

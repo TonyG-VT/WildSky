@@ -4,14 +4,28 @@
 // between parts (or on parts that do not set internal stops), the run publishes the next part's starting spot.
 import { getNextPlace, onNextPlaceChange, setNextPlace, type NextPlace } from '../core/next-place.ts';
 import { START_PLACE } from '../core/places.ts';
+import type { SafeSpot } from '../core/save.ts';
 import type { PartDriver, RunPartHandle } from '../core/story-run.ts';
-import type { StoryIsland } from '../game/morning/story.ts';
+import type { MorningEntry, StoryIsland } from '../game/morning/story.ts';
 import type { Shell } from '../game/shell.ts';
+import { storyPart } from './card.ts';
 import type { Part } from './part.ts';
 
 export interface PlacesPartDriver extends PartDriver {
     /** Current destination in the shared NextPlace store. */
     nextPlace(): NextPlace | null;
+}
+
+/** Keep the current story beat, including a saved reply. Only the footing
+ * changes on a return before the roost. Face the bank across the dock gap. */
+export function resumedWalk(id: string, safe: SafeSpot | null): MorningEntry | undefined {
+    if (id === 'way-in' || id === 'town') {
+        const dock = storyPart('way-in').spot!.pos;
+        const bank = storyPart('town').spot!.pos;
+        return { position: [...dock], facing: Math.atan2(bank[0] - dock[0], bank[2] - dock[2]) * 180 / Math.PI };
+    }
+    if (safe?.place !== 'part.island') return;
+    return { position: [safe.x, safe.y, safe.z], facing: safe.yaw };
 }
 
 function sameNextPlace(a: NextPlace | null, b: NextPlace | null): boolean {
@@ -47,7 +61,7 @@ export function createPlacesDriver(shell: Shell, parts: ReadonlyMap<string, Part
         async startPart(id, run: RunPartHandle) {
             const part = parts.get(id);
             if (!part) throw new Error(`story-run: no part registered for "${id}"`);
-            island?.setPart?.(id, !run.continued);
+            island?.setPart?.(id, !run.continued, run.resumed ? resumedWalk(id, shell.save.safeSpot()) : undefined);
             publishFromRun(null);
             partManagesNext = id === 'pick' || id === 'ferry' || Boolean(part.ownsNextPlace);
             const off = onNextPlaceChange((place) => {

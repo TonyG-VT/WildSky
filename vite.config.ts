@@ -34,6 +34,19 @@ export default defineConfig({
                 return tag + text;
             });
         }
+    }, {
+        // The browser paints nothing until every stylesheet the page's head links to is there, and leaves the empty white
+        // tab on the screen meanwhile. So the built page carries its own stylesheet, in the link's place, and the dark
+        // loading page shows from the page's first bytes. (The file stays too: a part that loads later may ask for it. And
+        // a stylesheet that names other files stays linked: it looks for them from where it lies.)
+        name: 'styles-in-the-page',
+        transformIndexHtml: {
+            order: 'post',
+            handler: (html, { bundle = {} }) => html.replace(/<link rel="stylesheet"[^>]*href="\.\/([^"]+)">/g, (link, name: string) => {
+                const file = bundle[name], styles = file?.type === 'asset' ? String(file.source).trim() : '';
+                return styles && !/url\(|@import|<\/style/i.test(styles) ? `<style>${styles}</style>` : link;
+            })
+        }
     }],
     define: { __AW_BUILD__: JSON.stringify(build) },
     build: {

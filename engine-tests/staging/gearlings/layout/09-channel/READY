@@ -1,0 +1,14 @@
+READY — 09-channel
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- Dry wooden water channel along x -80.900 (inside faces 56 cm apart, floor sloping down from 19.200 m at the spring gate) with all eleven site positions (seven main holes 3, 4, 6, 5, 8, 7, 9 plus spares S, X1, X2, X3) matching math FOR-THE-WORLD section 2.
+- Plain 20 cm wooden workshop blocks (ten available each time — NO Gearling friend-blocks in the channel), retractable 3 cm flush ledges leaving 15.9 cm open to light across the 21.9 cm centre cut, east board bolts (10 cm washer, 7 cm head at x -80.690), overhead crossbeams (underside 135 cm above floor at spring edge) with soft straight-down local shadow over the first 14 cm only, pull-out comparison shelf, and 1 to 12 cutter dial.
+- Site 4 (Picture 13): six plain 20 cm blocks bent around the bolt saved intact on the comparison shelf beside cutter dial 6, while the 120 cm cut board rests high at the far lip (no printed 5).
+- Site 6: exact Measure view (-81.55, F(m)+3.40, m looking at -80.90, F(m)+1.10, m at 38 deg) framing crossbeam, local shadow, east bolt, and straight row of seven plain blocks.
+- Paddle boat stays strictly ashore on the west bank (never enters the 56 cm trough, no boat delivery). Week-later stick reading is on the mill's loading platform, not in this trough.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags)
+- frames/01-site4-bent-row.jpg, frames/02-site6-beam-and-bolt.jpg (clean 1920x1080, no survey marks)

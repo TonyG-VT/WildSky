@@ -1,0 +1,7 @@
+# The digger's four game files as built on 10 December 2026, after the texture. "build.zsh digger WORK" prints the
+# same four sha256 last (with WORK's own paths). A rebuild of unchanged kit files must give these again; after a change
+# to a shared kit file that is meant to leave the digger as it was, they are the proof that it did.
+3ae7d9e70bb2dce2ab52a1f2950fe7254135cd2106f97d663efd266c00b798ea  WORK/build/digger.clips.glb    the plain copy with its clips (installed as digger.plain.glb), 14,112,988 bytes
+4f75c7de9de2f9b2390397c4d31f4c0085bd574382c688aea333ab1882db73e7  WORK/web/out/digger.glb        the web copy, 6,288,132 bytes
+189f0eb6c1ed9dfc11eaf0dcc263a7d8ce15081c920e896ecdc2d0d41c7a36ed  WORK/web/out/digger.lite.glb   the light copy, 3,468,520 bytes
+1834c5e9ec980eff9cbdf372e0ff8f805ee9ae89b14f2b616ce34b22e48abd65  WORK/build/rig-map.json        the rig map

@@ -1,0 +1,8 @@
+{
+  "what": "The digger in its design picture (Look C, the kept 900 x 800 crop): the axle buttons of the near rear, near front and far front wheels, all 70.5 mm above the floor, and the near track's end, which draws 140 px tall at the front and 126 px at the rear.",
+  "width": 900,
+  "height": 800,
+  "points_px": [[73, 584], [357, 674], [589, 614]],
+  "points_m": [[-0.183, 0.144, 0.0705], [-0.183, -0.144, 0.0705], [0.123, -0.144, 0.0705]],
+  "equal_heights_px": [140, 126]
+}

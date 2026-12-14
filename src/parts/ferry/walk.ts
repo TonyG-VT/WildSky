@@ -1,0 +1,103 @@
+import type { Point3 } from '../../core/child-pose.ts';
+import { walkInput } from '../../game/morning/walk-input.ts';
+import words from '../../game/morning/lines.json';
+import type { Shell } from '../../game/shell.ts';
+import { el } from '../../ui/dom.ts';
+import { storyPart } from '../card.ts';
+import { deckWalk } from './walk-board.mjs';
+import ammoScript from '../../../engine-tests/movement/vendor/ammo/ammo.wasm.js?url';
+import ammoWasm from '../../../engine-tests/movement/vendor/ammo/ammo.wasm.wasm?url';
+
+type ScreenPoint = { x: number; y: number } | null;
+type AmmoFactory = (options: { locateFile: () => string }) => Promise<unknown>;
+const STEP = 1 / 60;
+
+// The island loader is private to its visit. Reuse the installed factory if
+// present, but keep the ferry heap separate so a restart drops the whole world.
+async function physics() {
+    const browser = window as Window & { Ammo?: AmmoFactory };
+    if (!browser.Ammo) {
+        await new Promise<void>((resolve, reject) => {
+            const script = document.createElement('script');
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error('Ferry physics failed to load'));
+            script.src = ammoScript;
+            document.head.append(script);
+        });
+    }
+    return browser.Ammo!.call({}, { locateFile: () => ammoWasm });
+}
+
+export async function ferryWalk(shell: Shell, container: HTMLElement) {
+    const { walk, world, openGate } = deckWalk(await physics());
+    const canvas = shell.stage.device.canvas as HTMLCanvasElement;
+    const previousLabel = canvas.getAttribute('aria-label');
+    const ui = el('div', 'morning-ui ferry-walk');
+    const stick = el('div', 'morning-pad');
+    const knob = el('i', 'morning-thumb');
+    stick.append(knob);
+    const jumpButton = el('button', 'morning-jump');
+    jumpButton.type = 'button';
+    jumpButton.setAttribute('aria-label', 'Jump');
+    jumpButton.innerHTML = `<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none"
+        stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 15 18 5l10 10M18 6v18"/><path stroke="#ffda83" d="M7 30h22"/>
+    </svg>`;
+    ui.append(stick, jumpButton);
+    container.append(ui);
+    const input = walkInput(canvas, { stick, knob, jump: jumpButton }, () => shell.clock.paused);
+    canvas.setAttribute('aria-label', storyPart('ferry').heading);
+    const offPause = shell.clock.on('paused', input.reset);
+    let hornReady = false;
+    let frame = walk.step(0, input.read());
+    let remainder = 0;
+
+    function step(dt: number) {
+        let moving = false, jump = false, interact = false, skip = false;
+        remainder += dt;
+        while (remainder >= STEP - 1e-10) {
+            remainder -= STEP;
+            const sample = input.read();
+            moving ||= !!(sample.walk || sample.stick);
+            jump ||= sample.jump;
+            skip ||= !!(moving || jump || sample.turn || sample.held || sample.lookYaw || sample.lookPitch || sample.action);
+            if (hornReady && sample.action) {
+                interact = true;
+                sample.action = false;
+            }
+            frame = walk.step(STEP, sample);
+        }
+        const { facing: yaw, velocity, mode } = frame.child;
+        return {
+            frame, position: frame.drawn, yaw, mode, speed: Math.hypot(velocity[0], velocity[2]),
+            moving, jump, interact, skip, eye: frame.camera.pos, aim: frame.camera.look,
+        };
+    }
+
+    // Only one object receives a press. Both remain usable by key or the touch
+    // hand when in reach but just outside the visible picture.
+    function horn(point: ScreenPoint, near: boolean, project?: (local: Point3) => ScreenPoint) {
+        hornReady = near && frame.child.grounded;
+        if (hornReady) {
+            input.updateAction([{ id: 'horn', label: 'Give the horn a pull!', point }]);
+            return;
+        }
+        const move = walk.child.findAction();
+        input.updateAction(move?.kind === 'mantle'
+            ? [{ id: 'mantle', label: words.actions.mantle, point: project?.(move.point) ?? null }]
+            : []);
+    }
+
+    function destroy() {
+        offPause();
+        input.close();
+        ui.remove();
+        if (previousLabel === null) canvas.removeAttribute('aria-label');
+        else canvas.setAttribute('aria-label', previousLabel);
+    }
+
+    return { step, world, openGate, horn, reset: input.reset, destroy };
+}
+
+export type FerryWalk = Awaited<ReturnType<typeof ferryWalk>>;
+export type FerryFrame = ReturnType<FerryWalk['step']>;

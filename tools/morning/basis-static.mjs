@@ -62,6 +62,13 @@ export function basisWorker() {
     const source = staticBasisGlue();
     return {
         name: 'static-basis-worker',
+        // Both builds install this loader. Keep the engine's mesh order, vertex
+        // cache and callbacks. In 2.24 all meshes of a container are normally
+        // built in one synchronous map after the buffer views have resolved.
+        transform(code, id) {
+            if (!id.endsWith('/playcanvas/build/playcanvas/src/framework/parsers/glb-parser.js')) return;
+            return slicedParser(code);
+        },
         configureServer(server) {
             server.middlewares.use('/' + fileName, (_req, res) => {
                 res.setHeader('Content-Type', 'application/javascript');
@@ -72,4 +79,26 @@ export function basisWorker() {
             this.emitFile({ type: 'asset', fileName, source });
         },
     };
+}
+
+// Never modify a source file in node_modules. Only the pinned release parser
+// has been tested, so stop the build for review if that implementation changes.
+export function slicedParser(code) {
+    if (createHash('sha256').update(code).digest('hex') !== '53161ace24ae27c879c95ed51690dce7c5baf888103ad083b11bb91e06c0d02b') {
+        throw new Error('Check the mesh construction loop against this PlayCanvas version.');
+    }
+    return code
+        .replace('const createMeshes = (', 'const createMeshes = async (')
+        .replace('= createMeshes(device, gltf, bufferViewData,', '= await createMeshes(device, gltf, bufferViewData,')
+        .replace(/const meshes = valid \? gltf\.meshes\.map\(\(gltfMesh\) => \{\s*return (createMesh\([^;]+\));\s*\}\) : \[\];/, `
+            const meshes = [];
+            let budgetStart = performance.now();
+            if (valid) for (const gltfMesh of gltf.meshes) {
+                meshes.push($1);
+                if (performance.now() - budgetStart >= 6) {
+                    if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+                    else await new Promise(resolve => setTimeout(resolve, 0));
+                    budgetStart = performance.now();
+                }
+            }`);
 }

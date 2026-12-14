@@ -1,0 +1,12 @@
+{
+  "schema": "wildsky-crew-roster/1",
+  "about": "Who walks the road beside the boy, and who is already waiting at a job, in each part of the story. The game's code reads this file through src/companions/one-beside.mjs and names no friend itself. At most one friend walks the road with the boy. A second friend is active only inside a named job.",
+  "stand_in": true,
+  "stand_in_note": "The crawler on the road and the grabber at the mill are a stand-in for proof films. They are not the owner's choice. Who travels beside the boy, and how a second friend joins a job, are still open questions for the owner (open choices 1 and 2 in the Gearlings build plan of 13 December 2026). The lead fills in the real ids after the owner answers, and only the lead sets stand_in to false. 'The crawler' and 'the grabber' are card labels, not names.",
+  "periods_note": "before-roost: the first visit, before the roost. after-roost: after the roost, until the visit a story week later. week-later: the visit a story week later. Before the roost and on the week-later visit, nobody walks the road with the boy and no job has a second friend.",
+  "periods": {
+    "before-roost": { "road": "", "jobs": {} },
+    "after-roost": { "road": "crawler", "jobs": { "mill": "grabber" } },
+    "week-later": { "road": "", "jobs": {} }
+  }
+}

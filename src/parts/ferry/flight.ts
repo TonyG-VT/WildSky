@@ -1,0 +1,26 @@
+import { ferryRot, routeAt, ROUTE_LENGTH } from '../../../engine-tests/greybox/src/ferry.mjs';
+import { lerp, smooth, smoother } from '../../core/sky/vec.ts';
+import { DOCK_TIME, type Ride } from './story.ts';
+
+// The world route is measured in metres along the curve. Ease toward each
+// holding point so neither a long look round nor a quick answer can dock us.
+export function flight({ time, gust, reveal, haven, mill, dock }: Pick<Ride, 'time' | 'gust' | 'reveal' | 'haven' | 'mill' | 'dock'>) {
+    const closing = smooth(dock / (DOCK_TIME - 1.6));
+    const cruise = (ROUTE_LENGTH - 245) * (1 - Math.exp(-time / 60));
+    const clouds = lerp(cruise, ROUTE_LENGTH - 165, smoother(reveal / 15));
+    const approach = lerp(clouds, ROUTE_LENGTH - 32, smoother(haven / 13));
+    const distance = lerp(approach, ROUTE_LENGTH, closing);
+    const progress = distance / ROUTE_LENGTH;
+    const { p, heading } = routeAt(distance);
+    const yaw = lerp(heading, -90, smooth((distance - ROUTE_LENGTH + 18) / 18));
+    const hit = smooth(gust / 0.48) * (1 - smooth((gust - 0.48) / 2.35));
+    const rock = smooth(mill / 0.8) * (1 - smooth((mill - 0.8) / 2.1));
+    const sea = 1 - closing;
+    const roll = 0.95 * sea * Math.sin(time * 0.92) + 6 * hit - 2 * rock;
+    const pitch = 0.39 * sea * Math.sin(time * 1.11 + 1) + 1.5 * hit;
+    const side = (yaw - 90) * Math.PI / 180;
+    p[0] += 0.4 * hit * Math.sin(side);
+    p[1] += 0.09 * sea * Math.sin(time * 1.37) - hit * 0.12;
+    p[2] += 0.4 * hit * Math.cos(side);
+    return { position: p, rotation: ferryRot(yaw, roll, pitch), progress, gate: smooth((dock - DOCK_TIME + 1.5) / 1.1) };
+}

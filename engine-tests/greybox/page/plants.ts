@@ -18,6 +18,7 @@ import {
     VertexBuffer, VertexFormat, VertexIterator, MeshInstance,
     type AppBase, type ContainerResource, type GraphicsDevice, type Material, type RenderComponent
 } from 'playcanvas';
+import { stillCopies } from '../../../src/world/far-shadows.ts';
 
 type V3 = [number, number, number];
 type Tier = 'high' | 'low';
@@ -93,13 +94,22 @@ fn awFbm(p: vec3f) -> f32 {
 // Blender offset (sin(a+b) w, 0.7 sin(2a+1.37b) w, 0.25 sin(2a+1.37b) w) in the object's frame = glTF (x, z, -y).
 const LEAF_WGSL = /* wgsl */ `
 fn awLeaf(w: vec3f, m: mat4x4f) -> vec3f {
+    #ifdef AW_JOINED // many trees in one mesh (src/world/far-shadows.ts): a leaf's weight comes turned as its tree is
+    let sw = length(vertex_texCoord1);
+    #else
     let sw = vertex_texCoord1.x * vertex_texCoord1.y;
+    #endif
     let a = uniform.aw_pclock.x * 0.628319;
     let b = 12.566 * awFbm(w * 0.35);
     let s1 = sin(a + b);
     let s2 = sin(2.0 * a + 1.37 * b);
     let off = vec3f(s1, 0.25 * s2, -0.7 * s2) * sw;
+    #ifdef AW_JOINED
+    let turn = vertex_texCoord1 / max(sw, 1e-9);
+    return vec3f(turn.x * off.x + turn.y * off.z, off.y, turn.x * off.z - turn.y * off.x);
+    #else
     return normalize(m[0].xyz) * off.x + normalize(m[1].xyz) * off.y + normalize(m[2].xyz) * off.z;
+    #endif
 }
 `;
 // Scatter wind (scatter_wind{}): Rotate Instances in the copy's own frame about its foot by the Euler
@@ -618,6 +628,13 @@ export class Plants {
             }
         }
         kitRoot.destroy();
+        // The bushes stand still: for their far shadows, where each copy of a list can be, however far off it is now.
+        // (From here nothing else is in reach, and the first frame fills every list again.) The level shown only close
+        // up goes on casting its own: it is told of no copies.
+        const bushes = this.slots.filter((s) => s.part === 'bushes'), reach = bushes.map((s) => [s.lo, s.hi] as const);
+        for (const s of bushes) if (s.band[3] >= 1e9) { s.lo = -Infinity; s.hi = Infinity; }
+        this.rebin(this.lastBin);
+        bushes.forEach((s, i) => { stillCopies.set(s.mi, s.data.slice(0, s.band[3] >= 1e9 ? s.count * 16 : 0)); [s.lo, s.hi] = reach[i]!; });
         this.info['slots'] = this.slots.length;
         this.info['materials'] = this.materials.length;
         this.info['copies'] = Object.fromEntries(this.groups.map((g) => [g.part, 0]));

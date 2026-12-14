@@ -20,6 +20,8 @@ export interface HavenStage {
     /** Lifetime of the island. Use a child group for scenery that belongs only to your part. */
     readonly root: Entity;
     screen(entity: Entity): { x: number; y: number };
+    /** Terrain under scenery, excluding the roofs and other objects in groundAt. */
+    floor(x: number, z: number): number;
     groundAt(x: number, z: number, fromY?: number): number | null;
     /** Existing actor on a return visit, otherwise a new, featureless stand-in. */
     actor(name: CastMember): Entity;

@@ -8,6 +8,8 @@ import type { morningScene } from './scene.ts';
 import { CREW, type FollowerId, type Machine, type MorningEntry, type StoryIsland, type StoryMode } from './story.ts';
 import { el } from '../../ui/dom.ts';
 import type { Ledger, VisitId } from './adapter.ts';
+import { holdPicture } from '../../stage/first-look.ts';
+import { pipelinesAside } from '../../stage/pipelines.ts';
 import words from './lines.json';
 import './scene.css';
 
@@ -39,13 +41,30 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
         try {
             const { morningScene } = await import('./scene.ts');
             const haven = await view.takeTown();
+            // The town moves on while the visit's files come. Then its last picture lies over the visit (its words and its
+            // round map too, not the captions and the menu) until everything the visit shows can be drawn. The words and the
+            // map are painted only then, too (scene.css): the browser's own painting would wait in line behind the
+            // pipelines, and everything on the screen with it.
+            let letGo: (() => Promise<void>) | undefined;
+            const opening = { over: false, hold: async () => {
+                letGo = await holdPicture(shell.stage, 25);
+                document.body.classList.add('visit-opening');
+            } };
             try {
-                scene = await morningScene(shell, id, sky, haven, entry, mode);
+                await pipelinesAside(shell.stage, async () => {
+                    scene = await morningScene(shell, id, sky, haven, entry, mode, opening);
+                    await shell.stage.frames.waitFrames(2);
+                    // (By a link the town's own last pipelines are still being built here: this waits for those as well.)
+                }, { smooth: true, covers: true });
                 generation++;
             } catch (error) {
                 haven.root.destroy();
                 sky.hide();
                 throw error;
+            } finally {
+                document.body.classList.remove('visit-opening');
+                await letGo?.();
+                opening.over = true;
             }
         } finally {
             cover?.remove();

@@ -1,0 +1,55 @@
+{
+  "format": "nerdy-library-lock/1",
+  "entries": {
+    "rh-camera-curve": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Camera curve: smooth camera moves through keyed poses",
+      "record_sha256": "399b8513bd0afdbdc56e7cae469c265778231d030b5128e4c2fa612f7c05d63e",
+      "library_commit": "612425c909f5d3527fce7ae4aceac62886e53061",
+      "library_dirty": false,
+      "used_at": "2026-12-14T04:43:03.635Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-camera-curve/camera-curve.mjs",
+          "role": "game-ready",
+          "bytes": 6892,
+          "sha256": "4a2253adc8f3b260e4fc19e5cb6625173674c4f586fe40b3a869f1b3c1b55b78",
+          "from": "library:entries/rh-camera-curve/files/camera-curve.mjs"
+        }
+      ]
+    },
+    "rh-camera-motion": {
+      "version": "1.0.0",
+      "kind": "code",
+      "title": "Camera motion check: turn, jolt and lens numbers from a camera log",
+      "record_sha256": "ac550d8d1830abd1feb5508cc1f550e6a386ccd52a2e8811e4bb4e72627387e2",
+      "library_commit": "612425c909f5d3527fce7ae4aceac62886e53061",
+      "library_dirty": false,
+      "used_at": "2026-12-14T04:43:04.110Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/rh-camera-motion/camera-motion.mjs",
+          "role": "game-ready",
+          "bytes": 11278,
+          "sha256": "7499d35efc7df987ffe7ff5728d62ecb36fe68e6fce0aafa8af19ebfab805f9b",
+          "from": "library:entries/rh-camera-motion/files/camera-motion.mjs"
+        }
+      ]
+    }
+  }
+}

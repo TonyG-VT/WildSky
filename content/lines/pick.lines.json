@@ -1,0 +1,166 @@
+{
+ "format": "story-room/lines@1",
+ "scene": "title",
+ "lines": [
+  {
+   "id": "0.03",
+   "speaker": "voice",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "Start.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.03",
+   "rev": 1,
+   "direction": {
+    "feeling": "plain, friendly"
+   }
+  },
+  {
+   "id": "0.04",
+   "speaker": "voice",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "New game.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.04",
+   "rev": 1,
+   "direction": {
+    "feeling": "plain, friendly"
+   }
+  },
+  {
+   "id": "0.05",
+   "speaker": "voice",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "Keep playing.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.05",
+   "rev": 1,
+   "direction": {
+    "feeling": "plain, friendly"
+   }
+  },
+  {
+   "id": "0.06",
+   "speaker": "voice",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "Settings.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "plain, friendly"
+   }
+  },
+  {
+   "id": "0.07",
+   "speaker": "voice",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "Who will you be?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.07",
+   "rev": 1,
+   "direction": {
+    "feeling": "plain, friendly"
+   }
+  },
+  {
+   "id": "0.08a",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "Hi!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.08a",
+   "rev": 1,
+   "direction": {
+    "feeling": "friendly"
+   }
+  },
+  {
+   "id": "0.08b",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "Hey.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.08b",
+   "rev": 1,
+   "direction": {
+    "feeling": "friendly"
+   }
+  },
+  {
+   "id": "0.08c",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "Hello!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.08c",
+   "rev": 1,
+   "direction": {
+    "feeling": "friendly"
+   }
+  },
+  {
+   "id": "0.08d",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "Hiya!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.08d",
+   "rev": 1,
+   "direction": {
+    "feeling": "friendly"
+   }
+  },
+  {
+   "id": "0.08e",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "title",
+   "text": "Good morning!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "0.08e",
+   "rev": 1,
+   "direction": {
+    "feeling": "friendly"
+   }
+  }
+ ]
+}

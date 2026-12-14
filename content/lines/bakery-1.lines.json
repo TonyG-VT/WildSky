@@ -1,0 +1,70 @@
+{
+ "format": "story-room/lines@1",
+ "scene": "bakery-1",
+ "lines": [
+  {
+   "id": "5.01",
+   "speaker": "plum",
+   "intent": "dialogue",
+   "scene": "bakery-1",
+   "text": "My oven's stone cold! See that thread? It's gone dark. And my buns are waiting to go in.",
+   "example": {},
+   "note": "source: 9 Dec script; aliases: plum.alone.01",
+   "facts": [],
+   "source": "writer",
+   "group": "5.01",
+   "rev": 1,
+   "direction": {
+    "feeling": "patient, mildly fed up"
+   }
+  },
+  {
+   "id": "5.02",
+   "speaker": "plum",
+   "intent": "dialogue",
+   "scene": "bakery-1",
+   "text": "Look who's following you! Rafi's been hunting everywhere for those.",
+   "example": {},
+   "note": "source: 9 Dec script; aliases: plum.followers.01",
+   "facts": [],
+   "source": "writer",
+   "group": "5.02",
+   "rev": 1,
+   "direction": {
+    "feeling": "pleased for Rafi"
+   }
+  },
+  {
+   "id": "5.03",
+   "speaker": "plum",
+   "intent": "dialogue",
+   "scene": "bakery-1",
+   "text": "So that's what was thumping on my roof! I thought it was pigeons again!",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .18211 + roost NEEDS-RECORDING; aliases: plum.roof.01",
+   "facts": [],
+   "source": "writer",
+   "group": "5.03",
+   "rev": 1,
+   "direction": {
+    "feeling": "amused, looking up at his ceiling"
+   }
+  },
+  {
+   "id": "5.04",
+   "speaker": "plum",
+   "intent": "dialogue",
+   "scene": "bakery-1",
+   "text": "I heard the bell! They're all home now? Good, no more clanking sounds on the roof while I bake!",
+   "example": {},
+   "note": "Owner edit; flag 'while I bake' with cold oven for owner review; source: doc-now.xml .18344; aliases: plum.after.01",
+   "facts": [],
+   "source": "writer",
+   "group": "5.04",
+   "rev": 1,
+   "direction": {
+    "feeling": "glad, laughing"
+   }
+  }
+ ]
+}

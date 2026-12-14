@@ -1,0 +1,150 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "frames": [
+    {
+      "name": "01-station1-tractor-tangle",
+      "picture": "frames/01-station1-tractor-tangle.jpg",
+      "things": {
+        "st1.flat.belt": {
+          "x": 994.1,
+          "y": 472.8,
+          "rx": 213.7,
+          "ry": 167.3
+        },
+        "st1.tractor": {
+          "x": 985.3,
+          "y": 466.4,
+          "rx": 103.3,
+          "ry": 75.8
+        },
+        "st1.rack.table": {
+          "x": 1189.2,
+          "y": 644.2,
+          "rx": 205.9,
+          "ry": 176.8
+        },
+        "st1.tangled.bead": {
+          "x": 1037.6,
+          "y": 494.1,
+          "rx": 23.5,
+          "ry": 24.5
+        },
+        "st1.dial": {
+          "x": 1221.6,
+          "y": 692.4,
+          "rx": 31.3,
+          "ry": 45.5
+        },
+        "st1.tray": {
+          "x": 1397,
+          "y": 681.4,
+          "rx": 124.6,
+          "ry": 88.2
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "02-station2-sunny-dusk",
+      "picture": "frames/02-station2-sunny-dusk.jpg",
+      "things": {
+        "st2.sailcloth.hood": {
+          "x": 1039.4,
+          "y": 438.6,
+          "rx": 230.5,
+          "ry": 111.6
+        },
+        "st2.in.bead.1": {
+          "x": 1323.5,
+          "y": 476.8,
+          "rx": 22.5,
+          "ry": 26.5
+        },
+        "st2.flat.belt": {
+          "x": 690.4,
+          "y": 494.6,
+          "rx": 212.4,
+          "ry": 189.6
+        },
+        "st2.sunny": {
+          "x": 1314.5,
+          "y": 671.3,
+          "rx": 87.6,
+          "ry": 147.3
+        },
+        "st2.tractor": {
+          "x": 477.5,
+          "y": 639.4,
+          "rx": 125.3,
+          "ry": 108.8
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "03-station3-test-strip",
+      "picture": "frames/03-station3-test-strip.jpg",
+      "things": {
+        "st3.sailcloth.hood": {
+          "x": 962.8,
+          "y": 389.2,
+          "rx": 127.1,
+          "ry": 72.3
+        },
+        "st3.flat.belt": {
+          "x": 807.7,
+          "y": 392.9,
+          "rx": 119.9,
+          "ry": 101.3
+        },
+        "test.strip.bench": {
+          "x": 1124.5,
+          "y": 729.4,
+          "rx": 167,
+          "ry": 123.5
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    }
+  ]
+}

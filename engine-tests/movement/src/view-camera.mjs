@@ -31,6 +31,9 @@ const CLOSE_CLEAR = 0.66;
 const CAM_MASK = SOLIDS | G.CAMERA_ONLY;
 const EYE_ACCEL = 220; // m/s². At 60 Hz a step can change by 6.11 cm.
 const LOOK_SPEED = 119; // degrees/s, including simultaneous pan and tilt
+// The body's own turn and the return behind the child share this ceiling.
+// The body is not slowed. A return that would stack past it waits.
+const SHARED = 180;
 
 export class ViewCamera {
     constructor(world, opts = {}) {
@@ -155,8 +158,21 @@ export class ViewCamera {
         this.eyeVelocity = null;
         this.dragging = false;
         this.holdOutside = false;
+        this.orbitYaw = null;
+        this.headingStep = 0;
+        this.rimEye = null;
+        this.rimGround = null;
+        this.pitHold = false;
+        this.pitLatch = false;
+        this.feetHigh = null;
         this.shoulderTime = 0;
         this.clearTime = 0;
+        this.travelDelay = 0;
+        this.travelFollow = false;
+        this.releaseHold = 0;
+        this.gradeY = l[1];
+        this.passing = 0;
+        this.panRate = null;
         this.hy = l[1];
         this.hv = 0;
         this.dist = Math.hypot(this.o.distance, this.o.height - this.o.look);
@@ -1183,12 +1199,90 @@ export class ViewCamera {
         return false;
     }
 
+    // A corner or a shaft with open sky. Two close walls are enough: the cove
+    // is a slot, not a closed room. A roof keeps this quiet.
+    hemmedIn(eye) {
+        let near = 0;
+        const reach = 0.75;
+        for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const end = [eye[0] + x * reach, eye[1], eye[2] + z * reach];
+            if (this.w.ray(eye, end, CAM_MASK).hit) near++;
+        }
+        const up = this.w.ray(eye, [eye[0], eye[1] + 3, eye[2]], CAM_MASK);
+        return near >= 2 && !up.hit;
+    }
+
+    // The cove is a slot. Following the child down puts the lens in the rock.
+    // Ease back to the last open eye, close enough to see down the shaft.
+    // The tablet's own follow is left alone.
+    stayOutsidePit(pos, target, dt) {
+        if (target.touchFollow || target.onStairs || target.climbing || !this.pose || typeof this.w.ray !== 'function') {
+            this.rimEye = null;
+            this.rimGround = null;
+            this.pitHold = false;
+            this.pitLatch = false;
+            this.feetHigh = null;
+            return pos;
+        }
+        const feetY = target.pos[1];
+        if (this.feetHigh == null || feetY > this.feetHigh - 0.15) this.feetHigh = feetY;
+        if (!(target.fallSpeed > 0.35) && feetY > this.feetHigh - 0.7 && !this.pitLatch) return pos;
+        const feet = target.pos;
+        const chest = [feet[0], feet[1] + 0.9, feet[2]];
+        const down = this.w.ray([pos[0], pos[1] + 0.05, pos[2]], [pos[0], pos[1] - 5, pos[2]], CAM_MASK);
+        const ground = down.hit && down.normal[1] > 0.4 ? down.point[1] : null;
+        const feetOnIt = ground != null && feet[1] > ground - 0.45 && feet[1] < ground + 1.2;
+        const above = pos[1] - feet[1];
+        if (feetOnIt && above > 1.05 && above < 4.5 && !this.hemmedIn(chest)) {
+            this.rimEye = pos.slice();
+            this.rimGround = ground;
+        }
+        const dropped = this.rimGround != null && feet[1] < this.rimGround - 1.05;
+        const pit = this.hemmedIn(chest) || this.hemmedIn(pos);
+        if (dropped && pit) this.pitLatch = true;
+        if (!dropped) this.pitLatch = false;
+        if (!this.rimEye || !this.pitLatch) {
+            this.pitHold = false;
+            return pos;
+        }
+        this.pitHold = true;
+        const y = this.rimEye[1];
+        const flatX = this.rimEye[0] - feet[0], flatZ = this.rimEye[2] - feet[2];
+        const fl = Math.hypot(flatX, flatZ) || 1;
+        const dirX = flatX / fl, dirZ = flatZ / fl;
+        const sees = (eye) => !this.w.ray(eye, chest, CAM_MASK).hit
+            && !(this.w.depth && this.w.depth(eye, this.o.radius, this.o.radius * 2, CAM_MASK) > 0);
+        let want = null;
+        for (const back of [2.8, 2.2, 1.6, 1.15, 0.75, 0.45]) {
+            const cand = [feet[0] + dirX * back, y, feet[2] + dirZ * back];
+            if (sees(cand)) { want = cand; break; }
+        }
+        if (!want) want = this.rimEye.slice();
+        const prevStep = this.eyeVelocity ? mul(this.eyeVelocity, dt) : [0, 0, 0];
+        const toward = sub(want, this.pose.pos);
+        const room = len(toward);
+        const wantStep = room < 1e-5 ? [0, 0, 0]
+            : mul(toward, Math.min(1, PULL_SPEED * dt / room));
+        let delta = sub(wantStep, prevStep);
+        if (len(delta) > 0.05) delta = mul(delta, 0.05 / len(delta));
+        const next = add(this.pose.pos, add(prevStep, delta));
+        if (this.w.sweepSphere(this.pose.pos, next, this.o.radius, CAM_MASK).hit) return this.pose.pos;
+        return next;
+    }
+
     // With a projecting tool behind the child there may be no room
     // on the rear line. Take the closest reachable arc from the LAST
     // clear bearing, and let the usual follow reclaim it on the way out.
     roomToTurn(goal, look, feet, dt) {
-        const distance = 1.92;
-        if (this.bodyFlat(goal, look) >= distance) return goal;
+        const reach = this.bodyFlat(goal, look);
+        if (reach >= 1.92) return goal;
+        // A wide replacement arc can put a guide between the child and
+        // the eye as the player backs up. Keep the shorter swept shoulder
+        // available while a person is within reach of that arc.
+        const nearPerson = this.travelFollow && this.w.bodies?.some(body =>
+            body.tag === 'person' && !body.off && len(sub(body.pos, look)) < 2.6);
+        const distance = nearPerson ? 1 : 1.92;
+        if (reach >= distance) return goal;
         // Under a beam the low view is deliberate. Override it only for a
         // drawn obstruction. In an open alley use the clear shoulder first.
         if (this.lowMix > 0.05 && this.bodyFlat(this.pose.pos, feet) < 1.2 && !this.w.contactsOf(
@@ -1269,6 +1363,20 @@ export class ViewCamera {
                 const lift = Math.min(0.22, 0.58 * (1 - bank.fraction));
                 const higher = add(goal, [0, lift, 0]);
                 if (!this.w.sweepSphere(look, higher, this.o.radius, CAM_MASK).hit) goal = higher;
+            }
+        }
+        // Filter the change in ground height, leaving the shoulder, steering
+        // and boom springs independent. Retain the solved eye in tight spaces.
+        this.gradeY = this.travelFollow ? this.gradeY + (feet[1] - this.gradeY) * (1 - Math.exp(-13 * dt)) : feet[1];
+        if (this.travelFollow && flat > 2.5 && !this.fallLedge) {
+            const lag = clamp(this.gradeY - feet[1], -0.09, 0.09) * clamp((flat - 2.5) / 0.8, 0, 1);
+            if (Math.abs(lag) > 1e-6) {
+                // A wall slide may carry the last eye forward for many ticks.
+                // Apply lag once, relative to the full-height target.
+                const rest = feet[1] + this.o.height;
+                const shift = clamp(rest + lag - goal[1], Math.min(0, lag), Math.max(0, lag));
+                const eased = add(goal, [0, shift, 0]);
+                if (!this.w.sweepSphere(look, eased, this.o.radius, CAM_MASK).hit) goal = eased;
             }
         }
         const wanted = sub(goal, from);
@@ -1370,23 +1478,40 @@ export class ViewCamera {
         const oldPitch = Math.atan2(before[1], Math.hypot(before[0], before[2]));
         const flat = Math.hypot(wanted[0], wanted[2]);
         const pitch = Math.atan2(wanted[1], flat);
-        const tilt = BEAM_LEVEL_SPEED * DEG * dt;
+        // While the eye waits above a pit, spend the picture cap on the look down.
+        const tilt = (this.pitHold ? SHARED : BEAM_LEVEL_SPEED) * DEG * dt;
         const nextPitch = clamp(pitch, oldPitch - tilt, oldPitch + tilt);
         const yaw = Math.atan2(before[0], before[2]) / DEG;
         const pan = angleBetween(yaw, Math.atan2(wanted[0], wanted[2]) / DEG);
         // dot(old, new) = sin(p)sin(q) + cos(p)cos(q)cos(pan).
         // Reserve the pitch change for framing, then spend the remaining
         // angle on pan without changing the height of the aim.
-        const cosPan = (Math.cos(LOOK_SPEED * DEG * dt) - Math.sin(oldPitch) * Math.sin(nextPitch))
+        // A collision slide keeps the 119°/s picture cap. A return the orbit
+        // was allowed to make can be followed, up to the shared ceiling.
+        const rate = dt > 0 ? Math.abs(this.headingStep) / dt : LOOK_SPEED;
+        const allowed = this.settling ? Math.min(SHARED, Math.max(LOOK_SPEED, rate)) : LOOK_SPEED;
+        const cosPan = (Math.cos(allowed * DEG * dt) - Math.sin(oldPitch) * Math.sin(nextPitch))
             / Math.max(1e-8, Math.cos(oldPitch) * Math.cos(nextPitch));
         const limit = Math.acos(clamp(cosPan, -1, 1)) / DEG;
-        if (Math.abs(pan) <= limit && nextPitch === pitch) return aim;
-        const direction = dirOf(yaw + clamp(pan, -limit, limit));
+        let step = pan;
+        if (this.travelFollow && !this.fallLedge && !this.pitHold && flat > 1.5) {
+            // Feed steering straight through. Only a correction made by the
+            // collision solver trails the requested bearing. Brake the lens
+            // before it reaches that bearing so it doesn't snap to a stop.
+            const error = pan - this.headingStep;
+            const request = this.headingStep + error * (1 - Math.exp(-16 * dt));
+            const prior = this.panRate === null ? this.headingStep : this.panRate * dt;
+            const change = 1050 * dt * dt;
+            step = clamp(request, prior - change, prior + change);
+            this.panRate = clamp(step, -limit, limit) / dt;
+        } else this.panRate = null;
+        if (Math.abs(step - pan) < 1e-8 && Math.abs(pan) <= limit && nextPitch === pitch) return aim;
+        const direction = dirOf(yaw + clamp(step, -limit, limit));
         return [pos[0] + flat * direction[0], pos[1] + flat * Math.tan(nextPitch), pos[2] + flat * direction[2]];
     }
 
-    /** One drawn frame. target: { pos (drawn feet, world), yaw (world), moving, turning, frame, framePose };
-     * input: { lookYaw, lookPitch } in degrees since the last frame, held (a mouse button is down on the picture). */
+    /** One fixed tick. target: { pos (drawn feet, world), yaw (world), moving, turning, frame, framePose };
+     * input: { lookYaw, lookPitch } in degrees since the last tick, held (a mouse button is down on the picture). */
     update(dt, target, input = {}) {
         const o = this.o;
         const F = target.frame;
@@ -1420,6 +1545,7 @@ export class ViewCamera {
 
         // behind the child: follow its own (smooth) turning exactly; a facing that jumps (faster than o.follow) is
         // eased round to instead, so it never jumps the picture
+        const baseBefore = this.baseYaw;
         const dChar = this.charPrev === null ? 0 : angleBetween(this.charPrev, charYaw);
         this.charPrev = charYaw;
         if (Math.abs(dChar) <= o.follow * dt) this.baseYaw = wrapDeg(this.baseYaw + dChar);
@@ -1429,10 +1555,13 @@ export class ViewCamera {
             this.baseYaw = wrapDeg(this.baseYaw + b.step);
             this.baseVel = b.vel;
         }
+        const bodyStep = angleBetween(baseBefore, this.baseYaw);
 
         // the player's look, only while a mouse button is held on the picture
         const base = Math.atan2(o.height - o.look, o.distance) / DEG;
         const held = Boolean(input.held);
+        const lookBefore = this.lookYaw;
+        const tiltBefore = this.tilt;
         if (input.lookYaw) this.lookYaw = wrapDeg(this.lookYaw + input.lookYaw);
         if (input.lookPitch) this.tilt = clamp(this.tilt + input.lookPitch, -o.up - base, o.down - base);
         if (target.touchFollow || held || input.lookYaw || input.lookPitch) { this.settling = false; this.lookVel = 0; this.tiltVel = 0; }
@@ -1440,22 +1569,68 @@ export class ViewCamera {
         else if ((target.moving || target.turning) && (this.lookYaw !== 0 || this.tilt !== 0)) this.settling = true;
         if (this.settling) {
             const y = this.ease(angleBetween(this.lookYaw, 0), this.lookVel, dt);
-            this.lookYaw = wrapDeg(this.lookYaw + y.step);
-            this.lookVel = y.vel;
             const t = this.ease(-this.tilt, this.tiltVel, dt);
-            this.tilt += t.step;
-            this.tiltVel = t.vel;
+            let s = y.step;
+            let pStep = t.step;
+            const cap = SHARED * dt;
+            if (dt > 0) {
+                const lo = Math.max(-cap, -cap - bodyStep);
+                const hi = Math.min(cap, cap - bodyStep);
+                s = lo <= hi ? clamp(s, lo, hi) : 0;
+                const heading0 = wrapDeg(baseBefore + lookBefore);
+                const pitch0 = base + tiltBefore;
+                const gazeOf = (k) => {
+                    const a = this.direction(heading0, pitch0);
+                    const b = this.direction(wrapDeg(heading0 + bodyStep + s * k), pitch0 + pStep * k);
+                    return Math.acos(clamp(dot(a, b), -1, 1)) / DEG;
+                };
+                let k = 1;
+                if (gazeOf(1) > cap + 1e-4) {
+                    let loK = 0, hiK = 1;
+                    for (let i = 0; i < 12; i++) {
+                        const mid = (loK + hiK) / 2;
+                        if (gazeOf(mid) > cap) hiK = mid;
+                        else loK = mid;
+                    }
+                    k = loK;
+                    s *= k;
+                    pStep *= k;
+                }
+                const clamped = Math.abs(s - y.step) > 1e-6 || Math.abs(pStep - t.step) > 1e-6;
+                this.lookVel = clamped ? s / dt : y.vel;
+                this.tiltVel = clamped ? pStep / dt : t.vel;
+            } else {
+                this.lookVel = y.vel;
+                this.tiltVel = t.vel;
+            }
+            this.lookYaw = wrapDeg(this.lookYaw + s);
+            this.tilt += pStep;
             if (this.lookYaw === 0 && this.tilt === 0 && this.lookVel === 0 && this.tiltVel === 0) this.settling = false;
         }
+        const orbitNow = wrapDeg(this.baseYaw + this.lookYaw);
+        this.headingStep = this.orbitYaw == null ? 0 : angleBetween(this.orbitYaw, orbitNow);
+        this.orbitYaw = orbitNow;
 
         const yaw = wrapDeg(this.baseYaw + this.lookYaw);
         // looking up, the aim rises to 0.9 m above the chest (above the head), so the child sits low in the picture
         // and the view past it is open; at the default tilt it stays on the chest
         const upShare = clamp(-this.tilt / (o.up + base), 0, 1);
-        const lookL = [l[0], this.hy + o.look + 0.9 * upShare, l[2]];
+        // Above a pit the smoothed height is still on the rim. Aim at the child.
+        const aimFeet = this.pitHold ? l[1] : this.hy;
+        const lookL = [l[0], aimFeet + o.look + 0.9 * upShare, l[2]];
         const pitch0 = base + this.tilt;
         const full = Math.hypot(o.distance, o.height - o.look);
         const first = !this.pose;
+        // Reserve the existing orbit for touch, free look, moving platforms
+        // and the landing transition. All timers here run on simulation time.
+        this.travelDelay = target.jumping || target.fallSpeed || target.climbing ? 0.35 :
+            Math.max(0, this.travelDelay - dt);
+        this.travelFollow = target.sharedHeight && !target.touchFollow && fid === 'world' &&
+            !first && dt > 0 && !this.travelDelay && !this.pitHold && !held && !this.settling &&
+            !this.lookYaw && !this.tilt && (target.moving || this.travelFollow);
+        const passing = this.travelFollow && !target.turning ? 1 : 0;
+        this.passing = this.travelFollow ? this.passing + clamp(passing - this.passing, -5 * dt, 5 * dt) : 0;
+        if (!this.travelFollow) this.panRate = null;
         this.frames = (this.frames ?? 0) + Number(dt > 0);
         this.raisedCover = false;
         const lookW = toWorld(lv, lookL);
@@ -1501,7 +1676,14 @@ export class ViewCamera {
         // Raise the available distance slowly, and cap actual radial speed both
         // ways. These quantities are per second, independent of drawing rate.
         const outSpeed = roomy ? 3.3 : 1.65;
-        this.releaseLimit = Math.min(preferred, this.releaseLimit + outSpeed * dt);
+        // Don't start extending into each small gap between posts. A new
+        // obstruction still tightens the limit immediately.
+        if (!this.travelFollow || resting) this.releaseHold = 0;
+        else if (preferred < this.releaseLimit - 0.01) this.releaseHold = 0.16;
+        else this.releaseHold = Math.max(0, this.releaseHold - dt);
+        if (!this.releaseHold || preferred < this.releaseLimit) {
+            this.releaseLimit = Math.min(preferred, this.releaseLimit + outSpeed * dt);
+        }
         const error = this.releaseLimit - this.dist;
         const pullSpeed = this.fallLedge ? 9 : PULL_SPEED;
         const wantedSpeed = clamp(error * 10, -pullSpeed, outSpeed);
@@ -1776,7 +1958,7 @@ export class ViewCamera {
             // shoulder. Keep the fall and sight safeguards on a blocked shot.
             const direct = aimed && !target.fallSpeed && !this.holdOutside &&
                 (!this.w.hasCameraFaces || !this.sightBlocked(pos, target.pos));
-            if (!grab && !direct) pos = this.followStep(pos, lookW, target, dt, held || this.settling || aimed);
+            if (!grab && !direct) pos = this.stayOutsidePit(this.followStep(pos, lookW, target, dt, held || this.settling || aimed), target, dt);
             this.eyeVelocity = grab ? null : mul(sub(pos, this.pose.pos), 1 / dt);
         }
         // Compose from the eye that actually cleared the wall. The radial
@@ -1801,7 +1983,8 @@ export class ViewCamera {
         const reach = eyeDistance > 2.8 ? (this.openReach || 0) : 0;
         const panLimit = baseLimit + (openLimit - baseLimit) * reach;
         const flank = freeShoulder ? this.flank : 0;
-        const desiredPan = sightPan * (1 - Math.abs(flank)) + panLimit * flank;
+        const shoulderPan = sightPan * (1 - Math.abs(flank)) + panLimit * flank;
+        const desiredPan = (1 - this.passing * 0.75) * shoulderPan;
         const frameWall = Math.abs(flank) > 0.001;
         const turnStep = this.pose ? Math.abs(wrapDeg(heading - this.pose.yaw)) * DEG : 0;
         const panStep = 1.08 * dt + Math.min(1.4, eyeDistance) * turnStep;
@@ -1828,7 +2011,7 @@ export class ViewCamera {
         const chest = focus[1] - (manualAim ? 0 : 0.22 * clamp(1 - horizontal / o.distance, 0, 1));
         const torsoPitch = Math.atan2(pos[1] - chest, Math.max(horizontal, 0.001)) / DEG;
         let lensPitch = manualAim ? pitch0 : torsoPitch;
-        if (!manualAim && torsoPitch > 20) lensPitch = 20 + 4 * (1 - Math.exp(-(torsoPitch - 20) / 4));
+        if (!manualAim && torsoPitch > 20 && !this.pitHold) lensPitch = 20 + 4 * (1 - Math.exp(-(torsoPitch - 20) / 4));
         if (!manualAim && torsoPitch < -5) lensPitch = -5 - 5 * (1 - Math.exp((torsoPitch + 5) / 5));
         if (!manualAim && this.lowMix > 0.001) {
             // Frame the workshop model’s 1.46 m head marker from the swept eye.
@@ -1844,8 +2027,10 @@ export class ViewCamera {
         if (!manualAim && (this.lowMix > 0.001 || this.coverPitch !== null || rawLookUp)) {
             const desired = lensPitch;
             const previous = this.coverPitch ?? (this.pose ? -this.pose.pitch : desired);
-            if (dt > 0 && this.pose)
-                lensPitch = clamp(lensPitch, previous - BEAM_LEVEL_SPEED * dt, previous + BEAM_LEVEL_SPEED * dt);
+            if (dt > 0 && this.pose) {
+                const coverRate = this.pitHold ? SHARED : BEAM_LEVEL_SPEED;
+                lensPitch = clamp(lensPitch, previous - coverRate * dt, previous + coverRate * dt);
+            }
             lensPitch = Math.max(lensPitch, -LOOK_UP_CAP);
             const catchingUp = Math.abs(lensPitch - desired) > 0.01;
             this.coverPitch = this.lowMix > 0.001 || catchingUp ? lensPitch : null;
@@ -1924,7 +2109,7 @@ export class ViewCamera {
         }
         // Boot framing can be computed at an unobstructed goal on
         // the opposite side of a corner. Refit at the actual eye first.
-        if (!manualAim && !this.fallLedge && eyeDistance < 2.3 && this.lowMix < 0.05) {
+        if (!manualAim && !this.fallLedge && !this.pitHold && eyeDistance < 2.3 && this.lowMix < 0.05) {
             const top = Math.atan2(pos[1] - target.pos[1] - 1.46, Math.max(0.01, this.bodyFlat(pos, target.pos)));
             const bottom = Math.atan2(pos[1] - target.pos[1], Math.max(0.01, this.bodyFlat(pos, target.pos)));
             const field = Math.atan(0.82 * Math.tan(o.fov * DEG / 2));
@@ -1934,7 +2119,8 @@ export class ViewCamera {
         // finished pitch through the same 96°/s limit, both ways.
         if (!manualAim && this.pose && dt > 0) {
             const previous = -this.pose.pitch - (this.fallAim || 0);
-            lensPitch = clamp(lensPitch, previous - BEAM_LEVEL_SPEED * dt, previous + BEAM_LEVEL_SPEED * dt);
+            const pitchRate = this.pitHold ? SHARED : BEAM_LEVEL_SPEED;
+            lensPitch = clamp(lensPitch, previous - pitchRate * dt, previous + pitchRate * dt);
         }
         if (!manualAim) lensPitch = Math.max(lensPitch, -LOOK_UP_CAP);
         const lensLook = Math.abs(torsoPitch - lensPitch) < 1e-8 ?

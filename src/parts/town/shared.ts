@@ -14,7 +14,8 @@ import { StaleSaveError } from '../../core/save.ts';
 import type { Shell } from '../../game/shell.ts';
 import { TOWN_LINE_IDS, type TownLineId } from './lines.ts';
 import { createBeaReplyPrompt, type BeaReplyPrompt } from './prompt.ts';
-import { createTownStage, type TownStage } from './stage.ts';
+import { createTownStage, type TownFramingSpeaker, type TownStage } from './stage.ts';
+import type { GlanceFramingMeasurement } from './framing.ts';
 import {
     DEFAULT_TOWN_CONTEXT,
     INITIAL_ZONES,
@@ -82,6 +83,8 @@ export interface TownSharedService {
     reset(): void;
     /** Current observable snapshot for tests and sibling parts. */
     state(): TownSnapshot;
+    /** Measures exact projected bounds of the boy and speaker on the live rendered camera against the caption box. */
+    measureFraming(speaker: TownFramingSpeaker): GlanceFramingMeasurement | null;
 }
 
 export interface TownController extends TownSharedService {
@@ -301,9 +304,9 @@ export function createTownController(shell: Shell): TownController {
             if (!stillInOpeningLane() || !(await waitBeat(INTER_LINE_BEAT_MS, signal))) return;
             if (!(await speakLine(TOWN_LINE_IDS.rafiWaving, 'rafi', signal))) return;
             if (!stillInOpeningLane() || !(await waitBeat(INTER_LINE_BEAT_MS, signal))) return;
-            // Show Mara high on the scaffold (<= 5 s, skippable, player still walks freely).
+            // Show Mara high on the scaffold (<= 5 s, skippable, framing the boy with the speaker).
             if (flatDistance(lastPos, TOWN_SPOTS.roostFront) > 5.0) {
-                stage?.startLookGlance('mara-scaffold', [TOWN_SPOTS.millMara[0], TOWN_SPOTS.millMara[1] + 1.1, TOWN_SPOTS.millMara[2]], 3.8);
+                stage?.startLookGlance('mara-scaffold', TOWN_SPOTS.millMara, 3.8);
             }
             if (!(await speakLine(TOWN_LINE_IDS.maraWelcome, 'mara', signal))) return;
             if (!stillInOpeningLane() || !(await waitBeat(INTER_LINE_BEAT_MS, signal))) return;
@@ -319,7 +322,7 @@ export function createTownController(shell: Shell): TownController {
         if (speakingLine !== null || speechAbort !== null) return false;
         let completed = false;
         await runSpeech(async (signal) => {
-            stage?.startLookGlance('mara-scaffold', [TOWN_SPOTS.millMara[0], TOWN_SPOTS.millMara[1] + 1.1, TOWN_SPOTS.millMara[2]], 3.8);
+            stage?.startLookGlance('mara-scaffold', TOWN_SPOTS.millMara, 3.6);
             const ok = await speakLine(TOWN_LINE_IDS.maraSolo, 'mara', signal);
             if (!ok) return;
             completed = true;
@@ -336,7 +339,7 @@ export function createTownController(shell: Shell): TownController {
         let completed = false;
         await runSpeech(async (signal) => {
             stage?.setMaraPinned(true);
-            stage?.startLookGlance('mara-scaffold', [TOWN_SPOTS.millMara[0], TOWN_SPOTS.millMara[1] + 1.1, TOWN_SPOTS.millMara[2]], 3.8);
+            stage?.startLookGlance('mara-scaffold', TOWN_SPOTS.millMara, 3.8);
             const ok = await speakLine(TOWN_LINE_IDS.maraAfter, 'mara', signal);
             if (!ok) return;
             completed = true;
@@ -362,7 +365,7 @@ export function createTownController(shell: Shell): TownController {
             if (phase === 'before-finds') {
                 playSoundSafe('orin-clock-click', 0.9);
                 stage?.pulseClockClick();
-                stage?.startLookGlance('orin-clock-mill', TOWN_SPOTS.clockTowerLook, 3.6);
+                stage?.startLookGlance('orin-clock-mill', TOWN_SPOTS.orin, 3.6);
             }
             const ok = await speakLine(lineId, 'orin', signal);
             if (!ok) return;
@@ -599,10 +602,16 @@ export function createTownController(shell: Shell): TownController {
                     maraPinned: false,
                     scaffoldBarrierVisible: false,
                     activeGlance: null,
+                    glanceWeight: 0,
+                    lastGlanceCancelMs: null,
                     rafiPosition: null,
                 },
                 spoken: spoken.slice(),
             };
+        },
+
+        measureFraming(speaker) {
+            return stage?.measureFraming(speaker) ?? null;
         },
 
         dispose() {

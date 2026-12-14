@@ -61,15 +61,52 @@ async function runTownCheck(tier: 'high' | 'low', graphics: 'webgpu' | 'webgl2')
         const posAfterWalk = await g<number[]>('g => g.morning.read().position');
         expect(Math.hypot(posAfterWalk[0] - posBeforeWalk[0], posAfterWalk[2] - posBeforeWalk[2])).toBeGreaterThan(0.2);
 
-        // Let the full 3.01-3.05 exchange finish on the game clock (~40.7 s estimated pace).
-        for (let i = 0; i < 65; i++) {
+        // Wait for Mara 3.03 glance, measure projected bounds of boy + Mara, and verify pointer look-drag returns camera <= 400 ms.
+        for (let i = 0; i < 45; i++) {
+            await advance(500);
+            if ((await g<string | null>('g => g.captions().line')) === 'town.3.03') break;
+        }
+        expect(await g<string | null>('g => g.captions().line')).toBe('town.3.03');
+        await advance(850);
+        await page.evaluate(() => (window as any).__game.waitFrames(2));
+        expect(await g<string | null>('g => g.town.state().stage.activeGlance')).toBe('mara-scaffold');
+        expect(await g<number>('g => g.town.state().stage.glanceWeight')).toBeGreaterThan(0.95);
+        const f303 = await g<any>('g => g.town.measureFraming("mara")');
+        expect(f303).not.toBeNull();
+        expect(f303.boy.inFrame).toBe(true);
+        expect(f303.boy.clearOfCaption).toBe(true);
+        expect(f303.speaker.headShouldersInFrame).toBe(true);
+        console.info(
+            `[town glance-framing] tier=${tier} beat=3.03 boyInFrame=${f303.boy.inFrame} boyClearCaption=${f303.boy.clearOfCaption} boyH=${Math.round(f303.boy.heightPx)}px speakerHSInFrame=${f303.speaker.headShouldersInFrame} speakerH=${Math.round(f303.speaker.heightPx)}px`,
+        );
+        let dragReturnMs = 0;
+        await page.mouse.move(640, 360);
+        await page.mouse.down();
+        await page.mouse.move(664, 360);
+        await page.mouse.up();
+        for (let i = 0; i < 30; i++) {
+            await advance(20);
+            dragReturnMs += 20;
+            const st = await g<{ activeGlance: string | null; glanceWeight: number }>('g => g.town.state().stage');
+            if (st.activeGlance === null && st.glanceWeight === 0) break;
+        }
+        const dragStageCancelMs = await g<number | null>('g => g.town.state().stage.lastGlanceCancelMs');
+        expect(dragReturnMs).toBeLessThanOrEqual(400);
+        expect(dragStageCancelMs).not.toBeNull();
+        expect(dragStageCancelMs!).toBeLessThanOrEqual(400);
+        console.info(
+            `[town camera-return] tier=${tier} graphics=${graphics} input=PointerDrag elapsedMs=${dragReturnMs} stageCancelMs=${dragStageCancelMs}`,
+        );
+
+        // Let the rest of 3.03-3.05 finish on the game clock.
+        for (let i = 0; i < 50; i++) {
             await advance(1000);
             const done = await g<boolean>('g => g.town.state().save.hillExchangeDone');
             if (done) break;
         }
         expect(await g<boolean>('g => g.town.state().save.hillExchangeDone')).toBe(true);
 
-        // 2. Orin before-finds (3.07) with clock click.
+        // 2. Orin before-finds (3.07) with clock click + framing bounds check + camera-return measurement on walk input (<= 400 ms).
         await page.evaluate(() => {
             const gm = (window as any).__game;
             gm.morning.place([-78.0, 0, 11.5], -90);
@@ -77,6 +114,38 @@ async function runTownCheck(tier: 'high' | 'low', graphics: 'webgpu' | 'webgl2')
         });
         expect(await g<string | null>('g => g.captions().line')).toBe('town.3.07');
         expect(await page.textContent('.aw-caption-who')).toBe('Orin:');
+        await advance(850);
+        await page.evaluate(() => (window as any).__game.waitFrames(2));
+        expect(await g<string | null>('g => g.town.state().stage.activeGlance')).toBe('orin-clock-mill');
+        expect(await g<number>('g => g.town.state().stage.glanceWeight')).toBeGreaterThan(0.95);
+        const f307 = await g<any>('g => g.town.measureFraming("orin")');
+        expect(f307).not.toBeNull();
+        expect(f307.boy.inFrame).toBe(true);
+        expect(f307.boy.clearOfCaption).toBe(true);
+        expect(f307.speaker.headShouldersInFrame).toBe(true);
+        expect(f307.speaker.heightPx).toBeGreaterThanOrEqual(110);
+        console.info(
+            `[town glance-framing] tier=${tier} beat=3.07 boyInFrame=${f307.boy.inFrame} boyClearCaption=${f307.boy.clearOfCaption} boyH=${Math.round(f307.boy.heightPx)}px speakerHSInFrame=${f307.speaker.headShouldersInFrame} speakerH=${Math.round(f307.speaker.heightPx)}px`,
+        );
+        let walkReturnMs = 0;
+        await page.keyboard.down('w');
+        try {
+            for (let i = 0; i < 30; i++) {
+                await advance(20);
+                walkReturnMs += 20;
+                const st = await g<{ activeGlance: string | null; glanceWeight: number }>('g => g.town.state().stage');
+                if (st.activeGlance === null && st.glanceWeight === 0) break;
+            }
+        } finally {
+            await page.keyboard.up('w');
+        }
+        const walkStageCancelMs = await g<number | null>('g => g.town.state().stage.lastGlanceCancelMs');
+        expect(walkReturnMs).toBeLessThanOrEqual(400);
+        expect(walkStageCancelMs).not.toBeNull();
+        expect(walkStageCancelMs!).toBeLessThanOrEqual(400);
+        console.info(
+            `[town camera-return] tier=${tier} graphics=${graphics} input=KeyW elapsedMs=${walkReturnMs} stageCancelMs=${walkStageCancelMs}`,
+        );
         for (let i = 0; i < 15; i++) {
             await advance(1000);
             if (await g<boolean>('g => g.town.state().save.orin.alone')) break;
@@ -139,13 +208,45 @@ async function runTownCheck(tier: 'high' | 'low', graphics: 'webgpu' | 'webgl2')
         }
         expect(await g<boolean>('g => g.town.state().save.bea.aloneAnswered')).toBe(true);
 
-        // 4. Solo scaffold detour (3.06): shut scaffold, marks roost, hysteresis prevents repeat on next step.
+        // 4. Solo scaffold detour (3.06): shut scaffold, marks roost, framing bounds check + camera returns <= 400 ms on jump.
         await page.evaluate(() => {
             const gm = (window as any).__game;
             gm.morning.place([-95.2, 11.95, -48.0], 90);
             gm.advance(300);
         });
         expect(await g<string | null>('g => g.captions().line')).toBe('town.3.06');
+        await advance(850);
+        await page.evaluate(() => (window as any).__game.waitFrames(2));
+        expect(await g<string | null>('g => g.town.state().stage.activeGlance')).toBe('mara-scaffold');
+        expect(await g<number>('g => g.town.state().stage.glanceWeight')).toBeGreaterThan(0.95);
+        const f306 = await g<any>('g => g.town.measureFraming("mara")');
+        expect(f306).not.toBeNull();
+        expect(f306.boy.inFrame).toBe(true);
+        expect(f306.boy.clearOfCaption).toBe(true);
+        expect(f306.speaker.headShouldersInFrame).toBe(true);
+        expect(f306.speaker.heightPx).toBeGreaterThanOrEqual(80);
+        console.info(
+            `[town glance-framing] tier=${tier} beat=3.06 boyInFrame=${f306.boy.inFrame} boyClearCaption=${f306.boy.clearOfCaption} boyH=${Math.round(f306.boy.heightPx)}px speakerHSInFrame=${f306.speaker.headShouldersInFrame} speakerH=${Math.round(f306.speaker.heightPx)}px`,
+        );
+        let jumpReturnMs = 0;
+        await page.keyboard.down('Space');
+        try {
+            for (let i = 0; i < 30; i++) {
+                await advance(20);
+                jumpReturnMs += 20;
+                const st = await g<{ activeGlance: string | null; glanceWeight: number }>('g => g.town.state().stage');
+                if (st.activeGlance === null && st.glanceWeight === 0) break;
+            }
+        } finally {
+            await page.keyboard.up('Space');
+        }
+        const jumpStageCancelMs = await g<number | null>('g => g.town.state().stage.lastGlanceCancelMs');
+        expect(jumpReturnMs).toBeLessThanOrEqual(400);
+        expect(jumpStageCancelMs).not.toBeNull();
+        expect(jumpStageCancelMs!).toBeLessThanOrEqual(400);
+        console.info(
+            `[town camera-return] tier=${tier} graphics=${graphics} input=Space elapsedMs=${jumpReturnMs} stageCancelMs=${jumpStageCancelMs}`,
+        );
         for (let i = 0; i < 20; i++) {
             await advance(800);
             if ((await g<number>('g => g.town.state().save.scaffoldSoloCount')) >= 1) break;

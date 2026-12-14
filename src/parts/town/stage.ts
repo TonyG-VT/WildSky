@@ -4,6 +4,20 @@
 import { actor, brass, floorOf, group, iron, shapes, wood } from '../../game/morning/props.ts';
 import type { Shell } from '../../game/shell.ts';
 import {
+    BEA_HEAD_SHOULDER_BASE,
+    BEA_HEIGHT,
+    MARA_HEAD_SHOULDER_BASE,
+    MARA_HEIGHT,
+    ORIN_HEAD_SHOULDER_BASE,
+    ORIN_HEIGHT,
+    RAFI_HEAD_SHOULDER_BASE,
+    RAFI_HEIGHT,
+    measureGlanceFraming,
+    solveTownGlance,
+    type CameraPose,
+    type GlanceFramingMeasurement,
+} from './framing.ts';
+import {
     TOWN_SPOTS,
     facingBetween,
     flatDistance,
@@ -15,6 +29,7 @@ import {
 
 type StageEntity = Shell['stage']['camera'];
 type ActorRig = ReturnType<typeof actor>;
+export type TownFramingSpeaker = 'mara' | 'orin' | 'bea' | 'rafi';
 
 export interface TownStage {
     /** Re-attaches cleanly if Haven root was recreated, and updates actors/props for this tick. */
@@ -25,10 +40,12 @@ export interface TownStage {
     pulseClockClick(): void;
     /** Smoothly pins the windmill sail rope so Mara can come down (3.13). */
     setMaraPinned(pinned: boolean): void;
-    /** Smooth, skippable look glance (strictly <= 5 s) keeping the camera eye on IslandWalk's safe spot. */
-    startLookGlance(id: 'mara-scaffold' | 'orin-clock-mill', target: Point3, durationSec?: number): void;
-    /** Smoothly cancels any active camera glance (e.g., player dragged or finished part). */
+    /** Smooth, skippable two-shot look glance (strictly <= 5 s) keeping the boy framed with the speaker. */
+    startLookGlance(id: 'mara-scaffold' | 'orin-clock-mill', speakerPos: Point3, durationSec?: number): void;
+    /** Smoothly cancels any active camera glance (e.g., player moved, jumped, or dragged look; settles <= 0.4 s). */
     cancelLookGlance(): void;
+    /** Projects the boy and requested speaker through the live rendered camera against the real caption box. */
+    measureFraming(speaker: TownFramingSpeaker): GlanceFramingMeasurement | null;
     /** Current diagnostic snapshot for tests and proof scripts. */
     read(): {
         readonly mounted: boolean;
@@ -38,6 +55,8 @@ export interface TownStage {
         readonly maraPinned: boolean;
         readonly scaffoldBarrierVisible: boolean;
         readonly activeGlance: string | null;
+        readonly glanceWeight: number;
+        readonly lastGlanceCancelMs: number | null;
         readonly rafiPosition: Point3 | null;
     };
     dispose(): void;
@@ -60,6 +79,43 @@ function lerpAngleDeg(from: number, to: number, alpha: number): number {
 
 const RAFI_START: Point3 = [5.05, 0, 10.35];
 const RAFI_MID: Point3 = [3.5, 0, 5.6];
+/** Smooth return duration when player moves, jumps, or drags look during a glance (strictly <= 0.4 s). */
+const GLANCE_CANCEL_SETTLE_SEC = 0.28;
+const GLANCE_CANCEL_KEY_CODES = new Set([
+    'KeyW',
+    'KeyA',
+    'KeyS',
+    'KeyD',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'Space',
+    'ShiftLeft',
+    'ShiftRight',
+    'Digit1',
+    'Digit2',
+    'Digit3',
+    'Numpad1',
+    'Numpad2',
+    'Numpad3',
+]);
+const GLANCE_CANCEL_KEYS = new Set([
+    'w',
+    'W',
+    'a',
+    'A',
+    's',
+    'S',
+    'd',
+    'D',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    ' ',
+    'Shift',
+]);
 
 export function createTownStage(shell: Shell): TownStage {
     let mountedRoot: StageEntity | null = null;
@@ -96,32 +152,66 @@ export function createTownStage(shell: Shell): TownStage {
     let scaffoldBarrierVisible = false;
 
     interface GlanceState {
-        readonly id: string;
-        readonly target: Point3;
+        readonly id: 'mara-scaffold' | 'orin-clock-mill';
+        readonly speakerPos: Point3;
         readonly duration: number;
         readonly maxWeight: number;
         startedAtSec: number | null;
+        anchorChildPos: Point3 | null;
         lastChildPos: Point3 | null;
+        solvedPose: CameraPose | null;
+        solvedAspect: number;
         cancelling: boolean;
         cancelFromWeight: number;
         cancelStartSec: number | null;
     }
     let glance: GlanceState | null = null;
     let lastTimeSec = 0;
+    let lastChildPos: Point3 = [...TOWN_SPOTS.wayBankFoot];
     let glanceWeight = 0;
+    let lastGlanceCancelMs: number | null = null;
     let scaleActive = false;
     let clockTwitchDeg: number | null = null;
+    let savedCamPos: [number, number, number] | null = null;
     let savedCamRot: [number, number, number, number] | null = null;
+    let savedCamFov: number | null = null;
+    let lastRenderedCam: CameraPose | null = null;
     let renderHooksBound = false;
     let inputListenersAbort: AbortController | null = null;
 
-    function restoreCamRotation(): void {
-        if (!savedCamRot) return;
+    function restoreCamTransform(): void {
         const cam = shell.stage?.camera;
         if (cam) {
-            cam.setLocalRotation(savedCamRot[0], savedCamRot[1], savedCamRot[2], savedCamRot[3]);
+            if (savedCamPos) {
+                cam.setPosition(savedCamPos[0], savedCamPos[1], savedCamPos[2]);
+            }
+            if (savedCamRot) {
+                cam.setLocalRotation(savedCamRot[0], savedCamRot[1], savedCamRot[2], savedCamRot[3]);
+            }
+            if (savedCamFov !== null && cam.camera) {
+                cam.camera.fov = savedCamFov;
+            }
         }
+        savedCamPos = null;
         savedCamRot = null;
+        savedCamFov = null;
+    }
+
+    function currentViewport(): { width: number; height: number; aspect: number } {
+        const canvas = shell.stage?.device?.canvas as HTMLCanvasElement | undefined;
+        const rect = canvas?.getBoundingClientRect();
+        const width = rect && rect.width > 10 ? rect.width : typeof window !== 'undefined' ? window.innerWidth || 1280 : 1280;
+        const height = rect && rect.height > 10 ? rect.height : typeof window !== 'undefined' ? window.innerHeight || 720 : 720;
+        return { width, height, aspect: width / Math.max(1, height) };
+    }
+
+    function liveCaptionTopNorm(viewportHeight: number): number | undefined {
+        if (typeof document === 'undefined') return undefined;
+        const el = document.querySelector('.aw-caption[data-shown="true"]');
+        if (!el) return undefined;
+        const rect = el.getBoundingClientRect();
+        if (rect.height <= 4 || rect.top <= 0) return undefined;
+        return clamp(rect.top / Math.max(1, viewportHeight), 0.5, 0.99);
     }
 
     const onPreRender = (): void => {
@@ -133,32 +223,77 @@ export function createTownStage(shell: Shell): TownStage {
         if (clockTwitchDeg !== null) {
             for (const bell of clockBells) bell.setLocalEulerAngles(0, 0, clockTwitchDeg);
         }
-        if (!glance || glanceWeight <= 0.001) return;
         const cam = shell.stage?.camera;
         if (!cam) return;
 
+        const basePos = cam.getPosition();
+        const baseFwd = cam.forward;
+        const baseFov = cam.camera?.fov ?? 55;
+
+        if (!glance || glanceWeight <= 0.001) {
+            lastRenderedCam = {
+                eye: [basePos.x, basePos.y, basePos.z],
+                look: [basePos.x + baseFwd.x * 12, basePos.y + baseFwd.y * 12, basePos.z + baseFwd.z * 12],
+                fov: baseFov,
+            };
+            return;
+        }
+
+        const vp = currentViewport();
+        if (!glance.solvedPose || Math.abs(glance.solvedAspect - vp.aspect) > 0.05) {
+            const boyAnchor = glance.anchorChildPos ?? lastChildPos;
+            glance.solvedPose = solveTownGlance({
+                id: glance.id,
+                childPos: boyAnchor,
+                speakerPos: glance.speakerPos,
+                floorAt,
+                aspect: vp.aspect,
+            });
+            glance.solvedAspect = vp.aspect;
+        }
+        const goal = glance.solvedPose;
+
         const q = cam.getLocalRotation();
+        savedCamPos = [basePos.x, basePos.y, basePos.z];
         savedCamRot = [q.x, q.y, q.z, q.w];
+        savedCamFov = baseFov;
 
-        const pos = cam.getPosition();
-        const fwd = cam.forward;
-        const tdx = glance.target[0] - pos.x;
-        const tdy = glance.target[1] - pos.y;
-        const tdz = glance.target[2] - pos.z;
-        const tLen = Math.hypot(tdx, tdy, tdz);
-        if (tLen < 0.05) return;
+        const w = clamp(glanceWeight, 0, 1);
+        const ex = basePos.x + (goal.eye[0] - basePos.x) * w;
+        const ez = basePos.z + (goal.eye[2] - basePos.z) * w;
+        const rawEy = basePos.y + (goal.eye[1] - basePos.y) * w;
+        const ey = Math.max(rawEy, floorAt(ex, ez) + 0.38);
 
-        const bx = fwd.x * (1 - glanceWeight) + (tdx / tLen) * glanceWeight;
-        const by = fwd.y * (1 - glanceWeight) + (tdy / tLen) * glanceWeight;
-        const bz = fwd.z * (1 - glanceWeight) + (tdz / tLen) * glanceWeight;
+        const gdx = goal.look[0] - goal.eye[0];
+        const gdy = goal.look[1] - goal.eye[1];
+        const gdz = goal.look[2] - goal.eye[2];
+        const gLen = Math.hypot(gdx, gdy, gdz);
+        if (gLen < 1e-4) return;
+
+        const bx = baseFwd.x * (1 - w) + (gdx / gLen) * w;
+        const by = baseFwd.y * (1 - w) + (gdy / gLen) * w;
+        const bz = baseFwd.z * (1 - w) + (gdz / gLen) * w;
         const bLen = Math.hypot(bx, by, bz);
         if (bLen < 1e-4) return;
 
-        cam.lookAt(pos.x + (bx / bLen) * 12, pos.y + (by / bLen) * 12, pos.z + (bz / bLen) * 12);
+        const lx = ex + (bx / bLen) * 12;
+        const ly = ey + (by / bLen) * 12;
+        const lz = ez + (bz / bLen) * 12;
+        const fov = baseFov + (goal.fov - baseFov) * w;
+
+        cam.setPosition(ex, ey, ez);
+        cam.lookAt(lx, ly, lz);
+        if (cam.camera) cam.camera.fov = fov;
+
+        lastRenderedCam = {
+            eye: [ex, ey, ez],
+            look: [lx, ly, lz],
+            fov,
+        };
     };
 
     const onPostRender = (): void => {
-        restoreCamRotation();
+        restoreCamTransform();
     };
 
     function bindInputSkip(): void {
@@ -169,6 +304,10 @@ export function createTownStage(shell: Shell): TownStage {
         window.addEventListener(
             'pointerdown',
             (e) => {
+                if (glance && e.target instanceof Element && e.target.closest('.morning-action')) {
+                    cancelLookGlance();
+                    return;
+                }
                 pointerDownAt = [e.clientX, e.clientY];
             },
             { signal: sig, passive: true },
@@ -194,7 +333,7 @@ export function createTownStage(shell: Shell): TownStage {
             'keydown',
             (e) => {
                 if (!glance) return;
-                if (e.key === 'a' || e.key === 'A' || e.key === 'd' || e.key === 'D' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                if (GLANCE_CANCEL_KEY_CODES.has(e.code) || GLANCE_CANCEL_KEYS.has(e.key)) {
                     cancelLookGlance();
                 }
             },
@@ -203,7 +342,8 @@ export function createTownStage(shell: Shell): TownStage {
     }
 
     function teardownEntities(): void {
-        restoreCamRotation();
+        restoreCamTransform();
+        lastRenderedCam = null;
         if (scaleBeam) scaleBeam.setLocalEulerAngles(0, 0, 0);
         for (const pan of scalePans) pan.setLocalEulerAngles(0, 0, 0);
         for (const bell of clockBells) bell.setLocalEulerAngles(0, 0, 0);
@@ -307,11 +447,17 @@ export function createTownStage(shell: Shell): TownStage {
             }
         }
 
-        // 4. Faceless stand-in Mara high on the scaffold deck holding the rope steady.
-        maraRig = actor(townGroup, make, 'Mara', '#357477', 1.15);
+        // 4. Faceless stand-in Mara high on the open south bay of the upper scaffold deck,
+        // standing on a sturdy grounded 0.42 m timber work-step so her head, shoulders, and rope
+        // read cleanly above the top rail from both the scaffold foot and across town.
         const [mx, my, mz] = TOWN_SPOTS.millMara;
+        const stepHeight = Math.max(0.1, my - 18.0);
+        const maraStep = group(townGroup, 'Mara scaffold work-step', mx, 18.0, mz);
+        make(maraStep, 'step body', 'box', wood, 0, stepHeight / 2, 0, 0.78, stepHeight, 0.78);
+        make(maraStep, 'step trim', 'box', iron, 0, stepHeight - 0.04, 0, 0.81, 0.06, 0.81);
+        maraRig = actor(townGroup, make, 'Mara', '#357477', 1.15);
         maraRig.root.setPosition(mx, my, mz);
-        maraRig.root.setLocalEulerAngles(0, 108, 0);
+        maraRig.root.setLocalEulerAngles(0, 125, 0);
         // Rope line Mara holds steady before rescue; brass pin appears when she pins the sail at 3.13.
         make(maraRig.root, 'scaffold rope', 'cylinder', '#b9935a', 0.28, 1.15, 0.34, 0.055, 2.3, 0.055);
         maraPinProp = make(maraRig.root, 'sail pin', 'cylinder', brass, 0.28, 0.96, 0.34, 0.16, 0.26, 0.16);
@@ -394,6 +540,9 @@ export function createTownStage(shell: Shell): TownStage {
         }
         if (glance.startedAtSec === null) {
             glance.startedAtSec = timeSec;
+        }
+        if (glance.anchorChildPos === null) {
+            glance.anchorChildPos = [childPos[0], childPos[1], childPos[2]];
             glance.lastChildPos = [childPos[0], childPos[1], childPos[2]];
         } else if (glance.lastChildPos && flatDistance(childPos, glance.lastChildPos) > 3.5) {
             // Instant teleport / place(): drop glance immediately so it never bleeds into a new location.
@@ -402,21 +551,27 @@ export function createTownStage(shell: Shell): TownStage {
             return;
         } else {
             glance.lastChildPos = [childPos[0], childPos[1], childPos[2]];
+            if (!glance.cancelling && flatDistance(childPos, glance.anchorChildPos) > 0.12) {
+                // Any stick / gamepad / walk displacement returns the camera behind the boy within 0.4 s.
+                cancelLookGlance();
+            }
         }
 
         let weight = 0;
         if (glance.cancelling) {
             if (glance.cancelStartSec === null) glance.cancelStartSec = timeSec;
-            const t = clamp((timeSec - glance.cancelStartSec) / 0.35, 0, 1);
+            const elapsedCancel = Math.max(0, timeSec - glance.cancelStartSec);
+            const t = clamp(elapsedCancel / GLANCE_CANCEL_SETTLE_SEC, 0, 1);
             weight = glance.cancelFromWeight * (1 - smoothstep(t));
             if (t >= 1) {
+                lastGlanceCancelMs = Math.round(elapsedCancel * 1000);
                 glance = null;
                 glanceWeight = 0;
                 return;
             }
         } else {
             const elapsed = Math.max(0, timeSec - glance.startedAtSec);
-            const ramp = Math.min(0.85, glance.duration * 0.25);
+            const ramp = Math.min(0.72, glance.duration * 0.24);
             if (elapsed >= glance.duration) {
                 glance = null;
                 glanceWeight = 0;
@@ -436,13 +591,21 @@ export function createTownStage(shell: Shell): TownStage {
 
     function cancelLookGlance(): void {
         if (!glance || glance.cancelling) return;
+        const nowSec = shell.clock ? shell.clock.now / 1000 : lastTimeSec;
+        if (glanceWeight <= 0.001) {
+            lastGlanceCancelMs = 0;
+            glance = null;
+            glanceWeight = 0;
+            return;
+        }
         glance.cancelling = true;
         glance.cancelFromWeight = glanceWeight;
-        glance.cancelStartSec = lastTimeSec;
+        glance.cancelStartSec = nowSec;
     }
 
     return {
         update(dtSec, timeSec, childPos, ctx, phase, speakingSpeaker) {
+            lastChildPos = [childPos[0], childPos[1], childPos[2]];
             if (!ensureMounted()) return;
             const dt = Math.max(0, Math.min(0.1, dtSec));
 
@@ -460,7 +623,7 @@ export function createTownStage(shell: Shell): TownStage {
                     const desiredMaraYaw =
                         flatDistance(childPos, TOWN_SPOTS.millScaffoldFoot) < 24
                             ? facingBetween(TOWN_SPOTS.millMara, childPos)
-                            : 108;
+                            : 125;
                     maraRig.root.setLocalEulerAngles(0, desiredMaraYaw, 0);
                 }
             }
@@ -532,16 +695,19 @@ export function createTownStage(shell: Shell): TownStage {
             if (maraPinProp) maraPinProp.enabled = pinned;
         },
 
-        startLookGlance(id, target, durationSec = 3.8) {
+        startLookGlance(id, speakerPos, durationSec = 3.8) {
             const clamped = clamp(durationSec, 1.2, 4.8);
             const nowSec = shell.clock ? shell.clock.now / 1000 : lastTimeSec;
             glance = {
                 id,
-                target: [target[0], target[1], target[2]],
+                speakerPos: [speakerPos[0], speakerPos[1], speakerPos[2]],
                 duration: clamped,
-                maxWeight: id === 'mara-scaffold' ? 0.85 : 0.72,
+                maxWeight: 1.0,
                 startedAtSec: nowSec,
+                anchorChildPos: null,
                 lastChildPos: null,
+                solvedPose: null,
+                solvedAspect: 0,
                 cancelling: false,
                 cancelFromWeight: 0,
                 cancelStartSec: null,
@@ -549,6 +715,58 @@ export function createTownStage(shell: Shell): TownStage {
         },
 
         cancelLookGlance,
+
+        measureFraming(speaker) {
+            const cam = shell.stage?.camera;
+            const pose: CameraPose | null =
+                lastRenderedCam ??
+                (cam
+                    ? (() => {
+                          const p = cam.getPosition();
+                          const f = cam.forward;
+                          return {
+                              eye: [p.x, p.y, p.z],
+                              look: [p.x + f.x * 12, p.y + f.y * 12, p.z + f.z * 12],
+                              fov: cam.camera?.fov ?? 55,
+                          };
+                      })()
+                    : null);
+            if (!pose) return null;
+
+            const vp = currentViewport();
+            let speakerPos: Point3;
+            let speakerHeight: number;
+            let speakerHeadShoulderBase: number;
+            if (speaker === 'mara') {
+                speakerPos = TOWN_SPOTS.millMara;
+                speakerHeight = MARA_HEIGHT;
+                speakerHeadShoulderBase = MARA_HEAD_SHOULDER_BASE;
+            } else if (speaker === 'orin') {
+                const oPos = orinEntity?.getPosition();
+                speakerPos = oPos ? [oPos.x, oPos.y, oPos.z] : TOWN_SPOTS.orin;
+                speakerHeight = ORIN_HEIGHT;
+                speakerHeadShoulderBase = ORIN_HEAD_SHOULDER_BASE;
+            } else if (speaker === 'bea') {
+                speakerPos = TOWN_SPOTS.bea;
+                speakerHeight = BEA_HEIGHT;
+                speakerHeadShoulderBase = BEA_HEAD_SHOULDER_BASE;
+            } else {
+                speakerPos = [...rafiPos] as Point3;
+                speakerHeight = RAFI_HEIGHT;
+                speakerHeadShoulderBase = RAFI_HEAD_SHOULDER_BASE;
+            }
+
+            return measureGlanceFraming({
+                pose,
+                boyPos: lastChildPos,
+                speakerPos,
+                speakerHeight,
+                speakerHeadShoulderBase,
+                viewportWidth: vp.width,
+                viewportHeight: vp.height,
+                captionTopNorm: liveCaptionTopNorm(vp.height),
+            });
+        },
 
         read() {
             return {
@@ -559,6 +777,8 @@ export function createTownStage(shell: Shell): TownStage {
                 maraPinned,
                 scaffoldBarrierVisible,
                 activeGlance: glance?.id ?? null,
+                glanceWeight: Math.round(glanceWeight * 1000) / 1000,
+                lastGlanceCancelMs,
                 rafiPosition: rafiRig ? ([...rafiPos] as Point3) : null,
             };
         },

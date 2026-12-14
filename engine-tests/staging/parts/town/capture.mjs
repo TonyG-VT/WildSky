@@ -20,7 +20,8 @@ mkdirSync(OUT, { recursive: true });
 const WIDE = { width: 1920, height: 1080 };
 const FILM_VIEW = { width: 1280, height: 720 };
 const FPS = 30;
-const mode = process.argv[2] ?? 'all'; // 'all' | 'bots' | 'stills' | 'film'
+const mode = process.argv[2] ?? 'all'; // 'all' | 'bots' | 'stills' | 'glances' | 'film'
+const framingReport = { high: {}, low: {} };
 
 function checkDisk() {
     const d = statfsSync(OUT);
@@ -56,18 +57,41 @@ async function assertClean(page, site, issues, label) {
 }
 
 /** Plays Part 3 from ?fresh=1&part=town through all beats to roost on the requested tier. */
-async function runTierBot(tier, graphics, captureStills) {
+async function runTierBot(tier, graphics, stillMode) {
+    // stillMode: 'none' | 'all' | 'glances'
     checkDisk();
     const site = await builtPage({ viewport: WIDE, touch: false });
     const issues = attachIssueWatchers(site);
     const query = `?fresh=1&part=town&still=1&tier=${tier}&seed=41${graphics === 'webgl2' ? '&graphics=webgl2' : ''}`;
     const page = await site.open(query);
     const advance = (ms) => page.evaluate((n) => window.__game.advance(n), ms);
-    const shot = async (name) => {
-        if (!captureStills) return;
+    const shot = async (name, isGlance = false) => {
+        if (stillMode === 'none') return;
+        if (stillMode === 'glances' && !isGlance) return;
         await page.evaluate(() => window.__game.waitFrames(3));
-        await page.screenshot({ path: join(OUT, `${name}.png`), animations: 'disabled' });
-        console.log('still:', `${name}.png`);
+        const suffix = tier === 'low' ? '-low' : '';
+        await page.screenshot({ path: join(OUT, `${name}${suffix}.png`), animations: 'disabled' });
+        console.log('still:', `${name}${suffix}.png`);
+    };
+    const recordGlance = async (beatKey, speaker) => {
+        await page.evaluate(() => window.__game.waitFrames(3));
+        const m = await page.evaluate((sp) => window.__game.town.measureFraming(sp), speaker);
+        assert.ok(m, `${tier} ${beatKey}: missing framing measurement`);
+        assert.equal(m.boy.inFrame, true, `${tier} ${beatKey}: boy not whole-body in frame (${JSON.stringify(m.boy)})`);
+        assert.equal(
+            m.boy.clearOfCaption,
+            true,
+            `${tier} ${beatKey}: boy overlaps caption (boyMaxY=${m.boy.maxY.toFixed(3)}, capTop=${m.captionTopNorm.toFixed(3)})`,
+        );
+        assert.equal(
+            m.speaker.headShouldersInFrame,
+            true,
+            `${tier} ${beatKey}: speaker head & shoulders out of frame (${JSON.stringify(m.speaker.headShoulders)})`,
+        );
+        framingReport[tier][beatKey] = m;
+        console.log(
+            `framing [${tier}/${graphics}] ${beatKey} (${speaker}): boy=[${m.boy.minX.toFixed(3)}..${m.boy.maxX.toFixed(3)}, ${m.boy.minY.toFixed(3)}..${m.boy.maxY.toFixed(3)}] (${Math.round(m.boy.heightPx)}px, clearCap<${m.captionTopNorm.toFixed(3)}) | speaker=${Math.round(m.speaker.heightPx)}px (H&S=${Math.round(m.speaker.headShouldersHeightPx)}px, y=[${m.speaker.headShoulders.minY.toFixed(3)}..${m.speaker.headShoulders.maxY.toFixed(3)}]) | fov=${m.camera.fov.toFixed(1)}`,
+        );
     };
 
     try {
@@ -97,14 +121,19 @@ async function runTierBot(tier, graphics, captureStills) {
         await advance(600);
         await shot('beat-02-rafi-explains-302');
 
-        // Wait for Mara 3.03 with camera glance up to scaffold.
+        // Step a few paces along the lane with Rafi before Mara calls down (matching real play & the film),
+        // then wait for Mara 3.03 with camera glance framing the boy + windmill + unobstructed scaffold.
+        await page.evaluate(() => {
+            window.__game.morning.place([3.2, 0.02, 11.2], -125);
+        });
         for (let i = 0; i < 40; i++) {
             await advance(400);
             if ((await page.evaluate(() => window.__game.captions().line)) === 'town.3.03') break;
         }
         assert.equal(await page.evaluate(() => window.__game.captions().line), 'town.3.03');
-        await advance(950); // Let look glance reach steady hold on Mara's scaffold.
-        await shot('beat-03-mara-scaffold-303');
+        await advance(950); // Let look glance reach steady hold framing boy + Mara's scaffold.
+        await recordGlance('beat-03-mara-scaffold-303', 'mara');
+        await shot('beat-03-mara-scaffold-303', true);
 
         // Wait through 3.04 and 3.05.
         for (let i = 0; i < 60; i++) {
@@ -113,14 +142,15 @@ async function runTierBot(tier, graphics, captureStills) {
         }
         assert.equal(await page.evaluate(() => window.__game.town.state().save.hillExchangeDone), true);
 
-        // Beat 4: Solo scaffold detour (3.06) showing shut scaffold barrier & Mara calling down from upper railing.
+        // Beat 4: Solo scaffold detour (3.06) showing shut scaffold barrier, boy whole-body clear of grass & Mara calling down.
         await page.evaluate(() => {
-            window.__game.morning.place([-99.6, 10.25, -47.6], 90);
+            window.__game.morning.place([-97.0, 11.25, -47.8], 90);
             window.__game.advance(350);
         });
         assert.equal(await page.evaluate(() => window.__game.captions().line), 'town.3.06');
         await advance(850);
-        await shot('beat-04-scaffold-solo-306');
+        await recordGlance('beat-04-scaffold-solo-306', 'mara');
+        await shot('beat-04-scaffold-solo-306', true);
         for (let i = 0; i < 30; i++) {
             await advance(500);
             if ((await page.evaluate(() => window.__game.town.state().save.scaffoldSoloCount)) >= 1) break;
@@ -134,7 +164,8 @@ async function runTierBot(tier, graphics, captureStills) {
         });
         assert.equal(await page.evaluate(() => window.__game.captions().line), 'town.3.07');
         await advance(950);
-        await shot('beat-05-orin-clock-307');
+        await recordGlance('beat-05-orin-clock-307', 'orin');
+        await shot('beat-05-orin-clock-307', true);
         for (let i = 0; i < 30; i++) {
             await advance(500);
             if (await page.evaluate(() => window.__game.town.state().save.orin.alone)) break;
@@ -248,13 +279,14 @@ async function runTierBot(tier, graphics, captureStills) {
 
         // Beat 11: Post-bell Mara uphill handoff supplied to Part 5 (3.13, scaffold open, sail pinned).
         await page.evaluate(() => {
-            window.__game.morning.place([-99.6, 10.25, -47.6], 90);
+            window.__game.morning.place([-97.0, 11.25, -47.8], 90);
             void window.__game.town.triggerMaraAfterBell();
             window.__game.advance(350);
         });
         assert.equal(await page.evaluate(() => window.__game.captions().line), 'town.3.13');
         await advance(850);
-        await shot('beat-11-mara-after-bell-313');
+        await recordGlance('beat-11-mara-after-bell-313', 'mara');
+        await shot('beat-11-mara-after-bell-313', true);
         for (let i = 0; i < 30; i++) {
             await advance(500);
             if (await page.evaluate(() => window.__game.town.state().save.scaffoldAfterDone)) break;
@@ -602,11 +634,17 @@ async function recordTownFilm() {
     }
 }
 
-if (mode === 'all' || mode === 'bots' || mode === 'stills') {
-    await runTierBot('high', 'webgpu', mode !== 'bots');
+if (mode === 'all' || mode === 'bots' || mode === 'stills' || mode === 'glances') {
+    const highMode = mode === 'bots' ? 'none' : mode === 'glances' ? 'glances' : 'all';
+    await runTierBot('high', 'webgpu', highMode);
 }
-if (mode === 'all' || mode === 'bots') {
-    await runTierBot('low', 'webgl2', false);
+if (mode === 'all' || mode === 'bots' || mode === 'glances') {
+    const lowMode = mode === 'bots' ? 'none' : 'glances';
+    await runTierBot('low', 'webgl2', lowMode);
+}
+if (Object.keys(framingReport.high).length || Object.keys(framingReport.low).length) {
+    writeFileSync(join(OUT, 'framing-report.json'), JSON.stringify(framingReport, null, 2) + '\n');
+    console.log('wrote framing-report.json');
 }
 if (mode === 'all' || mode === 'film') {
     await recordTownFilm();

@@ -25,6 +25,14 @@ import {
     getTownService,
     part as townPart,
 } from '../../src/parts/town/index.ts';
+import {
+    MARA_HEAD_SHOULDER_BASE,
+    MARA_HEIGHT,
+    ORIN_HEAD_SHOULDER_BASE,
+    ORIN_HEIGHT,
+    measureGlanceFraming,
+    solveTownGlance,
+} from '../../src/parts/town/framing.ts';
 import { createTownController } from '../../src/parts/town/shared.ts';
 import {
     DEFAULT_TOWN_CONTEXT,
@@ -536,5 +544,100 @@ describe('Part 3 (town) runtime encounters and shared contracts', () => {
         await h.shell.events.emit('new-player');
         expect(svc?.state().save).toEqual(freshTownSave());
         expect(h.errors).toEqual([]);
+    });
+});
+
+describe('Part 3 (town) two-shot glance framing solver', () => {
+    // Simple slope matching Haven's west windmill hill (~0.49 grade dropping west of -95.2).
+    const hillFloor = (x: number, _z: number): number => (x < -86 ? Math.max(0, 12.0 - Math.max(0, -95.0 - x) * 0.49) : 0);
+
+    it('frames the boy whole-body clear of captions with Mara readable on the upper scaffold (3.06 & 3.13)', () => {
+        for (const boyPos of [
+            TOWN_SPOTS.millScaffoldFoot,
+            [-97.5, 11.1, -47.6] as Point3,
+            [-99.6, 10.25, -47.6] as Point3,
+        ]) {
+            const pose = solveTownGlance({
+                id: 'mara-scaffold',
+                childPos: boyPos,
+                speakerPos: TOWN_SPOTS.millMara,
+                floorAt: hillFloor,
+                aspect: 16 / 9,
+            });
+            // Low behind the boy: camera sits safely above local terrain and below Mara.
+            expect(pose.eye[1]).toBeGreaterThanOrEqual(hillFloor(pose.eye[0], pose.eye[2]) + 0.5);
+            expect(pose.eye[1]).toBeLessThan(TOWN_SPOTS.millMara[1] - 4);
+
+            const m1080 = measureGlanceFraming({
+                pose,
+                boyPos,
+                speakerPos: TOWN_SPOTS.millMara,
+                speakerHeight: MARA_HEIGHT,
+                speakerHeadShoulderBase: MARA_HEAD_SHOULDER_BASE,
+                viewportWidth: 1920,
+                viewportHeight: 1080,
+            });
+            expect(m1080).not.toBeNull();
+            expect(m1080!.boy.inFrame).toBe(true);
+            expect(m1080!.boy.clearOfCaption).toBe(true);
+            expect(m1080!.speaker.headShouldersInFrame).toBe(true);
+            expect(m1080!.speaker.heightPx).toBeGreaterThanOrEqual(120);
+        }
+    });
+
+    it('frames the boy whole-body clear of captions with Orin at the clock tower and windmill (3.07)', () => {
+        for (const boyPos of [
+            [-75.8, 0.05, 13.4] as Point3,
+            [-78.0, 0.0, 11.5] as Point3,
+            [-74.5, 0.0, 11.0] as Point3,
+        ]) {
+            const pose = solveTownGlance({
+                id: 'orin-clock-mill',
+                childPos: boyPos,
+                speakerPos: TOWN_SPOTS.orin,
+                floorAt: () => 0,
+                aspect: 16 / 9,
+            });
+            const m1080 = measureGlanceFraming({
+                pose,
+                boyPos,
+                speakerPos: TOWN_SPOTS.orin,
+                speakerHeight: ORIN_HEIGHT,
+                speakerHeadShoulderBase: ORIN_HEAD_SHOULDER_BASE,
+                viewportWidth: 1920,
+                viewportHeight: 1080,
+            });
+            expect(m1080).not.toBeNull();
+            expect(m1080!.boy.inFrame).toBe(true);
+            expect(m1080!.boy.clearOfCaption).toBe(true);
+            expect(m1080!.speaker.headShouldersInFrame).toBe(true);
+            expect(m1080!.speaker.heightPx).toBeGreaterThanOrEqual(160);
+        }
+    });
+
+    it('frames the boy whole-body clear of captions with Mara on the distant scaffold during 3.03', () => {
+        for (const boyPos of [TOWN_SPOTS.wayBankFoot, [3.2, 0, 11.2] as Point3]) {
+            const pose = solveTownGlance({
+                id: 'mara-scaffold',
+                childPos: boyPos,
+                speakerPos: TOWN_SPOTS.millMara,
+                floorAt: () => 0,
+                aspect: 16 / 9,
+            });
+            const m1080 = measureGlanceFraming({
+                pose,
+                boyPos,
+                speakerPos: TOWN_SPOTS.millMara,
+                speakerHeight: MARA_HEIGHT,
+                speakerHeadShoulderBase: MARA_HEAD_SHOULDER_BASE,
+                viewportWidth: 1920,
+                viewportHeight: 1080,
+            });
+            expect(m1080).not.toBeNull();
+            expect(m1080!.boy.inFrame).toBe(true);
+            expect(m1080!.boy.clearOfCaption).toBe(true);
+            expect(m1080!.speaker.headShouldersInFrame).toBe(true);
+            expect(m1080!.speaker.heightPx).toBeGreaterThanOrEqual(18);
+        }
     });
 });

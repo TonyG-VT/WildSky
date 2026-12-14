@@ -128,6 +128,7 @@ export const part: Part = (() => {
                 triggerBeaAllHome: () => controller?.triggerBeaAllHome() ?? Promise.resolve(false),
                 triggerMaraAfterBell: () => controller?.triggerMaraAfterBell() ?? Promise.resolve(false),
                 answerBea: () => controller?.answerBea() ?? false,
+                measureFraming: (speaker: 'mara' | 'orin' | 'bea' | 'rafi') => controller?.measureFraming(speaker) ?? null,
                 reset: () => controller?.reset(),
                 spots: TOWN_SPOTS,
             });

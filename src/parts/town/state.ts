@@ -23,7 +23,8 @@ export const TOWN_SPOTS = {
     hillPath: [-73.2, 5.7546, -29.6] as Point3,
     millCenter: [-86, 12, -48] as Point3,
     millScaffoldFoot: [-95.2, 11.9422, -48] as Point3,
-    millMara: [-93.35, 18.0, -47.8] as Point3,
+    /** Upper scaffold open south bay (between center post z=-48 and south post z=-45.6), on a grounded 0.42 m work-step. */
+    millMara: [-93.55, 18.42, -46.85] as Point3,
 } as const;
 
 export const TOWN_RADII = {

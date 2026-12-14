@@ -1120,7 +1120,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         cameraAt.set(...(display?.eye ?? last.camera.pos));
         cam.setPosition(cameraAt);
         cam.lookAt(...(display?.look ?? last.camera.look));
-        companions.renderBetween(fraction); // COMPANIONS-2: interpolate outputs, never advance brains here.
+        // A blocked chord or a rescue draws the latest solved tick for everyone.
+        companions.renderBetween(display ? fraction : 1);
         updateProjection();
         return true;
     }

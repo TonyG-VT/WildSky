@@ -68,6 +68,31 @@ describe('ordinary display frames between physics ticks', () => {
         for (const world of [body, corner, boom]) expect(displayPose(a, b, 0.5, world)).toBeNull();
     });
 
+    it('blends past the same post in the offset aim only while the eye and child stay clear on desktop', () => {
+        const a = frame(0, 0), b = frame(0.04, 0);
+        a.camera.look[0] = 1;
+        b.camera.look[0] = 1.04;
+        const post = { ...cast(true), id: 7 };
+        // The post is beside the child. Only the sideways aim crosses it.
+        const world = (endpoint = post, blocked = '') => ({
+            depth: () => 0,
+            sweepSphere(from: number[], to: number[]) {
+                if (from[0] >= 1) return from[0] === b.camera.look[0] ? endpoint : post;
+                if (blocked === 'eye' && to[2] === -3.5) return post;
+                if (blocked === 'chest' && to[0] === 0.02 && to[1] === 1.95) return post;
+                return cast(false);
+            },
+        });
+        const middle = displayPose(a, b, 0.5, world())!;
+        expect(middle.drawn).toEqual([0.02, 1, 0]);
+        expect(middle.eye).toEqual([0.02, 3, -3.5]);
+        expect(middle.look).toEqual([1.02, 1.85, 0]);
+        expect(displayPose(a, b, 0.5, world(cast(false)))).toBeNull();
+        expect(displayPose(a, b, 0.5, world({ ...post, id: 8 }))).toBeNull();
+        for (const blocked of ['eye', 'chest']) expect(displayPose(a, b, 0.5, world(post, blocked))).toBeNull();
+        expect(displayPose(a, { ...b, touchMoving: true }, 0.5, world())).toBeNull();
+    });
+
     it('stops the moving lens at a thin sign but lets a sign cross an otherwise clear boom', () => {
         const a = frame(0, 0), b = frame(0.03, 0);
         const masks: number[] = [];

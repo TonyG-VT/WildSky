@@ -173,8 +173,8 @@ export function morningCompanions(friends: Friend[], tassel: Tassel): MorningCom
         drawEyes(output, time);
     }
 
-    function draw(frame: CompanionsFrame, gearlingTime = frame.t) {
-        frame.gearlings.forEach((pose, i) => friends[i]!.draw(pose, gearlingTime));
+    function draw(frame: CompanionsFrame) {
+        frame.gearlings.forEach((pose, i) => friends[i]!.draw(pose, frame.t));
         drawTassel(frame.tassel, frame.t);
     }
 
@@ -254,10 +254,10 @@ export function morningCompanions(friends: Friend[], tassel: Tassel): MorningCom
             }
             const amount = Math.max(0, Math.min(1, fraction));
             draw({
-                t: last.t,
+                t: lerp(previous.t, last.t, amount),
                 gearlings: last.gearlings.map((g, i) => gearlingBetween(previous!.gearlings[i]!, g, amount)),
                 tassel: tasselBetween(previous.tassel, last.tassel, amount),
-            }, lerp(previous.t, last.t, amount));
+            });
         },
         reset,
         setCount(count) {

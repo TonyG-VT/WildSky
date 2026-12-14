@@ -25,6 +25,8 @@ export interface GrownUpDeps {
     readonly build: BuildInfo;
     readonly newPlayer: () => Promise<void>;
     readonly roost: () => Promise<void>;
+    readonly parts?: ReadonlyArray<{ id: string; heading: string }>;
+    readonly jump?: (id: string) => Promise<void>;
     /** True when the game has a roost to skip ahead to. */
     readonly canRoost: () => boolean;
     /** The grown-up page's facts, in plain words, from the game's parts (the lesson's record). */
@@ -218,6 +220,22 @@ export function mountGrownUp(deps: GrownUpDeps, root: HTMLElement): GrownUpPanel
         shut();
         await deps.roost();
     });
+    // Both the parent gate and the presenter's keyboard shortcut lead here.
+    // Use the script headings so a part never needs a second, hand-typed label.
+    for (const target of [page, actions]) {
+        const choices = el('div', 'aw-grownup-parts');
+        for (const { id, heading } of deps.parts ?? []) {
+            const button = el('button', 'aw-grownup-action', heading);
+            button.type = 'button';
+            button.dataset['part'] = id;
+            click(button, async () => {
+                shut();
+                await deps.jump?.(id);
+            });
+            choices.append(button);
+        }
+        target.append(choices);
+    }
     click(pageButton, () => showView('page'));
     click(back, () => { if (byKey) shut(); else showView('actions'); });
     panel.addEventListener('click', (e) => {

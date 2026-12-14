@@ -110,3 +110,27 @@
     }
     .aw-menu-button:active { box-shadow: 0 0 20px 6px #ffdc90; }
 }
+
+.aw-grownup-parts { display: grid; gap: 8px; }
+.aw-grownup-parts:empty { display: none; }
+.aw-grownup-parts .aw-grownup-action { font-size: 18px; }
+
+/* Settings has eight controls. Keep the sound sliders in one column and the four
+   independent switches together. The in-game menu keeps its extra travel rows. */
+.aw-menu-card:has(.aw-menu-quit[hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.aw-menu-card:has(.aw-menu-quit[hidden]) .aw-menu-column-sound { display: contents; }
+.aw-menu-card:has(.aw-menu-quit[hidden]) :is(.aw-menu-sound, .aw-slider) { grid-column: 1; }
+.aw-menu-card:has(.aw-menu-quit[hidden]) .aw-menu-read-aloud { grid-area: 3 / 2; }
+.aw-menu-card:has(.aw-menu-quit[hidden]) .aw-menu-column-captions { grid-area: 4 / 2 / span 2; }
+.aw-menu-card:has(.aw-menu-quit[hidden]) .aw-menu-column-play { grid-area: 6 / 2; }
+@media (max-width: 940px) {
+    .aw-menu-card { gap: 12px; padding: 16px; }
+    .aw-menu-action:not(.aw-menu-lock), .aw-slider { font-size: 21px; gap: 10px; padding-inline: 12px; }
+    .aw-slider-word { width: 3.7em; }
+}
+@media (max-width: 660px) {
+    .aw-menu-card:not([hidden]) { display: flex; flex-flow: column; }
+    .aw-menu-lock { align-self: end; }
+}

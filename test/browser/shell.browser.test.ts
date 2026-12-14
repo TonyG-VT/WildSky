@@ -280,6 +280,8 @@ describe('the shell in Chromium', () => {
         await frames(3);
         expect(await g('(g) => g.place()')).toBe('shell-view');
         await page.keyboard.press('Control+Alt+KeyN');
+        expect(await g('(g) => g.save.read().player')).toBe(player);
+        await page.locator('.aw-restart button:not(.aw-secondary)').click();
         await page.waitForFunction(() => (window as unknown as { __game: { place(): string } }).__game.place() === 'start', undefined, { timeout: 5000 });
         expect(await g('(g) => g.save.read().player')).not.toBe(player);
         expect(await g('(g) => g.save.read().place')).toBe(null);

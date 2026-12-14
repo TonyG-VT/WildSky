@@ -42,11 +42,15 @@ Set the six ledges from bottom to top, pitch 0.107 m. Every bar starts at x −9
 
 ## Cargo clearance
 
-Centre the run at x −94.88, z −49.12. Floor surface runs from 12.31 to 18.00. Outer floor 0.88 × 1.43. Inner post faces leave **0.80 × 1.35 clear**. A 1.25 distractor leaves 0.05 each end. Align the wood north–south, cross-load from the west, keep it secure in travel, then slide the same wood 0.63 east within the floor at the upper stop. That shift is a proposed unloading guide. Neither a measuring cue nor an automatic choice is needed.
+Centre the run at x −94.88, z −49.12. Floor surface runs from 12.31 to 18.00. Outer floor 0.88 × 1.43. Inner post faces leave **0.80 × 1.35 clear**. A 1.25 distractor leaves 0.05 each end. Use two removable cross supports for the load in 07, 42 and 08. Each measures 0.72 × 0.30 × 0.06, centred on x −94.88, 0.15 above the floor, at z −49.35 and −48.89. Both support even the 0.65 piece, with the centre free for the glove. Align the wood north–south, load from the west, hold it at x −95.195 in travel, then slide the same piece 0.63 east to x −94.565 at the upper stop. Grip the top at y 12.687 and 18.377 respectively. The two shoulder drops are 0.20 and 0.32. Keep the separate platform bare.
 
-The low cleat is at (−95.67, 12.94, −48.145). Lead the return over the lip at (−95.53, 14.46, −48.21), up the south guide, over the beam and down to the eye. The views block out the continuous rope path with a variable last drop. The tread drive and rope take-up are mechanical work for the build. The guide shoes touch the guides. The cage travels straight up 5.69 m outside every timber. The east edge x −94.44 clears the westmost mill mesh by 0.149747 m and the eye clears the beam by 0.4525 m at full travel.
+The low cleat is at (−95.67, 12.94, −48.145). From inside the knot at (−95.661, 12.94, −48.094), slope the 0.022 line north to (−95.661, 14.501, −48.310). It touches the west edge of the lip, crosses the top at y 14.490 and leaves the south side for the crawler and hook. Run east to the 0.080 diameter lower pulley at (−94.955, 14.501, −48.310), up to y 20.177, north to z −49.12 and down to the eye. Keep the two upper pulleys at 0.100 diameter. The smaller lower pulley clears the moving guide shoe by 0.0075. The tread drive and rope take-up are mechanical work for the build. The guide shoes touch the guides. The cage travels straight up 5.69 m outside every timber. The east edge x −94.44 clears the westmost mill mesh by 0.149747 m and the eye clears the beam by 0.4525 m at full travel.
+
+**Later fit only.** Remove the supports and cargo before a passenger trip. A centred 0.56 wide, 1.25 tall boy has 0.12 per side, 0.395 at each end using a 0.56 footprint and 0.2425 above his head to the underside of the 0.055 yoke at 1.52. The upper guard opening gives 0.38 each side and 0.05 overhead. Allow for the 0.020 threshold gap and the 0.210 step to the apron. The lower controls are over 1 m outside the cage. The later visit needs its own control arrangement and a walk through the working gate. The boy uses the ladders on this visit.
 
 ## Holding and swinging
+
+Cap shoulder drop at 0.32 m, from the measured crouch in `../_kit/boy.mjs`. At −55° face −70° for both pickups. For 17, stand 0.175 east and 0.320 south of the free end. For 21, stand 0.230 east and 0.310 south of it. The horizontal reaches are 0.272660 and 0.297587 respectively. Turn toward −100° as the piece rises to the next pose. At 18 and the first pair of rung grips in 32, 37 and 38 the original feet stay put with the drop limited to 0.32.
 
 Use the passed grabber at +90°, clip `grip` at 1.18 seconds. Its loaded grip is 0.219965 ahead and 0.432601 up. Root (−91.869965, 18.5973, −48.60) puts it within 0.00010 m of bolt 1 at (−91.65, 19.03, −48.60). The shorter double-X stand-in faces −90°. Its origin is x −91.94857218 and the deck centre is 0.060 east. All four pads bear on y 18. The actual skinned footprint in the grip pose leaves 0.12244 m at each end and 0.06642 m on each side of the 0.84 × 0.50 deck. Tyres and jaws meet the deck and wood within 0.00011 m. These are static geometry checks. The lift build owns folding, the drive, loading and stability under motion.
 
@@ -56,9 +60,12 @@ Brace section is 0.077 high × 0.0418 deep. The swing pivots on the pin. The act
 
 ```sh
 L=engine-tests/staging/gearlings/layout
-SPOTS_PORT=5607 node "$L/_kit/render-spot.mjs" "$L/_kit/spots/03-mara-wood.mjs"
+H="$HOME/ai-runs/aetherwild-demo/health/heavy-slot.zsh"
+node "$L/03-mara-wood/verify-transfer.mjs"
+"$H" wood-layout -- env SPOTS_PORT=5607 node "$L/_kit/render-spot.mjs" "$L/_kit/spots/03-mara-wood.mjs"
+node "$L/_kit/verify-first-visit.mjs"
 node "$L/03-mara-wood/verify-wood.mjs"
-python3 -I ~/.claude/skills/work-spots/scripts/check_frame_layout.py "$L/03-mara-wood/layout-check.json"
+python3 -I ~/.claude/skills/work-spots/scripts/check_frame_layout.py "$L/03-mara-wood/layout-check.json" --spacing all --min-gap 2 --min-r 12
 ```
 
 `verify-wood.mjs` reconstructs all reaches, verifies the rack pieces, sweeps the cage against the mill and fixed additions, samples the skinned grabber at the photographed time, builds the lift feet and checks 100 intervals per swing segment. The owner frames are 1920 × 1080, with a simple faceless stand-in. The checker runs all pairs and reserves the caption strip.

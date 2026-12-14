@@ -1,6 +1,7 @@
-03-mara-wood • First-visit layout ready • 2026-12-13 8:18 PM EST
+03-mara-wood • First-visit layout ready • 2026-12-13 9:55 PM EST
 
-44 headless 1920 × 1080 views. All-pairs checker passed with zero flags.
-104 of 104 approaches pass. Maximum grip 0.428709 m. Maximum tap 0.360477 m.
-Use asks.json for placement, reach-table.md for the individual feet and crouches, and layout.md for the assembly order. Run verify-wood.mjs for the cage sweep, loaded grip and swing.
-The world build needs the level apron, west guard gate, threshold and loose-prop clearance in layout.md. The later cutting lesson and passenger ride are deferred.
+44 headless 1920 × 1080 views on WebGPU and WebGL2. 190 targets, zero flags, minimum gap 7.983723 px.
+104 of 104 reaches pass at a maximum shoulder drop of 0.320 m. Longest grip 0.428709 m and tap 0.360477 m.
+Use asks.json and reach-table.md for placements. See layout.md for the removable supports, two pickup stands, rope route, gate and threshold.
+Run verify-wood.mjs for contact, rope, cage sweep, grabber and swing checks. Both brace films and the loaded hoist passed shake.
+Later fit only. The boy fits under the bar with the load and supports removed. The later descent still needs gates, collision and controls. The separate platform stays bare.

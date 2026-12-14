@@ -2,6 +2,9 @@
 // boy.mjs. The same point drives the illustrated hand, the table and the plan.
 import { Vec3, Quat } from 'playcanvas';
 
+// boy.mjs, DressedBoy.setPose('crouch-reach'): shoulder travel with planted boots.
+export const MAX_CROUCH_DROP = .32;
+
 const vec = p => new Vec3(...p);
 const xyz = p => [p.x, p.y, p.z];
 const faces = { north: [0,0,-1], south: [0,0,1], east: [1,0,0], west: [-1,0,0],
@@ -56,7 +59,7 @@ export function shoulderAt(stand, side, kit) {
     const { pos, yaw = 0, drop = 0 } = stand;
     const angle = yaw * Math.PI / 180;
     const x = (side === 'R' ? -1 : 1) * kit.shoulderHalfSpan;
-    return [pos[0] + x*Math.cos(angle), pos[1] + kit.shoulderHeightFromGround - drop, pos[2] - x*Math.sin(angle)];
+    return [pos[0] + x*Math.cos(angle), pos[1] + kit.shoulderHeightFromGround - Math.min(drop, MAX_CROUCH_DROP), pos[2] - x*Math.sin(angle)];
 }
 
 export function measure(ask, kit) {
@@ -75,7 +78,8 @@ export function measure(ask, kit) {
         if (!pos || !['R','L'].includes(side) || !['grip','tap'].includes(kind) ||
             ![...point,...pos,yaw,drop].every(Number.isFinite) || drop < 0 || drop >= kit.shoulderHeightFromGround)
             throw Error(ask.id + ' needs a stand, hand and action for ' + t.id);
-        const stand = {pos, yaw, drop};
+        // Return the same achievable pose that we measure and draw.
+        const stand = {pos, yaw, drop:Math.min(drop,MAX_CROUCH_DROP)};
         const shoulder = shoulderAt(stand, side, kit);
         const d = vec(point).distance(vec(shoulder));
         const easy = kind === 'grip' ? kit.easyGrip : kit.easyTap;

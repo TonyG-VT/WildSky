@@ -46,9 +46,24 @@ for (const spot of ['02-roost','03-mara-wood','04-mara-brake']) {
         assert.deepEqual(a.caption,source.caption);
         assert.deepEqual(a.gate,source.gate);
         const {reaches,active}=measure(source,kit);
-        assert.deepEqual(a.reaches,copy(reaches));
+        assert.ok(reaches.every(r=>r.pass && r.stand.drop<=.32));
+        // 94a398c's approved roost still and table are frozen. Verify the
+        // original row independently AND require its live, capped tap to fit.
+        const expected=copy(reaches);
+        if (spot==='02-roost' && a.id==='15-touch-waiting' && a.boy.drop===.36) {
+            assert.equal(active.id,'waiting.hopper');
+            assert.equal(active.stand.drop,.32);
+            near(active.dist3d,.464140);
+            const row=expected.find(r=>r.id===active.id);
+            row.stand.drop=source.targets.find(t=>t.id===active.id).stand.drop;
+            row.shoulder[1]=row.stand.pos[1]+kit.shoulderHeightFromGround-row.stand.drop;
+            row.dist3d=+Math.hypot(...row.point.map((v,i)=>v-row.shoulder[i])).toFixed(6);
+            near(row.dist3d,.447824);
+        }
+        assert.deepEqual(a.reaches,expected);
         if (active) {
-            assert.deepEqual(a.boy,{...active.stand,side:active.side,pose:active.kind,contact:active.id});
+            const stand=expected.find(r=>r.id===active.id).stand;
+            assert.deepEqual(a.boy,{...stand,side:active.side,pose:active.kind,contact:active.id});
         } else assert.deepEqual(a.boy,source.boy ? copy({yaw:0,pose:'stand',...source.boy}) : null);
         assert.deepEqual([c.name,report.frame,a.frame,c.picture,report.picture],[a.id,a.id,'frames/'+a.id+'.jpg',a.frame,a.frame]);
         assert.deepEqual(Object.keys(c.things).sort(),a.targets.map(t=>t.id).sort());

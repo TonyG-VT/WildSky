@@ -9,6 +9,7 @@ import {MeshoptDecoder} from 'meshoptimizer';
 import {Entity, Mat4, Vec3, Quat} from 'playcanvas';
 import {buildShorterLift} from '../_kit/standins.mjs';
 import {measure,extent} from '../_kit/contacts.mjs';
+import './verify-transfer.mjs';
 
 const {asks,kit}=JSON.parse(readFileSync(new URL('asks.json',import.meta.url)));
 const one=id=>asks.find(a=>Number(a.id.slice(0,2))===id);
@@ -32,6 +33,11 @@ for (const a of asks) {
     assert.deepEqual(JSON.parse(JSON.stringify(reaches)),a.reaches);
     assert.ok(reaches.every(r=>r.pass));
     if(active) xyz(active.stand.pos,a.boy.pos);
+    for (const overlap of a.occlusions) {
+        assert.equal(overlap.id,active?.id,a.id+' hides '+overlap.id);
+        assert.ok(overlap.parts.every(p=>['glove','palm','fingertip'].includes(p)),
+            a.id+' check sightline past '+overlap.parts.join(', '));
+    }
     count+=reaches.length;
 }
 console.log(asks.length+' frames, '+count+' reaches reconstructed from the named pieces and stands.');
@@ -72,7 +78,9 @@ assert.ok(clearHead>0);
 const moving=lo.props.filter(p=>p.id.startsWith('cargo.cage.'));
 const fixed=new Map([one(1),one(3),hi].flatMap(a=>a.props)
     .filter(p=>!p.id.startsWith('cargo.')&&!p.id.startsWith('hoist.rope.')).map(p=>[p.id,p]));
-for(const p of moving) {
+const supports=lo.props.filter(p=>p.id.startsWith('cargo.cradle.'));
+assert.equal(supports.length,2);
+for(const p of [...moving,...supports]) {
     const top=piece(hi,p.id), size=extent(p,p.size);
     close(top.pos[1]-p.pos[1],5.69);
     for(const i of [0,2]) close(p.pos[i],top.pos[i]);
@@ -85,7 +93,7 @@ for(const p of moving) {
         assert.ok(gap>=-1e-6,p.id+' through '+q.id);
     }
 }
-console.log(moving.length+' moving components swept against '+fixed.size+' stationary props.');
+console.log(moving.length+' moving components plus '+supports.length+' removable supports swept against '+fixed.size+' stationary props.');
 const gate=hi.gate;
 close(gate.max[2]-gate.min[2],1.32);
 close(gate.min[2],threshold.pos[2]-threshold.size[2]/2);
@@ -96,17 +104,38 @@ for(const a of [lo,hi]) {
     close(pos[1],base.pos[1]+base.size[1]/2);
     for(const i of [0,2]) assert.ok(Math.abs(pos[i]-base.pos[i])+(i===2?.28:.18)<=base.size[i]/2);
 }
-for(const a of [lo,hi]) {
+// The two supports carry every rack choice across the entire slide, with
+// space between for the glove. Limits include the longer 1.25 m distractor.
+const mid=one(42);
+for(const a of [lo,mid,hi]) {
     const f=piece(a,'cargo.cage.floor'), load=piece(a,'cargo.wood');
-    close(load.pos[1]-load.size[1]/2,f.pos[1]+.04);
+    const deck=f.pos[1]+f.size[1]/2;
+    close(load.pos[0],x+(a===hi ? .315 : -.315));
+    close(load.pos[2],z);
+    for(const p of supports) {
+        const rail=piece(a,p.id);
+        assert.deepEqual(rail.size,p.size);
+        close(rail.pos[1]-rail.size[1]/2,deck);
+        close(rail.pos[1]+rail.size[1]/2,load.pos[1]-load.size[1]/2);
+        close(rail.pos[0],x);
+        close(rail.pos[2],p.pos[2]);
+        assert.ok(rail.size[0]/2>=.315+load.size[0]/2 && rail.size[0]/2<.4);
+        assert.ok(Math.abs(rail.pos[2]-z)+rail.size[2]/2<.65/2);
+        assert.ok(Math.abs(rail.pos[2]-z)-rail.size[2]/2>.10);
+    }
+    assert.ok(supports[0].pos[2]<z && supports[1].pos[2]>z);
+    assert.ok(1.25/2<z-post.pos[2]-post.size[2]/2);
     assert.ok(Math.abs(load.pos[0]-x)+load.size[0]/2<.40);
     assert.ok(Math.abs(load.pos[2]-z)+load.size[2]/2<.675);
     const p=piece(a,'high.post.lip'), line=piece(a,'hoist.rope.1');
     close(line.pos[1]-line.size[1]/2,p.pos[1]+p.size[1]/2);
     const route=a.props.filter(b=>b.id.startsWith('hoist.rope.'));
+    // The return slopes north. Check the saved boxes in world axes here.
+    // verify-transfer also checks the actual joints along the pitched centreline.
+    const spans=route.map(r=>extent(r,r.size));
     for (let i=1;i<route.length;i++) {
         const prev=route[i-1];
-        route[i].pos.forEach((v,k)=>assert.ok(Math.abs(v-prev.pos[k])<=(prev.size[k]+route[i].size[k])/2));
+        route[i].pos.forEach((v,k)=>assert.ok(Math.abs(v-prev.pos[k])<=(spans[i-1][k]+spans[i][k])/2));
     }
 }
 console.log('Clear cargo floor 0.80 × 1.35 m. Mill meshes '+nodes.length+'. West bound '+m(west)+
@@ -225,7 +254,7 @@ for(const numbers of [[17,18,19,20],[21,22,3]]) {
             const deg=mix(start.rot[2],finish.rot[2]);
             const q=new Quat().setFromEulerAngles(0,0,deg);
             const beam={...start,rot:[0,0,deg],pos:vec(hinge).add(q.transformVector(new Vec3(start.size[0]/2,0,0))).toArray()};
-            const stand={side:s.side,yaw:s.stand.yaw,drop:mix(s.stand.drop,t.stand.drop),
+            const stand={side:s.side,yaw:mix(s.stand.yaw,t.stand.yaw),drop:mix(s.stand.drop,t.stand.drop),
                 pos:s.stand.pos.map((v,j)=>mix(v,t.stand.pos[j]))};
             const contact={id:s.id,face:'east',local:true,stand,reachKind:'grip',liftFraction:mix(s.liftFraction,t.liftFraction)};
             const r=measure({props:[beam],targets:[contact]},kit).reaches[0];

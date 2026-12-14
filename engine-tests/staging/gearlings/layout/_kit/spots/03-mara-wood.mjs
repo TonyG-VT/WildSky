@@ -1,5 +1,7 @@
 // Layout only. +X east, +Y up, +Z south. All distances in metres.
 // Freeze action at the stops named in CHECK-FINAL 288–292. No height selector.
+import { MAX_CROUCH_DROP } from '../contacts.mjs';
+
 const LOW = 12.10, HIGH = 18;
 const OAK = '#70412c', PINE = '#a96c3e', ASH = '#edb97c', ROPE = '#f8e4ac';
 const IRON = '#364450', GOLD = '#cf9134', CANVAS = '#ecdfb9', PAINT = '#267576';
@@ -9,7 +11,7 @@ const pin = (id, pos, d, length, colour = GOLD) =>
     ({...box(id, pos, [d,length,d], colour, [90,0,0]), kind:'cylinder', metalness:.35});
 const see = (id, screenSize) => ({ id, reach:false, screenSize });
 function reach(id, pos, yaw, side = 'R', drop = 0, face = 'south', reachKind = 'grip', screenSize) {
-    return { id, stand:{pos, yaw, side, drop}, face, reachKind, screenSize };
+    return { id, stand:{pos, yaw, side, drop:Math.min(drop,MAX_CROUCH_DROP)}, face, reachKind, screenSize };
 }
 function shot(id, title, beat, caption, camera, props, targets, active, boy, gearlings = []) {
     return {id, title, beat, caption, camera, props, targets, active, boy, gearlings};
@@ -38,20 +40,28 @@ const frame = [
     pin('tie.knot',[lipX-.14,LOW+.84,lipZ+.116],.075,.055,ROPE),
 ];
 function line(id, from, to) {
-    const delta = from.map((v,i)=>to[i]-v), axis = delta.findIndex(v=>v!==0);
-    return box(id, from.map((v,i)=>(v+to[i])/2), delta.map((v,i)=>i===axis ? Math.abs(v)+.022 : .022), ROPE);
+    const pos = from.map((v,i)=>(v+to[i])/2);
+    const [dx,dy,dz] = to.map((v,i)=>v-from[i]);
+    if (dx) return box(id,pos,[Math.abs(dx)+.022,.022,.022],ROPE);
+    if (!dy) return box(id,pos,[.022,.022,Math.abs(dz)+.022],ROPE);
+    return box(id,pos,[.022,Math.hypot(dy,dz)+.022,.022],ROPE,[dz ? Math.atan2(dz,dy)*180/Math.PI : 0,0,0]);
 }
+const cradleHeight=.30;
 function hoist(floor, load) {
     const eye = floor+1.59;
+    // Run against the west edge, across the north part of the lip. The
+    // crawler hooks the south side. The lower end stays inside the same knot.
+    const west=lipX-.12-.011, north=lipZ-.10;
     const route = [
-        [lipX-.14,LOW+.84,lipZ+.116], [lipX-.14,lipY+.041,lipZ+.116],
-        [cx-.075,lipY+.041,lipZ+.116], [cx-.075,beam+.027,lipZ+.116],
+        [west,LOW+.84,lipZ+.116], [west,lipY+.041,north],
+        [cx-.075,lipY+.041,north], [cx-.075,beam+.027,north],
         [cx-.075,beam+.027,cz], [cx-.075,eye,cz],
     ];
     return [
         ...frame,
         ...route.slice(1).map((p,i)=>line('hoist.rope.'+i,route[i],p)),
-        ...route.slice(2,5).map((p,i)=>pin('sheave.'+i,p,.10,.07,IRON)),
+        // The lower wheel must clear the moving south guide shoe.
+        ...route.slice(2,5).map((p,i)=>pin('sheave.'+i,p,i===0 ? .08 : .10,.07,IRON)),
         // 80 cm clear width, 135 cm clear length between inner faces, open from west and east.
         box('cargo.cage.floor',[cx,floor-.04,cz],[.88,.08,1.43],PINE),
         ...[-.42,.42].flatMap((dx,i)=>[-.695,.695].map((dz,j)=>
@@ -63,7 +73,12 @@ function hoist(floor, load) {
         ]),
         box('cargo.cage.yoke',[cx,floor+1.52,cz],[.075,.055,1.43],IRON),
         pin('cargo.cage.eye',[cx-.035,eye-.025,cz],.095,.08,GOLD),
-        ...(load ? [box('cargo.wood',[load,floor+.0385,cz],[.0418,.077,1],ASH)] : []),
+        // Removable cross supports leave the grip open even under the shortest choice.
+        ...(load ? [
+            ...[-.23,.23].map((dz,i)=>box('cargo.cradle.'+i,
+                [cx,floor+cradleHeight/2,cz+dz],[.72,cradleHeight,.06],PAINT)),
+            box('cargo.wood',[load,floor+cradleHeight+.0385,cz],[.0418,.077,1],ASH),
+        ] : []),
     ];
 }
 const treadX=-95.99, treadZ=-49.94, controlX=-96.41, controlZ=-48.94;
@@ -163,7 +178,7 @@ function transfer(upper) {
         view([cx+(upper ? -.575 : .575),base+1.36,cz-.442],[cx+(upper ? .48 : -.48),base+.302,cz],59),
         [...(upper?[box('upper.threshold',[-94.05,17.945,cz],[.74,.11,1.32],PINE),
             ...[-.72,.72].map((dz,i)=>box('upper.jamb.'+i,[-93.92,18.54,cz+dz],[.22,1.08,.12]))]:apron), ...hoist(floor,load)],
-        [reach('cargo.wood',[x,base,cz+(upper ? .0935 : -.0935)],upper?-90:90,'R',upper ? .59 : .415,'top','grip',[.042,.077,.55])],'cargo.wood');
+        [reach('cargo.wood',[x,base,cz+(upper ? .0935 : -.0935)],upper?-90:90,'R',upper ? MAX_CROUCH_DROP : .20,'top','grip',[.042,.077,.55])],'cargo.wood');
 }
 
 // Pinned sail. The tie hangs the first pin from above, behind the cart's working box.
@@ -240,8 +255,12 @@ function swing(id,span,length,deg,beat,action,cam=wide) {
         // the grip wraps the bottom edge so that the upper edge and the air beyond read.
         active=pieces[0].id;
         const drop=Math.max(0,HIGH+.8524-y-(deg<=-25 && deg>-55 ? -.049 : .115));
-        const stand=[x+.315,HIGH,z+.310];
-        targets.push({...reach(active,stand,-100,'R',drop,'east','grip',[.028,.038,.032]),
+        // Step around the end for pickup. Leave the boots south of the net
+        // and turn the knee away from the working arm before rising.
+        const pickup=deg===-55;
+        const [dx,dz,yaw]=!pickup ? [.315,.310,-100] : length===1 ? [.175,.320,-70] : [.230,.310,-70];
+        const stand=[x+dx,HIGH,z+dz];
+        targets.push({...reach(active,stand,yaw,'R',drop,'east','grip',[.028,.038,.032]),
             local:true, liftFraction:deg===0 ? 0 : .5, screenAtContact:true});
     } else {
         targets.push(see(pieces[0].id,[.43,.056,.04]));

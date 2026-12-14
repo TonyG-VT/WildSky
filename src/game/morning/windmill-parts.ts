@@ -177,6 +177,8 @@ function spareLoad(root: Entity, make: Shapes, dark:number, pale:number){
         const piece=group(stand,old?'spare.dark.'+i:'spare.pale.'+(i-4),old?-.95+.22*i:.249+.22*(i-5),.85,.05);
         make(piece,'sample','box',old?DARK:PALE,0,.17,0,.13,.34,.09);
         for (const y of [.045,.295]) pin(piece,make,'pin',0,y,-.05,.030,old?brass:iron,.02);
+        const glow=make(piece,'old wood highlight','box',brass,0,.17,-.051,.132,.036,.012);
+        glow.enabled=false;
         samples.push(piece);
     }
     return {stand,samples};
@@ -223,7 +225,7 @@ export function brakeStage(shell: Shell, root: Entity, sails: Entity, make: Shap
         mark('hub',sails);
         seven.forEach((e,i)=>{
             e.enabled=i<4+s.braces;
-            glints[i].enabled=!spare&&((s.hint==='6.T43'&&i<4)||s.touches.includes(i)||i===current);
+            glints[i].enabled=!spare&&(s.hint==='6.T43'?i<4:s.touches.includes(i)||i===current);
             if (!spare&&e.enabled)mark('brace'+i, ends[i].getWorldTransform().transformPoint(new Vec3(0,i<4?3.55:6.25,depths[i])));
         });
         const id=spare?s.sum:-1;
@@ -236,7 +238,8 @@ export function brakeStage(shell: Shell, root: Entity, sails: Entity, make: Shap
         if(rail){
             rail.samples.forEach((piece,i)=>{
                 const p=piece.getPosition();
-                const tick=s.touches.includes(i)||(s.hint==='6.T43'&&i<s.dark);
+                const tick=s.hint==='6.T43'?i<s.dark:s.touches.includes(i);
+                piece.findByName('old wood highlight')!.enabled=s.hint==='6.T43'&&i<s.dark;
                 const trip=scanning&&s.passed===i?Math.sin(fraction*Math.PI):0;
                 piece.setLocalEulerAngles(-9*trip,0,(tick?8:0));
                 mark('brace'+i,[p.x,p.y+.17,p.z]);

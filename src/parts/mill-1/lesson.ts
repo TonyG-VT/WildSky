@@ -66,6 +66,7 @@ export type MillState = {
     lucky: boolean;                // stays fitted for the remeasure
     slip: boolean;                 // grip lost, same piece retained
     miss: 'short' | 'long' | null;
+    previousMiss?: 'short' | 'long' | null;
     cause: string | null;
     tries: number;                 // committed choices on current joint or load
     bars: number;                  // installed on frame
@@ -158,8 +159,34 @@ const precision = ['stub', 'hook', 'stretch', 'pinch'];
 const board = ['rack', 'block', 'groove', 'lay', 'send'];
 const brake = ['brake', 'scan', 'recount', 'result', 'sumOffer'];
 const inspecting = ['inspect', 'unfasten', 'return'];
+
+// Point to something the child can act on. Never pick a length, set a lamp,
+// or make a mark on the child's behalf.
+export function pointFor(s: MillState): string | null {
+    const joint = s.measured.finishTogether && s.tries > 0;
+    const count = s.added.finishTogether && s.tries > 0;
+    if ((s.phase === 'brake' || s.phase === 'recount') && (count || s.hint === '6.T46')) {
+        for (let i = 0; i < s.dark + s.pale; i++) if (!s.touches.includes(i)) return 'brace' + i;
+    }
+    if (inspecting.includes(s.phase) && s.hint === '6.T22') return 'bolt2';
+    if (board.includes(s.phase) && (joint || s.hint === '6.T13')) {
+        return s.laid && s.peg ? 'peg' : 'stop';
+    }
+    if (precision.includes(s.phase) && (joint || ['6.T07','6.T33','6.T39'].includes(s.hint ?? ''))) {
+        if (s.stub) return 'stub';
+        if (s.oldPeg) return 'oldPeg';
+        if (s.cloth && s.hint) return 'cloth';
+        if (s.bend) return 'post';
+        return s.hook < 0 ? 'bolt1' : 'bolt2';
+    }
+    return null;
+}
 const oldMark = (s: MillState) => s.oldPeg && s.peg > 0;
-const span = (s: MillState, end: number) => end - s.hook + s.sag + (s.bend ? 10 : 0);
+export const POST_CM = 42;
+export function markedLength(s: MillState, value = s.reach): number {
+    const end = Math.min(s.reach, Math.max(s.hook, value));
+    return end - s.hook + s.sag + (s.bend && end > POST_CM ? 10 : 0);
+}
 const straight = (s: MillState) => !s.bend && !s.sag;
 const started = (s: MillState) => !s.stub && s.hook >= 0 && atBolt(s.hook);
 const pinned = (s: MillState) => !s.oldPeg && !s.cloth && s.reach >= s.target - 2
@@ -175,7 +202,7 @@ function woodCause(s: MillState, short: boolean): string | null {
         if (s.cloth || s.reach < s.target - 2 || s.peg + s.hook < s.target - 2) return 'reach';
         if (s.offset > 0) return 'offset';
     } else {
-        if (s.bend) return 'post';
+        if (s.bend && s.peg + s.hook > POST_CM + 10) return 'post';
         if (s.sag > 0) return 'slack';
         if (s.peg + s.hook > s.target + 2) return 'past';
     }
@@ -367,6 +394,7 @@ function startJoint(s: MillState, job: number, ...ids: (number | string)[]) {
     s.cause = null;
     s.offerEasier = s.easier = false;
     s.level = job === 4 ? 3 : 2;
+    s.previousMiss = null;
     setString(s, true);
     resetBoard(s);
     return go(s, 'hook', ...ids);
@@ -411,8 +439,9 @@ function fit(s: MillState) {
     if (length !== s.target) {
         const short = length < s.target;
         s.miss = short ? 'short' : 'long';
-        const ids = s.bar ? [short ? 69 : 68] : s.tries > 1 ? [short ? 51 : 58]
+        const ids = s.bar ? [short ? 69 : 68] : s.previousMiss === s.miss ? [short ? 51 : 58]
             : short ? [48, 49, 50] : [56, 57, 50];
+        s.previousMiss = s.miss;
         return go(s, 'inspect', ...ids, ...missHints(s));
     }
     if (s.job <= 5) {
@@ -538,6 +567,9 @@ async function next(s: MillState, save: SaveSink) {
             }
             s.offerEasier = s.pendingEasier;
             s.pendingEasier = false;
+            // The previous touches are already part of the recorded pull.
+            // Start the recount with clean marks, leaving the lamp result.
+            s.touches = [];
             return go(s, 'recount', s.passed > s.rings.length ? 79 : 80, 81, ...missHints(s, true));
         case 'clock':
             await finishMove(save, stroke(s.strokes + 1));
@@ -578,8 +610,7 @@ function stretch(s: MillState, value: number) {
 function pinch(s: MillState, value?: number) {
     if (!s.job && s.sag && !s.tries && !s.lucky) return s;
     if (!oldMark(s)) {
-        const endpoint = Math.min(s.reach, Math.max(s.hook, value ?? s.reach));
-        s.peg = Math.max(0, span(s, endpoint));
+        s.peg = markedLength(s, value);
         s.oldPeg = false;
     }
     if (s.peg <= 0) return s;

@@ -92,6 +92,7 @@ export async function createFilm(page, pathStem, fps = 30) {
             writeFileSync(pathStem + '.mix.json', JSON.stringify(log, null, 2) + '\n');
             await mix(pathStem, log);
             return { frames: times.length, seconds: times.length / fps,
+                chimes:cues.filter(c=>c.file && c.command==='orin-clock-chime').map(c=>c.at),
                 voices: voices.filter(v => v.file).length, cues: cues.filter(c => c.file).length };
         }
     };

@@ -3,7 +3,7 @@ import { createLessonSave, readLessonSection } from '../../packages/gearling-les
 import { openKeeper } from '../../src/core/keeper.ts';
 import { memoryStore, type SaveStore } from '../../src/core/save.ts';
 import { openMill } from '../../src/parts/mill-1/checkpoint.ts';
-import { advanceMill, isTimed, newMill, type MillAction, type MillState } from '../../src/parts/mill-1/lesson.ts';
+import { advanceMill, isTimed, newMill, pointFor, type MillAction, type MillState } from '../../src/parts/mill-1/lesson.ts';
 import dialogue from '../../src/parts/mill-1/dialogue.json';
 
 type Strategy = { wrongWood?: number[]; wrongLoad?: number[]; accept?: boolean };
@@ -127,6 +127,30 @@ describe('Mara’s first visit through the child action path', () => {
         const repeat = (await walk(lucky, at('hook', 1))).state;
         expect(repeat.bars).toBe(1);
         expect((await walk(repeat, at('hook', 2))).state.bars).toBe(1);
+    });
+
+    it('does not add a bend before the post or say still short when the previous miss was long', async () => {
+        let s = await reach('hook', 4);
+        s = await advanceMill(s, {type:'hook',value:0});
+        s = await advanceMill(s, {type:'stretch',value:95});
+        expect((await advanceMill(s, {type:'pinch',value:35})).peg).toBe(35);
+        const bench = await reach('rack', 4);
+        const long = await advanceMill(bench, {type:'rack',value:bench.rack.indexOf(100)});
+        const retry = (await walk(long, at('rack',4))).state;
+        const short = await advanceMill(retry, {type:'rack',value:retry.rack.indexOf(90)});
+        const verdict = (await walk(short, t => t.phase === 'inspect')).state;
+        expect(verdict.lines).toEqual(['6.48','6.49','6.50']);
+    });
+
+    it('points at the work, leaving the peg, selection and count to the child', async () => {
+        const hook = await reach('hook', 2);
+        expect(pointFor({...hook,hint:'6.T39'})).toBe('oldPeg');
+        expect(pointFor({...hook,hint:'6.T39',oldPeg:false})).toBe('bolt1');
+        const rack = await reach('rack', 3);
+        expect(pointFor({...rack,hint:'6.T13'})).toBe('stop');
+        const brake = await reach('brake', 5);
+        expect(pointFor({...brake,hint:'6.T46',touches:[1,0,1]})).toBe('brace2');
+        expect(pointFor({...brake,hint:'6.T46',touches:[0,1,2,3,4,5,6]})).toBeNull();
     });
 
     it('speaks bench comparisons in the example only, and never promises an inaccurate mark will fit', async () => {
@@ -320,6 +344,23 @@ describe('Mara’s first visit through the child action path', () => {
 });
 
 describe('mill checkpoints', () => {
+    it('drops an unpulled setting and restarts an interrupted recount with the failed lamps intact', async () => {
+        const keeper = await openKeeper(memoryStore());
+        const brake = await reach('brake', 5);
+        const picked = {...brake,rings:[2,1,0],touches:[0,1,2]};
+        await keeper.setSection('mill-1',picked);
+        const returned = await openMill(keeper,41,true);
+        expect(returned.state).toMatchObject({rings:[],touches:[],tries:0});
+        returned.close();
+        const pulled = await advanceMill(picked,{type:'pull'});
+        const verdict = (await walk(pulled,at('recount',5))).state;
+        expect(verdict.touches).toEqual([]);
+        await keeper.setSection('mill-1',await advanceMill(verdict,{type:'count',value:4}));
+        const again = await openMill(keeper,41,true);
+        expect(again.state).toMatchObject({phase:'recount',rings:[2,1,0],touches:[],lit:3,tries:1});
+        again.close();
+    });
+
     it('saves Send and Pull before feedback, uses independent first results only and protects other sections', async () => {
         const keeper = await openKeeper(memoryStore());
         await keeper.setSection('roost', { legacy: true });

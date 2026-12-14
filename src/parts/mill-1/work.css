@@ -61,6 +61,23 @@ body:has(.mill-work:not([data-view=free])) :is(.morning-jump,.morning-action,.aw
 .mill-work .lamp { width: min(7.7vw,6.3vh); height: min(7.7vw,6.3vh); border-radius: 50%; }
 .mill-work .count { width: 5vh; height: 5vh; color: white; filter: drop-shadow(0 1px 3px #492a0f); }
 .mill-work .pick { width: 48vw; height: 6.8vh; }
+.mill-work.mill-easier :is(.lamp,.count) {
+    outline: 2px solid var(--paper);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px #143937b8;
+}
+.mill-work.mill-easier .count { width: 6.3vh; height: 6.3vh; }
+.mill-pointer {
+    position: absolute;
+    transform: translate(-50%,-180%) rotate(45deg);
+    width: clamp(15px,2.5vh,28px);
+    aspect-ratio: 1;
+    border: solid var(--brass);
+    border-width: 0 6px 6px 0;
+    filter: drop-shadow(1px 2px 1px #102b2a) drop-shadow(-1px -1px 1px #102b2a);
+    pointer-events: none;
+    z-index: 1;
+}
 .mill-work .slider { cursor: ew-resize; }
 .mill-work .socket { border: 2px dashed #ffdf96aa; border-radius: 2em; }
 .mill-work .slide-left::before {

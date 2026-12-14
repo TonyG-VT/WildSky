@@ -5,7 +5,7 @@ import { brass, cream, group, iron, sea, wood, type Shapes } from './props.ts';
 import { Gearling, loadContainer, type Rig } from '../../actors/gearlings/gearling.js';
 import bounds from '../../actors/gearlings/shell-bounds.json';
 import type { Shell } from '../shell.ts';
-import type { MillState } from '../../parts/mill-1/lesson.ts';
+import { POST_CM, type MillState } from '../../parts/mill-1/lesson.ts';
 import {
     ASH, brakeTime, CAGE, ease, mix, OAK, RED, RISE, slot, STOP, travel, YARN, Z, type Point
 } from '../../parts/mill-1/stage-geometry.ts';
@@ -178,6 +178,12 @@ function fixtures(root: Entity, make: Shapes) {
 function upper(root: Entity, make: Shapes) {
     const fixture=group(root,'sail');
     const sail=group(fixture,'sail.canvas');
+    const practice = group(fixture,'practice joint');
+    for (const side of [-.14,1.32]) {
+        make(practice,'practice support','box',OAK,side,-.30,-.20,.112,1.46,.10);
+        make(practice,'practice foot','box',iron,side,-.99,-.20,.21,.08,.48);
+    }
+    make(practice,'practice crossbeam','box',wood,.59,.38,-.20,1.68,.136,.13);
     make(sail,'sail.canvas','box','#ecce97',.51,.37,-.57,1.74,1.54,.075).setLocalEulerAngles(0,0,22);
     make(sail,'sail.mast','box',wood,-.38,-.055,-.62,.14,1.95,.15);
     make(sail,'sail.rib.top','box',OAK,.5,.64,-.416,2.04,.14,.47);
@@ -205,10 +211,16 @@ function upper(root: Entity, make: Shapes) {
     return ({s}: Draw, [x,y,z]: number[])=>{
         const active = s.bar || s.phase === 'frame';
         const spare = s.job > 5;
-        sail.enabled=!active;
+        sail.enabled=!active&&!spare;
+        practice.enabled=!active&&spare;
+        practice.setPosition(x,y,z);
         frame.enabled=active;
         sail.setPosition(x,y,z);
-        hooks[1].setPosition(x+s.target/100,y+.283,z-.118);
+        for (const [i, hook] of hooks.entries()) {
+            const parent = spare ? practice : sail;
+            if (hook.parent!==parent) hook.reparent(parent);
+            hook.setLocalPosition(i*s.target/100,.283,-.118);
+        }
         frame.setPosition(-93.25,18,-48.4);
         const outside=spare?s.target/100+.14:1.12;
         posts[1].setLocalPosition(outside,.63,-.18);
@@ -474,7 +486,7 @@ export function stockStage(world: Entity, make: Shapes, kit: ReturnType<typeof m
             const oz=onRack?Z+.036:z+.058;
             string.root.setLocalPosition(ox,oy,oz);
             const pinned=(p==='down'||(p==='pinch'&&s.peg>0))&&!s.oldPeg;
-            const excess=(s.bend?10:0)+s.sag;
+            const excess=(s.bend && s.peg+s.hook>POST_CM+10?10:0)+s.sag;
             const length=board ? s.peg/100 : !actual ? .1 : pinned ? Math.max(.04,(s.peg-excess)/100) : Math.max(.05,(s.reach-s.hook)/100);
             const remaining=!board && pinned ? Math.max(0,(s.reach-s.hook)/100-length) : 0;
             if (slackBefore>s.sag) slackTime=.72;
@@ -482,7 +494,7 @@ export function stockStage(world: Entity, make: Shapes, kit: ReturnType<typeof m
             slackTime=Math.max(0,slackTime-dt);
             const extra=s.surplus/100;
             const slide=ease(1-slackTime/.72);
-            const postAt=x+.42-ox;
+            const postAt=x+POST_CM/100-ox;
             const bend=cap.enabled && actual && length>postAt ? postAt : null;
             const slack=actual ? s.sag/100+extra*(1-slide)+(bend===null?0:.1) : 0;
             // The rack starts with a loop resting over the edge, then the

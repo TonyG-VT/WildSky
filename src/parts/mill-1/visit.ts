@@ -3,6 +3,7 @@ import type { Sky } from '../../world/sky/sky.ts';
 import type { StoryIsland } from '../../game/morning/story.ts';
 import type { PartRun } from '../part.ts';
 import { setNextPlace } from '../../core/next-place.ts';
+import { lineWaitMs } from '../../audio/cues.ts';
 import { ORIN_FIRST_STRIKE_S, ORIN_STRIKE_S } from '../../game/morning/sounds.ts';
 import words from '../../game/morning/lines.json';
 import { openMill } from './checkpoint.ts';
@@ -55,6 +56,7 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
     let clock = 0, time = 0, frame = 0, away = false, leaveBoard = false;
     let preview: MillState | null = null;
     let deliveryVoiced = false;
+    let speakAfter = 0;
     let contact: number | undefined;
     const cueLog: {at:number;command:string}[] = [];
     const path = movement(host,start,()=>{ preview = null; });
@@ -62,6 +64,7 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
     const ui = controls(shell,camera,submit,next=>{preview=next; draw(0);},back);
     const cue = (command: string, scale = 1) => {
         if (!shell.cues.cue(command)) return;
+        speakAfter = Math.max(speakAfter, shell.clock.now + lineWaitMs(command));
         cueLog.push({at:shell.clock.now,command});
         void shell.cues.play(command,{scale});
     };
@@ -155,6 +158,9 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
             // Last bead leaves at 1.7 seconds and travels for 3.6 seconds.
             if (time>=5.55) submit({type:'next'});
         } else if (s.lines.length) {
+            // Let the wheel start and the seventh strike ring out. The stroke
+            // schedule and its durable checkpoint never wait for speech.
+            if (shell.clock.now < speakAfter) return;
             talking = true;
             void speech.say(s.lines[0]).then(()=>{
                 talking=false;
@@ -174,7 +180,7 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
     draw(0);
     return {
         start() { if (s.phase==='done') finish(); },
-        read:()=>({state:s,busy:busy||talking||path.busy(), time, frame, contact, work:path.work(), here:path.here(),
+        read:()=>({state:s,busy:busy||talking||path.busy(), talking, time, frame, contact, work:path.work(), here:path.here(),
             ...ui.read(), cues:cueLog, now:shell.clock.now}),
         stop() {
             if (!live) return;

@@ -55,6 +55,7 @@ async function play(tier) {
         assert.equal(before.phase,m.state.phase);
         await page.reload({waitUntil:'load'});
         await ready();
+        assert.equal(await page.evaluate(()=>window.__game.run.state().resumed),true,'ordinary reload must resume');
         const after=(await read()).state;
         assert.deepEqual(after,before,'mid-part resume');
         restored++;
@@ -65,6 +66,13 @@ async function play(tier) {
         page=await site.open(query);
         if (spine) await playOpening(page);
         await ready();
+        // The part parameter is a presenter jump, even on a browser refresh.
+        // Drop it once the real player has reached the mill to test Continue.
+        if (reload) await page.evaluate(()=>{
+            const url=new URL(location.href);
+            url.searchParams.delete('part');
+            history.replaceState(null,'',url);
+        });
         await page.mouse.click(12,115);
         if(movie) film=await createFilm(page,join(out,'mill-1'),fps);
         let stalled=0, prev='',lastAction='',repeated=0;
@@ -86,7 +94,7 @@ async function play(tier) {
             const shot = {'6.02':'6a-sails','6.04':'6a-mara','6.16':'6b-aligned','6.62':'6g-slack','6.43':'6d-same-length',
                 '6.48':'6e-short','6.56':'6f-long','6.68':'6h-jam','6.69':'6h-net','6.83':'6k-seven',
                 '6.85':'6l-turn','6.87':'6l-clock','6.88':'6l-water','6.89a':'6l-branch','6.90':'6l-beads'}[line];
-            if(shot && m.time>.4 && (line!=='6.90'||m.time>1.3)) await picture(shot);
+            if(shot && m.talking && m.time>.4 && (line!=='6.90'||m.time>1.3)) await picture(shot);
             if (m.work && m.work.progress>0 && m.work.progress<1) {
                 const threshold={load:.57,unload:.28,swing:.44}[m.work.action];
                 if(m.work.progress>=threshold) await picture('6d-contact-'+m.work.action);
@@ -181,6 +189,7 @@ async function play(tier) {
             await step(careful?260:100);
         }
         await page.locator('.aw-ending').waitFor({timeout:10000});
+        if (film) await step(1800);
         const final=await page.evaluate(async()=>{
             const g=window.__game;await g.save.settled();
             const save=await g.save.stored();
@@ -203,6 +212,10 @@ async function play(tier) {
         }
         await picture('6l-end');
         const filmReport=film ? await film.finish() : null;
+        if (filmReport) {
+            assert.ok(filmReport.voices>0,'no recorded speech in film');
+            assert.equal(filmReport.chimes.length,7,'clock sound count');
+        }
         if (spine) {
             assert.deepEqual(final.run.done,['pick','ferry','way-in','town','roost','bakery-1','mill-1']);
             await page.locator('.aw-ending').getByRole('button',{name:'Keep playing'}).click();

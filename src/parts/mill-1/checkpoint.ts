@@ -115,7 +115,13 @@ export async function openMill(keeper: SaveKeeper, seed: number, resumed: boolea
         return state;
     }
     if (pending) await commit(pending);
-    else if (!resumed || !saved) await write(SECTION, state);
+    else if ((state.phase === 'brake' && (state.rings.length || state.touches.length))
+        || (state.phase === 'recount' && state.touches.length)) {
+        // Begin a fresh count. Preserve a pulled load, including the dark
+        // ring or unserved brace that explains why the brake stopped.
+        state = { ...state, touches: [], rings: state.phase === 'brake' ? [] : state.rings };
+        await write(SECTION, state);
+    } else if (!resumed || !saved) await write(SECTION, state);
 
     return {
         get state() { return state; },

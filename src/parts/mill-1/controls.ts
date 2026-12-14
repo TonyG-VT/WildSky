@@ -2,7 +2,7 @@ import type { Point } from './stage-geometry.ts';
 import type { Shell } from '../../game/shell.ts';
 import { sayFirstGroup } from '../../ui/say-first.ts';
 import words from '../../game/morning/lines.json';
-import { isTimed, type MillAction, type MillState } from './lesson.ts';
+import { isTimed, markedLength, pointFor, type MillAction, type MillState } from './lesson.ts';
 import { slot, STOP, Z } from './stage-geometry.ts';
 import type { Pixel, views } from '../../game/morning/windmill-parts.ts';
 import './work.css';
@@ -68,7 +68,8 @@ export function controls(shell: Shell, camera: Lens, submit: (a: MillAction) => 
     }
     function button(id: string, act: MillAction, label: string, glyph: Icon | null, center?: Pixel | null, kind = '') {
         const item = hit(id,act,label,glyph,center,kind);
-        group.add(item.el,{ say: () => shell.sound.sayWord(null,label),
+        const recording = label===action.help ? 'ui.ask-tassel.01' : label===words.stops.brake ? 'ui.stop.brake.01' : null;
+        group.add(item.el,{ say: () => shell.sound.sayWord(recording,label),
             act: () => { if (!shell.clock.paused) id === 'resume' ? resume() : submit(act); } });
         return item.el;
     }
@@ -128,7 +129,7 @@ export function controls(shell: Shell, camera: Lens, submit: (a: MillAction) => 
             const type = pin ? 'pinch' : 'stretch';
             const label = pin ? 'Pinch the peg on here?' : 'Stretch it across to the other bolt.';
             const el = slider(s,type,{type},area(68),137*scale,label,null,
-                v=>pin?s.oldPeg?{}:{peg:Math.max(0,Math.min(s.reach,v)-s.hook+s.sag+(s.bend?10:0))}:{reach:Math.min(s.cloth?s.target-10:145,v)},78);
+                v=>pin?s.oldPeg?{}:{peg:markedLength(s,v)}:{reach:Math.min(s.cloth?s.target-10:145,v)},78);
             el.classList.add('string');
             if (pin) {
                 if (s.sag) button('tighten',{type:'tighten'},'Pull it tight','drag', {x:area(s.reach*.5).x,y:origin.y+89});
@@ -194,9 +195,20 @@ export function controls(shell: Shell, camera: Lens, submit: (a: MillAction) => 
         last=s; key=next;
         root.dataset['view']=shot;
         root.dataset['phase']=s.phase;
+        root.classList.toggle('mill-easier',s.easier);
         if (free) {
             if (near) button('resume',{type:'next'},action.next,'go');
             return;
+        }
+        const guide = pointFor(s);
+        const spot = guide && camera.point(guide);
+        if (spot && ['joint','inspect','bars','rack','split'].includes(shot)) {
+            const marker = document.createElement('span');
+            marker.className='mill-pointer';
+            marker.setAttribute('aria-hidden','true');
+            marker.style.left=spot.x+'px';
+            marker.style.top=spot.y+'px';
+            root.append(marker);
         }
         if (waiting || s.lines.length || isTimed(s.phase)) return;
         const p = s.phase;

@@ -1,5 +1,5 @@
 import type { Point3 } from '../../core/child-pose.ts';
-import { actor, brass, group, loadModel, shapes } from '../../game/morning/props.ts';
+import { brass, group, loadModel, shapes } from '../../game/morning/props.ts';
 import type { Shell } from '../../game/shell.ts';
 import type { Stage } from './stage.ts';
 import { crew, type LessonState } from './lesson.ts';
@@ -17,12 +17,6 @@ export async function createHunt(shell: Shell, stage: Stage, s: LessonState, eff
     root.addChild(cask);
     cask.setEulerAngles(0, -90, 0);
     cask.setPosition(...barrel);
-    const plum = actor(root, make, 'Plum', '#a24c64', 1.15).root;
-    plum.setPosition(-20, .09, -1);
-    plum.setEulerAngles(0, 75, 0);
-    make(plum, 'apron', 'box', '#fff0c7', 0, .74, .17, .36, .4, .04);
-    make(plum, 'hat', 'cylinder', '#fff0c7', 0, 1.51, -.01, .44, .22, .44);
-    make(plum, 'cap', 'sphere', '#fff9e8', 0, 1.64, -.01, .52, .19, .5);
     const ties = [4, 5].map(n => {
         const loop = group(root, 'snag.' + n, ...snag(n));
         for (const k of [-1, 1]) {

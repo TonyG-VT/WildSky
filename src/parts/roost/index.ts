@@ -13,7 +13,9 @@ import { createHunt } from './hunt.ts';
 import { cameraViews } from './view.ts';
 import { watchTravel } from './travel-view.ts';
 import { roostSound } from './sound.ts';
-import { aimFor, atHome, bakery, barrel, collected, distance, followers, siteOf, sites, snag, spots, trellis, waiting, yard } from './trail.ts';
+import { shareHuntWithPlum } from './plum.ts';
+import { BAKERY_SPOTS } from '../bakery-1/logic.ts';
+import { aimFor, atHome, bakery, barrel, collected, distance, siteOf, sites, snag, spots, trellis, waiting, yard } from './trail.ts';
 
 type Phase = 'intro'|'count'|'first'|'searchReply'|'hunt'|'roof'|'hopper'|'pair'|'last'|'victory'|'recount'|'drawing'|'drawReply'|'loan'|'leave';
 type Story = {
@@ -24,7 +26,7 @@ type Story = {
 const numbers = Array.from({length: 10}, (_,i) => i+1);
 const start: Point3 = [-1.98, .06, 1.53];
 const names = { roof: "Plum’s bakery", pier: 'the pier', grass: 'the long grass', home: 'Rafi’s roost' };
-const actors = { plum: [-20, 2.15, -1], orin: [-62, 2, -7], bea: [-64, 2, 5.45] } as const;
+const actors = { plum: [BAKERY_SPOTS.plum.pos[0], 2.15, BAKERY_SPOTS.plum.pos[2]], orin: [-62, 2, -7], bea: [-64, 2, 5.45] } as const;
 const reply = (n: number) => '4.' + n;
 
 async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: AbortSignal) {
@@ -43,6 +45,9 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     const read = () => frame ?? lesson.read();
     const resume = run.resumed && previous && from?.place === 'part.island';
     const entry: Point3 = resume ? [from.x, from.y, from.z] : [...start];
+    const shareHunt = shareHuntWithPlum();
+    const first = read();
+    shareHunt(first, entry, first.bellRung);
     await island.walk({ position: entry, facing: resume ? from.yaw : 180 });
     if (loading.aborted) return;
     const stage = await createStage(shell,loading);
@@ -73,6 +78,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     let directing = false;
     let yardMs = 0;
     const tassel = shell.stage.app.root.findByName('tassel');
+    let plumUntil = 0;
     const dialogue = createDialogue(shell, who => {
         const [x,y,z] = here();
         const t = tassel?.getPosition();
@@ -82,6 +88,9 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         if (who === 'rafi') point[1] += .27;
         const p = stage.project(point);
         return p.visible && p.y < innerHeight*.83 ? p : null;
+    }, (id, cue) => {
+        plumUntil = shell.clock.now + cue.seconds * 1000;
+        log.push({ id, key:cue.line, speaker:cue.speaker, words:cue.text, variant:0, at:shell.clock.now });
     });
     const ui = controls(stage, choose);
     const guard = () => { if (signal.aborted) throw signal.reason; };
@@ -115,6 +124,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     }
     async function say(id: string, n?: number, vary = false) {
         guard();
+        if (plumUntil > shell.clock.now) await pause(plumUntil - shell.clock.now);
         const turn = vary ? story.variants[id] ?? 0 : 0;
         const variant = id === '4.40' ? neutralTake(turn) : turn;
         if (vary) story.variants[id] = turn+1;
@@ -146,7 +156,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     }
     async function once(id: string, n?: number) {
         if (story.heard.includes(id)) return;
-        if (!id.startsWith('5.') && story.phase !== 'leave') await waitForReturn();
+        if (story.phase !== 'leave') await waitForReturn();
         await say(id,n);
         story.heard.push(id);
         await save();
@@ -719,6 +729,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     function render(dt:number) {
         const s = frame = lesson.read();
         const phase = story.phase;
+        shareHunt(s, here(), s.bellRung);
         hunt.tick(dt,here(),s,phase === 'leave');
         const onStage = home() || phase === 'leave';
         if (onStage) yardMs += dt * 1000;
@@ -748,10 +759,6 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         }
         if (!home() && !walkingAway) { walkingAway = true; lesson.walkAway(); }
         if (home()) walkingAway = false;
-        if (!home() && distance(here(),trellis) < 5 && here()[1] < 1.5) {
-            const id = collected(s,'roof') ? '5.03' : followers(s).length ? '5.02' : '5.01';
-            if (!story.heard.includes(id)) return request(() => once(id));
-        }
         const ready = phase === 'hunt' && (s.seats <= 4 && s.yard.includes('roof') ||
             s.seats === 5 && s.yard.includes('pier') || s.seats >= 6 && s.yard.includes('grass'));
         if (home() && (ready || waiting(s).some(site => site !== 'pier' || !hunt.crossing()))) {

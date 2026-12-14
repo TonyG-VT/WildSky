@@ -4,6 +4,8 @@ import { childName } from '../../../library/rh-captions/who.ts';
 import { isClockCancelled } from '../../../library/rh-game-clock/index.ts';
 import screen from '../../../content/voice/screen/index.json';
 import story from '../../../content/voice/story/index.json';
+import type { SaidLine } from '../../captions/speaker.ts';
+import { BAKERY_LINES } from '../bakery-1/lines.ts';
 import type { Shell } from '../../game/shell.ts';
 import type { IndexedClip, VoiceIndex } from '../../audio/voice-index.ts';
 import local from './voices/index.json';
@@ -307,7 +309,7 @@ type Anchor = (speaker: Speaker) => { x: number; y: number } | null;
 
 /** A visit uses the game's one speaker, clock and caption card. The positioning
  * follows the actual speaking character, including during camera movement. */
-export function createDialogue(shell: Shell, anchor: Anchor) {
+export function createDialogue(shell: Shell, anchor: Anchor, onPlum: (id: string, cue: SaidLine) => void) {
     registerDialogue(shell);
     const known = registered.get(shell)!;
     const card = shell.captions.card.element;
@@ -334,7 +336,21 @@ export function createDialogue(shell: Shell, anchor: Anchor) {
         card.style.setProperty('--roost-y', Math.round(innerHeight - y) + 'px');
     }
     const offTick = shell.clock.on('tick', position);
-    const offLine = shell.captions.onLine(position);
+    function placeAtSpeaker(speaker: Speaker, id: string) {
+        current = speaker;
+        card.dataset.roost = id;
+        const name = speaker === 'boy' ? childName(shell.save.current().name)
+            : speaker[0].toUpperCase() + speaker.slice(1);
+        card.style.setProperty('--roost-name', JSON.stringify(name ? name + ': ' : ''));
+    }
+    const offLine = shell.captions.onLine(cue => {
+        const greeting = BAKERY_LINES.find(row => row.speaker === 'plum' && row.id === cue.line);
+        if (greeting) {
+            placeAtSpeaker('plum', greeting.scriptId);
+            onPlum(greeting.scriptId, cue);
+        }
+        position();
+    });
     return {
         async say(id: string, n?: number, variant?: number) {
             const { caption, speaker, words, values } = line(id, n, variant);
@@ -344,11 +360,7 @@ export function createDialogue(shell: Shell, anchor: Anchor) {
                 for (const issue of issues) shell.onError(issue);
                 known.add(caption.id);
             }
-            current = speaker;
-            card.dataset.roost = id;
-            const name = speaker === 'boy' ? childName(shell.save.current().name)
-                : speaker[0].toUpperCase() + speaker.slice(1);
-            card.style.setProperty('--roost-name', JSON.stringify(name ? name + ': ' : ''));
+            placeAtSpeaker(speaker, id);
             try {
                 await shell.captions.say(caption.id, values, controller.signal);
             } catch (error) {

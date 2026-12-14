@@ -1,6 +1,12 @@
 /* Keep the middle free for hands and pegs and the right rail free for map and movement.
    The card and its lit words still belong to the shell's caption speaker. */
 .aw-caption[data-story="false"][data-shown="false"] { transition: none; }
+/* Keep words and pictures tappable. Let the thumb pad start through the
+   empty backing of a two-line caption, especially along the left edge. */
+@media (any-pointer: coarse) {
+    .aw-caption[data-shown="true"][data-speaker] { pointer-events: none; }
+    .aw-caption[data-shown="true"] :is(.aw-w, [data-say]) { pointer-events: auto; }
+}
 /* The caption library reserves the child's name for a separate callback.
    Include the saved choice in layout before the card measures word rows. */
 .aw-caption[data-speaker="child"] .aw-caption-text:not(:has(.aw-caption-who))::before {

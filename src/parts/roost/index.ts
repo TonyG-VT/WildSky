@@ -234,7 +234,8 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         requested = '';
     }
     async function intro() {
-        requested = 'wide';
+        // Keep the walking view from entry through the wave and its save.
+        // The first look at the pads follows the snore.
         stage.gesture('wave');
         if (!bank?.metRafi && !story.bank) await once('4.01');
         effects.play('gearling-idle',.42,.66);
@@ -660,6 +661,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         if (requested) return requested;
         if (shell.clock.now < easierUntil) return story.phase === 'first' ? 'count' : 'pair';
         switch (story.phase) {
+            case 'intro': return '';
             case 'first': return 'rack';
             case 'count': return 'count';
             case 'recount': return 'whole';

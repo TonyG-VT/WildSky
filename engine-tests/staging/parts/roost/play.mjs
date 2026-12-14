@@ -357,6 +357,8 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await until('three more follow', v => v.line === '4.61');
     await advance(1740);
     await picture('20a-workers');
+    await until('the dark thread', v => v.line === '4.62');
+    await picture('20d-road-crew');
     await collectEvidence();
     await until('Mara', v => v.current === 'bakery-1' || v.line === '4.64');
     if ((await page.evaluate(status)).current === 'roost') {

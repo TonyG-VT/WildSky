@@ -171,7 +171,8 @@ async function record(page) {
     const devtools = await page.context().newCDPSession(page);
     const origin = await page.evaluate(() => window.__game.now());
     const views = [], retries = [];
-    let frame = 0, elapsed = 0, request = 0, report, view = 'wide';
+    let frame = 0, elapsed = 0, request = 0, report;
+    let view = await page.evaluate(() => window.__game.roost.read().shot || 'follow');
     await encode([
         '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
         '-vf', 'scale=iw:ih:in_range=full:out_range=limited,format=yuv420p', '-color_range', 'tv',

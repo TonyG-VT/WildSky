@@ -1,246 +1,155 @@
 {
- "format": "story-room/lines@1",
- "scene": "town",
+ "note": "WildSky part 3 (town) captions in player format.",
  "lines": [
   {
    "id": "3.01",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Is that windmill waving at us?",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: town.3.01",
-   "facts": [],
-   "source": "writer",
-   "group": "3.01",
-   "rev": 1,
-   "direction": {
-    "feeling": "puzzled"
-   }
+   "everyLevel": {
+    "text": "Is that windmill waving at us?"
+   },
+   "note": "source: 9 Dec script; aliases: town.3.01; direction: puzzled"
   },
   {
    "id": "3.02",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "It's not waving. It's broken! The wind knocked bits off it this morning. Now it wobbles, and it shakes the whole town.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: town.3.02",
-   "facts": [],
-   "source": "writer",
-   "group": "3.02",
-   "rev": 1,
-   "direction": {
-    "feeling": "patient, a bit glum"
-   }
+   "everyLevel": {
+    "text": "It's not waving. It's broken! The wind knocked bits off it this morning. Now it wobbles, and it shakes the whole town."
+   },
+   "note": "source: 9 Dec script; aliases: town.3.02; direction: patient, a bit glum"
   },
   {
    "id": "3.03",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose!",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: town.3.03",
-   "facts": [],
-   "source": "writer",
-   "group": "3.03",
-   "rev": 1,
-   "direction": {
-    "feeling": "glad to see them, hands full"
-   }
+   "everyLevel": {
+    "text": "Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose!"
+   },
+   "note": "source: 9 Dec script; aliases: town.3.03; direction: glad to see them, hands full"
   },
   {
    "id": "3.04",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Mara! My Gearlings blew away!",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: town.3.04",
-   "facts": [],
-   "source": "writer",
-   "group": "3.04",
-   "rev": 1,
-   "direction": {
-    "feeling": "upset"
-   }
+   "everyLevel": {
+    "text": "Mara! My Gearlings blew away!"
+   },
+   "note": "source: 9 Dec script; aliases: town.3.04; direction: upset"
   },
   {
    "id": "3.05",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Then go on, you should help Rafi first! The windmill's not going anywhere. And I'm not either!",
-   "example": {},
-   "note": "Owner edit; source: doc-now.xml .9932; aliases: town.3.05",
-   "facts": [],
-   "source": "writer",
-   "group": "3.05",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful, stuck"
-   }
+   "everyLevel": {
+    "text": "Then go on, you should help Rafi first! The windmill's not going anywhere. And I'm not either!"
+   },
+   "note": "Owner edit; source: doc-now.xml .9932; aliases: town.3.05; direction: cheerful, stuck"
   },
   {
    "id": "3.06",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "I saw Rafi's Gearlings blow away. Go on, help her first! She's down at her roost. I'm not going anywhere.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: town.3.06, mara-0003",
-   "facts": [],
-   "source": "writer",
-   "group": "3.06",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful, stuck"
-   }
+   "everyLevel": {
+    "text": "I saw Rafi's Gearlings blow away. Go on, help her first! She's down at her roost. I'm not going anywhere."
+   },
+   "note": "source: 9 Dec script; aliases: town.3.06, mara-0003; direction: cheerful, stuck"
   },
   {
    "id": "3.07",
    "speaker": "orin",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Listen. There! Just a click. The windmill is meant to go bong!",
-   "example": {},
-   "note": "Owner edit; flag windmill/clock attribution for owner review; source: doc-now.xml .10193; aliases: town.3.07",
-   "facts": [],
-   "source": "writer",
-   "group": "3.07",
-   "rev": 1,
-   "direction": {
-    "feeling": "dry, listening hard"
-   }
+   "everyLevel": {
+    "text": "Listen. There! Just a click. The windmill is meant to go bong!"
+   },
+   "note": "Owner edit; flag windmill/clock attribution for owner review; source: doc-now.xml .10193; aliases: town.3.07; direction: dry, listening hard"
   },
   {
    "id": "3.08",
    "speaker": "orin",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Now what's that ticking? I don't think it's my clock. It might be your little friends there!",
-   "example": {},
-   "note": "Owner edit (normalized apostrophes); source: doc-now.xml .10318; aliases: town.3.08",
-   "facts": [],
-   "source": "writer",
-   "group": "3.08",
-   "rev": 1,
-   "direction": {
-    "feeling": "dry, amused"
-   }
+   "everyLevel": {
+    "text": "Now what's that ticking? I don't think it's my clock. It might be your little friends there!"
+   },
+   "note": "Owner edit (normalized apostrophes); source: doc-now.xml .10318; aliases: town.3.08; direction: dry, amused"
   },
   {
    "id": "3.09",
    "speaker": "orin",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Now that is how a bell should sound.",
-   "example": {},
-   "note": "Owner edit (also replaces clipped 11 Dec take); source: doc-now.xml .10431 + roost NEEDS-RECORDING; aliases: town.3.09",
-   "facts": [],
-   "source": "writer",
-   "group": "3.09",
-   "rev": 1,
-   "direction": {
-    "feeling": "quiet admiration"
-   }
+   "everyLevel": {
+    "text": "Now that is how a bell should sound."
+   },
+   "note": "Owner edit (also replaces clipped 11 Dec take); source: doc-now.xml .10431 + roost NEEDS-RECORDING; aliases: town.3.09; direction: quiet admiration"
   },
   {
    "id": "3.10a",
    "speaker": "bea",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Sit still!",
-   "example": {},
-   "note": "Part 1 of split 3.10 exchange before boy reply; source: doc-now.xml .10518 + town NEEDS-RECORDING; aliases: town.3.10a",
-   "facts": [],
-   "source": "writer",
-   "group": "3.10a",
-   "rev": 1,
-   "direction": {
-    "feeling": "telling the scale off"
-   }
+   "everyLevel": {
+    "text": "Sit still!"
+   },
+   "note": "Part 1 of split 3.10 exchange before boy reply; source: doc-now.xml .10518 + town NEEDS-RECORDING; aliases: town.3.10a; direction: telling the scale off"
   },
   {
    "id": "3.10.boy",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Who, me?",
-   "example": {},
-   "note": "Boy tap reply inside 3.10 (owner edit); source: doc-now.xml .10518 + town NEEDS-RECORDING; aliases: town.3.10b",
-   "facts": [],
-   "source": "writer",
-   "group": "3.10.boy",
-   "rev": 1,
-   "direction": {
-    "feeling": "surprised"
-   }
+   "everyLevel": {
+    "text": "Who, me?"
+   },
+   "note": "Boy tap reply inside 3.10 (owner edit); source: doc-now.xml .10518 + town NEEDS-RECORDING; aliases: town.3.10b; direction: surprised"
   },
   {
    "id": "3.10b",
    "speaker": "bea",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "No, not you... The scale. Every time that windmill wobbles, it tips.",
-   "example": {},
-   "note": "Part 2 of split 3.10 exchange after boy reply; source: doc-now.xml .10518 + town NEEDS-RECORDING; aliases: town.3.10c",
-   "facts": [],
-   "source": "writer",
-   "group": "3.10b",
-   "rev": 1,
-   "direction": {
-    "feeling": "amused, then explaining"
-   }
+   "everyLevel": {
+    "text": "No, not you... The scale. Every time that windmill wobbles, it tips."
+   },
+   "note": "Part 2 of split 3.10 exchange after boy reply; source: doc-now.xml .10518 + town NEEDS-RECORDING; aliases: town.3.10c; direction: amused, then explaining"
   },
   {
    "id": "3.11",
    "speaker": "bea",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Oh! Look at them all, in a row behind you. Like cute little ducklings.",
-   "example": {},
-   "note": "Owner edit; source: doc-now.xml .10646; aliases: town.3.11",
-   "facts": [],
-   "source": "writer",
-   "group": "3.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "delighted"
-   }
+   "everyLevel": {
+    "text": "Oh! Look at them all, in a row behind you. Like cute little ducklings."
+   },
+   "note": "Owner edit; source: doc-now.xml .10646; aliases: town.3.11; direction: delighted"
   },
   {
    "id": "3.12",
    "speaker": "bea",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "Look at that roost. Two perfect rows! Wish my scale would sit still like that.",
-   "example": {},
-   "note": "Owner edit; source: doc-now.xml .10756 + roost NEEDS-RECORDING; aliases: town.3.12",
-   "facts": [],
-   "source": "writer",
-   "group": "3.12",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased, a little wistful"
-   }
+   "everyLevel": {
+    "text": "Look at that roost. Two perfect rows! Wish my scale would sit still like that."
+   },
+   "note": "Owner edit; source: doc-now.xml .10756 + roost NEEDS-RECORDING; aliases: town.3.12; direction: pleased, a little wistful"
   },
   {
    "id": "3.13",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "town",
-   "text": "All ten Gearlings are back home! I heard the bell from up here. This windmill's next, Skywright.",
-   "example": {},
-   "note": "Owner edit (normalized capitalization); source: doc-now.xml .10886; aliases: town.3.13, mara.after.01",
-   "facts": [],
-   "source": "writer",
-   "group": "3.13",
-   "rev": 1,
-   "direction": {
-    "feeling": "glad, still stuck"
-   }
+   "everyLevel": {
+    "text": "All ten Gearlings are back home! I heard the bell from up here. This windmill's next, Skywright."
+   },
+   "note": "Owner edit (normalized capitalization); source: doc-now.xml .10886; aliases: town.3.13, mara.after.01; direction: glad, still stuck"
   }
  ]
 }

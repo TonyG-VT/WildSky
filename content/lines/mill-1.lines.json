@@ -1,2326 +1,1455 @@
 {
- "format": "story-room/lines@1",
- "scene": "mill-1",
+ "note": "WildSky part 6 (mill) captions in player format.",
  "lines": [
   {
    "id": "6.01",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "There you are! I could use your help! See those empty slots up on the sails?",
-   "example": {},
-   "note": "Owner edit; source: doc-now.xml .20330 + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.01",
-   "rev": 1,
-   "direction": {
-    "feeling": "glad, a bit out of breath"
-   }
+   "everyLevel": {
+    "text": "There you are! I could use your help! See those empty slots up on the sails?"
+   },
+   "note": "Owner edit; source: doc-now.xml .20330 + mill-1 NEEDS-RECORDING; direction: glad, a bit out of breath"
   },
   {
    "id": "6.02",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Is it supposed to wobble?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.02",
-   "rev": 1,
-   "direction": {
-    "feeling": "worried, tail drooping"
-   }
+   "everyLevel": {
+    "text": "Is it supposed to wobble?"
+   },
+   "note": "source: 9 Dec script; direction: worried, tail drooping"
   },
   {
    "id": "6.03",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "No. That big gust of wind tore three braces out of those slots.",
-   "example": {},
-   "note": "Owner edit; source: doc-now.xml .20502 + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.03",
-   "rev": 1,
-   "direction": {
-    "feeling": "a little grim"
-   }
+   "everyLevel": {
+    "text": "No. That big gust of wind tore three braces out of those slots."
+   },
+   "note": "Owner edit; source: doc-now.xml .20502 + mill-1 NEEDS-RECORDING; direction: a little grim"
   },
   {
    "id": "6.04",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Not to worry! I've got new braces right here.",
-   "example": {},
-   "note": "Owner edit; source: doc-now.xml .20607 + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.04",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Not to worry! I've got new braces right here."
+   },
+   "note": "Owner edit; source: doc-now.xml .20607 + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.05",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Each slot needs one that fits just right.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.05",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Each slot needs one that fits just right."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.06",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Too short, and it won't reach. Too long, and it sticks out.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.06",
-   "rev": 1,
-   "direction": {
-    "feeling": "holding her hands apart"
-   }
+   "everyLevel": {
+    "text": "Too short, and it won't reach. Too long, and it sticks out."
+   },
+   "note": "source: 9 Dec script; direction: holding her hands apart"
   },
   {
    "id": "6.07",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "We can't carry every brace up there to try it.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.07",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "We can't carry every brace up there to try it."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.08",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "First we'll find out how long each slot is.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.08",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "First we'll find out how long each slot is."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.09",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Before you go up, come here a second.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.09",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Before you go up, come here a second."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.10",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Which of these two is longer?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.10",
-   "rev": 1,
-   "direction": {
-    "feeling": "curious, testing"
-   }
+   "everyLevel": {
+    "text": "Which of these two is longer?"
+   },
+   "note": "source: 9 Dec script; direction: curious, testing"
   },
   {
    "id": "6.11",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "It looks longer, doesn't it?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "a knowing smile"
-   }
+   "everyLevel": {
+    "text": "It looks longer, doesn't it?"
+   },
+   "note": "source: 9 Dec script; direction: a knowing smile"
   },
   {
    "id": "6.12",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "You think so?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.12",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You think so?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.13",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Let's check.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.13",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Let's check."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.14",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Look at the bottom of this one. It's on a stone.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.14",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Look at the bottom of this one. It's on a stone."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.15",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Take the stone away. Slide both pieces up to this block.",
-   "example": {},
-   "note": "Working cue for child's action; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.15",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Take the stone away. Slide both pieces up to this block."
+   },
+   "note": "Working cue for child's action; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.16",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Now their ends are lined up.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.16",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Now their ends are lined up."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.17",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "See the other ends? This one's shorter.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.17",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "See the other ends? This one's shorter."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.18",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "The stone gave it a boost.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.18",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The stone gave it a boost."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.19",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "It fools everybody.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.19",
-   "rev": 1,
-   "direction": {
-    "feeling": "kind"
-   }
+   "everyLevel": {
+    "text": "It fools everybody."
+   },
+   "note": "source: 9 Dec script; direction: kind"
   },
   {
    "id": "6.20",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "You were right.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.20",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You were right."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.21",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "So always line up one end first.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.21",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "So always line up one end first."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.22",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Then look at the other end.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.22",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Then look at the other end."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.23",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Here, take my string.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.23",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Here, take my string."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.24",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "I use it to measure things up high.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.24",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "I use it to measure things up high."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.25",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Take it up to that first slot.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.25",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Take it up to that first slot."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.26",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Wait! You'll want my string up there.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.26",
-   "rev": 1,
-   "direction": {
-    "feeling": "calling after them"
-   }
+   "everyLevel": {
+    "text": "Wait! You'll want my string up there."
+   },
+   "note": "source: 9 Dec script; direction: calling after them"
   },
   {
    "id": "6.27",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Pull that broken bit off the bolt first.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.27",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Pull that broken bit off the bolt first."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.28",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Now hook your string on that bolt.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Now hook your string on that bolt."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.29",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Stretch it across to the other bolt.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.29",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Stretch it across to the other bolt."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.30",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Pull it tight, so it's straight.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.30",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Pull it tight, so it's straight."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.31",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Pinch the peg on, right at the other bolt.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.31",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Pinch the peg on, right at the other bolt."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.32",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "From the hook to the peg. That's how long the brace has to be.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.32",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased"
-   }
+   "everyLevel": {
+    "text": "From the hook to the peg. That's how long the brace has to be."
+   },
+   "note": "source: 9 Dec script; direction: pleased"
   },
   {
    "id": "6.33",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Bring it down, and we'll find a brace that long.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.33",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Bring it down, and we'll find a brace that long."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.34",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Quickest way down is the rope!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.34",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful"
-   }
+   "everyLevel": {
+    "text": "Quickest way down is the rope!"
+   },
+   "note": "source: 9 Dec script; direction: cheerful"
   },
   {
    "id": "6.T01",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Where are the bolts?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T01",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Where are the bolts?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T02",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Does it reach the other bolt?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T02",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Does it reach the other bolt?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T03",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "From this bolt to that bolt.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T03",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "From this bolt to that bolt."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T04",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Hook it on this bolt.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T04",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hook it on this bolt."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T05",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Can you pull it tight?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T05",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Can you pull it tight?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T06",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Pinch the peg on here?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T06",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Pinch the peg on here?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T07",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "You hold it. I'll point.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T07",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You hold it. I'll point."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.35",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Lay a brace on the board.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.35",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Lay a brace on the board."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.36",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Slide it right up against this block.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.36",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Slide it right up against this block."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.37",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Hook your string here, by the block.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.37",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hook your string here, by the block."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.38",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Lay it along the brace.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.38",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Lay it along the brace."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.39",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Look at the other end. Does the brace stop right at the peg?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.39",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Look at the other end. Does the brace stop right at the peg?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.40",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "That one goes past your peg. It's longer.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.40",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That one goes past your peg. It's longer."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.41",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "That one stops before your peg. It's shorter.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.41",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That one stops before your peg. It's shorter."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.42",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Try another one.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.42",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Try another one."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.43",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "This one stops right at your peg. It's the same length!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.43",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased"
-   }
+   "everyLevel": {
+    "text": "This one stops right at your peg. It's the same length!"
+   },
+   "note": "source: 9 Dec script; direction: pleased"
   },
   {
    "id": "6.44",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Hook to peg, that's just as long as the slot.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.44",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hook to peg, that's just as long as the slot."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.45",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "So this brace will fit the slot too.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.45",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "So this brace will fit the slot too."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.46",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Send it up in the basket. You take the ladder.",
-   "example": {},
-   "note": "Working cue for basket action; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.46",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Send it up in the basket. You take the ladder."
+   },
+   "note": "Working cue for basket action; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.47",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Bolt it in.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.47",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Bolt it in."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T08",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "How do the ends look?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T08",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "How do the ends look?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T09",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Is it against the block?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T09",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Is it against the block?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T10",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "The ends go on this line.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T10",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The ends go on this line."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T11",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Slide it to the block?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Slide it to the block?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T12",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Does it stop at your peg?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T12",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Does it stop at your peg?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T13",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Go on. I'll show you where.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T13",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Go on. I'll show you where."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.48",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Oh! It's hanging from one bolt.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.48",
-   "rev": 1,
-   "direction": {
-    "feeling": "surprised"
-   }
+   "everyLevel": {
+    "text": "Oh! It's hanging from one bolt."
+   },
+   "note": "source: 9 Dec script; direction: surprised"
   },
   {
    "id": "6.49",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "It's too short.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.49",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "It's too short."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.50",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Bring it down again.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.50",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Bring it down again."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.51",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Still too short.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.51",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Still too short."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.52",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Did your string reach all the way to the other bolt?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.52",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Did your string reach all the way to the other bolt?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.53",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Was that broken bit still on the bolt?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.53",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Was that broken bit still on the bolt?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.54",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Was the brace right up against the block?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.54",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Was the brace right up against the block?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.55",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Next time, check it with your string first.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.55",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Next time, check it with your string first."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T14",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "What about the other bolt?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T14",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "What about the other bolt?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T15",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Where did your string stop?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T15",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Where did your string stop?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T16",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "What's on that bolt?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T16",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "What's on that bolt?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T17",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Right up to the block?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T17",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Right up to the block?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T18",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Where's your string?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T18",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Where's your string?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T19",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "The brace has to reach here.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T19",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The brace has to reach here."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T20",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Measure the slot again?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T20",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Measure the slot again?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T21",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Check it on the board again?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T21",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Check it on the board again?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T22",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "You measure. I'll point.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T22",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You measure. I'll point."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.56",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Whoa, that end sticks out past the bolt.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.56",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Whoa, that end sticks out past the bolt."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.57",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "It's too long.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.57",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "It's too long."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.58",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Still too long.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.58",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Still too long."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.59",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Was your string tight up there, or did it droop?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.59",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Was your string tight up there, or did it droop?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.60",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Did you pinch it past the other bolt?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.60",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Did you pinch it past the other bolt?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.61",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Did your string go round something on the way?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.61",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Did your string go round something on the way?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T23",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Ooh, look at that end!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T23",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Ooh, look at that end!"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T24",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Tight, or droopy?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T24",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Tight, or droopy?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T25",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Where did you pinch it?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T25",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Where did you pinch it?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T26",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Any bends in your string?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T26",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Any bends in your string?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T27",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "The brace has to stop here.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T27",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The brace has to stop here."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.62",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "See how your string droops in the middle?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.62",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "See how your string droops in the middle?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.63",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "That droopy bit is extra string. Your brace would come out too long.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.63",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That droopy bit is extra string. Your brace would come out too long."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.64",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Pull it tight before you pinch.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.64",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Pull it tight before you pinch."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T28",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Hey, your string!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T28",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hey, your string!"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T29",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Is it straight all the way?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T29",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Is it straight all the way?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T30",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "See this straight line?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T30",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "See this straight line?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T31",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Keep this end on the bolt.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T31",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Keep this end on the bolt."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T32",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Tug the other end tight?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T32",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Tug the other end tight?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T33",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "You pull. I'll watch.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T33",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You pull. I'll watch."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.65",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "The wind knocked bars out of that frame too.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.65",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The wind knocked bars out of that frame too."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.66",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Fit them in the frame, and you can climb up to the slot.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.66",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Fit them in the frame, and you can climb up to the slot."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.67",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "The frame's widest at the bottom. Start there.",
-   "example": {},
-   "note": "Working cue replacing old deck-sort wording; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.67",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The frame's widest at the bottom. Start there."
+   },
+   "note": "Working cue replacing old deck-sort wording; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.67a",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Measure the gap. Find a bar that matches your string.",
-   "example": {},
-   "note": "Working cue replacing old deck-sort wording; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.67a",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Measure the gap. Find a bar that matches your string."
+   },
+   "note": "Working cue replacing old deck-sort wording; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.68",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "It won't go in. Too long for there.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.68",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "It won't go in. Too long for there."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.69",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Too short for there. It dropped right through.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.69",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Too short for there. It dropped right through."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.70",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Now you can climb it!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.70",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased"
-   }
+   "everyLevel": {
+    "text": "Now you can climb it!"
+   },
+   "note": "source: 9 Dec script; direction: pleased"
   },
   {
    "id": "6.T34",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Where are the bolts?",
-   "example": {},
-   "note": "Reuses 6.T01 recording; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T34",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Where are the bolts?"
+   },
+   "note": "Reuses 6.T01 recording; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.T35",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Is that your old mark?",
-   "example": {},
-   "note": "Working cue for retained peg; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T35",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Is that your old mark?"
+   },
+   "note": "Working cue for retained peg; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.T36",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "See this straight line?",
-   "example": {},
-   "note": "Reuses 6.T30 recording; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T36",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "See this straight line?"
+   },
+   "note": "Reuses 6.T30 recording; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.T37",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Can you pull it tight?",
-   "example": {},
-   "note": "Reuses 6.T05 recording; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T37",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Can you pull it tight?"
+   },
+   "note": "Reuses 6.T05 recording; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.T38",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Does it stop at your peg?",
-   "example": {},
-   "note": "Reuses 6.T12 recording; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T38",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Does it stop at your peg?"
+   },
+   "note": "Reuses 6.T12 recording; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.T39",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "You hold it. I'll point.",
-   "example": {},
-   "note": "Reuses 6.T07 recording; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T39",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You hold it. I'll point."
+   },
+   "note": "Reuses 6.T07 recording; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.71",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Up to that slot now. You know what to do.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.71",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Up to that slot now. You know what to do."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.72",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Last one! It's on the sail below the deck.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.72",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Last one! It's on the sail below the deck."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T40",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "What's under the sail cloth?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T40",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "What's under the sail cloth?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.73",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "That's all three in!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.73",
-   "rev": 1,
-   "direction": {
-    "feeling": "delighted"
-   }
+   "everyLevel": {
+    "text": "That's all three in!"
+   },
+   "note": "source: 9 Dec script; direction: delighted"
   },
   {
    "id": "6.74",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Not yet! All three braces first.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.74",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Not yet! All three braces first."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.75",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "How many braces are on the sails now?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.75",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "How many braces are on the sails now?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.76",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Get that many lamps ready. One lamp for each brace.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.76",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Get that many lamps ready. One lamp for each brace."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.77",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "If there are too many or too few, the brake stops the sails.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.77",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "If there are too many or too few, the brake stops the sails."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.78",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Then pull the brake to let the sails go.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.78",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Then pull the brake to let the sails go."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.79",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Hm. That brace has no lamp.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.79",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hm. That brace has no lamp."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.80",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "There's a lamp left over.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.80",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "There's a lamp left over."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.81",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Count them again?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.81",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Count them again?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.82",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Start counting after where we are.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.82",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Start counting after where we are."
+   },
+   "note": "Staging note: point out the last old brace; follow with 6.T44 then 6.T45 where allowed; source: 9 Dec script"
   },
   {
    "id": "6.83",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Seven! Four old ones and your three.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.83",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Seven! Four old ones and your three."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T41",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "So many braces!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T41",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "So many braces!"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T42",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Which braces were there before?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T42",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Which braces were there before?"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T43",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "The glowing ones were there before.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T43",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The glowing ones were there before."
+   },
+   "note": "Staging note: mentions glowing; ensure the old braces glow when this hint plays; source: 9 Dec script"
   },
   {
    "id": "6.T44",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Count the old braces.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T44",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Count the old braces."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T45",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Keep going with yours.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T45",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Keep going with yours."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.T46",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "You count. I'll point.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.T46",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You count. I'll point."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.84",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "There she goes!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.84",
-   "rev": 1,
-   "direction": {
-    "feeling": "thrilled"
-   }
+   "everyLevel": {
+    "text": "There she goes!"
+   },
+   "note": "source: 9 Dec script; direction: thrilled"
   },
   {
    "id": "6.85",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Every brace fits. Not a wobble in her.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.85",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Every brace fits. Not a wobble in her."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.86",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Hear that?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.86",
-   "rev": 1,
-   "direction": {
-    "feeling": "head up, listening"
-   }
+   "everyLevel": {
+    "text": "Hear that?"
+   },
+   "note": "source: 9 Dec script; direction: head up, listening"
   },
   {
    "id": "6.87",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "That's Orin's clock. It's working again.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.87",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That's Orin's clock. It's working again."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.88",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "The water wheel's turning too!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.88",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The water wheel's turning too!"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.89",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Ooh, look. The little tree by the spring grew a branch!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.89",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Ooh, look. The little tree by the spring grew a branch!"
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.89a",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "The tree does that when you fix something.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.89a",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased"
-   }
+   "everyLevel": {
+    "text": "The tree does that when you fix something."
+   },
+   "note": "source: 9 Dec script; direction: pleased"
   },
   {
    "id": "6.90",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "And the thread's lit up again. Beads, all the way to Plum's.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "6.90",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "And the thread's lit up again. Beads, all the way to Plum's."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "6.rope",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Tap this little one to take the rope over that post.",
-   "example": {},
-   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.rope",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Tap this little one to take the rope over that post."
+   },
+   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.tie",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Now tie this end here.",
-   "example": {},
-   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.tie",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Now tie this end here."
+   },
+   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.peg",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Did you leave the peg where it was last time?",
-   "example": {},
-   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.peg",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Did you leave the peg where it was last time?"
+   },
+   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.spare",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Let's fit a spare here. Measure this gap.",
-   "example": {},
-   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.spare",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Let's fit a spare here. Measure this gap."
+   },
+   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.rail",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Let's check the brake with my spares. How many lamps for these?",
-   "example": {},
-   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.rail",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Let's check the brake with my spares. How many lamps for these?"
+   },
+   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.offer",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Want to try that one again?",
-   "example": {},
-   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.offer",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Want to try that one again?"
+   },
+   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING"
   },
   {
    "id": "6.once",
    "speaker": "mara",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "mill-1",
-   "text": "Touch each brace just once.",
-   "example": {},
-   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "6.once",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Touch each brace just once."
+   },
+   "note": "Play-order working cue for mill-1; source: playorder working cue + mill-1 NEEDS-RECORDING"
   }
  ]
 }

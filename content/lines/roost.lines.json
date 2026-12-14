@@ -1,2214 +1,1385 @@
 {
- "format": "story-room/lines@1",
- "scene": "roost",
+ "note": "WildSky part 4 (roost retries, feedback & Tassel help pools) captions in player format.",
  "lines": [
   {
    "id": "4.11.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Hey, that's a lot of taps! Start again from the first one?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hey, that's a lot of taps! Start again from the first one?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.11.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Hang on, there aren't that many! Try again from the first.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hang on, there aren't that many! Try again from the first."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.11.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "You went round and round! Start again from this one.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You went round and round! Start again from this one."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.11.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Too many taps! Each one only gets one turn. Again from the first?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Too many taps! Each one only gets one turn. Again from the first?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.11.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Wait, they're getting dizzy! Start again, one each.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Wait, they're getting dizzy! Start again, one each."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.11.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Oops, that count went on and on. Back to the first one.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Oops, that count went on and on. Back to the first one."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.11.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "They only need one turn each! Start again from the beginning.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "They only need one turn each! Start again from the beginning."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.25.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Now you try. Start where my board says.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.25",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Now you try. Start where my board says."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.25.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "The rest are yours. My board first, then count them.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.25",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The rest are yours. My board first, then count them."
+   },
+   "note": "Routing note: plural wording fits multi-Gearling arrivals; for a single-hopper pier handover use 4.25, 4.25.v1, 4.25.v4, or 4.25.v6; Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.25.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Go on, they're waiting for you. My board, then the next one.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.25",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Go on, they're waiting for you. My board, then the next one."
+   },
+   "note": "Routing note: plural wording fits multi-Gearling arrivals; for a single-hopper pier handover use 4.25, 4.25.v1, 4.25.v4, or 4.25.v6; Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.25.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "You go now. Start where I stopped.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.25",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You go now. Start where I stopped."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.25.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "I'll hold the chalk. You start at my board and count them.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.25",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "I'll hold the chalk. You start at my board and count them."
+   },
+   "note": "Routing note: plural wording fits multi-Gearling arrivals; for a single-hopper pier handover use 4.25, 4.25.v1, 4.25.v4, or 4.25.v6; Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.25.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "See my board? That's where you start. Go!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.25",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "See my board? That's where you start. Go!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.25.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "You count now. Tap my board, then each of them.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.25",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You count now. Tap my board, then each of them."
+   },
+   "note": "Routing note: 'the next one' / plural fits multi-Gearling arrivals; for a single-hopper pier handover use 4.25, 4.25.v1, 4.25.v4, or 4.25.v6; Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.27.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Hey, that pad's taken!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.27",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hey, that pad's taken!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.27.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Bonk! No room on that one.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.27",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Bonk! No room on that one."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.27.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "They both want the same pad!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.27",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "They both want the same pad!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.27.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Whoa! That one's full already.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.27",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Whoa! That one's full already."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.27.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Squished! That spot has somebody on it.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.27",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Squished! That spot has somebody on it."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.27.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Back you come. Somebody got there first.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.27",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Back you come. Somebody got there first."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.27.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Oof! That pad only fits one.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.27",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Oof! That pad only fits one."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.28.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "There's a gap! That pad got left out.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "There's a gap! That pad got left out."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.28.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "It won't sit there. See the empty one it went past?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "It won't sit there. See the empty one it went past?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.28.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Hmm. It skipped one.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hmm. It skipped one."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.28.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "It's looking back at that empty pad.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "It's looking back at that empty pad."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.28.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Uh oh. There's a hole in the row.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Uh oh. There's a hole in the row."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.28.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Back it comes. It doesn't like leaving a space.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Back it comes. It doesn't like leaving a space."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.28.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "See that empty one glowing? It went right past it.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "See that empty one glowing? It went right past it."
+   },
+   "note": "Staging note: mentions a glowing pad; ensure the skipped pad glows when this variant plays; Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.29.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Uh oh. It ran out of pads.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.29",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Uh oh. It ran out of pads."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.29.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Nowhere to land. There aren't any more pads!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.29",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Nowhere to land. There aren't any more pads!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.29.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "It went looking for a pad that isn't there.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.29",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "It went looking for a pad that isn't there."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.29.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "No more pads up there. Back it comes.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.29",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "No more pads up there. Back it comes."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.29.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Whoa. I've run out of pads!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.29",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Whoa. I've run out of pads!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.29.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Whoops. There's no pad with that number.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.29",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Whoops. There's no pad with that number."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.29.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "It's got nowhere to sit!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.29",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "It's got nowhere to sit!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.31.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Somebody under there just got bonked!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.31",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Somebody under there just got bonked!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.31.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "The cover jumped! There's somebody on that pad already.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.31",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The cover jumped! There's somebody on that pad already."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.31.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Bump! That one under there is taken.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.31",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Bump! That one under there is taken."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.31.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Hey! Who's wriggling under my cover?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.31",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hey! Who's wriggling under my cover?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.31.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "That was a bonk. There's no room under there.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.31",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That was a bonk. There's no room under there."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.31.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Uh oh. It hit somebody I can't even see.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.31",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Uh oh. It hit somebody I can't even see."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.31.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "That squeak means somebody's on that pad.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.31",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That squeak means somebody's on that pad."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.37.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Yes! Every one in the line went up.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.37",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Yes! Every one in the line went up."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.37.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Look at that. Nobody left in the line!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.37",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Look at that. Nobody left in the line!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.37.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "All up! That matches my board.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.37",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "All up! That matches my board."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.37.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "One ring each. That did it!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.37",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "One ring each. That did it!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.37.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "They all went up! Not one left over.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.37",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "They all went up! Not one left over."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.37.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Everybody in the line is home!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.37",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Everybody in the line is home!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.37.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Up they went, all of them. Just enough rings.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.37",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Up they went, all of them. Just enough rings."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.38.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Look, there's still somebody waiting on the ground.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.38",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Look, there's still somebody waiting on the ground."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.38.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "The bells stopped too soon. They're not all up.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.38",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The bells stopped too soon. They're not all up."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.38.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Not everybody got a ring. See?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.38",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Not everybody got a ring. See?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.38.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Aw. Somebody's still looking up at an empty pad.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.38",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Aw. Somebody's still looking up at an empty pad."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.38.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Still somebody down here.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.38",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Still somebody down here."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.38.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "The ringing stopped, and they're not all up.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.38",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The ringing stopped, and they're not all up."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.38.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Not everybody got called.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.38",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Not everybody got called."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.39.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "That chime was for nobody!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.39",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That chime was for nobody!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.39.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Hear that last bell? Nobody hopped.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.39",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hear that last bell? Nobody hopped."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.39.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Huh. An empty ring. Who was that for?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.39",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Huh. An empty ring. Who was that for?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.39.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "It's calling somebody who isn't here.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.39",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "It's calling somebody who isn't here."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.39.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Too many rings. Nobody's left to come.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.39",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Too many rings. Nobody's left to come."
+   },
+   "note": "Routing note: 'Nobody's left to come' conflicts with 2 Gearlings still at the fence in the 6+2 trial; exclude 4.39.v5 on 6+2 and use 4.39, 4.39.v1-v4, or 4.39.v6-v7; Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.39.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Aw. Nobody came for the last one.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.39",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Aw. Nobody came for the last one."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.39.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "That bell rang, but there's nobody for it.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.39",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That bell rang, but there's nobody for it."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.40.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "No one came? Oh. Those pads are full already.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.40",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "No one came? Oh. Those pads are full already."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.40.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Nobody moved. And these ones are still waiting.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.40",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Nobody moved. And these ones are still waiting."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.40.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Huh. Nobody new. Those ones are home already.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.40",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Huh. Nobody new. Those ones are home already."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.40.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Oops, nobody hopped up. Those pads already have somebody.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.40",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Oops, nobody hopped up. Those pads already have somebody."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.40.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Nothing happened! The ones in the line still need a ring.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.40",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Nothing happened! The ones in the line still need a ring."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.40.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Hmm. The ones in the line didn't get called.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.40",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hmm. The ones in the line didn't get called."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.40.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Oh. That number didn't call anybody new.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.40",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Oh. That number didn't call anybody new."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.41.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "That's who's home. Now what about the ones in the line?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.41",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That's who's home. Now what about the ones in the line?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.41.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "So that's home. The new ones haven't had a number yet.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.41",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "So that's home. The new ones haven't had a number yet."
+   },
+   "note": "Routing note: 'So that's home' can sound like naming a place rather than a count; prefer 4.41.v7 (or 4.41, 4.41.v1, 4.41.v3, 4.41.v5, 4.41.v6) for the count prompt; Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.41.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "So the ones at home are done. These ones still need a number each.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.41",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "So the ones at home are done. These ones still need a number each."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.41.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "They're done. Now keep counting from there.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.41",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "They're done. Now keep counting from there."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.41.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Okay, that's everybody up there. Don't forget the ones down here.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.41",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Okay, that's everybody up there. Don't forget the ones down here."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.41.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Those are in. These ones come after.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.41",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Those are in. These ones come after."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.41.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "That's how many are home. The ones in the line come next.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.41",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That's how many are home. The ones in the line come next."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.42.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Try the bells again?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.42",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Try the bells again?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.42.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Have another go. How many will be home?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.42",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Have another go. How many will be home?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.42.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "The line's still waiting. Have another go?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.42",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The line's still waiting. Have another go?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.43.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "There! No bumps, and everybody's up.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.43",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "There! No bumps, and everybody's up."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.43.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "You tried again, and now they've all got a pad.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.43",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You tried again, and now they've all got a pad."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.43.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "That did it! Look at them all sitting there.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.43",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That did it! Look at them all sitting there."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.43.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "They all went up that time!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.43",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "They all went up that time!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.43.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "This time nobody had to come back.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.43",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "This time nobody had to come back."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.43.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "You fixed it! They're all sitting down.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.43",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "You fixed it! They're all sitting down."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.43.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Now they've each got their own pad.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.43",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Now they've each got their own pad."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T01.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Over here! See?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T01",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Over here! See?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T01.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "What about this?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T01",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "What about this?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T01.v3",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Psst!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T01",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Psst!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T01.v4",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Hey! Over by me.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T01",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hey! Over by me."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T01.v5",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Ooh. What's this?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T01",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Ooh. What's this?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T01.v6",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Look where I am!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T01",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Look where I am!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T01.v7",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Come and see what I found!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T01",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Come and see what I found!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T02.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "See the empty pads?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T02",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "See the empty pads?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T02.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Who's still missing?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T02",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Who's still missing?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T03.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Do we start at the beginning?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T03",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Do we start at the beginning?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T03.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Some are home already, right?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T03",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Some are home already, right?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T03.v3",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Who gets the next number?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T03",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Who gets the next number?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T03.v4",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "What number comes next?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T03",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "What number comes next?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T04.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "How many are home already?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T04",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "How many are home already?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T04.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Who's up there already?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T04",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Who's up there already?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T04.v3",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "What does the board say?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T04",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "What does the board say?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T05.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Do the hidden ones count?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T05",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Do the hidden ones count?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T05.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Wait. Who's under there?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T05",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Wait. Who's under there?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T05.v3",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "How many under the cover?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T05",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "How many under the cover?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T05.v4",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "And the ones you can see?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T05",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "And the ones you can see?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T06.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Did anybody get an extra turn?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T06",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Did anybody get an extra turn?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T07.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Was anybody skipped?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T07",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Was anybody skipped?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T09.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Here! Start right here.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T09",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Here! Start right here."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T09.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "This is where you start.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T09",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "This is where you start."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T10.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "This Gearling's next!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T10",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "This Gearling's next!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T10.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Just this Gearling, for now.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T10",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Just this Gearling, for now."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T11.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Over there, I think.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Over there, I think."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T11.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Ooh, that way.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Ooh, that way."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T11.v3",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Follow my tail.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Follow my tail."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T11.v4",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "I hear something that way.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "I hear something that way."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T11.v5",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Come on. This way.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Come on. This way."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T11.v6",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Look where I'm pointing.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Look where I'm pointing."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T11.v7",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "That way! Probably.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T11",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That way! Probably."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T12.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "We'll go slowly. This, then this.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T12",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "We'll go slowly. This, then this."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T12.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "I'll show you. You do it.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T12",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "I'll show you. You do it."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T12.v3",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "I'll fly, you follow. Ready?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T12",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "I'll fly, you follow. Ready?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T12.v4",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Let's do it together. Ready?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T12",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Let's do it together. Ready?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T12.v5",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Watch where I go.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T12",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Watch where I go."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "4.T12.v6",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Nice and slow.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "4.T12",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Nice and slow."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "pending",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "The bell's not ringing yet.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "pending",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The bell's not ringing yet."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "pending.v1",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Hmm. The bell didn't ring.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "pending",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Hmm. The bell didn't ring."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "pending.v2",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "It's not ringing. Why isn't it ringing?",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "pending",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "It's not ringing. Why isn't it ringing?"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "pending.v3",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Where's the bell? It always rings when I get them all.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "pending",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Where's the bell? It always rings when I get them all."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "pending.v4",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Nothing yet. The bell's still quiet.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "pending",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Nothing yet. The bell's still quiet."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "pending.v5",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "The bell's waiting for something.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "pending",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "The bell's waiting for something."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "pending.v6",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "No ring. We're not done.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "pending",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "No ring. We're not done."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "pending.v7",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Still no bell. Listen. Nope.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "pending",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Still no bell. Listen. Nope."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "top",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Start along the top.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "top",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Start along the top."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "bottom",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Now the bottom row.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "bottom",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Now the bottom row."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "bottom.v1",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Down here next!",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "bottom",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Down here next!"
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   },
   {
    "id": "bottom.v2",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "roost",
-   "text": "Keep going along the bottom.",
-   "example": {},
-   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "bottom",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "Keep going along the bottom."
+   },
+   "note": "Alternate / conditional roost wording (not in 11 Dec recording batch); source: 9 Dec script S943-S984 + roost NEEDS-RECORDING"
   }
  ]
 }

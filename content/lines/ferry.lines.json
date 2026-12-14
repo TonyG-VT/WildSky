@@ -1,886 +1,555 @@
 {
- "format": "story-room/lines@1",
- "scene": "ferry",
+ "note": "WildSky part 1 (ferry) captions in player format.",
  "lines": [
   {
    "id": "1.01",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Morning, Skywright! Sleep all right?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.01",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful, calling down the deck"
-   }
+   "everyLevel": {
+    "text": "Morning, Skywright! Sleep all right?"
+   },
+   "note": "source: 9 Dec script; direction: cheerful, calling down the deck"
   },
   {
    "id": "1.02",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Are we there yet?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.02",
-   "rev": 1,
-   "direction": {
-    "feeling": "impatient, the way a child is on a trip"
-   }
+   "everyLevel": {
+    "text": "Are we there yet?"
+   },
+   "note": "source: 9 Dec script; direction: impatient, the way a child is on a trip"
   },
   {
    "id": "1.03",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "My bed kept moving.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.03",
-   "rev": 1,
-   "direction": {
-    "feeling": "a small complaint, half a joke"
-   }
+   "everyLevel": {
+    "text": "My bed kept moving."
+   },
+   "note": "source: 9 Dec script; direction: a small complaint, half a joke"
   },
   {
    "id": "1.04",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "I'm hungry.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.04",
-   "rev": 1,
-   "direction": {
-    "feeling": "plain and true"
-   }
+   "everyLevel": {
+    "text": "I'm hungry."
+   },
+   "note": "source: 9 Dec script; direction: plain and true"
   },
   {
    "id": "1.05",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Nearly! It's just behind that cloud.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.05",
-   "rev": 1,
-   "direction": {
-    "feeling": "amused"
-   }
+   "everyLevel": {
+    "text": "Nearly! It's just behind that cloud."
+   },
+   "note": "source: 9 Dec script; direction: amused"
   },
   {
    "id": "1.06",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Ha! Mine too. It's been a bumpy night.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.06",
-   "rev": 1,
-   "direction": {
-    "feeling": "laughing"
-   }
+   "everyLevel": {
+    "text": "Ha! Mine too. It's been a bumpy night."
+   },
+   "note": "source: 9 Dec script; direction: laughing"
   },
   {
    "id": "1.07",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Me too! There's a baker where we're going. We'll smell his buns before we see him.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.07",
-   "rev": 1,
-   "direction": {
-    "feeling": "warm"
-   }
+   "everyLevel": {
+    "text": "Me too! There's a baker where we're going. We'll smell his buns before we see him."
+   },
+   "note": "source: 9 Dec script; direction: warm"
   },
   {
    "id": "1.08",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Big day! You're starting with Mara. She fixes every machine on the island, and she'll teach you how.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.08",
-   "rev": 1,
-   "direction": {
-    "feeling": "relaxed, over her shoulder"
-   }
+   "everyLevel": {
+    "text": "Big day! You're starting with Mara. She fixes every machine on the island, and she'll teach you how."
+   },
+   "note": "source: 9 Dec script; direction: relaxed, over her shoulder"
   },
   {
    "id": "1.09",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Go on, have a look around till we get there. Just don't climb the rail.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.09",
-   "rev": 1,
-   "direction": {
-    "feeling": "relaxed"
-   }
+   "everyLevel": {
+    "text": "Go on, have a look around till we get there. Just don't climb the rail."
+   },
+   "note": "source: 9 Dec script; direction: relaxed"
   },
   {
    "id": "1.10a",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Ha! Good and loud.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.10a",
-   "rev": 1,
-   "direction": {
-    "feeling": "laughing"
-   }
+   "everyLevel": {
+    "text": "Ha! Good and loud."
+   },
+   "note": "source: 9 Dec script; direction: laughing"
   },
   {
    "id": "1.10b",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "That'll wake the clouds up!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.10b",
-   "rev": 1,
-   "direction": {
-    "feeling": "laughing"
-   }
+   "everyLevel": {
+    "text": "That'll wake the clouds up!"
+   },
+   "note": "source: 9 Dec script; direction: laughing"
   },
   {
    "id": "1.10c",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Again? You'll scare everybody!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.10c",
-   "rev": 1,
-   "direction": {
-    "feeling": "laughing"
-   }
+   "everyLevel": {
+    "text": "Again? You'll scare everybody!"
+   },
+   "note": "source: 9 Dec script; direction: laughing"
   },
   {
    "id": "1.11",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Skywright! Go up to the front. You can see the islands from there.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "friendly, a little louder"
-   }
+   "everyLevel": {
+    "text": "Skywright! Go up to the front. You can see the islands from there."
+   },
+   "note": "source: 9 Dec script; direction: friendly, a little louder"
   },
   {
    "id": "1.12",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hold on! A big one is coming!",
-   "example": {},
-   "note": "Owner edit (normalized capitalization); source: doc-now.xml .4658 + ferry NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "1.12",
-   "rev": 1,
-   "direction": {
-    "feeling": "loud, not scared"
-   }
+   "everyLevel": {
+    "text": "Hold on! A big one is coming!"
+   },
+   "note": "Owner edit (normalized capitalization); source: doc-now.xml .4658 + ferry NEEDS-RECORDING; direction: loud, not scared"
   },
   {
    "id": "1.13",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Oh! The whole loom's in a tangle!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.13",
-   "rev": 1,
-   "direction": {
-    "feeling": "dismayed, still dizzy"
-   }
+   "everyLevel": {
+    "text": "Oh! The whole loom's in a tangle!"
+   },
+   "note": "source: 9 Dec script; direction: dismayed, still dizzy"
   },
   {
    "id": "1.14",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "You all right? What was that?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.14",
-   "rev": 1,
-   "direction": {
-    "feeling": "quick, caring"
-   }
+   "everyLevel": {
+    "text": "You all right? What was that?"
+   },
+   "note": "source: 9 Dec script; direction: quick, caring"
   },
   {
    "id": "1.15",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Oh, hello! Did I bonk you?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.15",
-   "rev": 1,
-   "direction": {
-    "feeling": "startled, then delighted"
-   }
+   "everyLevel": {
+    "text": "Oh, hello! Did I bonk you?"
+   },
+   "note": "source: 9 Dec script; direction: startled, then delighted"
   },
   {
    "id": "1.16",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Ow! Yes!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.16",
-   "rev": 1,
-   "direction": {
-    "feeling": "rubbing their head, half laughing"
-   }
+   "everyLevel": {
+    "text": "Ow! Yes!"
+   },
+   "note": "source: 9 Dec script; direction: rubbing their head, half laughing"
   },
   {
    "id": "1.17",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "What are you?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.17",
-   "rev": 1,
-   "direction": {
-    "feeling": "staring at it"
-   }
+   "everyLevel": {
+    "text": "What are you?"
+   },
+   "note": "source: 9 Dec script; direction: staring at it"
   },
   {
    "id": "1.18",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "You're all glowy!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.18",
-   "rev": 1,
-   "direction": {
-    "feeling": "delighted"
-   }
+   "everyLevel": {
+    "text": "You're all glowy!"
+   },
+   "note": "source: 9 Dec script; direction: delighted"
   },
   {
    "id": "1.19",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Sorry! I've never bonked anybody before. I only just woke up.",
-   "example": {},
-   "note": "11 Dec tassel-0003 had stray sound at 0.88 s (-23.0 dB under peak); retaking cleanly; source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.19",
-   "rev": 1,
-   "direction": {
-    "feeling": "sorry, and amazed at itself"
-   }
+   "everyLevel": {
+    "text": "Sorry! I've never bonked anybody before. I only just woke up."
+   },
+   "note": "11 Dec tassel-0003 had stray sound at 0.88 s (-23.0 dB under peak); retaking cleanly; source: 9 Dec script; direction: sorry, and amazed at itself"
   },
   {
    "id": "1.20",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "I don't know! I only just woke up.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.20",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful about not knowing"
-   }
+   "everyLevel": {
+    "text": "I don't know! I only just woke up."
+   },
+   "note": "source: 9 Dec script; direction: cheerful about not knowing"
   },
   {
    "id": "1.21",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Am I? Ooh, I am! I only just woke up.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.21",
-   "rev": 1,
-   "direction": {
-    "feeling": "looking down at its own glow, pleased"
-   }
+   "everyLevel": {
+    "text": "Am I? Ooh, I am! I only just woke up."
+   },
+   "note": "source: 9 Dec script; direction: looking down at its own glow, pleased"
   },
   {
    "id": "1.22",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "I've never bonked anybody before. I only just woke up.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.22",
-   "rev": 1,
-   "direction": {
-    "feeling": "amazed at itself"
-   }
+   "everyLevel": {
+    "text": "I've never bonked anybody before. I only just woke up."
+   },
+   "note": "source: 9 Dec script; direction: amazed at itself"
   },
   {
    "id": "1.23",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Look at that! See those threads up there?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.23",
-   "rev": 1,
-   "direction": {
-    "feeling": "amazed, pointing up"
-   }
+   "everyLevel": {
+    "text": "Look at that! See those threads up there?"
+   },
+   "note": "source: 9 Dec script; direction: amazed, pointing up"
   },
   {
    "id": "1.24",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "That's the Skyloom. It holds up the islands.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.24",
-   "rev": 1,
-   "direction": {
-    "feeling": "natural"
-   }
+   "everyLevel": {
+    "text": "That's the Skyloom. It holds up the islands."
+   },
+   "note": "source: 9 Dec script"
   },
   {
    "id": "1.25",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "No wonder the wind's gone wild, with tangles like that.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.25",
-   "rev": 1,
-   "direction": {
-    "feeling": "shaking her head"
-   }
+   "everyLevel": {
+    "text": "No wonder the wind's gone wild, with tangles like that."
+   },
+   "note": "source: 9 Dec script; direction: shaking her head"
   },
   {
    "id": "1.26",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "And that's a loose end of it. Wide awake.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.26",
-   "rev": 1,
-   "direction": {
-    "feeling": "tickled, nodding at Tassel"
-   }
+   "everyLevel": {
+    "text": "And that's a loose end of it. Wide awake."
+   },
+   "note": "source: 9 Dec script; direction: tickled, nodding at Tassel"
   },
   {
    "id": "1.27",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "What's your name?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.27",
-   "rev": 1,
-   "direction": {
-    "feeling": "eager"
-   }
+   "everyLevel": {
+    "text": "What's your name?"
+   },
+   "note": "source: 9 Dec script; direction: eager"
   },
   {
    "id": "1.28.sam",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hi, Sam! I don't think I have a name.",
-   "example": {},
-   "note": "Name variant for 1.28; source: 9 Dec script (11 Dec tassel-0008); aliases: 1.28",
-   "facts": [],
-   "source": "writer",
-   "group": "1.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased with the name, then a little lost"
-   }
+   "everyLevel": {
+    "text": "Hi, Sam! I don't think I have a name."
+   },
+   "note": "Name variant for 1.28; source: 9 Dec script (11 Dec tassel-0008); aliases: 1.28; direction: pleased with the name, then a little lost"
   },
   {
    "id": "1.28.max",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hi, Max! I don't think I have a name.",
-   "example": {},
-   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "1.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased with the name, then a little lost"
-   }
+   "everyLevel": {
+    "text": "Hi, Max! I don't think I have a name."
+   },
+   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING; direction: pleased with the name, then a little lost"
   },
   {
    "id": "1.28.juno",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hi, Juno! I don't think I have a name.",
-   "example": {},
-   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "1.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased with the name, then a little lost"
-   }
+   "everyLevel": {
+    "text": "Hi, Juno! I don't think I have a name."
+   },
+   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING; direction: pleased with the name, then a little lost"
   },
   {
    "id": "1.28.nico",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hi, Nico! I don't think I have a name.",
-   "example": {},
-   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "1.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased with the name, then a little lost"
-   }
+   "everyLevel": {
+    "text": "Hi, Nico! I don't think I have a name."
+   },
+   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING; direction: pleased with the name, then a little lost"
   },
   {
    "id": "1.28.ash",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hi, Ash! I don't think I have a name.",
-   "example": {},
-   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "1.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased with the name, then a little lost"
-   }
+   "everyLevel": {
+    "text": "Hi, Ash! I don't think I have a name."
+   },
+   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING; direction: pleased with the name, then a little lost"
   },
   {
    "id": "1.28.quinn",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hi, Quinn! I don't think I have a name.",
-   "example": {},
-   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "1.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased with the name, then a little lost"
-   }
+   "everyLevel": {
+    "text": "Hi, Quinn! I don't think I have a name."
+   },
+   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING; direction: pleased with the name, then a little lost"
   },
   {
    "id": "1.28.yuki",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hi, Yuki! I don't think I have a name.",
-   "example": {},
-   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "1.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased with the name, then a little lost"
-   }
+   "everyLevel": {
+    "text": "Hi, Yuki! I don't think I have a name."
+   },
+   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING; direction: pleased with the name, then a little lost"
   },
   {
    "id": "1.28.charlie",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hi, Charlie! I don't think I have a name.",
-   "example": {},
-   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "1.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased with the name, then a little lost"
-   }
+   "everyLevel": {
+    "text": "Hi, Charlie! I don't think I have a name."
+   },
+   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING; direction: pleased with the name, then a little lost"
   },
   {
    "id": "1.28.ivy",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Hi, Ivy! I don't think I have a name.",
-   "example": {},
-   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING",
-   "facts": [],
-   "source": "writer",
-   "group": "1.28",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased with the name, then a little lost"
-   }
+   "everyLevel": {
+    "text": "Hi, Ivy! I don't think I have a name."
+   },
+   "note": "Name variant for 1.28; source: 9 Dec script + X5765 + ferry NEEDS-RECORDING; direction: pleased with the name, then a little lost"
   },
   {
    "id": "1.29",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "No name? How about Tassel? Like your tail.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.29",
-   "rev": 1,
-   "direction": {
-    "feeling": "kind, amused"
-   }
+   "everyLevel": {
+    "text": "No name? How about Tassel? Like your tail."
+   },
+   "note": "source: 9 Dec script; direction: kind, amused"
   },
   {
    "id": "1.30",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Tassel. I'm Tassel!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.30",
-   "rev": 1,
-   "direction": {
-    "feeling": "thrilled"
-   }
+   "everyLevel": {
+    "text": "Tassel. I'm Tassel!"
+   },
+   "note": "source: 9 Dec script; direction: thrilled"
   },
   {
    "id": "1.31",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "I'm staying with you. You're the first person I ever met!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.31",
-   "rev": 1,
-   "direction": {
-    "feeling": "decided, happy"
-   }
+   "everyLevel": {
+    "text": "I'm staying with you. You're the first person I ever met!"
+   },
+   "note": "source: 9 Dec script; direction: decided, happy"
   },
   {
    "id": "1.32",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "If you get stuck, just ask me.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.32",
-   "rev": 1,
-   "direction": {
-    "feeling": "eager to be useful"
-   }
+   "everyLevel": {
+    "text": "If you get stuck, just ask me."
+   },
+   "note": "source: 9 Dec script; direction: eager to be useful"
   },
   {
    "id": "1.32a",
    "speaker": "voice",
-   "intent": "dialogue",
+   "intent": "hint",
    "scene": "ferry",
-   "text": "Ask Tassel.",
-   "example": {},
-   "note": "Matches existing screen clip ui.ask-tassel.01; source: playorder working cue",
-   "facts": [],
-   "source": "writer",
-   "group": "1.32a",
-   "rev": 1,
-   "direction": {
-    "feeling": "plain, friendly"
-   }
+   "everyLevel": {
+    "text": "Ask Tassel."
+   },
+   "note": "Matches existing screen clip ui.ask-tassel.01; source: playorder working cue; direction: plain, friendly"
   },
   {
    "id": "1.33",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "One. Two. Three islands.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.33",
-   "rev": 1,
-   "direction": {
-    "feeling": "calm and sure"
-   }
+   "everyLevel": {
+    "text": "One. Two. Three islands."
+   },
+   "note": "source: 9 Dec script; direction: calm and sure"
   },
   {
    "id": "1.34",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Ooh. Four!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.34",
-   "rev": 1,
-   "direction": {
-    "feeling": "delighted, as a fourth slides out of the cloud"
-   }
+   "everyLevel": {
+    "text": "Ooh. Four!"
+   },
+   "note": "source: 9 Dec script; direction: delighted, as a fourth slides out of the cloud"
   },
   {
    "id": "1.35",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "I can count! Did you know I could count?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.35",
-   "rev": 1,
-   "direction": {
-    "feeling": "delighted with itself"
-   }
+   "everyLevel": {
+    "text": "I can count! Did you know I could count?"
+   },
+   "note": "source: 9 Dec script; direction: delighted with itself"
   },
   {
    "id": "1.36",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "There it is! Highwind Haven. See that waterfall, going right off the edge?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.36",
-   "rev": 1,
-   "direction": {
-    "feeling": "glad to see it"
-   }
+   "everyLevel": {
+    "text": "There it is! Highwind Haven. See that waterfall, going right off the edge?"
+   },
+   "note": "source: 9 Dec script; direction: glad to see it"
   },
   {
    "id": "1.37",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "And that's Mara's windmill, up top. Look at it wobble! That gust got it too.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.37",
-   "rev": 1,
-   "direction": {
-    "feeling": "glad, then wry"
-   }
+   "everyLevel": {
+    "text": "And that's Mara's windmill, up top. Look at it wobble! That gust got it too."
+   },
+   "note": "source: 9 Dec script; direction: glad, then wry"
   },
   {
    "id": "1.37a",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "The whole island's leaning. See?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.37a",
-   "rev": 1,
-   "direction": {
-    "feeling": "a little worried"
-   }
+   "everyLevel": {
+    "text": "The whole island's leaning. See?"
+   },
+   "note": "source: 9 Dec script; direction: a little worried"
   },
   {
    "id": "1.38",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Told you! Right behind that cloud.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.38",
-   "rev": 1,
-   "direction": {
-    "feeling": "dry, smiling"
-   }
+   "everyLevel": {
+    "text": "Told you! Right behind that cloud."
+   },
+   "note": "source: 9 Dec script; direction: dry, smiling"
   },
   {
    "id": "1.39",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "No more wobbly bed. We're here!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.39",
-   "rev": 1,
-   "direction": {
-    "feeling": "teasing"
-   }
+   "everyLevel": {
+    "text": "No more wobbly bed. We're here!"
+   },
+   "note": "source: 9 Dec script; direction: teasing"
   },
   {
    "id": "1.40",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "That's the bakery, with the tall chimney. Huh. No smoke today.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.40",
-   "rev": 1,
-   "direction": {
-    "feeling": "pointing, then puzzled"
-   }
+   "everyLevel": {
+    "text": "That's the bakery, with the tall chimney. Huh. No smoke today."
+   },
+   "note": "source: 9 Dec script; direction: pointing, then puzzled"
   },
   {
    "id": "1.41",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "Go on, give the horn a pull! Then the dock knows we're coming.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.41",
-   "rev": 1,
-   "direction": {
-    "feeling": "generous"
-   }
+   "everyLevel": {
+    "text": "Go on, give the horn a pull! Then the dock knows we're coming."
+   },
+   "note": "source: 9 Dec script; direction: generous"
   },
   {
    "id": "1.42",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "The horn! On the brass post. Give it a big pull.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.42",
-   "rev": 1,
-   "direction": {
-    "feeling": "encouraging"
-   }
+   "everyLevel": {
+    "text": "The horn! On the brass post. Give it a big pull."
+   },
+   "note": "source: 9 Dec script; direction: encouraging"
   },
   {
    "id": "1.43",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "ferry",
-   "text": "That's it! They'll hear that all over town.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "1.43",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleased"
-   }
+   "everyLevel": {
+    "text": "That's it! They'll hear that all over town."
+   },
+   "note": "source: 9 Dec script; direction: pleased"
   }
  ]
 }

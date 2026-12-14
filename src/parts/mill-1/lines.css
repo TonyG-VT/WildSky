@@ -11,6 +11,7 @@
 .aw-caption.mill-caption[data-big="true"] { max-width: min(85vw, 1060px); }
 body:has(.mill-work[data-view="split"]) .aw-caption.mill-caption {
     top: auto;
+    left: 50%;
     bottom: 1.2vh;
     max-width: 94vw;
 }

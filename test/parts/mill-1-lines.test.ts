@@ -8,7 +8,7 @@ import { createSound } from '../../src/audio/sound.ts';
 import { checkVoiceIndex, type VoiceIndex } from '../../src/audio/voice-index.ts';
 import { createReadingSpeaker } from '../../src/captions/speaker.ts';
 import type { Shell } from '../../src/game/shell.ts';
-import { matchesMillLine, millLines, millSpeech, registerMillLines } from '../../src/parts/mill-1/lines.ts';
+import { captionPosition, matchesMillLine, millLines, millSpeech, registerMillLines } from '../../src/parts/mill-1/lines.ts';
 import index from '../../src/parts/mill-1/voice/index.json';
 import screen from '../../content/voice/screen/index.json';
 
@@ -47,6 +47,19 @@ function player() {
 }
 
 describe('Windmill visit dialogue', () => {
+    it('keeps the welcome lines clear of the menu at both capture sizes', () => {
+        for (const [width,height] of [[960,540], [1920,1080]]) {
+            const anchor={x:width-22, y:91};
+            const {left,top}=captionPosition(anchor,width,height,608,72);
+            expect(left+304).toBeLessThanOrEqual(width-104);
+            expect(left-304).toBeGreaterThanOrEqual(12);
+            expect(top).toBe(12);
+        }
+        const below=captionPosition(null,640,420,540,80);
+        expect(below).toEqual({left:320,top:104});
+        expect(captionPosition({x:475,y:370},960,540,338,80)).toEqual({left:475,top:274});
+    });
+
     it('covers the numbered rows, revised choices and all 46 answer-free hints', () => {
         expect(Object.keys(millLines)).toHaveLength(145);
         for (let n = 1; n <= 90; n++) expect(millLines['6.' + number(n)]?.text).toBeTruthy();

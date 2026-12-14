@@ -78,18 +78,19 @@ export async function playMill(page, {
         const under = await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('button')?.dataset.mill,{x,y});
         assert.equal(under,key,'blocked '+key+' '+JSON.stringify({x,y,under,id,items:m.targets}));
         events.push({at:elapsed(),key,x,y});
-        if (key==='block'||key==='groove'||key.startsWith('align')) {
-            await page.mouse.move(x,y);await page.mouse.down();
-            for (let k=1;k<=8;k++) {
-                await page.mouse.move(x-k*2.6*m.drag.scale,y);
-                if(careful)await step(100);
-            }
-            await page.mouse.up();
-        } else if(key==='stretch') {
-            await page.mouse.move(m.drag.origin.x+2,y); await page.mouse.down();
-            for(let k=1;k<=10;k++) {
-                await page.mouse.move(m.drag.origin.x+(x-m.drag.origin.x)*k/10,y);
-                if(careful) await step(100);
+        const string = key==='stretch';
+        if (key==='block' || key==='groove' || key.startsWith('align') || string) {
+            // A 100 ms pointer cadence held the cord for two extra film frames
+            // on every move. Keep the full drag time and sample each frame.
+            const duration = string ? 1000 : 800;
+            const moves = movie ? duration*30/1000 : duration/100;
+            const start = string ? m.drag.origin.x+2 : x;
+            const end = string ? x : x-20.8*m.drag.scale;
+            await page.mouse.move(start,y);
+            await page.mouse.down();
+            for (let k=1;k<=moves;k++) {
+                await page.mouse.move(start+(end-start)*k/moves,y);
+                if (careful) await step(duration/moves);
             }
             await page.mouse.up();
         } else await page.mouse.click(x,y);

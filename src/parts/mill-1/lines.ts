@@ -99,6 +99,20 @@ export function registerMillLines(shell: Shell): void {
 type Anchor = (speaker: Speaker) => { x: number; y: number } | null;
 interface Pending { id: string; finish(): void; controller?: AbortController }
 
+// The menu uses a 2 cm disc inset 16 px. Leave 12 px of breathing
+// room at its left edge. On a small display a wide card belongs below it.
+export function captionPosition(point: ReturnType<Anchor>, width:number, height:number, w:number, h:number) {
+    const visible = point && point.x >= 0 && point.x <= width && point.y >= 0 && point.y <= height;
+    const x = visible ? point.x : width / 2;
+    const y = visible ? point.y - h - 16 : 24;
+    const menu = 104;
+    let top = Math.max(12, Math.min(height - h - 100, y));
+    if (top < menu && w+menu+12 > width) top = menu;
+    const inset = top < menu ? menu : 12;
+    const left = Math.min(width - w/2 - inset, Math.max(w/2+12, x));
+    return { left, top };
+}
+
 export function millSpeech(shell: Shell, anchor: Anchor) {
     const { captions } = shell;
     let paused = false;
@@ -111,13 +125,7 @@ export function millSpeech(shell: Shell, anchor: Anchor) {
         const point = anchor(millLines[id].speaker);
         const width = window.innerWidth, height = window.innerHeight;
         const w = card.offsetWidth, h = card.offsetHeight;
-        // At the bench and in a through-the-eyes shot Mara may be off camera.
-        // Keep her label visible above the work and clear of the bottom controls.
-        const visible = point && point.x >= 0 && point.x <= width && point.y >= 0 && point.y <= height;
-        const x = visible ? point.x : width / 2;
-        const y = visible ? point.y - h - 16 : 24;
-        const left = Math.min(width - w / 2 - 12, Math.max(w / 2 + 12, x));
-        const top = Math.max(12, Math.min(height - h - 100, y));
+        const {left,top} = captionPosition(point,width,height,w,h);
         card.style.setProperty('--mill-left', Math.round(left) + 'px');
         card.style.setProperty('--mill-top', Math.round(top) + 'px');
     }

@@ -30,7 +30,7 @@ const g = <T>(fn: string): Promise<T> => game<T>(page, fn);
 
 beforeAll(async () => {
     site = await builtPage({ browser: 'chromium' });
-    page = await site.open('?save=memory');
+    page = await site.open('?save=memory&visits=1');
 }, 150_000);
 
 afterAll(async () => {

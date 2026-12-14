@@ -10,6 +10,7 @@
 //   ?still=1          the game clock moves only when a check steps it (pictures of one moment)
 //   ?place=<id>       start at this place, past the title (the id must be one the game has)
 //   ?part=<id>        jump straight to this story-run part, past the title
+//   ?visits=1         test the standalone lesson chooser and its own saved places
 //   ?standins=1       test copy: add stand-in screens for unbuilt parts and run all parts in order
 //   ?tier=high|low    the quality tier to use (the tier lane reads it)
 //   ?graphics=webgl2  inspect Haven with static turf. Normal runs still require WebGPU.
@@ -25,6 +26,7 @@ export interface Params {
     readonly still: boolean;
     readonly place: string | null;
     readonly part: string | null;
+    readonly visits: boolean;
     readonly standins: boolean;
     readonly tier: TierId;
     readonly graphics: 'webgpu' | 'webgl2';
@@ -65,6 +67,7 @@ export function readParams(search: string): Params {
         still: q.get('still') === '1',
         place: place !== null && PLACE_ID.test(place) ? place : null,
         part: part !== null && PLACE_ID.test(part) ? part : null,
+        visits: q.get('visits') === '1',
         standins: q.get('standins') === '1',
         graphics: q.get('graphics') === 'webgl2' ? 'webgl2' : 'webgpu',
         tier: tier === 'low' ? 'low' : 'high'

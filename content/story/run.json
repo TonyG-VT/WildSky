@@ -4,19 +4,19 @@
     {
       "id": "pick",
       "heading": "Part 0. The start screens",
-      "ready": false,
+      "ready": true,
       "spot": null
     },
     {
       "id": "ferry",
       "heading": "Part 1. Dawn on the ferry",
-      "ready": false,
+      "ready": true,
       "spot": null
     },
     {
       "id": "way-in",
       "heading": "Part 2. The way in, and Rafi",
-      "ready": false,
+      "ready": true,
       "spot": {
         "name": "dock.gate",
         "pos": [30, 1.027, 12.3],
@@ -27,7 +27,7 @@
     {
       "id": "town",
       "heading": "Part 3. Through town",
-      "ready": false,
+      "ready": true,
       "spot": {
         "name": "way.bank-foot",
         "pos": [5.5673, -0.002, 13],
@@ -38,7 +38,7 @@
     {
       "id": "roost",
       "heading": "Part 4. Rafi's roost: the Gearlings home",
-      "ready": false,
+      "ready": true,
       "spot": {
         "name": "roost.front",
         "pos": [0, 0.0122, 1.8],
@@ -49,7 +49,7 @@
     {
       "id": "bakery-1",
       "heading": "Part 5. Plum's bakery",
-      "ready": false,
+      "ready": true,
       "spot": {
         "name": "bakery.shop-front",
         "pos": [-18.2, 0.03, 3.95],
@@ -60,7 +60,7 @@
     {
       "id": "mill-1",
       "heading": "Part 6. Mara's windmill, visit 1: the morning",
-      "ready": false,
+      "ready": true,
       "spot": {
         "name": "mill.scaffold-foot",
         "pos": [-95.2, 11.9422, -48],

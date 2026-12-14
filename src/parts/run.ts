@@ -6,11 +6,12 @@ import { hasPriorSave } from '../core/fresh-player.ts';
 import {
     createStoryRun,
     parseRunManifest,
-    RUN_SAVE_SECTION,
     type RunManifest,
     type RunPartSpec,
     type StoryRun
 } from '../core/story-run.ts';
+import type { StoryIsland } from '../game/morning/story.ts';
+import { confirmRestart, mountEnding } from './ending.ts';
 import type { Shell } from '../game/shell.ts';
 import type { Sky } from '../world/sky/sky.ts';
 import { createPlacesDriver } from './adapter.ts';
@@ -94,7 +95,7 @@ export function wireRunEvents(events: Shell['events'], run: StoryRun): void {
     });
 }
 
-export async function mountStoryRun(shell: Shell, sky: Sky): Promise<StoryRun> {
+export async function mountStoryRun(shell: Shell, sky: Sky, island: StoryIsland): Promise<StoryRun> {
     const manifest = parseRunManifest(rawRun);
     const { parts, realParts } = collectParts(manifest, DISCOVERED, {
         standins: shell.params.standins,
@@ -104,31 +105,35 @@ export async function mountStoryRun(shell: Shell, sky: Sky): Promise<StoryRun> {
     for (const spec of manifest.parts) {
         const part = parts.get(spec.id);
         if (!part) continue;
-        await part.setUp(shell, sky);
+        await part.setUp(shell, sky, island);
     }
 
+    async function newGame(): Promise<void> {
+        if (hasPriorSave(shell.save.current())) {
+            if (!await confirmRestart()) return;
+            await shell.save.startOver();
+            await shell.events.emit('new-player');
+        }
+        await run.startNew();
+    }
+
+    const ending = mountEnding(shell, island.explore, newGame);
     const driver = createPlacesDriver(shell, parts);
     const run = createStoryRun({
         manifest,
         includeUnready: shell.params.standins,
         save: shell.save,
         driver,
-        realParts
+        realParts,
+        ...(!shell.params.standins && { ending })
     });
 
     wireRunEvents(shell.events, run);
 
     shell.startActions({
-        active: run.playable().length > 0,
+        active: !shell.params.visits && run.playable().length > 0,
         canContinue: () => run.canContinue(),
-        async newGame() {
-            // A morning checkpoint with no run, place, look or name is still a previous player.
-            if (hasPriorSave(shell.save.current())) {
-                await shell.save.startOver();
-                await shell.events.emit('new-player');
-            }
-            await run.startNew();
-        },
+        newGame,
         keepPlaying: () => run.keepPlaying(),
         async openInitialPart() {
             const id = shell.params.part;

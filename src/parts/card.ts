@@ -7,7 +7,20 @@ import { parseRunManifest } from '../core/story-run.ts';
 import type { Shell } from '../game/shell.ts';
 import { el, setShown } from '../ui/dom.ts';
 import type { Part, PartRun } from './part.ts';
+import { manualCard } from './stand-in.ts';
 import './parts.css';
+
+const manifest = parseRunManifest(rawRun);
+
+export function storyPart(id: string) {
+    const spec = manifest.parts.find((p) => p.id === id);
+    if (!spec) throw new Error(`No part "${id}" in content/story/run.json`);
+    return spec;
+}
+
+export function summaryCard(id: string, summary: string, overWalk = false): Part {
+    return manualCard(storyPart(id), { summary, overWalk });
+}
 
 /** Game ms the card stays visible after the plain voice / caption finishes reading it. */
 const CARD_HOLD_MS = 600;
@@ -45,9 +58,8 @@ export async function runCardPlayback(
 }
 
 export function createCardPart(id: string): Part {
-    const manifest = parseRunManifest(rawRun);
-    const spec = manifest.parts.find((p) => p.id === id);
-    if (!spec?.card) throw new Error(`card part "${id}" has no card entry in content/story/run.json`);
+    const spec = storyPart(id);
+    if (!spec.card) throw new Error(`card part "${id}" has no card entry in content/story/run.json`);
     const card = spec.card;
     const placeId = `part.${id}`;
 

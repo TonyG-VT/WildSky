@@ -70,19 +70,16 @@ export function actor(parent: Entity, make: Shapes, name: string, coat: string, 
     make(body, 'head', 'sphere', skin, 0, 1.22, 0.01, 0.38, 0.42, 0.34);
     make(body, 'hair', 'sphere', '#624235', 0, 1.36, -0.032, 0.4, 0.23, 0.34);
     for (const sign of [-1, 1]) {
-        make(body, 'eye', 'sphere', '#312a2b', sign * 0.084, 1.245, 0.157, 0.042, 0.05, 0.028);
         const sleeve = make(body, 'sleeve', 'capsule', coat, sign * 0.244, 0.841, 0.058, 0.14, 0.35, 0.15);
         sleeve.setLocalEulerAngles(-24, 0, sign * 8);
         make(body, 'hand', 'sphere', skin, sign * 0.241, 0.704, 0.154, 0.13, 0.14, 0.13);
     }
-    const mouth = make(body, 'mouth', 'sphere', '#884b40', 0, 1.139, 0.145, 0.104, 0.023, 0.021);
-    make(body, 'nose', 'sphere', skin, 0, 1.206, 0.179, 0.07, 0.08, 0.06);
     if (name === 'Mara' || name === 'Bea') {
         make(body, 'cap', 'sphere', name === 'Mara' ? sea : '#c48249', 0, 1.425, -0.007, 0.45, 0.18, 0.39);
         make(body, 'apron', 'box', cream, 0, 0.7, 0.165, 0.3, 0.39, 0.023);
     } else make(body, 'scarf', 'sphere', '#e9ac52', 0, 1.033, 0.04, 0.31, 0.11, 0.29);
     root.setLocalScale(stature, stature, stature);
-    return { root, body, legs, mouth };
+    return { root, body, legs };
 }
 export function brace(parent: Entity, make: Shapes, length: number, name: string) {
     const e = group(parent, name);

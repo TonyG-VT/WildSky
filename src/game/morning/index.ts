@@ -4,12 +4,16 @@ import { HAVEN_MIX, havenMusic } from '../../audio/haven-music.ts';
 import { musicArea } from '../../audio/music-places.ts';
 import { sayFirstGroup } from '../../ui/say-first.ts';
 import type { Shell } from '../shell.ts';
-import type { morningScene, MorningEntry } from './scene.ts';
-import type { Ledger } from './adapter.ts';
+import type { morningScene } from './scene.ts';
+import type { MorningEntry, StoryIsland, StoryMode } from './story.ts';
+import { el } from '../../ui/dom.ts';
+import type { Ledger, VisitId } from './adapter.ts';
 import words from './lines.json';
 import './scene.css';
 
-export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof makeShellView>) {
+const ISLAND = 'part.island';
+
+export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof makeShellView>): StoryIsland {
     // Dusk is the sky's blue hour. The older 0–1 docking control only covers dawn to midday.
     const music = havenMusic(shell.clock, shell.sound, () => sky.time().name === 'dusk');
     if (HAVEN_MIX.titleAndMenus) shell.stage.frames.onFrame(music.pausedFrame);
@@ -19,6 +23,39 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
     document.body.append(chooser);
     let scene: Awaited<ReturnType<typeof morningScene>> | null = null;
     let fromMill: MorningEntry | undefined;
+    let walkEntry: MorningEntry | undefined;
+    let millEntry: MorningEntry | undefined;
+
+    async function open(id: VisitId, entry?: MorningEntry, mode?: StoryMode) {
+        const cover = mode ? el('div', 'aw-island-loading', 'Getting Highwind Haven ready…') : null;
+        if (cover) {
+            cover.setAttribute('role', 'status');
+            document.body.append(cover);
+        }
+        try {
+            const { morningScene } = await import('./scene.ts');
+            const haven = await view.takeTown();
+            try {
+                scene = await morningScene(shell, id, sky, haven, entry, mode);
+            } catch (error) {
+                haven.root.destroy();
+                sky.hide();
+                throw error;
+            }
+        } finally {
+            cover?.remove();
+        }
+    }
+
+    function close() {
+        scene?.close();
+        scene = null;
+    }
+    shell.places.add({
+        id: ISLAND,
+        enter: () => open('mill-morning', walkEntry, walkEntry ? 'walk' : 'explore'),
+        leave: close
+    });
     const visits = ['mill-morning', 'bea-weights'] as const;
     // The visit buttons follow the menu's rule (the sound plan's BUILD-LIST 1.6): reading aloud off, a tap makes the
     // screen tap and goes; on, the first tap says the place in the plain voice and a second goes.
@@ -37,22 +74,13 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
             id,
             async enter(from) {
                 chooser.hidden = true;
-                const entry = id === 'bea-weights' && from === 'mill-morning' ? fromMill : undefined;
+                const entry = id === 'mill-morning' ? millEntry : from === 'mill-morning' ? fromMill : undefined;
                 fromMill = undefined;
-                const { morningScene } = await import('./scene.ts');
-                const haven = await view.takeTown();
-                try {
-                    scene = await morningScene(shell, id, sky, haven, entry);
-                } catch (error) {
-                    haven.root.destroy();
-                    sky.hide();
-                    throw error;
-                }
+                await open(id, entry, id === 'mill-morning' && millEntry ? 'mill' : undefined);
             },
             leave(to) {
                 if (id === 'mill-morning' && to === 'bea-weights') fromMill = scene?.standing();
-                scene?.close();
-                scene = null;
+                close();
             },
         });
     }
@@ -84,4 +112,21 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
         act: (id: string) => scene?.act(id) ?? false,
         ground: (px?: number, pz?: number) => scene?.ground(px, pz) ?? null,
     });
+    return {
+        async walk(entry) {
+            walkEntry = entry;
+            if (shell.places.current() === ISLAND && scene) scene.place(entry.position, entry.facing);
+            else await shell.places.go(ISLAND);
+        },
+        hint(text) { scene?.hint(text); },
+        async mill(entry) {
+            millEntry = entry;
+            try { await shell.places.go('mill-morning'); }
+            finally { millEntry = undefined; }
+        },
+        async explore() {
+            walkEntry = undefined;
+            await shell.places.go(ISLAND);
+        }
+    };
 }

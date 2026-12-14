@@ -16,7 +16,7 @@ const at = (place: string): Promise<unknown> => page.waitForFunction((p) => (win
 
 beforeAll(async () => {
     site = await builtPage({ browser: 'webkit' });
-    page = await site.open('');
+    page = await site.open('?visits=1');
 }, 150_000);
 
 afterAll(async () => {
@@ -71,7 +71,7 @@ describe('the shell in WebKit', () => {
 
     it('two windows: the one that saved last keeps its save, and the other stops and says why', async () => {
         await g("(g) => g.save.write({ sections: { practice: { perched: 5 } } })");
-        const other = await site.open('');
+        const other = await site.open('?visits=1');
         await other.waitForFunction(() => (window as unknown as { __game?: { ready?: boolean } }).__game?.ready === true, undefined, { timeout: 120_000 });
         expect(await game(other, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 5 } });
         await g("(g) => g.save.write({ sections: { practice: { perched: 7 } } })");

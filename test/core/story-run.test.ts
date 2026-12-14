@@ -23,6 +23,7 @@ import {
     type NextPlace,
     type PartDriver,
     type RunManifest,
+    type StoryRunOptions,
     type RunPartHandle,
     type RunSave
 } from '../../src/core/story-run.ts';
@@ -47,7 +48,7 @@ interface Harness {
     readonly nextPlaces: Array<NextPlace | null>;
     readonly errors: string[];
     readonly handles: Map<string, RunPartHandle>;
-    open(options?: { manifest?: RunManifest; includeUnready?: boolean; hasPart?: (id: string) => boolean }): Promise<ReturnType<typeof createStoryRun>>;
+    open(options?: { ending?: StoryRunOptions['ending']; manifest?: RunManifest; includeUnready?: boolean; hasPart?: (id: string) => boolean }): Promise<ReturnType<typeof createStoryRun>>;
 }
 
 function makeHarness(store: SaveStore = memoryStore()): Harness {
@@ -89,6 +90,7 @@ function makeHarness(store: SaveStore = memoryStore()): Harness {
             return createStoryRun({
                 manifest,
                 includeUnready: opts.includeUnready ?? true,
+                ending: opts.ending,
                 save,
                 driver
             });
@@ -97,12 +99,12 @@ function makeHarness(store: SaveStore = memoryStore()): Harness {
 }
 
 describe('content/story/run.json manifest', () => {
-    it('validates cleanly and lists all 18 script parts in exact play order with ready=false today', () => {
+    it('validates cleanly and lists all 18 script parts in exact play order with just the opening seven playable', () => {
         const { manifest, issues } = validateRunManifest(RUN_JSON);
         expect(issues).toEqual([]);
         expect(manifest).not.toBeNull();
         expect(manifest!.parts.map((p) => p.id)).toEqual(EXPECTED_IDS);
-        expect(manifest!.parts.every((p) => p.ready === false)).toBe(true);
+        expect(manifest!.parts.filter((p) => p.ready).map(p => p.id)).toEqual(EXPECTED_IDS.slice(0, 7));
         const nextDay = manifest!.parts.find((p) => p.id === 'card-next-day');
         const weekLater = manifest!.parts.find((p) => p.id === 'card-week-later');
         expect(nextDay?.card).toEqual({ lineId: 'card.next-day', text: 'The next day' });
@@ -518,7 +520,7 @@ describe('story run progression and saving', () => {
         expect(run.state().current).toBeNull();
         expect(h.started).toEqual([]);
 
-        // When no parts are ready (today's run.json without ?standins=1), direct jump to an existing part still works.
+        // When no parts are ready, direct jump to an existing part still works.
         const unready: RunManifest = {
             format: 'aetherwild/story-run/1',
             parts: [
@@ -843,5 +845,43 @@ describe('run save migration and corrupt-section backup', () => {
         expect(keeper.section(RUN_SAVE_SECTION)).toBeUndefined();
         expect(keeper.section('practice')).toEqual({ count: 3 });
         expect(keeper.current()).toMatchObject({ player: 'child-7', look: 'look-2', name: 'name-4', recovered: true });
+    });
+});
+
+describe('WildSky opening through the clock', () => {
+    const order = ['pick', 'ferry', 'way-in', 'town', 'roost', 'bakery-1', 'mill-1'];
+
+    it('saves before each part opens, resumes each in place and holds the end across reloads', async () => {
+        const h = makeHarness();
+        const endings: RunSave[] = [];
+        const ending = {
+            after: 'mill-1',
+            async show() { endings.push(migrateRunSave((await h.store.read() as { sections: { run: RunSave } }).sections.run)); }
+        };
+        const open = () => h.open({ includeUnready: false, ending });
+        let run = await open();
+        expect(run.playable()).toEqual(order);
+        await run.startNew();
+        for (const [i, id] of order.entries()) {
+            const expected = makeRunSave(id, order.slice(0, i), order);
+            expect(h.started.at(-1)).toEqual({ id, resumed: false, savedWhenStarted: expected });
+            run = await open();
+            expect(run.canContinue()).toBe(true);
+            await run.keepPlaying();
+            expect(h.started.at(-1)).toEqual({ id, resumed: true, savedWhenStarted: expected });
+            expect(run.state().saved).toBe(id);
+            await h.handles.get(id)!.finished();
+        }
+        const end = makeRunSave(null, order, order);
+        expect(endings).toEqual([end]);
+        run = await open();
+        expect(run.canContinue()).toBe(true);
+        await run.keepPlaying();
+        expect(endings).toEqual([end, end]);
+        expect(h.started).toHaveLength(order.length * 2);
+        expect(h.titles).toEqual([]);
+        await run.startNew();
+        expect(run.state()).toMatchObject({ current: 'pick', saved: 'pick', done: [] });
+        expect(h.errors).toEqual([]);
     });
 });

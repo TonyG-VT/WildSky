@@ -3,10 +3,13 @@
 // without letting the visit jump to another place on its own.
 import { onMorningFinish } from '../../game/morning/finish.ts';
 import type { Shell } from '../../game/shell.ts';
+import type { StoryIsland } from '../../game/morning/story.ts';
+import { storyPart } from '../card.ts';
 import type { Part } from '../part.ts';
 
 const PLACE_ID = 'mill-morning';
 
+let island: StoryIsland | undefined;
 let shellRef: Shell | null = null;
 let offFinish: (() => void) | null = null;
 
@@ -18,7 +21,8 @@ function detach(): void {
 export const part: Part = {
     id: 'mill-1',
     ownsNextPlace: true,
-    setUp(shell, _sky) {
+    setUp(shell, _sky, morning) {
+        island = morning;
         shellRef = shell;
     },
     async start(run) {
@@ -29,7 +33,9 @@ export const part: Part = {
             run.finished();
         });
         try {
-            await shellRef.places.go(PLACE_ID);
+            const start = storyPart('mill-1').spot!;
+            if (island) await island.mill({ position: [...start.pos], facing: start.yaw });
+            else await shellRef.places.go(PLACE_ID);
         } catch (err) {
             detach();
             throw err;

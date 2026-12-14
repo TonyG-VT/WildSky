@@ -402,8 +402,8 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
         });
     }
     const helped = (style) => (style === 'help' ? tassel() : Promise.resolve());
-    async function mill(style = 'alone') {
-        await part('rack-show', async () => {
+    async function mill(style = 'alone', { clockEnding = false, step = part } = {}) {
+        await step('rack-show', async () => {
             await go('Mara’s rack', -0.65, 0.25);
             await tap('watch');
             await wait(3650);
@@ -411,7 +411,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             await tap('next');
         });
         for (const name of ['rack-order', 'rack-stone'])
-            await part(name, async () => {
+            await step(name, async () => {
                 for (let attempt = 0; attempt < 2; attempt++) {
                     const pieces = await rack();
                     if (attempt === 0) await helped(style);
@@ -445,7 +445,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
             ['mound', 'Spring mound'],
             ['flume', 'Under the flume'],
         ])
-            await part(round, async () => {
+            await step(round, async () => {
                 const upper = round === 'flume' && style !== 'help';
                 let wanted, sorted;
                 await go('Mara’s rack');
@@ -523,7 +523,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                         assert.equal(await visible('ash'), false, 'Remeasure a committed stick miss');
                 }
             });
-        await part('brake', async () => {
+        await step('brake', async () => {
             await trail('Under the flume', true, false);
             await trail('Mill brake');
             await go('Mill brake', 0, 0.56);
@@ -552,6 +552,7 @@ export function screenPlayer(page, step, observe = async (_name) => {}, realTime
                 await tap('brake');
                 await observe('brake');
                 if (goal === 7) {
+                    if (clockEnding) break;
                     await wait(4800);
                     await tap('next');
                     break;

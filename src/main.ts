@@ -359,7 +359,11 @@ async function start(): Promise<void> {
     const savedPlace = save.current().place;
     const initialRun = runStart as StartActions | null;
     let openedInitial = false;
-    if (reopened > 0 && initialRun?.active && initialRun.canContinue()) {
+    // A browser reload during play returns to the last committed part. A fresh visit opens
+    // the title with Keep playing. Explicit test starts and the full-script test keep their routes.
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const reload = navigation?.type === 'reload' && !params.standins && !params.part && !params.place;
+    if ((reopened > 0 || reload) && initialRun?.active && initialRun.canContinue()) {
         await runOrSay('story-run', () => initialRun.keepPlaying());
         openedInitial = true;
     } else if (reopened === 0 && params.part && initialRun?.openInitialPart) {

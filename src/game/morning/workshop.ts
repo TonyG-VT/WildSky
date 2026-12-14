@@ -55,7 +55,7 @@ import type { Haven } from './haven.ts';
 import { stops, weightPlaces, type Stop } from './route.ts';
 import type { VisitId } from './adapter.ts';
 
-export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven) {
+export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven, exploring = false) {
     const mill = id === 'mill-morning',
         app = shell.stage.app,
         cam = shell.stage.camera;
@@ -339,7 +339,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         wheel = root.findByName('windmill_wheel') as Entity | null;
     // The windmill turns once it is mended, and stays turning: in Mara's visit from the fix on, and in Bea's visit when
     // the save holds Mara's visit finished (it swayed there as if broken). Its sounds follow it (src/audio/ambience.ts).
-    const millMended = !mill && (shell.save.section('mill-morning') as { hands?: { phase?: string } } | undefined)?.hands?.phase === 'done';
+    const millMended = exploring || !mill && (shell.save.section('mill-morning') as { hands?: { phase?: string } } | undefined)?.hands?.phase === 'done';
     const sailsTurn = (): boolean => finishing || millMended;
     const beam = root.findByName('SQ_scale_beam') as Entity | null;
     const pans = ['west', 'east'].map((k) => root.findByName('SQ_scale_pan_' + k) as Entity | null);
@@ -941,11 +941,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         const h = s.hands(),
             pos = player.root.getPosition();
         showTime += dt;
-        guide.mouth.setLocalScale(
-            0.1,
-            h.phase === 'show' ? 0.026 + 0.019 * Math.abs(Math.sin(time * 9)) : 0.022,
-            0.022,
-        );
         if (raised && h.phase === 'show') {
             const t = Math.min(1, Math.max(0, (showTime - 0.65) / 1.4));
             raised.setLocalPosition(

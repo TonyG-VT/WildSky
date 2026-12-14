@@ -169,13 +169,15 @@ async function record(page) {
               'Expected WebGPU high for this film');
     const devtools = await page.context().newCDPSession(page);
     const origin = await page.evaluate(() => window.__game.now());
-    let frame = 0, elapsed = 0, request = 0, report;
+    const views = [];
+    let frame = 0, elapsed = 0, request = 0, report, view = 'wide';
     await encode([
         '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
         '-vf', 'scale=iw:ih:in_range=full:out_range=limited,format=yuv420p', '-color_range', 'tv',
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-threads', '3', picture
     ], async write => {
         async function grab() {
+            if (views.at(-1)?.view !== view) views.push({ frame, view });
             const { data } = await devtools.send('Page.captureScreenshot', {
                 format: 'jpeg', quality: 94, fromSurface: true, optimizeForSpeed: true
             });
@@ -187,12 +189,13 @@ async function record(page) {
             }
         }
         async function advance(to) {
-            const now = await page.evaluate(async delta => {
+            const [now, shot] = await page.evaluate(async delta => {
                 const g = window.__game;
                 g.advance(delta);
                 await g.waitFrames(1);
-                return g.now();
+                return [g.now(), g.roost?.read()?.shot ?? 'bakery'];
             }, to - elapsed);
+            view = shot || 'follow';
             assert.ok(Math.abs(now - origin - to) < .1, 'Game time stalled at ' + now);
             elapsed = to;
         }
@@ -213,7 +216,7 @@ async function record(page) {
         device: window.__game.device(), sound: window.__game.sound(), errors: window.__game.errors
     }));
     assert.deepEqual(game.errors, []);
-    const data = { fps, viewport, frame, origin, walk, ...report, ...game };
+    const data = { fps, viewport, frame, origin, walk, views, ...report, ...game };
     save('film.json', data);
     const moments = [...report.timings, ...report.cuts.map(({ atMs }) => ({ atMs, name: 'Travel cut' }))];
     const chapters = moments.sort((a, b) => a.atMs - b.atMs).map(({ name, atMs }) => {
@@ -268,6 +271,21 @@ function check() {
     if (result.error) throw result.error;
     writeFileSync(join(output, 'shake.json'), result.stdout);
     console.log(result.stdout);
+    // Review the movie itself, including frames before and after camera changes.
+    // These contact sheets have no effect on the measured or delivered movie.
+    const { views, frame } = JSON.parse(readFileSync(join(output, 'film.json'), 'utf8'));
+    const samples = new Set([0, frame - 1]);
+    for (let i = 0; i < frame; i += 5 * fps) samples.add(i);
+    for (const v of views) for (const offset of [-2, 0, 2, fps]) {
+        const i = v.frame + offset;
+        if (i >= 0 && i < frame) samples.add(i);
+    }
+    const indices = [...samples].sort((a, b) => a - b);
+    save('review-frames.json', indices);
+    const select = indices.map(i => 'eq(n,' + i + ')').join('+');
+    execFileSync(ffmpeg, ['-v', 'error', '-n', '-i', movie, '-an', '-vf',
+        "select='" + select + "',scale=320:180,tile=4x5", '-fps_mode', 'vfr',
+        '-q:v', '2', join(output, 'review-%02d.jpg')]);
     if (result.status !== 0) throw Error(result.stderr || 'The film needs a steadier camera.');
 }
 

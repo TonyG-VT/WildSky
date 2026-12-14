@@ -109,13 +109,13 @@
       ]
     },
     "aw-haven-bakery-v6": {
-      "version": "9.0.0",
+      "version": "9.1.0",
       "kind": "model",
       "title": "Plum’s bakery, stocked room and trellis yard",
-      "record_sha256": "1be75b828cb6a4dfdd80b732fa51ca9ef2c89c2d1bbbc2f69ab33be47ebf4ea3",
-      "library_commit": "f2f667cf8a9eecb0d12a31ecf704410e44e37d7c",
+      "record_sha256": "fb554c987486b8d214339b336016f24b672c641deb42405d2b6779cb82e72a5b",
+      "library_commit": "ec5fa03761575638fec3f5c531bd5c0fa4969e2e",
       "library_dirty": false,
-      "used_at": "2026-12-14T07:40:50.087Z",
+      "used_at": "2026-12-14T12:53:57.914Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -134,16 +134,16 @@
         {
           "path": "library/aw-haven-bakery-v6/bakery-v33-low.glb",
           "role": "game-ready",
-          "bytes": 28968800,
-          "sha256": "6b750cab16c6b5cab4c570ddea0fd62767bed7327146d274df67188dc473c558",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-bakery-v6/bakery-v33-low.glb"
+          "bytes": 31696456,
+          "sha256": "8adb2e65c5619a8243db63220380a7ea6e09134a24c51b048be1199ddac80153",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/by-file/bakery-9bHqpk/aw-haven-bakery-v6/bakery-v33-low.glb"
         },
         {
           "path": "library/aw-haven-bakery-v6/bakery-v33.glb",
           "role": "game-ready",
-          "bytes": 46326224,
-          "sha256": "4782e0c12ba2abaa148e307cff00feaf52449803843ab7131b1befba1a0ff681",
-          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-bakery-v6/bakery-v33.glb"
+          "bytes": 49532316,
+          "sha256": "b23abc7680f9656bf93219bed91ebbccb7c55491dc2c8eadbeb5eff8a83a2925",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/by-file/bakery-9bHqpk/aw-haven-bakery-v6/bakery-v33.glb"
         }
       ]
     },

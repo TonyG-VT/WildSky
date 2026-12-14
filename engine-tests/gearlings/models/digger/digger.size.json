@@ -1,0 +1,49 @@
+{
+  "id": "digger",
+  "what": "The Look C mini digger at rest with its arm raised and its tracks on the floor.",
+  "size_m": {
+    "width": 0.35,
+    "height": 0.569,
+    "depth": 0.705
+  },
+  "tolerance": {
+    "relative": 0.01,
+    "absolute_m": 0.002
+  },
+  "pivot": "floor",
+  "pivot_note": "The root is on the floor midway between the tracks and beneath the folded block. The working scoop reaches about 47 cm in front of the root.",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "height"
+      ],
+      "what": "The chart uses a roughly 40 cm machine for scale. The measured Look C silhouette sets the relative height of the cover and tracks. The lowered cover reaches 31 cm from the floor and the raised arm extends above it.",
+      "source": "~/ai-runs/aetherwild-demo/look/gearlings-v2/README.md, 'How to read the sizes on each picture' and 'The size chart'"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "depth"
+      ],
+      "what": "The 20 cm folded shell opens into a cover about 32 cm across, including its fittings.",
+      "source": "~/ai-runs/aetherwild-demo/look/gearlings-v2/README.md"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "The track centres stand 26.2 cm apart. Each shoe is 8.8 cm wide and the two end axles on a track are 28.2 cm apart. The raised arm reaches about 56.9 cm above the floor.",
+      "why": "The end-wheel spacing, shoe dimensions, arm pins and scoop profile in tools/art/gearling-crew/digger.py set the working proportions from the Look C picture."
+    }
+  ],
+  "derivation": "Track spacing and shoe width give a 35 cm span. At rest the cowl extends about 23.9 cm behind the origin and the scoop extends 46.6 cm in front. The raised arm and the floor set the working height.",
+  "reference": {
+    "height_m": 1.1,
+    "what": "Rafi (library aw-rafi 1.0.0), 1.10 m"
+  }
+}

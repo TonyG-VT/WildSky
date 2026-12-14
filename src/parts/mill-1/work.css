@@ -1,0 +1,88 @@
+/* The drawn sockets, peg and wood are their own controls. The tray is for
+   actions out of reach of the current shot. Keep a strip clear for speech. */
+.mill-work {
+    --ink: #153937;
+    --brass: #f8c86e;
+    --paper: #fff0c8;
+    --size: clamp(42px, 5.4vh, 66px);
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+    z-index: 19;
+    color: var(--paper);
+    font: 650 clamp(15px, 2.2vh, 24px)/1.1 system-ui, sans-serif;
+}
+body:has(.mill-work:not([data-view=free])) :is(.morning-jump,.morning-action,.aw-small-map,.morning-desk) { visibility: hidden; }
+.mill-work[data-view=split] { background: linear-gradient(transparent 53.8%,#be914e 53.9% 54%,transparent 54.15% 87.8%,#b18340 88%,#143937 88.3%,#0c2426); }
+.mill-work button {
+    pointer-events: auto;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+.mill-work button > svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.mill-tray {
+    position: absolute;
+    display: flex;
+    inset: auto 5vw max(3vh,env(safe-area-inset-bottom)) 5vw;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px,1vw,20px);
+}
+.mill-key, .mill-contact {
+    min-width: var(--size);
+    min-height: var(--size);
+    background: linear-gradient(#23534c,#103632);
+    border: 2px solid var(--brass);
+    border-radius: 60px;
+    box-shadow: 0 3px 0 #623d22, inset 0 0 0 3px #102b2aaa, 0 5px 14px #0c1c3070;
+}
+.mill-work .mill-key { padding: .56em .98em; gap: .48em; }
+.mill-work .mill-key.icon { padding: 0; }
+.mill-work .ask { position: absolute; right: 0; }
+.mill-work .ask svg { color: var(--brass); }
+.mill-contact { position: absolute; transform: translate(-50%,-50%); }
+.mill-work .mill-contact:not(.slider,.stock,.pick,.lamp,.count) { opacity:.87; }
+.mill-work :is(.stock,.slider,.count,.lamp,.pick) {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    min-height: 0;
+    min-width: 0;
+    border-radius: 6px;
+}
+.mill-work .lamp { width: min(7.7vw,6.3vh); height: min(7.7vw,6.3vh); border-radius: 50%; }
+.mill-work .count { width: 5vh; height: 5vh; color: white; filter: drop-shadow(0 1px 3px #492a0f); }
+.mill-work .pick { width: 48vw; height: 6.8vh; }
+.mill-work .slider { cursor: ew-resize; }
+.mill-work .socket { border: 2px dashed #ffdf96aa; border-radius: 2em; }
+.mill-work .slide-left::before {
+    content:'';
+    position: absolute;
+    left: 10%;
+    width: .56em;
+    height: .56em;
+    border: solid var(--paper);
+    border-width: 0 0 4px 4px;
+    transform: rotate(45deg);
+    filter: drop-shadow(0 1px 3px #442105);
+}
+.mill-work .adjust svg { position: absolute; left: var(--at); transform: translateX(-50%); filter: drop-shadow(0 2px 2px #311b08); }
+.mill-work button:focus-visible,.mill-work button[data-armed], .mill-work button:hover {
+    outline: 3px solid #ffe796;
+    outline-offset: 2px;
+}
+.mill-work :is(.stock,.lamp,.slider,.pick):hover { background: #fff8c21c; }
+.mill-work .string:hover,.mill-work .adjust:hover { outline: none; background: transparent; }
+@media (max-width: 760px) {
+    .mill-tray { inset-inline: 2vw; }
+    .mill-work .ask { font-size: 0; }
+    .mill-work .ask svg { width: 25px; height: 25px; }
+}

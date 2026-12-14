@@ -99,6 +99,8 @@ export interface RunPartHandle {
     /** Marks the active part finished. Resolves to false when advancing did not happen (failed save or missing next part) so the part can try again. */
     finished(): void | Promise<boolean>;
     readonly resumed: boolean;
+    /** True only on a natural handoff, never on a jump or reload. */
+    readonly continued?: boolean;
 }
 
 /**
@@ -168,7 +170,7 @@ export interface StoryRun {
     /** Finishes the active part (test hook): stops it, marks it done, saves, and starts the next part or returns to title. */
     finish(): Promise<void>;
     /** Jumps straight to any available part id (leaves done intact, saves current=id, opens with resumed=false). */
-    jump(id: string): Promise<void>;
+    jump(id: string, options?: { replayFromHere?: boolean }): Promise<void>;
     /** Stops the active part and returns to the title while keeping the saved part intact. */
     quit(options?: { readonly goTitle?: boolean }): Promise<void>;
     /** Stops the active part without writing to the save (used after save.startOver() / new-player). */
@@ -490,7 +492,10 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         const saved = readSaved();
         if (!saved) return { target: null, saved: null };
         const playable = playableList();
-        return { target: nearestPart(saved, playable), saved };
+        // An older demo stopped here. Once the immediate successor ships,
+        // resume there without another round, celebration or shipment.
+        const next = atEnding(saved) ? afterEnding() : null;
+        return { target: next ?? nearestPart(saved, playable), saved };
     }
 
     // A completed run already has an unambiguous checkpoint. Keep the final part in done,
@@ -499,8 +504,15 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         return !!options.ending && saved?.current === null && saved.done.at(-1) === options.ending.after;
     }
 
+    function afterEnding(): string | null {
+        if (!options.ending) return null;
+        const at = allIds.indexOf(options.ending.after);
+        const next = at >= 0 ? manifest.parts[at + 1] : undefined;
+        return next && (next.ready || includeUnready) && driver.hasPart(next.id) ? next.id : null;
+    }
+
     function nextAfter(finishedId: string, doneSet: ReadonlySet<string>): string | null {
-        if (finishedId === options.ending?.after) return null;
+        if (finishedId === options.ending?.after) return afterEnding();
         const playable = new Set(playableList());
         const fromIdx = allIds.indexOf(finishedId);
         if (fromIdx < 0) return null;
@@ -584,10 +596,10 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         await driver.stopPart(outgoing);
     }
 
-    function makeHandle(partId: string, token: number, resumed: boolean): RunPartHandle {
+    function makeHandle(partId: string, token: number, resumed: boolean, continued: boolean): RunPartHandle {
         let called = false;
         return {
-            resumed,
+            resumed, continued,
             finished() {
                 if (called || token !== generation) return;
                 called = true;
@@ -610,12 +622,12 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         };
     }
 
-    async function openPart(partId: string, resumed: boolean): Promise<void> {
+    async function openPart(partId: string, resumed: boolean, continued = false): Promise<void> {
         if (!driver.hasPart(partId)) {
             throw new Error(`story-run: part "${partId}" has no code in this copy`);
         }
         const token = ++generation;
-        const handle = makeHandle(partId, token, resumed);
+        const handle = makeHandle(partId, token, resumed, continued);
         active = partId;
         activeResumed = resumed;
         try {
@@ -665,7 +677,7 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
             else await driver.toTitle();
             return { kind: 'advanced' };
         }
-        await openPart(nextId, false);
+        await openPart(nextId, false, true);
         return { kind: 'advanced' };
     }
 
@@ -693,16 +705,16 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
     }
 
     async function runKeepPlaying(): Promise<void> {
-        assertPlayableReady('keep playing');
         const order = playableList();
         const { target, saved } = resolvedSavedPart();
-        if (options.ending && atEnding(saved)) {
+        if (options.ending && atEnding(saved) && !target) {
             clearFailedSave();
             ++generation;
             await stopActive();
             await options.ending.show();
             return;
         }
+        assertPlayableReady('keep playing');
         if (target === null) {
             const first = order[0] ?? null;
             if (first === null) {
@@ -741,7 +753,7 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         await openPart(target, true);
     }
 
-    async function runJump(id: string): Promise<void> {
+    async function runJump(id: string, replayFromHere = false): Promise<void> {
         if (!byId.has(id)) throw new Error(`story-run: unknown part "${id}"`);
         if (!driver.hasPart(id)) throw new Error(`story-run: part "${id}" has no code in this copy`);
         assertPlayableReady(`jump to "${id}"`);
@@ -751,9 +763,12 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         const retryJump = (): Promise<void> =>
             enqueue(async () => {
                 if (expectedToken !== generation) return;
-                await runJump(id);
+                await runJump(id, replayFromHere);
             });
-        if (!(await persist(makeRunSave(id, saved?.done ?? [], order.length > 0 ? order : allIds, saveVersion), retryJump))) return;
+        const done = saved?.done ?? [];
+        // A presenter rewinding a completed copy wants to see the following scenes, too.
+        const kept = replayFromHere ? done.filter(part => allIds.indexOf(part) < allIds.indexOf(id)) : done;
+        if (!(await persist(makeRunSave(id, kept, order.length > 0 ? order : allIds, saveVersion), retryJump))) return;
         ++generation;
         await stopActive();
         await openPart(id, false);
@@ -779,7 +794,7 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
                 }
             });
         },
-        jump: (id) => enqueue(() => runJump(id)),
+        jump: (id, opts) => enqueue(() => runJump(id, opts?.replayFromHere)),
         quit(quitOptions = {}) {
             return enqueue(async () => {
                 clearFailedSave();

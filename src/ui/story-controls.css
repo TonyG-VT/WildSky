@@ -1,0 +1,124 @@
+/* Keep the middle free for hands and pegs and the right rail free for map and movement.
+   The card and its lit words still belong to the shell's caption speaker. */
+.aw-caption[data-story="false"][data-shown="false"] { transition: none; }
+/* Keep words and pictures tappable. Let the thumb pad start through the
+   empty backing of a two-line caption, especially along the left edge. */
+@media (any-pointer: coarse) {
+    .aw-caption[data-shown="true"][data-speaker] { pointer-events: none; }
+    .aw-caption[data-shown="true"] :is(.aw-w, [data-say]) { pointer-events: auto; }
+}
+/* The caption library reserves the child's name for a separate callback.
+   Include the saved choice in layout before the card measures word rows. */
+.aw-caption[data-speaker="child"] .aw-caption-text:not(:has(.aw-caption-who))::before {
+    content: var(--aw-child-label, none);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+.aw-caption[data-story="true"] {
+    --story-width: min(56vw, 780px);
+    --story-right: 108px;
+    --story-em: clamp(18px, 1.65vw, 30px);
+    --story-half: calc(var(--story-width) / 2);
+    max-width: var(--story-width);
+    left: clamp(calc(var(--story-half) + 14px), var(--story-x), calc(100vw - var(--story-half) - var(--story-right)));
+    top: clamp(calc(42px + 3 * var(--story-em) * var(--aw-caption-scale)), var(--story-y), 55vh);
+    bottom: auto;
+    transform: translate(-50%, -100%);
+    transition: opacity 150ms ease-out;
+}
+body:has(.aw-small-map[data-shown="true"]) .aw-caption[data-story="true"] {
+    --story-right: clamp(192px, calc(22vw + 28px), 276px);
+}
+.aw-caption[data-story="true"][data-level="early"] .aw-caption-text {
+    font-size: calc(var(--story-em) * var(--aw-caption-scale));
+    word-spacing: 0.025em;
+}
+.aw-caption[data-story="true"] .aw-caption-who { color: #24544d; }
+.aw-story-choices {
+    position: fixed;
+    z-index: 26;
+    display: flex;
+    justify-content: center;
+    gap: clamp(8px, 1vw, 16px);
+    left: 50%;
+    bottom: max(6vh, env(safe-area-inset-bottom));
+    width: min(78vw, 1120px);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+.aw-story-names:has(> :nth-child(2)) {
+    width: min(64vw, 680px);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+.aw-story-choice, button.aw-story-tassel {
+    pointer-events: auto;
+    touch-action: manipulation;
+    cursor: pointer;
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45em;
+    padding: 0.5em 0.95em;
+    min-height: clamp(56px, 7vh, 80px);
+    box-sizing: border-box;
+    border: 2px solid #deb676;
+    border-radius: 22px;
+    box-shadow: 0 4px 0 #926535, 0 7px 16px #10232b66, inset 0 0 0 2px #fff9e5;
+    color: #234640;
+    background: linear-gradient(#fffcec, #f4e3c0);
+    font: 700 clamp(18px, 1.7vw, 28px)/1.2 var(--aw-font, system-ui, sans-serif);
+    text-wrap: balance;
+}
+.aw-story-replies button { flex: 1; max-width: 22em; }
+.aw-story-choice .aw-story-icon { flex: none; width: 1.3em; height: 1.3em; color: #956125; }
+button.aw-story-tassel[hidden], .aw-story-choices[hidden] { display: none; }
+button.aw-story-tassel {
+    position: fixed;
+    right: max(22px, env(safe-area-inset-right));
+    bottom: max(20vh, calc(env(safe-area-inset-bottom) + 178px));
+    z-index: 25;
+    padding: 6px 14px 6px 8px;
+    color: #fff9df;
+    background: #193e42;
+    border-color: #f3cc88;
+    border-radius: 80px;
+    font-size: clamp(16px, 1.4vw, 22px);
+    box-shadow: inset 0 0 0 2px #376466, 0 3px 12px #13211f77;
+}
+.aw-story-tassel .aw-story-icon {
+    width: 2.8em;
+    height: 2.8em;
+    filter: drop-shadow(0 0 4px #89cdff96);
+}
+:is(.aw-story-choice, .aw-story-tassel):is(:focus-visible, [data-armed], [data-chosen]) {
+    outline: 4px solid #ffe182;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 10px #1e4654b0, 0 0 24px 10px #ffd68485;
+}
+.aw-story-choice:is([data-armed], [data-chosen]) { background: #ffe09b; }
+@media (any-pointer: coarse) {
+    .aw-story-choices {
+        width: min(74vw, 1024px);
+        bottom: calc(178px + env(safe-area-inset-bottom));
+    }
+    .aw-story-replies { width: min(63vw, 860px); }
+    .aw-story-names { bottom: calc(172px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 900px) {
+    .aw-story-choice { padding: 0.5em; font-size: 17px; }
+    .aw-story-replies { flex-direction: column; align-items: center; gap: 10px; }
+    .aw-story-replies button { width: 100%; min-height: 48px; }
+    .aw-story-tassel .aw-story-icon { width: 2em; height: 2em; }
+}
+@media (max-height: 650px) {
+    .aw-story-choices { bottom: 18px; width: 62vw; }
+    .aw-story-choice { min-height: 44px; }
+}
+@media (max-width: 560px) {
+    .aw-story-choices, .aw-story-names:has(> :nth-child(2)) { width: 94vw; }
+    .aw-story-choice .aw-story-icon { display: none; }
+    .aw-caption[data-story="true"] { --story-width: 67vw; --story-right: 96px; }
+}

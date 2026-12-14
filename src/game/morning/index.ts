@@ -5,13 +5,14 @@ import { musicArea } from '../../audio/music-places.ts';
 import { sayFirstGroup } from '../../ui/say-first.ts';
 import type { Shell } from '../shell.ts';
 import type { morningScene } from './scene.ts';
-import type { MorningEntry, StoryIsland, StoryMode } from './story.ts';
+import { CREW, type FollowerId, type Machine, type MorningEntry, type StoryIsland, type StoryMode } from './story.ts';
 import { el } from '../../ui/dom.ts';
 import type { Ledger, VisitId } from './adapter.ts';
 import words from './lines.json';
 import './scene.css';
 
 const ISLAND = 'part.island';
+const CARDS = new Set(['part.way-in', 'part.town', 'part.roost', 'part.bakery-1', 'part.mill-1']);
 
 export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof makeShellView>): StoryIsland {
     // Dusk is the sky's blue hour. The older 0–1 docking control only covers dawn to midday.
@@ -24,7 +25,10 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
     let scene: Awaited<ReturnType<typeof morningScene>> | null = null;
     let fromMill: MorningEntry | undefined;
     let walkEntry: MorningEntry | undefined;
+    let resumeAt: MorningEntry | undefined;
     let millEntry: MorningEntry | undefined;
+    let part: string | null = null;
+    let jump = false, generation = 0;
 
     async function open(id: VisitId, entry?: MorningEntry, mode?: StoryMode) {
         const cover = mode ? el('div', 'aw-island-loading', 'Getting Highwind Haven ready…') : null;
@@ -37,6 +41,7 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
             const haven = await view.takeTown();
             try {
                 scene = await morningScene(shell, id, sky, haven, entry, mode);
+                generation++;
             } catch (error) {
                 haven.root.destroy();
                 sky.hide();
@@ -53,8 +58,16 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
     }
     shell.places.add({
         id: ISLAND,
-        enter: () => open('mill-morning', walkEntry, walkEntry ? 'walk' : 'explore'),
-        leave: close
+        async enter() {
+            if (scene?.stage && walkEntry) scene.hold(false);
+            else await open('mill-morning', walkEntry, walkEntry ? 'walk' : 'explore');
+        },
+        leave(to) {
+            // A temporary story card may cover the walk while its lane is being built.
+            // Leave the scene loaded, with all movement suspended under the card.
+            if (scene?.stage && (CARDS.has(to) || (to === 'mill-morning' && millEntry))) scene.hold(true);
+            else close();
+        }
     });
     const visits = ['mill-morning', 'bea-weights'] as const;
     // The visit buttons follow the menu's rule (the sound plan's BUILD-LIST 1.6): reading aloud off, a tap makes the
@@ -76,7 +89,14 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
                 chooser.hidden = true;
                 const entry = id === 'mill-morning' ? millEntry : from === 'mill-morning' ? fromMill : undefined;
                 fromMill = undefined;
-                await open(id, entry, id === 'mill-morning' && millEntry ? 'mill' : undefined);
+                if (id === 'mill-morning' && millEntry && scene?.stage) {
+                    // In a fully staged run the child walks here. The old bakery card
+                    // still needs the scaffold spawn until its walk is joined.
+                    scene.enterMill(from === ISLAND && !jump ? undefined : millEntry);
+                } else {
+                    close();
+                    await open(id, entry, id === 'mill-morning' && millEntry ? 'mill' : undefined);
+                }
             },
             leave(to) {
                 if (id === 'mill-morning' && to === 'bea-weights') fromMill = scene?.standing();
@@ -85,10 +105,12 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
         });
     }
     shell.places.onChange((id) => {
+        if (scene?.stage && id !== ISLAND && id !== 'mill-morning' && !CARDS.has(id)) close();
+        if (id === 'start') part = null;
         const choosing = id === 'shell-view';
         chooser.hidden = !choosing;
         if (!choosing) group.disarm();
-        music.place(musicArea(id));
+        music.place(musicArea(part && (id === ISLAND || id === 'mill-morning') ? 'part.' + part : id));
     });
     shell.grownUpFacts(() => {
         const record = shell.save.section('morning-evidence') as unknown as Ledger | undefined;
@@ -104,25 +126,62 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
         );
     });
     shell.hook('morning', {
-        read: () => scene?.read() ?? null,
+        read: () => scene ? { ...scene.read(), part, generation } : null,
         frames: (after?: number) => scene?.frames(after) ?? [],
-        testGearlings: (count: 1 | 10) => scene?.testGearlings(count),
+        testGearlings(count: number) {
+            if (!Number.isInteger(count) || count < 0 || count > CREW.length) throw new Error('Invalid crew size');
+            if (scene?.stage) return scene.stage.setFollowers(CREW.slice(0, count));
+            if (count === 1 || count === 10) return scene?.testGearlings(count);
+        },
+        setFollowers: (ids: FollowerId[]) => scene?.stage?.setFollowers(ids),
         music: () => music.state(),
         place: (position: [number, number, number], facing: number) => scene?.place(position, facing),
         act: (id: string) => scene?.act(id) ?? false,
         ground: (px?: number, pz?: number) => scene?.ground(px, pz) ?? null,
     });
     return {
+        setPart(id, direct, footing) {
+            part = id;
+            jump = direct;
+            resumeAt = footing;
+            // No physical travel for presenter jumps. A fresh opening discards any
+            // suspended task, input providers and pending asynchronous model arrivals.
+            if (direct && scene?.stage) close();
+            if (!direct && scene?.stage) music.place(musicArea('part.' + id));
+        },
+        stage: () => scene?.stage ?? null,
         async walk(entry) {
-            walkEntry = entry;
-            if (shell.places.current() === ISLAND && scene) scene.place(entry.position, entry.facing);
-            else await shell.places.go(ISLAND);
+            walkEntry = resumeAt ?? entry;
+            resumeAt = undefined;
+            const continuing = scene?.stage && !jump;
+            if (shell.places.current() !== ISLAND) await shell.places.go(ISLAND);
+            else if (!scene) await open('mill-morning', walkEntry, 'walk');
+            if (continuing && scene) {
+                const here = scene.standing();
+                // A temporary bakery card has no uphill walk. The real mill
+                // calls walk at the apron only when the boy has not reached it.
+                if (part === 'mill-1') scene.place(entry.position, entry.facing);
+                else if (here.facing !== entry.facing) scene.place(here.position, entry.facing);
+            }
+            if (part === 'bakery-1' && scene?.stage) {
+                const loan = shell.save.section('roostStory') as { whistle?: boolean; workers?: string[] } | undefined;
+                if (loan?.whistle && Array.isArray(loan.workers)) {
+                    const workers = loan.workers.filter((id): id is Machine => CREW.some(machine => machine === id));
+                    await scene.stage.setFollowers(workers);
+                }
+            }
         },
         hint(text) { scene?.hint(text); },
         async mill(entry) {
             millEntry = entry;
-            try { await shell.places.go('mill-morning'); }
-            finally { millEntry = undefined; }
+            try {
+                if (shell.places.current() === 'mill-morning' && !scene) await open('mill-morning', entry, 'mill');
+                else await shell.places.go('mill-morning');
+                // Today's card-only road has no departure event of its own.
+                if (scene?.stage && !scene.stage.followers().length) {
+                    await scene.stage.setFollowers(['crawler', 'tractor', 'lift', 'grabber']);
+                }
+            } finally { millEntry = undefined; }
         },
         async explore() {
             walkEntry = undefined;

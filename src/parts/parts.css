@@ -127,3 +127,9 @@
     color: #fff8ea;
     font: 700 clamp(22px, 2.4vw, 36px) system-ui, sans-serif;
 }
+
+.aw-standin-next[data-armed="true"] {
+    outline: 5px solid #1f5fa8;
+    outline-offset: 4px;
+    background: #fff5d8;
+}

@@ -6,6 +6,12 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-13
 
+- About 4:33 AM on 14 December (to the world thread), while Claude was redoing the raised arms a third time, typed: "We really don't have time for you to fix this right now and learn it 
+  Just go back to Previously accepted model and move on with the demo. 
+  We'll have to fix it later, after the demo. 
+  
+  Or move bond with what's necessary for the character for the demo, and do this separately. That can be added later."
+  - Claude's note: the raised arms wait until after the demo, and the demo uses the accepted characters. The arms redo was stopped at 4:33 AM, with its next step written (char-rigs-1212/arms-redo, prompt-stage05.md: the passed raise with only the forearms turned slightly and bent at the elbows). Claude found that the demo's boy file (the boy join's aw-skywright 2.0.9) still carried the rejected fix's shoulder weights, so the demo lead was asked to rebuild it without them. Gale, Mara and Bea use their skeletons from before the raised-arms fix.
 - About 4:30 AM on 14 December (to the world thread), while Claude was checking which body the redo used, typed: "Did you not use the lessons or look up how a person raises their arms and how it should be done on a 3d model?"
   - Claude's note: the redo job did both. It took notes from P2Design (The Art of Effective Rigging 2, Alive, the Advanced Rigify course) and Blender Studio lessons, with times, and from shoulder-motion research with sources (stages/01-target, LESSONS.md and ANATOMY.md in char-rigs-1212/arms-redo). From them it rolled each whole upper arm about 54 degrees, lifted the shoulders and bent the wrists, on top of the elbow bend. That is what made the mounds. Claude then misread the mounds as a shallow bend and sent it back to bend more; that round was stopped at 4:29 AM.
 - About 4:28 AM on 14 December (to the world thread), after the redo's pictures (front and back beside their two photos, both elbows close up, a front film) and Claude's note that the elbows still looked puffy and were going back for a higher, deeper bend, typed: "Its still using the model it resclupted or at least it looks like it  

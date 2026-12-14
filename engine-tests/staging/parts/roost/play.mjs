@@ -20,7 +20,7 @@ function status() {
         .filter(b => !b.disabled && b.getClientRects().length && !b.hidden).map(b => b.dataset.roost);
     return {
         current, advancing, phase: r?.phase, busy: r?.busy, line: r?.line, shot: r?.shot, state: r?.state, controls,
-        position: r?.position, lastMove: r?.trace?.at(-1)?.action,
+        position: r?.position, pickupMs: r?.pickupMs, lastMove: r?.trace?.at(-1)?.action,
         now: g.now(), errors: [...g.errors, ...(g.problem() ? [g.problem()] : [])]
     };
 }
@@ -46,8 +46,8 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
         elapsedMs += ms;
     }
     async function mark(name) {
-        const { phase, now, position } = await page.evaluate(status);
-        timings.push({ name, phase, atMs: elapsedMs, now, position });
+        const { phase, now, position, pickupMs } = await page.evaluate(status);
+        timings.push({ name, phase, atMs: elapsedMs, now, position, pickupMs: pickupMs ?? undefined });
     }
     async function picture(name) {
         if (pictures.has(name)) return;
@@ -343,9 +343,17 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await offered('whistle');
     await picture('20-whistle');
     await tap('whistle', 1400);
-    await advance(2250);
-    assert.equal((await page.evaluate(status)).phase, 'loan');
-    await picture('20a-grip');
+    // The walk up depends on where the player stood when tapping the hook.
+    // Take the exact grip, the turn over the curl and the straightened pipe.
+    for (const [name, at] of [['20a-grip', 0], ['20b-lift', 560], ['20c-clear', 960]]) {
+        const before = (await page.evaluate(status)).pickupMs;
+        assert.ok(Number.isFinite(before) && before < at, 'Expected the live pickup before ' + name);
+        await advance(at - before);
+        const held = await page.evaluate(status);
+        assert.equal(held.phase, 'loan');
+        assert.ok(Math.abs(held.pickupMs - at) < .1);
+        await picture(name);
+    }
     await until('three more follow', v => v.line === '4.61');
     await advance(1740);
     await picture('20a-workers');

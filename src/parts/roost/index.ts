@@ -11,6 +11,7 @@ import { stageReach, whistleSeconds } from './stage-reach.ts';
 import { createStage } from './stage.ts';
 import { createHunt } from './hunt.ts';
 import { cameraViews } from './view.ts';
+import { watchTravel } from './travel-view.ts';
 import { roostSound } from './sound.ts';
 import { aimFor, atHome, bakery, barrel, collected, distance, followers, siteOf, sites, snag, spots, trellis, waiting, yard } from './trail.ts';
 
@@ -57,6 +58,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     const view = cameraViews(shell);
     const lifetime = new AbortController();
     const signal = lifetime.signal;
+    const travelling = watchTravel(shell, signal);
     const here = () => readChildPose()?.position ?? entry;
     const home = () => atHome(here());
     const log: { id:string; key:string; words:string; speaker:string; n?:number; variant:number; at:number }[] = [];
@@ -68,6 +70,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     let replyAt: Point3 = [...here()];
     let recount: number[] = [], chalk: number[] = [];
     let comparison = 0, walkingAway = false;
+    let directing = false;
     let yardMs = 0;
     const tassel = shell.stage.app.root.findByName('tassel');
     const dialogue = createDialogue(shell, who => {
@@ -116,10 +119,14 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         const variant = id === '4.40' ? neutralTake(turn) : turn;
         if (vary) story.variants[id] = turn+1;
         const text = line(id,n,variant);
+        // Let the island draw the rear view before giving walking directions.
+        directing = id === '4.01' || id === '4.T11' || id === '4.61';
+        if (directing) await pause(50);
         current = id;
         log.push({id, key:text.caption.id, speaker:text.speaker, words:text.words, n, variant, at:shell.clock.now});
         await dialogue.say(id,n,variant);
         current = '';
+        directing = false;
         await pause(230);
     }
     // Keep queued arrivals and feedback at Rafi's if the child steps away.
@@ -693,7 +700,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
             for (const n of phase === 'searchReply' ? [13,14,15] : [53,54,55]) {
                 add({id:'reply.'+n, text:line(reply(n)).words,chosen:preview === 'reply.'+n});
             }
-        } else if (phase === 'loan') add({id:'whistle',point:stage.point('whistle')});
+        } else if (phase === 'loan') add({id:'whistle',point:stage.point('whistle'),size:innerHeight*.25});
         if ((phase === 'hunt' || !home()) && !busy) {
             const target = markRoute();
             for (const site of [...sites,'home'] as const) {
@@ -714,13 +721,16 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         const onStage = home() || phase === 'leave';
         if (onStage) yardMs += dt * 1000;
         stage.tick(!onStage && (s.pending || requested) ? 0 : dt);
-        reach.tick(dt);
+        const moving = travelling();
+        if (moving) reach.cancel();
+        else reach.tick(dt);
         point(dt);
-        shot = desiredView();
+        const wanted = desiredView();
+        shot = moving || directing ? '' : wanted;
         view.tick(shot,dt,hunt.routeTime());
         markRoute();
         const keep = !busy || submitted || ['4.08','4.09','4.35','4.36','4.06','4.26','4.13','4.14','4.15','4.53','4.54','4.55'].includes(current);
-        const options = keep ? choices() : [];
+        const options = keep ? choices().filter(p => !(moving && wanted && p.point)) : [];
         if (comparison) options.push({id:'compare',point:[0,1.87,0],text:String(comparison),style:'handle'});
         ui.show(options, busy || !view.settled(), shot);
         frame = undefined;
@@ -789,7 +799,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     return {
         inspect: () => ({ phase:story.phase,busy,line:current,state:read(),position:here(),shot,
             log,sounds:effects.events,trace:hunt.trace,story,recount,bell,began,
-            standins:stage.standins,temporary:stage.temporary }),
+            standins:stage.standins,temporary:stage.temporary, pickupMs:reach.pickupMs() }),
         close() {
             if (signal.aborted) return;
             lifetime.abort();

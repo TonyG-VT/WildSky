@@ -35,7 +35,7 @@ vi.mock('../../src/parts/roost/stage.ts', () => ({ createStage: async () => { aw
 vi.mock('../../src/parts/roost/stage-reach.ts', () => ({
     whistleSeconds: .96,
     stageReach: () => ({ tap: (key: string) => key === 'whistle' ? .36 : 0,
-        lifted: () => scene.lifted, tick() {}, destroy() {} })
+        lifted: () => scene.lifted, pickupMs: () => null, tick() {}, destroy() {} })
 }));
 vi.mock('../../src/parts/roost/hunt.ts', () => ({
     createHunt: async () => ({

@@ -1,0 +1,13 @@
+READY — 04-mara-brake
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- Six-metre-wide upper windmill landing at height 18 m, with NO Gearling at the controls.
+- Ten north-facing lamp bays on a 270 by 46 cm oak console bench (surface at 18.765 m, bays at 24 cm pitch, globes 16 by 16 by 13 cm), 0 to 10 brass dial centred in front within lean reach (36.6 cm), and brake lever shifted west of bay 9 (flagging a 10 to 15 cm lower grip height for comfortable reach by the 1.25 m boy).
+- Dual live camera layout: top 54% shows the south-facing sails with four dark and three pale braces flush on the four sails; middle 34% shows the straight-on orthographic view of all ten lamps, dial, and lever; bottom 12% is a clean caption reserve strip.
+- Bench rail of spare dark and pale brace pieces (five dark and three pale on a 225 cm rail at z -47.85) for later addition loads (2+3, 5+2, 3+3, 5+3, 2+2) without ever adding a fifth dark brace to the rotor.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags, 0 occlusions)
+- frames/01-dual-camera-rotor-and-console.jpg, frames/02-bench-rail-spare-braces.jpg (clean 1920x1080, no survey marks)

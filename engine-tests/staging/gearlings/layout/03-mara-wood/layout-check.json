@@ -1,0 +1,162 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "frames": [
+    {
+      "name": "01-lower-rack-crawler-tractor",
+      "picture": "frames/01-lower-rack-crawler-tractor.jpg",
+      "things": {
+        "crawler.high": {
+          "x": 1154.4,
+          "y": 324.7,
+          "rx": 102.5,
+          "ry": 97.9
+        },
+        "wood.rack.frame": {
+          "x": 937.5,
+          "y": 562,
+          "rx": 67.4,
+          "ry": 100
+        },
+        "travel.control.lever": {
+          "x": 1024.9,
+          "y": 429.2,
+          "rx": 12,
+          "ry": 14
+        },
+        "tractor.tread": {
+          "x": 1098.4,
+          "y": 471.4,
+          "rx": 71.8,
+          "ry": 61.3
+        },
+        "cargo.cage.floor": {
+          "x": 1227.2,
+          "y": 773.4,
+          "rx": 83.9,
+          "ry": 83
+        },
+        "loading.platform": {
+          "x": 716.7,
+          "y": 663.3,
+          "rx": 82,
+          "ry": 125.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "02-lift-hold-before-swing",
+      "picture": "frames/02-lift-hold-before-swing.jpg",
+      "things": {
+        "raise.button": {
+          "x": 439,
+          "y": 468.1,
+          "rx": 28.7,
+          "ry": 14.9
+        },
+        "lift.shorter": {
+          "x": 859.4,
+          "y": 739.1,
+          "rx": 249.5,
+          "ry": 176.7
+        },
+        "grabber.on-deck": {
+          "x": 1002,
+          "y": 485.2,
+          "rx": 217.2,
+          "ry": 203.3
+        },
+        "bolt.1": {
+          "x": 1106.2,
+          "y": 404.6,
+          "rx": 21.6,
+          "ry": 16.8
+        },
+        "bolt.2": {
+          "x": 1507.3,
+          "y": 402.6,
+          "rx": 28.6,
+          "ry": 16.3
+        },
+        "wood.brace.100": {
+          "x": 1229.7,
+          "y": 578.4,
+          "rx": 143.4,
+          "ry": 187.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "03-grabber-swing-short-gap",
+      "picture": "frames/03-grabber-swing-short-gap.jpg",
+      "things": {
+        "grabber.on-deck": {
+          "x": 649.1,
+          "y": 516.2,
+          "rx": 269.1,
+          "ry": 226.5
+        },
+        "bolt.1": {
+          "x": 841.1,
+          "y": 426.9,
+          "rx": 22,
+          "ry": 18.6
+        },
+        "wood.brace.90": {
+          "x": 1061.8,
+          "y": 439.3,
+          "rx": 232.8,
+          "ry": 34.3
+        },
+        "bolt.2": {
+          "x": 1307,
+          "y": 428.5,
+          "rx": 23.9,
+          "ry": 19
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    }
+  ]
+}

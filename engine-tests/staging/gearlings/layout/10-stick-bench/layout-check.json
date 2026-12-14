@@ -1,0 +1,76 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "frames": [
+    {
+      "name": "01-ten-folded-stick",
+      "picture": "frames/01-ten-folded-stick.jpg",
+      "things": {
+        "stick.row.10": {
+          "x": 829.7,
+          "y": 518.9,
+          "rx": 610.9,
+          "ry": 84.3
+        },
+        "stick.blank.2m": {
+          "x": 825.9,
+          "y": 599.5,
+          "rx": 621.8,
+          "ry": 24.4
+        },
+        "stick.bench.top": {
+          "x": 822.6,
+          "y": 603.4,
+          "rx": 772,
+          "ry": 87.3
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "02-plain-blocks-fallback",
+      "picture": "frames/02-plain-blocks-fallback.jpg",
+      "things": {
+        "plain.row.10": {
+          "x": 829.7,
+          "y": 518.9,
+          "rx": 610.9,
+          "ry": 84.3
+        },
+        "stick.blank.2m": {
+          "x": 825.8,
+          "y": 598.4,
+          "rx": 622.5,
+          "ry": 25.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    }
+  ]
+}

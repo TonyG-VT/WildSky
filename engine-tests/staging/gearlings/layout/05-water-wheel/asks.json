@@ -1,0 +1,229 @@
+{
+  "spot": "05-water-wheel",
+  "title": "05 · Water Wheel, Next Morning (Three Private String Measures, No Helper)",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-wind-basket-and-flour-wheel",
+      "title": "Next morning · Wind-driven basket, locked separate flour wheel, and solo work benches",
+      "beat": "Morning arrival by wind-driven basket. Separate flour wheel is locked. Three private string measures (85, 95 slack, 80 cloth-covered) and six-bar unlabelled choice rack sit on the dry bank beside it. No Gearling helper at the choices.",
+      "frame": "frames/01-wind-basket-and-flour-wheel.jpg",
+      "caption": "Lock the flour wheel and measure all three gaps with your string before any fit is revealed.",
+      "camera": {
+        "eye": [
+          -71.6,
+          16.35,
+          -39.15
+        ],
+        "aim": [
+          -77.45,
+          13.15,
+          -45.25
+        ],
+        "vfov": 44
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -76.92,
+          12,
+          -43.18
+        ],
+        "yaw": -165,
+        "pose": "step-work"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "wheel.lock.lever",
+          "label": "Flour wheel lock lever",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -79.25,
+            12.94,
+            -46.85
+          ],
+          "dist3d": 4.315,
+          "distHoriz": 4.314,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "measure.bench.base",
+          "label": "Three string-measure bays (85/95/80 cm)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -77.28,
+            12.8,
+            -43.7
+          ],
+          "dist3d": 0.604,
+          "distHoriz": 0.601,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "choice.rack.base",
+          "label": "Six unlabelled bars (75–100 cm)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -76.4,
+            12.76,
+            -43.88
+          ],
+          "dist3d": 0.802,
+          "distHoriz": 0.797,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "measure.bench.base",
+          "overlapPx": [
+            225,
+            110
+          ],
+          "boyDepth": 6.859,
+          "targetDepth": 7.873
+        }
+      ]
+    },
+    {
+      "id": "02-private-string-choices",
+      "title": "Private measures · Boy aligns string and picks from six unlabelled bars (no helper)",
+      "beat": "Close view of the boy alone matching his string against the 3 bays (85 taut, 95 slack, 80 bolt under cloth) and six unlabelled choices (5 cm steps). Answers, fits, sounds and looks stay hidden until all three are saved. No helper.",
+      "frame": "frames/02-private-string-choices.jpg",
+      "caption": "Measure with the string, lift the cloth yourself, and pick one bar for each gap.",
+      "camera": {
+        "eye": [
+          -74.75,
+          15.05,
+          -40.85
+        ],
+        "aim": [
+          -76.65,
+          12.770000000000001,
+          -44.35
+        ],
+        "vfov": 44
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -76.82,
+          12,
+          -43.4
+        ],
+        "yaw": 145,
+        "pose": "reach-left"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "bay.1.string",
+          "label": "Bay 1 string (85 cm, hidden)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -77.68,
+            12.78,
+            -44.7
+          ],
+          "dist3d": 1.472,
+          "distHoriz": 1.47,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "bay.2.string.a",
+          "label": "Bay 2 slack string (95 cm, hidden)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -77.68,
+            12.78,
+            -44.2
+          ],
+          "dist3d": 1.085,
+          "distHoriz": 1.082,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "bay.3.cloth",
+          "label": "Bay 3 cloth over far bolt (80 cm, boy lifts)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -77.28,
+            12.8,
+            -43.7
+          ],
+          "dist3d": 0.461,
+          "distHoriz": 0.458,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "choice.rack.6bars",
+          "label": "Six unlabelled bars (75–100 cm by 5 cm)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -76.4,
+            12.76,
+            -43.88
+          ],
+          "dist3d": 0.651,
+          "distHoriz": 0.645,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "bay.1.string",
+          "overlapPx": [
+            179,
+            39
+          ],
+          "boyDepth": 3.128,
+          "targetDepth": 5.092
+        },
+        {
+          "id": "bay.2.string.a",
+          "overlapPx": [
+            127,
+            46
+          ],
+          "boyDepth": 3.128,
+          "targetDepth": 4.793
+        },
+        {
+          "id": "choice.rack.6bars",
+          "overlapPx": [
+            171,
+            216
+          ],
+          "boyDepth": 3.128,
+          "targetDepth": 3.73
+        }
+      ]
+    }
+  ]
+}

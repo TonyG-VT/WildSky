@@ -1,0 +1,13 @@
+READY — 03-mara-wood
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- Lower hilltop (y 12 m): six-bar unlabelled wood rack with common north alignment stop and boy's own measuring string, high post with brass lip 236 cm up for the crawler's hook and hoist rope, straight basket tread (110 by 58 cm) for the purple tractor with child travel control lever beside it.
+- Cargo cage proposal (clear floor 135 by 80 cm, open ends for 125 cm distractor or folded workers) placed at the hoist line — explicitly flagged as an unpassed proposal whose full sweep against ladder, posts, sail and 18 m landing must be checked first. The separate loading platform (110 by 275 cm) is kept alongside and still holds the two-metre stick and 240 cm wrong cut.
+- Upper 18 m landing: pinned sail joint at z -48.60 with bolts 103 cm above deck (100 cm span for Picture 10 before swing; 95 cm span with 90 cm brace showing a real 5 cm gap for Picture 06). Shorter cream lift stand-in (84 by 50 cm deck at 59.73 cm, two short stacked arm pairs, four support feet down, head facing away from the joint) holding the red grabber at bolt 1, with single-stop Raise control within easy arm reach. Upper cameras sit inside the landing clear of the south railing.
+- No tall single-X crane, no cable, no height dial or glow, no numerals on the wood.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags)
+- frames/01-lower-rack-crawler-tractor.jpg, frames/02-lift-hold-before-swing.jpg, frames/03-grabber-swing-short-gap.jpg (clean 1920x1080, no survey marks)

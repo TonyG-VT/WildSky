@@ -1,0 +1,88 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "frames": [
+    {
+      "name": "01-site4-bent-row",
+      "picture": "frames/01-site4-bent-row.jpg",
+      "things": {
+        "cut.board.120": {
+          "x": 1004.2,
+          "y": 701.8,
+          "rx": 333.4,
+          "ry": 74.3
+        },
+        "site.bolt.head": {
+          "x": 960,
+          "y": 608,
+          "rx": 21.7,
+          "ry": 23.3
+        },
+        "compare.shelf": {
+          "x": 960,
+          "y": 336,
+          "rx": 393.6,
+          "ry": 155.4
+        },
+        "cutter.dial": {
+          "x": 671.5,
+          "y": 320.9,
+          "rx": 54.1,
+          "ry": 48.7
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "02-site6-beam-and-bolt",
+      "picture": "frames/02-site6-beam-and-bolt.jpg",
+      "things": {
+        "site.beam": {
+          "x": 472,
+          "y": 490.2,
+          "rx": 109.3,
+          "ry": 431.3
+        },
+        "plain.row.7": {
+          "x": 960,
+          "y": 664.3,
+          "rx": 346,
+          "ry": 59.5
+        },
+        "site.bolt.head": {
+          "x": 960,
+          "y": 578.8,
+          "rx": 20,
+          "ry": 21.3
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    }
+  ]
+}

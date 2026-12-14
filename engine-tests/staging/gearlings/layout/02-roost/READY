@@ -1,0 +1,14 @@
+READY — 02-roost
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- Ten pads (never perches) in two rows of five at 64 cm pitch (x -1.28 to +1.28, z -0.274; upper row 120 cm up, lower row 40 cm up) for upright 20 cm folded blocks with faces out and clasps down. Note: aw-roost-frame 1.0.0 is untried and uses perch-spot markers; world lead accepts/renames or replaces it.
+- Accessible ten-bell rack on the west edge of the deck (bells 1 to 5 at 96 cm up, bells 6 to 10 at 62 cm up), because the existing overhead bell bar at 176 cm is out of the 1.25 m boy's reach.
+- Opaque sailcloth cover across all five upper pads (326 by 74 cm front skirt, zero peeking), built chalk slate at (3.68, 0.82, 0.315), climbing post with brass lip beside pad 4 (118 cm up), east watch fence (x 2.50 to 3.95, z -1.65), and whistle home on the east post (1.72, 0.96, -0.02).
+- Open-space fold zone east of the frame (120 by 115 cm) so the 77.2 cm flyer folds before entering the 64 cm pads, plus a cobblestone wait zone off the pads for any group found early.
+- Pier barrel stays on the pier pending the hopper lane proof.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags)
+- frames/01-opening-three.jpg through frames/05-boat-bell-nine.jpg (five clean 1920x1080 frames, no survey marks, no placeholder character)

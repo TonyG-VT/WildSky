@@ -1,0 +1,576 @@
+{
+  "spot": "02-roost",
+  "title": "02 · Rafi's Roost (Ten Pads, Bells 1–10, Cover, Slate, Fence)",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-opening-three",
+      "title": "Opening count · Touch folded lift, rover and Sunny on pads 1–3 (Picture 07)",
+      "beat": "Three folded friends on upper pads 1-3 (lift, rover, Sunny), other 7 pads vacant, slate blank (no numerals). Boy touches rover once.",
+      "frame": "frames/01-opening-three.jpg",
+      "caption": "Touch each friend once on the top pads, then ring the bell that matches.",
+      "camera": {
+        "eye": [
+          0.65,
+          2.38,
+          6.2
+        ],
+        "aim": [
+          0.65,
+          0.88,
+          0
+        ],
+        "vfov": 40
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -0.9,
+          0.116,
+          0.24
+        ],
+        "yaw": 158,
+        "pose": "reach-up-right"
+      },
+      "friends": [
+        {
+          "id": "pad.1.lift",
+          "slug": "lift",
+          "pos": [
+            -1.28,
+            1.2,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "pad.2.rover",
+          "slug": "rover",
+          "pos": [
+            -0.64,
+            1.2,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "pad.3.sunny",
+          "slug": "lamp",
+          "pos": [
+            0,
+            1.2,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        }
+      ],
+      "reaches": [
+        {
+          "id": "pad.1.lift",
+          "label": "Pad 1 · Folded lift",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -1.28,
+            1.24,
+            -0.174
+          ],
+          "dist3d": 0.565,
+          "distHoriz": 0.496,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "pad.2.rover",
+          "label": "Pad 2 · Folded rover",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -0.64,
+            1.24,
+            -0.174
+          ],
+          "dist3d": 0.554,
+          "distHoriz": 0.49,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "pad.3.sunny",
+          "label": "Pad 3 · Folded Sunny",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            0,
+            1.24,
+            -0.174
+          ],
+          "dist3d": 0.971,
+          "distHoriz": 0.936,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "pad.1.lift",
+          "overlapPx": [
+            63,
+            38
+          ],
+          "boyDepth": 5.692,
+          "targetDepth": 6.411
+        },
+        {
+          "id": "pad.3.sunny",
+          "overlapPx": [
+            40,
+            75
+          ],
+          "boyDepth": 5.692,
+          "targetDepth": 6.006
+        }
+      ]
+    },
+    {
+      "id": "02-crawler-climb-flyer-open",
+      "title": "Count on · Crawler hooks post lip beside pad 4; flyer waits in open space (Picture 01)",
+      "beat": "Pads 1-3 occupied (lift, rover, Sunny), slate shows 3 with 3 marks. Green crawler catches post lip beside pad 4 on its way up (not seated yet). Rose flyer (77.2 cm span) waits in open space clear of 64 cm pads before folding.",
+      "frame": "frames/02-crawler-climb-flyer-open.jpg",
+      "caption": "Watch the climber reach pad four; the flyer folds in open space before pad five.",
+      "camera": {
+        "eye": [
+          0.75,
+          2.28,
+          6.5
+        ],
+        "aim": [
+          0.75,
+          0.92,
+          0
+        ],
+        "vfov": 40
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -1.96,
+          0.116,
+          0.88
+        ],
+        "yaw": 132,
+        "pose": "stand-look-up"
+      },
+      "friends": [
+        {
+          "id": "pad.1.lift",
+          "slug": "lift",
+          "pos": [
+            -1.28,
+            1.2,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "pad.2.rover",
+          "slug": "rover",
+          "pos": [
+            -0.64,
+            1.2,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "pad.3.sunny",
+          "slug": "lamp",
+          "pos": [
+            0,
+            1.2,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "crawler.climbing",
+          "slug": "crawler",
+          "pos": [
+            0.54,
+            1.24,
+            0.08
+          ],
+          "yaw": 85,
+          "folded": false
+        },
+        {
+          "id": "flyer.open",
+          "slug": "flyer",
+          "pos": [
+            2.52,
+            1.44,
+            0.35
+          ],
+          "yaw": -35,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "crawler.climbing",
+          "label": "Crawler hooking post lip (friend-only)",
+          "owner": "crawler",
+          "side": "R",
+          "point": [
+            0.78,
+            1.24,
+            0.06
+          ],
+          "dist3d": 2.857,
+          "distHoriz": 2.845,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "pad.1.lift",
+          "overlapPx": [
+            20,
+            9
+          ],
+          "boyDepth": 5.335,
+          "targetDepth": 6.698
+        }
+      ]
+    },
+    {
+      "id": "03-hopper-pad-six",
+      "title": "Count on from five · Hopper on pad 6 under covered upper row (Picture 05)",
+      "beat": "Upper five covered completely by cloth. Slate shows 5 with 5 tally marks (no 6 printed). Blue hopper sits alone on lower pad 6. Boy taps 5 then hopper.",
+      "frame": "frames/03-hopper-pad-six.jpg",
+      "caption": "Five are under the cover. Tap the five, then tap the sixth friend.",
+      "camera": {
+        "eye": [
+          0.65,
+          2.25,
+          6.2
+        ],
+        "aim": [
+          0.65,
+          0.86,
+          0
+        ],
+        "vfov": 40
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -1.62,
+          0.116,
+          0.18
+        ],
+        "yaw": 132,
+        "pose": "reach-low-right"
+      },
+      "friends": [
+        {
+          "id": "pad.6.hopper",
+          "slug": "hopper",
+          "pos": [
+            -1.28,
+            0.4,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        }
+      ],
+      "reaches": [
+        {
+          "id": "pad.6.hopper",
+          "label": "Pad 6 · Folded hopper",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -1.28,
+            0.5,
+            -0.174
+          ],
+          "dist3d": 0.658,
+          "distHoriz": 0.466,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "slate.face",
+          "label": "Slate showing 5",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            3.68,
+            0.82,
+            0.32
+          ],
+          "dist3d": 5.213,
+          "distHoriz": 5.211,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "roost.cover",
+          "overlapPx": [
+            36,
+            92
+          ],
+          "boyDepth": 5.674,
+          "targetDepth": 6.225
+        }
+      ]
+    },
+    {
+      "id": "04-rusty-bell-seven",
+      "title": "Bell 7 trial · Rusty parks on pad 7 while tractor waits alone (Picture 02)",
+      "beat": "Boy rings bell 7. Upper 5 covered, slate 5, hopper on pad 6, Rusty folded on pad 7, purple tractor waits alone in line, grabber and boat watch off to the right by fence.",
+      "frame": "frames/04-rusty-bell-seven.jpg",
+      "caption": "You rang seven. Only one friend from the line parked — one is still waiting.",
+      "camera": {
+        "eye": [
+          0.65,
+          2.08,
+          6.75
+        ],
+        "aim": [
+          0.65,
+          0.86,
+          0.1
+        ],
+        "vfov": 41
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -1.88,
+          0.06,
+          1.24
+        ],
+        "yaw": -115,
+        "pose": "reach-right"
+      },
+      "friends": [
+        {
+          "id": "pad.6.hopper",
+          "slug": "hopper",
+          "pos": [
+            -1.28,
+            0.4,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "pad.7.rusty",
+          "slug": "digger",
+          "pos": [
+            -0.64,
+            0.4,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "line.tractor",
+          "slug": "tractor",
+          "pos": [
+            0,
+            0.116,
+            0.52
+          ],
+          "yaw": 168,
+          "folded": false
+        },
+        {
+          "id": "watch.boat",
+          "slug": "paddleboat",
+          "pos": [
+            1.95,
+            0.06,
+            1.18
+          ],
+          "yaw": -115,
+          "folded": false
+        },
+        {
+          "id": "watch.grabber",
+          "slug": "grabber",
+          "pos": [
+            3.22,
+            0.06,
+            -1.18
+          ],
+          "yaw": -135,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "bell.7",
+          "label": "Bell 7 (rung)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -2.21,
+            0.62,
+            1.09
+          ],
+          "dist3d": 0.468,
+          "distHoriz": 0.366,
+          "kind": "tap",
+          "status": "fits (lean)"
+        }
+      ],
+      "occlusions": []
+    },
+    {
+      "id": "05-boat-bell-nine",
+      "title": "Bell 9 trial · Grabber parks on pad 9 while paddle boat waits alone (Picture 08)",
+      "beat": "Boy rings bell 9. Upper 5 covered, slate 8 with 8 marks, hopper/Rusty/tractor/grabber on pads 6-9, pad 10 empty, blue paddle boat waits alone on firm ground.",
+      "frame": "frames/05-boat-bell-nine.jpg",
+      "caption": "You rang nine. The last pad is still empty and one friend waits outside.",
+      "camera": {
+        "eye": [
+          0.65,
+          2.08,
+          6.75
+        ],
+        "aim": [
+          0.65,
+          0.86,
+          0.1
+        ],
+        "vfov": 41
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -1.78,
+          0.06,
+          1.48
+        ],
+        "yaw": -120,
+        "pose": "reach-right"
+      },
+      "friends": [
+        {
+          "id": "pad.6.hopper",
+          "slug": "hopper",
+          "pos": [
+            -1.28,
+            0.4,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "pad.7.rusty",
+          "slug": "digger",
+          "pos": [
+            -0.64,
+            0.4,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "pad.8.tractor",
+          "slug": "tractor",
+          "pos": [
+            0,
+            0.4,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "pad.9.grabber",
+          "slug": "grabber",
+          "pos": [
+            0.64,
+            0.4,
+            -0.274
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "waiting.boat",
+          "slug": "paddleboat",
+          "pos": [
+            1.82,
+            0.06,
+            0.85
+          ],
+          "yaw": -25,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "bell.9",
+          "label": "Bell 9 (rung)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -2.1,
+            0.62,
+            1.37
+          ],
+          "dist3d": 0.451,
+          "distHoriz": 0.343,
+          "kind": "tap",
+          "status": "fits (lean)"
+        }
+      ],
+      "occlusions": []
+    }
+  ]
+}

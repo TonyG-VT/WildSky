@@ -1,0 +1,39 @@
+{
+ "frames": [
+  {
+   "frame": "01-opening-three",
+   "picture": "frames/01-opening-three.jpg",
+   "things": 4,
+   "flags": []
+  },
+  {
+   "frame": "02-crawler-climb-flyer-open",
+   "picture": "frames/02-crawler-climb-flyer-open.jpg",
+   "things": 6,
+   "flags": []
+  },
+  {
+   "frame": "03-hopper-pad-six",
+   "picture": "frames/03-hopper-pad-six.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "04-rusty-bell-seven",
+   "picture": "frames/04-rusty-bell-seven.jpg",
+   "things": 7,
+   "flags": []
+  },
+  {
+   "frame": "05-boat-bell-nine",
+   "picture": "frames/05-boat-bell-nine.jpg",
+   "things": 8,
+   "flags": []
+  }
+ ],
+ "counts": {},
+ "picture": [
+  1920,
+  1080
+ ]
+}

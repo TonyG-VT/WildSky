@@ -1,0 +1,197 @@
+{
+  "spot": "09-channel",
+  "title": "09 · Water Channel (Plain 20 cm Workshop Blocks, 0.56 m Clear, Boat Ashore)",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-site4-bent-row",
+      "title": "Site 4 · Bent row of 6 plain 20 cm blocks across 5 lengths, dial 6, board too long (Picture 13)",
+      "beat": "Site 4 bolt-only opening (z -61.86..-60.86, inside faces 0.56 m apart). Boy stands upstream clear of ends at z -62.18. Saved bent row of 6 plain 20 cm blocks (2 straight, 2 stepped 20 cm away from bolt, 2 straight) sits on pull-out comparison shelf beside cutter dial 6. Cut 1.20 m board rests high at far lip. No printed 5, no friend-blocks, no boat in channel.",
+      "frame": "frames/01-site4-bent-row.jpg",
+      "caption": "Six blocks bent around the bolt cut a board one block too long — inspect the ends and path.",
+      "camera": {
+        "eye": [
+          -81.55,
+          22.177768041237112,
+          -61.36
+        ],
+        "aim": [
+          -80.6,
+          19.32776804123711,
+          -61.36
+        ],
+        "vfov": 38,
+        "up": [
+          1,
+          0,
+          0
+        ]
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -80.9,
+          19.139180412371132,
+          -62.18
+        ],
+        "yaw": 0,
+        "pose": "step-work"
+      },
+      "friends": [
+        {
+          "id": "boat.ashore",
+          "slug": "paddleboat",
+          "pos": [
+            -82.75,
+            19.227768041237113,
+            -61.36
+          ],
+          "yaw": 90,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "compare.shelf",
+          "label": "Comparison shelf with 6 plain 20 cm blocks (bent row)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -80.28,
+            19.488,
+            -61.76
+          ],
+          "dist3d": 0.838,
+          "distHoriz": 0.67,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "cutter.dial",
+          "label": "Cutter dial (1-12, showing 6)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -80.18,
+            19.418,
+            -61.88
+          ],
+          "dist3d": 0.899,
+          "distHoriz": 0.692,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "cut.board.120",
+          "overlapPx": [
+            295,
+            141
+          ],
+          "boyDepth": 1.868,
+          "targetDepth": 2.836
+        },
+        {
+          "id": "site.bolt.head",
+          "overlapPx": [
+            28,
+            39
+          ],
+          "boyDepth": 1.868,
+          "targetDepth": 3.099
+        },
+        {
+          "id": "compare.shelf",
+          "overlapPx": [
+            400,
+            144
+          ],
+          "boyDepth": 1.868,
+          "targetDepth": 2.979
+        },
+        {
+          "id": "cutter.dial",
+          "overlapPx": [
+            100,
+            22
+          ],
+          "boyDepth": 1.868,
+          "targetDepth": 3.011
+        }
+      ]
+    },
+    {
+      "id": "02-site6-beam-and-bolt",
+      "title": "Site 6 · Exact Measure view: crossbeam + shadow, east bolt, 7 plain blocks, boat ashore",
+      "beat": "Site 6 (z -59.14..-57.74, both beam and bolt). Uses exact math FOR-THE-WORLD §2 Measure view (-81.55, F(m)+3.40, m) -> (-80.90, F(m)+1.10, m), 38 deg. Shows crossbeam underside F(a)+1.35, soft straight-down beam shadow over first 14 cm, 7 plain 20 cm blocks on 3 cm ledges, east bolt, boy upstream at -59.46, and boat clearly parked ashore on west bank (never enters channel).",
+      "frame": "frames/02-site6-beam-and-bolt.jpg",
+      "caption": "Start flush under the crossbeam shadow, keep blocks straight beside the bolt, and count them.",
+      "camera": {
+        "eye": [
+          -81.55,
+          22.48712886597938,
+          -58.44
+        ],
+        "aim": [
+          -80.9,
+          20.187128865979382,
+          -58.44
+        ],
+        "vfov": 38
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -80.9,
+          19.10132474226804,
+          -59.46
+        ],
+        "yaw": 0,
+        "pose": "step-work"
+      },
+      "friends": [
+        {
+          "id": "boat.ashore",
+          "slug": "paddleboat",
+          "pos": [
+            -82.35,
+            19.13712886597938,
+            -58.29
+          ],
+          "yaw": 82,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "plain.row.7",
+          "label": "Straight row of 7 plain 20 cm blocks on 3 cm ledges",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -80.9,
+            19.215,
+            -59.04
+          ],
+          "dist3d": 0.851,
+          "distHoriz": 0.424,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": []
+    }
+  ]
+}

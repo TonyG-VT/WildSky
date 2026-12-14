@@ -1,0 +1,21 @@
+{
+ "frames": [
+  {
+   "frame": "01-dual-camera-rotor-and-console",
+   "picture": "frames/01-dual-camera-rotor-and-console.jpg",
+   "things": 12,
+   "flags": []
+  },
+  {
+   "frame": "02-bench-rail-spare-braces",
+   "picture": "frames/02-bench-rail-spare-braces.jpg",
+   "things": 4,
+   "flags": []
+  }
+ ],
+ "counts": {},
+ "picture": [
+  1920,
+  1080
+ ]
+}

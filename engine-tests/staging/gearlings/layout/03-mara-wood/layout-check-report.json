@@ -1,0 +1,27 @@
+{
+ "frames": [
+  {
+   "frame": "01-lower-rack-crawler-tractor",
+   "picture": "frames/01-lower-rack-crawler-tractor.jpg",
+   "things": 6,
+   "flags": []
+  },
+  {
+   "frame": "02-lift-hold-before-swing",
+   "picture": "frames/02-lift-hold-before-swing.jpg",
+   "things": 6,
+   "flags": []
+  },
+  {
+   "frame": "03-grabber-swing-short-gap",
+   "picture": "frames/03-grabber-swing-short-gap.jpg",
+   "things": 4,
+   "flags": []
+  }
+ ],
+ "counts": {},
+ "picture": [
+  1920,
+  1080
+ ]
+}

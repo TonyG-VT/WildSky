@@ -1,0 +1,206 @@
+{
+  "spot": "04-mara-brake",
+  "title": "04 · Mara's Brake (18 m Landing, 10 North-Facing Lamps & Spare Brace Rail)",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-dual-camera-rotor-and-console",
+      "title": "Brake test · Dual live cameras: 4 dark + 3 pale rotor braces above, 10 lamps (8 set) below",
+      "beat": "Six-metre landing at y=18 m. No Gearling at controls. Top 54% shows rotor with 4 dark and 3 pale braces. Middle 34% shows 10 north-facing lamps (8 set against 7 braces: 7 gold lit, 1 dark unlit, 2 empty rings — no equation on miss), dial, and brake lever on right. Bottom 12% caption strip.",
+      "frame": "frames/01-dual-camera-rotor-and-console.jpg",
+      "caption": "Set the lamps to match the braces on the sails, then pull the brake.",
+      "camera": {
+        "dual": [
+          {
+            "name": "sails",
+            "label": "Cam 1A: Sails",
+            "rect": [
+              0,
+              0.46,
+              1,
+              0.54
+            ],
+            "eye": [
+              -85.2785,
+              28.5244,
+              -20.8336
+            ],
+            "aim": [
+              -85.4242,
+              25.1874,
+              -44.6
+            ],
+            "vfov": 53,
+            "clearColor": "#6ca9dc"
+          },
+          {
+            "name": "controls",
+            "label": "Cam 1B: Controls",
+            "rect": [
+              0,
+              0.12,
+              1,
+              0.34
+            ],
+            "ortho": true,
+            "orthoHeight": 0.62,
+            "eye": [
+              -91.81,
+              20.24,
+              -47.8
+            ],
+            "aim": [
+              -91.81,
+              19.065,
+              -45.92
+            ],
+            "clearColor": "#506478"
+          },
+          {
+            "name": "caption-band",
+            "label": "Caption Band",
+            "rect": [
+              0,
+              0,
+              1,
+              0.12
+            ],
+            "ortho": true,
+            "orthoHeight": 1,
+            "layers": [],
+            "eye": [
+              0,
+              0,
+              0
+            ],
+            "aim": [
+              0,
+              0,
+              -1
+            ],
+            "clearColor": "#161b22"
+          }
+        ]
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.02,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -91.36,
+          18,
+          -46.28
+        ],
+        "yaw": 15,
+        "pose": "reach-right"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "brake.dial.face",
+          "label": "0-10 Brass dial",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -91.72,
+            18.88,
+            -46.005
+          ],
+          "dist3d": 0.366,
+          "distHoriz": 0.365,
+          "kind": "grip",
+          "status": "fits (lean)"
+        },
+        {
+          "id": "brake.lever.grip",
+          "label": "Brake lever grip (start)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -93.036,
+            19.311,
+            -45.89
+          ],
+          "dist3d": 1.692,
+          "distHoriz": 1.629,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": []
+    },
+    {
+      "id": "02-bench-rail-spare-braces",
+      "title": "Later loads · Bench rail of spare dark and pale braces (5 + 3) beside console, no Gearling",
+      "beat": "For later addition loads (2+3, 5+2, 3+3, 5+3, 2+2), pickup switches to a small bench rail of spare dark and pale braces on the 18 m landing without adding a 5th dark brace to the rotor. No Gearling at controls.",
+      "frame": "frames/02-bench-rail-spare-braces.jpg",
+      "caption": "Check the brake with five dark and three pale spare braces on the rail.",
+      "camera": {
+        "eye": [
+          -89.45,
+          20.15,
+          -46.65
+        ],
+        "aim": [
+          -91.75,
+          18.88,
+          -47.2
+        ],
+        "vfov": 44
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -92.58,
+          18,
+          -46.92
+        ],
+        "yaw": 125,
+        "pose": "step-work"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "brake.dial.face",
+          "label": "0-10 Brass dial",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -91.72,
+            18.88,
+            -46.005
+          ],
+          "dist3d": 1.163,
+          "distHoriz": 1.162,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "brake.lever.grip",
+          "label": "Brake lever grip",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -93.036,
+            19.311,
+            -45.89
+          ],
+          "dist3d": 1.179,
+          "distHoriz": 1.087,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": []
+    }
+  ]
+}

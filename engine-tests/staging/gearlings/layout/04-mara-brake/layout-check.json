@@ -1,0 +1,142 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "frames": [
+    {
+      "name": "01-dual-camera-rotor-and-console",
+      "picture": "frames/01-dual-camera-rotor-and-console.jpg",
+      "things": {
+        "lamp.bay.0": {
+          "x": 613.5,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "lamp.bay.1": {
+          "x": 684.6,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "lamp.bay.2": {
+          "x": 755.7,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "lamp.bay.3": {
+          "x": 826.7,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "lamp.bay.4": {
+          "x": 897.8,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "lamp.bay.5": {
+          "x": 968.9,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "lamp.bay.6": {
+          "x": 1040,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "lamp.bay.7": {
+          "x": 1111,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "lamp.bay.8": {
+          "x": 1182.1,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "lamp.bay.9": {
+          "x": 1253.2,
+          "y": 658.8,
+          "rx": 27.7,
+          "ry": 34.3
+        },
+        "brake.dial.face": {
+          "x": 933.3,
+          "y": 826.6,
+          "rx": 30.7,
+          "ry": 27.8
+        },
+        "brake.lever.grip": {
+          "x": 1323.1,
+          "y": 700.3,
+          "rx": 12.1,
+          "ry": 21.1
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.02,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "02-bench-rail-spare-braces",
+      "picture": "frames/02-bench-rail-spare-braces.jpg",
+      "things": {
+        "spare.dark.group": {
+          "x": 1219.1,
+          "y": 399,
+          "rx": 120.3,
+          "ry": 159.6
+        },
+        "spare.pale.group": {
+          "x": 1448.3,
+          "y": 606.3,
+          "rx": 144.6,
+          "ry": 185.9
+        },
+        "brake.dial.face": {
+          "x": 319.1,
+          "y": 621.5,
+          "rx": 28.6,
+          "ry": 72.5
+        },
+        "brake.lever.grip": {
+          "x": 325,
+          "y": 206.4,
+          "rx": 36.5,
+          "ry": 19.4
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    }
+  ]
+}

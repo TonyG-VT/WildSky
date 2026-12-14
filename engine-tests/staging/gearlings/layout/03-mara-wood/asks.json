@@ -1,0 +1,304 @@
+{
+  "spot": "03-mara-wood",
+  "title": "03 · Mara's Wood (Lower Rack, Crawler, Tractor & Upper Lift/Grabber)",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-lower-rack-crawler-tractor",
+      "title": "Lower rack · Crawler on high post, boy with string & rack, tractor on basket tread, cage proposal & platform",
+      "beat": "Crawler hooks high post lip (2.36 m up) to route basket rope. Boy aligns string at wood rack (6 unlabelled lengths 90-115 cm). Tractor runs straight basket tread while boy controls travel. Proposed 135x80 cm cargo cage sits beside separate loading platform (2 m stick + 2.40 m wrong cut).",
+      "frame": "frames/01-lower-rack-crawler-tractor.jpg",
+      "caption": "Send the crawler up the high post, match your string at the rack, and send your wood up.",
+      "camera": {
+        "eye": [
+          -96.35,
+          17.05,
+          -40.25
+        ],
+        "aim": [
+          -95.45,
+          12.85,
+          -47.35
+        ],
+        "vfov": 45
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -95.02,
+          12,
+          -48.28
+        ],
+        "yaw": -75,
+        "pose": "reach-right"
+      },
+      "friends": [
+        {
+          "id": "crawler.high",
+          "slug": "crawler",
+          "pos": [
+            -94.4,
+            14.32,
+            -46.85
+          ],
+          "yaw": 90,
+          "folded": false
+        },
+        {
+          "id": "tractor.tread",
+          "slug": "tractor",
+          "pos": [
+            -94.15,
+            12.19,
+            -49.15
+          ],
+          "yaw": 90,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "crawler.high",
+          "label": "Crawler on high post (friend-only, 2.36 m up)",
+          "owner": "crawler",
+          "side": "L",
+          "point": [
+            -94.15,
+            14.36,
+            -46.85
+          ],
+          "dist3d": 2.184,
+          "distHoriz": 1.581,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "wood.rack.frame",
+          "label": "Wood rack (6 unlabelled bars)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -95.25,
+            12.72,
+            -48.3
+          ],
+          "dist3d": 0.247,
+          "distHoriz": 0.208,
+          "kind": "grip",
+          "status": "fits (arm)"
+        },
+        {
+          "id": "travel.control.lever",
+          "label": "Basket travel control (boy)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -94.8,
+            12.94,
+            -48.72
+          ],
+          "dist3d": 0.444,
+          "distHoriz": 0.435,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "tractor.tread",
+          "overlapPx": [
+            30,
+            115
+          ],
+          "boyDepth": 8.567,
+          "targetDepth": 9.688
+        }
+      ]
+    },
+    {
+      "id": "02-lift-hold-before-swing",
+      "title": "Upper landing · Shorter lift holds grabber at bolt 1 before swing (Picture 10)",
+      "beat": "Picture 10 freezes before the swing. Boy presses Raise once at the control post. Shorter cream lift (84x50 cm deck at 59.73 cm, double short X, feet down, head facing away from joint) holds red grabber steady at bolt 1 (103 cm) gripping the 100 cm brace. Space clear to bolt 2. No numerals.",
+      "frame": "frames/02-lift-hold-before-swing.jpg",
+      "caption": "Press once to raise the grabber to the first bolt. It holds steady while you swing the wood.",
+      "camera": {
+        "eye": [
+          -92.35,
+          19.15,
+          -45.7
+        ],
+        "aim": [
+          -92,
+          18.72,
+          -48.6
+        ],
+        "vfov": 46
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -93.45,
+          18,
+          -48.6
+        ],
+        "yaw": 90,
+        "pose": "reach-right"
+      },
+      "friends": [
+        {
+          "id": "lift.shorter",
+          "slug": "lift",
+          "pos": [
+            -92.22,
+            18,
+            -48.6
+          ],
+          "yaw": -90,
+          "folded": false
+        },
+        {
+          "id": "grabber.on-deck",
+          "slug": "grabber",
+          "pos": [
+            -91.96,
+            18.5973,
+            -48.6
+          ],
+          "yaw": 90,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "raise.button",
+          "label": "Lift single-stop Raise control",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -93.15,
+            18.9,
+            -48.6
+          ],
+          "dist3d": 0.308,
+          "distHoriz": 0.305,
+          "kind": "tap",
+          "status": "fits (arm)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "lift.shorter",
+          "overlapPx": [
+            97,
+            345
+          ],
+          "boyDepth": 2.393,
+          "targetDepth": 2.558
+        }
+      ]
+    },
+    {
+      "id": "03-grabber-swing-short-gap",
+      "title": "Upper landing · Boy swings 90 cm wood across 95 cm gap (Picture 06)",
+      "beat": "Picture 06: Grabber on steady shorter lift holds near end at bolt 1. Boy stands beside bolt 2 swinging the free end of a 90 cm piece across a 95 cm span, revealing a real 5 cm gap to bolt 2. No numerals.",
+      "frame": "frames/03-grabber-swing-short-gap.jpg",
+      "caption": "Swing the free end to the second bolt. Check if the wood reaches.",
+      "camera": {
+        "eye": [
+          -91.2,
+          19.15,
+          -45.95
+        ],
+        "aim": [
+          -91.4,
+          18.8,
+          -48.6
+        ],
+        "vfov": 45
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -90.42,
+          18,
+          -48.42
+        ],
+        "yaw": -70,
+        "pose": "reach-left"
+      },
+      "friends": [
+        {
+          "id": "lift.shorter",
+          "slug": "lift",
+          "pos": [
+            -92.22,
+            18,
+            -48.6
+          ],
+          "yaw": -90,
+          "folded": false
+        },
+        {
+          "id": "grabber.on-deck",
+          "slug": "grabber",
+          "pos": [
+            -91.96,
+            18.5973,
+            -48.6
+          ],
+          "yaw": 90,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "wood.brace.90",
+          "label": "90 cm brace free end (boy swings)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -90.75,
+            19,
+            -48.58
+          ],
+          "dist3d": 0.347,
+          "distHoriz": 0.315,
+          "kind": "grip",
+          "status": "fits (lean)"
+        },
+        {
+          "id": "bolt.2",
+          "label": "Second bolt (95 cm gap — 5 cm short)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -90.7,
+            19.03,
+            -48.6
+          ],
+          "dist3d": 0.325,
+          "distHoriz": 0.272,
+          "kind": "tap",
+          "status": "fits (arm)"
+        }
+      ],
+      "occlusions": []
+    }
+  ]
+}

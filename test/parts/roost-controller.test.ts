@@ -1,0 +1,132 @@
+import { expect, it, vi } from 'vitest';
+import { createTestClock, flushMicrotasks } from '../../library/rh-game-clock/index.ts';
+import { publishChildPose, type Point3 } from '../../src/core/child-pose.ts';
+import { openKeeper } from '../../src/core/keeper.ts';
+import { memoryStore } from '../../src/core/save.ts';
+import type { Shell } from '../../src/game/shell.ts';
+import type { StoryIsland } from '../../src/game/morning/story.ts';
+import type { LessonState } from '../../src/parts/roost/lesson.ts';
+import { part } from '../../src/parts/roost/index.ts';
+import { barrel, yard } from '../../src/parts/roost/trail.ts';
+
+// Exercise the public part lifecycle and only choose controls offered by the scene.
+// The real game test clock drives the same awaited pauses as a rendered frame.
+const scene = vi.hoisted(() => ({
+    choose: (_id: string) => {}, buttons: [] as string[],
+    stage: {
+        show: vi.fn(), move: vi.fn(), jolt: vi.fn(), bell: vi.fn(), point: () => [0, 0, 0],
+        friend() {}, mark() {}, whistle() {}, drawing() {}, gesture() {}, tick() {}, destroy() {}
+    }
+}));
+vi.mock('../../src/parts/roost/controls.ts', () => ({
+    controls: (_stage: unknown, choose: typeof scene.choose) => {
+        scene.choose = choose;
+        return {
+            show(items: { id: string }[], blocked: boolean) {
+                scene.buttons = blocked ? [] : items.map(item => item.id);
+            },
+            close() {}
+        };
+    }
+}));
+vi.mock('../../src/parts/roost/stage.ts', () => ({ createStage: () => scene.stage }));
+vi.mock('../../src/parts/roost/stage-reach.ts', () => ({ stageReach: () => ({ tap() {}, tick() {}, destroy() {} }) }));
+vi.mock('../../src/parts/roost/hunt.ts', () => ({
+    createHunt: () => ({ freed() {}, tick() {}, crossing: () => false, routeTime: () => 0, close() {} })
+}));
+vi.mock('../../src/parts/roost/view.ts', () => ({ cameraViews: () => ({ tick() {}, settled: () => true }) }));
+vi.mock('../../src/parts/roost/sound.ts', () => ({ roostSound: () => ({ play() {}, landing() {}, close() {} }) }));
+vi.mock('../../src/parts/roost/lines.ts', async original => ({
+    ...await original<typeof import('../../src/parts/roost/lines.ts')>(),
+    registerDialogue() {}, createDialogue: () => ({ say() {}, stop() {} })
+}));
+
+it('holds early grass and pier groups, then seats in order and carries the bank reply through to the loan', async () => {
+    const clock = createTestClock();
+    const save = await openKeeper(memoryStore());
+    await save.setSection('wayIn', { reply: '2.15' });
+    let read!: () => { phase: string; busy: boolean; state: LessonState; log: { id: string; n?: number }[] };
+    const onError = vi.fn(), finished = vi.fn();
+    const shell = {
+        clock, save, onError, stage: { app: { root: { findByName: () => null } } },
+        events: { on: () => () => {} },
+        hook: (_name: string, api: { read: typeof read }) => { read = api.read; }
+    } as unknown as Shell;
+    const lines = () => read().log.map(row => row.id);
+    async function settle() {
+        for (let i = 0; i < 100; i++) {
+            clock.advance(i ? 500 : 16);
+            await flushMicrotasks();
+            expect(onError).not.toHaveBeenCalled();
+            if (!read().busy) return;
+        }
+        throw Error('Controller stalled during ' + read().phase);
+    }
+    async function visit(position: Point3) {
+        publishChildPose({ position, velocity: [0,0,0], facing: 180, mode: 'ground', grounded: true,
+            onStairs: false, jumping: false, carried: null });
+        await settle();
+    }
+    async function tap(...ids: string[]) {
+        for (const id of ids) {
+            expect(scene.buttons, read().phase).toContain(id);
+            scene.choose(id);
+            await settle();
+        }
+    }
+    const ring = (n: number) => tap('bell.' + n, 'bell.' + n, 'pull');
+    vi.stubGlobal('innerWidth', 1920);
+    vi.stubGlobal('innerHeight', 1080);
+    try {
+        await part.setUp(shell, {} as Parameters<typeof part.setUp>[1], { walk() {} } as unknown as StoryIsland);
+        await part.start({ resumed: false, finished });
+        await settle();
+        expect(lines()).toEqual(['4.02', '4.03', '4.04', '4.05']);
+        await tap('pad.3', 'pad.3', 'pad.1', 'pad.2');
+        expect(lines().filter(id => id === '4.06')).toHaveLength(3);
+        await ring(3);
+        expect(read().phase).toBe('searchReply');
+        await visit([0, .13, -19]); // Walk away silently.
+        await tap('find.10', 'find.7', 'find.9', 'find.8');
+        await visit(yard);
+        await visit(barrel);
+        await tap('find.6');
+        await visit(yard);
+        expect(read().state).toMatchObject({ seats: 3, board: 3, yard: ['grass', 'pier'] });
+        expect(lines().slice(-4)).toEqual(['4.21', 'wait', '4.20', 'wait']);
+        await visit([-21.21, 3.617, -2.6]);
+        await tap('find.5', 'find.4');
+        await visit(yard);
+        expect(read().phase).toBe('hopper');
+        expect(read().log.filter(row => row.id === '4.23').map(row => row.n)).toEqual([4, 5]);
+        await tap('board', 'pad.6');
+        expect(read().phase).toBe('pair');
+        expect(scene.stage.jolt.mock.calls).toEqual([[false], [true]]);
+        expect(lines().slice(-5)).toEqual(['4.30', '+707', '4.32', '4.33', '4.34']);
+        expect(scene.stage.move).toHaveBeenCalledWith(10, 'fence');
+        await ring(9);
+        expect(lines().slice(-2)).toEqual(['4.39', '4.42']);
+        expect(read().state).toMatchObject({ seats: 6, board: 5, bellRung: false });
+        await ring(8);
+        expect(lines().slice(-3)).toEqual(['4.43', '4.44', '4.45']);
+        await ring(10);
+        expect(scene.stage.bell.mock.calls).toEqual([[3], [9], [8], [10], [0]]);
+        expect(scene.stage.show).toHaveBeenLastCalledWith(10, false);
+        expect(lines().slice(-4)).toEqual(['4.46', '4.47', '3.09', '3.12']);
+        expect(read().phase).toBe('recount');
+        await tap(...Array.from({ length: 10 }, (_, i) => 'pad.' + (10 - i)));
+        expect(lines().slice(-3)).toEqual(['4.49', '4.51', '4.52']);
+        await tap('reply.55', 'reply.55');
+        expect(lines().slice(-4)).toEqual(['4.55', '4.58', '4.59', '4.60']);
+        expect(finished).not.toHaveBeenCalled();
+        await tap('whistle');
+        expect(finished).toHaveBeenCalledOnce();
+        expect(save.section('roostStory')).toMatchObject({
+            phase: 'leave', whistle: true, workers: ['crawler', 'tractor', 'lift', 'grabber']
+        });
+    } finally {
+        await part.stop();
+        publishChildPose(null);
+        vi.unstubAllGlobals();
+    }
+});

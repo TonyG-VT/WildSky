@@ -113,7 +113,9 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
         if (s.phase === 'climb') {
             travel(s.level === 0
                 ? [...route(here,foot),[-92.09,15.025,-45.02,180],midway]
-                : [[-92.66,15.018,-46.68,180],[-92.6,18,-47.03,180],top]);
+                // The upper rungs run across z -46.05. Climb the north face
+                // looking south, then step north to clear the open hatch.
+                : [[-92.66,15.018,-46.38,0],[-92.62,18,-46.38,0],top]);
         } else if (s.phase === 'slide') {
             travel([...route(here,[...ROPE_TOP,180]),[...ROPE_FOOT,180],[-95.88,12.1,-49.48,-110]]);
         } else if (s.phase === 'ladder' && s.level === 0 && before?.phase !== 'ladder') {

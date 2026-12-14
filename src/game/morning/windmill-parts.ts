@@ -463,7 +463,7 @@ export function views(shell: Shell, host: MillHost, find: Find) {
             case 'guess': case 'align': aim([-97.30,14.63,-48.44],[-97.29,12.72,-49.54],36*narrow); break;
             case 'rope': aim([-96.77,14.68,-45.29],[-95.65,13.33,-48.21],54); break;
             case 'apron': aim([-98.18,17.72,-40.5],[-94.72,13.42,-46.95],51); break;
-            case 'ladder': aim([-93.62,16.88,-43.21],[-92.55,16.95,-46.86],65); break;
+            case 'ladder': aim([-93.66,16.78,-48.96],[-92.62,16.86,-46.36],72); break;
             case 'slide': aim([-101,16.7,-54.75],[-94.6,15.9,-50.25],56); break;
             case 'rack': aim([-97.23,13.01,-48.05],[-97.23,12.884,-49.70],38*zoom); break;
             case 'basket': aim([-95.34,13.86,-47.22],[-96.18,12.62,-49.15],47); break;

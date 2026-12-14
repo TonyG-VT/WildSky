@@ -1,6 +1,6 @@
 import { AppBase, AppOptions, CameraComponentSystem, Entity, NullGraphicsDevice, Vec3 } from 'playcanvas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { alongside } from '../../src/parts/mill-1/travel.ts';
+import { alongside, movement } from '../../src/parts/mill-1/travel.ts';
 import { crouch, plantAndReach, views, type MillHost } from '../../src/game/morning/windmill-parts.ts';
 import type { Shell } from '../../src/game/shell.ts';
 import { newMill } from '../../src/parts/mill-1/lesson.ts';
@@ -61,6 +61,31 @@ describe.each([[1920,1080],[960,540],[1440,1080]])('mill camera at %i x %i', (w,
         }
         view.close();
         expect(player.enabled).toBe(true);
+    });
+
+    it('shows the upper climb from inside the bay with the child facing the rungs', () => {
+        const { camera, view, check, player } = mount(w,h);
+        const s = newMill(41);
+        s.lines=[]; s.phase='climb'; s.level=1;
+        const host={restoreWalk:vi.fn()} as unknown as MillHost;
+        const path=movement(host,[-91.85,15.025,-45.88,180],()=>{});
+        path.follow(s);
+        view.draw(s,true,false);
+        expect(player.enabled).toBe(true);
+        expect(camera.getPosition().z).toBeLessThan(-46.38);
+        let samples=0;
+        for(let frame=0; frame<240 && path.busy(); frame++){
+            path.step(1/30, {} as Parameters<typeof path.step>[1], false);
+            const [x,y,z,yaw]=path.here();
+            if (y < 15.5 || y > 17.35) continue;
+            expect(yaw).toBe(0);
+            expect(z).toBeCloseTo(-46.38,2);
+            check(view.project([x,y+.6,z]));
+            samples++;
+        }
+        expect(samples).toBeGreaterThan(25);
+        expect(path.here()).toEqual([-92.6,18,-47.13,180]);
+        view.close();
     });
 
     it('puts spares above the split and all ten lamp buttons below it, then restores the whole frame', () => {

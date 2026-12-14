@@ -15,21 +15,98 @@ import { DEG, add, clamp, dirOf, mul } from '../../../engine-tests/movement/src/
 class DeckCamera extends ViewCamera {
     update(dt, target, input = {}) {
         this.desktop = !target.touchFollow && !input.touchOrbit;
+        // Remember an upward drag across the hold and return.
+        const manual = input.held || this.lookYaw || this.tilt || this.settling;
+        this.lowRail = this.desktop && (input.lookPitch < 0 || Boolean(this.pose && this.lowRail && manual));
         // A drag starts from the raised eye. Keep the swept movement
         // and turn limits active on that first mouse sample too.
         if (this.desktop && input.held && !this.dragging && this.lifted && this.pose) {
-            this.tilt = this.bootPitch;
+            if (!this.stairLane) this.tilt = this.bootPitch;
             this.dragging = true;
         }
+        // Follow the descent from the helm landing until the hull opens
+        // out again, even if the player pauses to look back on the steps.
+        const [x, y, z] = target.pos;
+        this.stairLane = this.desktop &&
+            x >= FERRY.helm.x1 - 1.5 && x < FERRY.gate.x0 &&
+            z >= FERRY.stair.z0 && z < FERRY.stair.z1 &&
+            (x >= FERRY.helm.x1 || y >= FERRY.helm.top - FERRY.stair.rise) &&
+            (dirOf(target.yaw)[0] > 0.001 || Boolean(this.pose && this.stairLane));
+        this.atRail = false;
         return super.update(dt, target, input);
+    }
+
+    besideOpenWall(look) {
+        // The open side of the steps has a solid rail across it.
+        return !this.stairLane && super.besideOpenWall(look);
+    }
+
+    orbitPitch(eye, focus, feet, pitch) {
+        if (!this.desktop) return super.orbitPitch(eye, focus, feet, pitch);
+        if (this.stairLane) {
+            // Keep the aim above the tread even on the shortened arm.
+            const limit = Math.atan2(eye[1] - feet[1] - 0.30, this.bodyFlat(eye, feet)) / DEG;
+            pitch = Math.min(pitch, limit);
+        }
+        // Keep the drag request when the physical eye rises over a post.
+        // Allow up to one frame of spare room for the moving lens.
+        if (this.atRail) pitch = this.tilt + Math.atan2(this.o.height - this.o.look, this.o.distance) / DEG;
+        const corrected = super.orbitPitch(eye, focus, feet, pitch);
+        return Math.min(this.o.down, corrected + (pitch < corrected ? this.orbitPad : 0));
+    }
+
+    overBow(look, heading, full, pitch, target, dt) {
+        const guard = this.railAngle(target.pos, heading, dt, pitch);
+        let angle = guard;
+        if (this.pose && this.previousLook && dt > 0) {
+            const prior = this.pose.pos;
+            const reach = this.bodyFlat(prior, this.previousLook);
+            const previous = Math.atan2(prior[1] - this.previousLook[1], reach) / DEG;
+            // The end of a longer arm travels faster through the
+            // same turn. Ease the lift unless the next sweep is tight.
+            const rate = Math.max(80, 90 * (this.o.distance - FERRY.beam / 2) - 25);
+            angle = Math.max(pitch, Math.min(angle, previous + rate * dt));
+        }
+        if (angle <= pitch + 0.01) return null;
+        let raised = add(look, mul(this.direction(heading, angle), full));
+        if (angle < guard && (this.w.sweepSphere(look, raised, 0.25, CAM_MASK).hit ||
+            this.w.sweepSphere(look, raised, 0.52, G.THIN).hit)) {
+            angle = guard;
+            raised = add(look, mul(this.direction(heading, angle), full));
+        }
+        if (this.w.sweepSphere(look, raised, this.o.radius, CAM_MASK | G.CAMERA_ONLY | G.THIN).hit) return null;
+        this.bootPitch = Math.max(0, angle - Math.atan2(this.o.height - this.o.look, this.o.distance) / DEG);
+        this.bootSpeed = 0;
+        this.orbitPad = Math.max(this.orbitPad, Math.min(2.15, 1.1 * Math.abs(this.headingStep)));
+        this.atRail = true;
+        return raised;
     }
 
     frameBoots(look, pos, heading, full, pitch, target, dt, enabled) {
         this.lifted = false;
-        // Only on the forward deck. Leave the stair approaches, helm
-        // and cabin to the shared solver, including its doorway framing.
-        const [x, , z] = target.pos;
+        this.orbitPad = this.pose ? Math.max(0, (this.orbitPad || 0) - 24 * dt) : 0;
+        const [x, y, z] = target.pos;
         const forward = x >= 0 && (z < FERRY.stair.z0 || x >= FERRY.gate.x0);
+        if (this.desktop && !target.jumping && !target.climbing && !target.fallSpeed) {
+            if (this.lowRail && x >= FERRY.gate.x1) {
+                const raised = this.overBow(look, heading, full, pitch, target, dt);
+                if (raised) return raised;
+            }
+            if (this.stairLane) {
+                // Stay outside the 1.92 m corner correction and below the
+                // balloon. Increase the rise as the upper landing recedes.
+                const rise = 1.68 + 0.44 * clamp(FERRY.helm.top - y, 0, FERRY.helm.top);
+                const angle = Math.atan2(rise, 2.02) / DEG;
+                const raised = add(look, mul(dirOf(heading), -2.02));
+                raised[1] += rise;
+                if (!this.w.sweepSphere(look, raised, this.o.radius, CAM_MASK | G.CAMERA_ONLY | G.THIN).hit) {
+                    this.bootPitch = angle - pitch;
+                    this.bootSpeed = 0;
+                    this.lifted = true;
+                    return raised;
+                }
+            }
+        }
         if (!forward || !this.desktop || !enabled || target.jumping || this.settling ||
             this.lookYaw || this.tilt) {
             this.railSample = 0;

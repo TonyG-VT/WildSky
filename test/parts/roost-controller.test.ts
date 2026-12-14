@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { createTestClock, flushMicrotasks } from '../../library/rh-game-clock/index.ts';
 import { publishChildPose, type Point3 } from '../../src/core/child-pose.ts';
 import { openKeeper } from '../../src/core/keeper.ts';
@@ -14,7 +14,7 @@ import { barrel, yard } from '../../src/parts/roost/trail.ts';
 // The real game test clock drives the same awaited pauses as a rendered frame.
 const scene = vi.hoisted(() => ({
     choose: (_id: string) => {}, buttons: [] as string[], loaded: () => Promise.resolve(),
-    hopTime: null as number | null, lifted: false,
+    hopTime: null as number | null, lifted: false, cameraReady: true, atRack: false,
     stage: {
         show: vi.fn(), move: vi.fn(), jolt: vi.fn(), bell: vi.fn(), point: () => [0, 0, 0],
         friend() {}, mark() {}, whistle() {}, drawing() {}, gesture() {}, tick() {}, destroy: vi.fn()
@@ -35,18 +35,26 @@ vi.mock('../../src/parts/roost/stage.ts', () => ({ createStage: async () => { aw
 vi.mock('../../src/parts/roost/stage-reach.ts', () => ({
     whistleSeconds: .96,
     stageReach: () => ({ tap: (key: string) => key === 'whistle' ? .36 : 0,
-        lifted: () => scene.lifted, pickupMs: () => null, tick() {}, destroy() {} })
+        active: () => scene.atRack, lifted: () => scene.lifted, pickupMs: () => null, tick() {}, destroy() {} })
 }));
 vi.mock('../../src/parts/roost/hunt.ts', () => ({
     createHunt: async () => ({
         freed() {}, tick() {}, crossing: () => scene.hopTime !== null, routeTime: () => scene.hopTime ?? 0, close() {}
     })
 }));
-vi.mock('../../src/parts/roost/view.ts', () => ({ cameraViews: () => ({ tick() {}, settled: () => true }) }));
+vi.mock('../../src/parts/roost/view.ts', () => ({ cameraViews: () => ({ tick() {}, settled: () => scene.cameraReady }) }));
 vi.mock('../../src/parts/roost/sound.ts', () => ({ roostSound: () => ({ play() {}, landing() {}, close() {} }) }));
 vi.mock('../../src/parts/roost/lines.ts', async original => ({
     ...await original<typeof import('../../src/parts/roost/lines.ts')>(),
-    registerDialogue() {}, createDialogue: () => ({ say() {}, stop() {} })
+    registerDialogue() {}, createDialogue: (shell: Shell) => ({
+        async say(id: string, n?: number) {
+            // Keep the opening count's recorded durations so taps can land mid-sentence.
+            if (id === '4.05') await shell.clock.wait(1680);
+            if (id === '4.06' && n && n <= 3) await shell.clock.wait(n === 3 ? 1030 : 800);
+            if (id === '+0') await shell.clock.wait(4000);
+        },
+        stop() {}
+    })
 }));
 
 it('quits while the crew is loading without reopening the lesson on the title', async () => {
@@ -78,6 +86,109 @@ it('quits while the crew is loading without reopening the lesson on the title', 
         scene.loaded = previous;
         release();
     }
+});
+
+async function openCount() {
+    const clock = createTestClock();
+    const save = await openKeeper(memoryStore());
+    await save.setSection('wayIn', { reply: '2.15' });
+    let read!: () => { phase: string; line: string; state: LessonState; log: { id: string; n?: number }[] };
+    const onError = vi.fn();
+    const shell = {
+        clock, save, onError, stage: { app: { root: { findByName: () => null } } },
+        settings: { current: () => ({ readAloud: false }) },
+        events: { on: () => () => {} },
+        hook: (_name: string, api: { read: typeof read }) => { read = api.read; }
+    } as unknown as Shell;
+    vi.stubGlobal('innerWidth', 1600);
+    vi.stubGlobal('innerHeight', 900);
+    onTestFinished(async () => {
+        scene.cameraReady = true;
+        scene.atRack = false;
+        await part.stop();
+        publishChildPose(null);
+        vi.unstubAllGlobals();
+        expect(onError).not.toHaveBeenCalled();
+    });
+    await part.setUp(shell, {} as Parameters<typeof part.setUp>[1], { walk() {} } as unknown as StoryIsland);
+    await part.start({ resumed: false, finished: vi.fn() });
+    function tap(n: number) {
+        expect(scene.buttons).toContain('pad.' + n);
+        scene.choose('pad.' + n);
+    }
+    const spoken = () => read().log.filter(row => row.id === '4.06').map(row => row.n);
+    return { clock, read, tap, spoken };
+}
+
+it('waits for the count view to settle and takes a tap while Rafi invites the child to count', async () => {
+    const { clock, read, tap, spoken } = await openCount();
+    scene.cameraReady = false;
+    await clock.stepAsync(3000);
+    expect(read().log.map(row => row.id)).not.toContain('4.05');
+    expect(scene.buttons).not.toContain('pad.2');
+    scene.cameraReady = true;
+    await clock.stepAsync(100);
+    expect(read().line).toBe('4.05');
+    tap(2);
+    await clock.stepAsync(3000);
+    expect(read().state.touches).toEqual([2]);
+    expect(spoken()).toEqual([1]);
+});
+
+it('counts distinct taps in order even when the child repeats a tap during “One”', async () => {
+    const { clock, read, tap, spoken } = await openCount();
+    await clock.stepAsync(5000);
+    tap(3);
+    await clock.stepAsync(70);
+    expect(read().line).toBe('4.06');
+    expect(spoken()).toEqual([1]);
+    tap(1);
+    tap(1);
+    tap(3);
+    tap(2);
+    await clock.stepAsync(4000);
+    expect(read().state.touches).toEqual([3, 1, 2]);
+    expect(spoken()).toEqual([1, 2, 3]);
+    expect(read().phase).toBe('first');
+});
+
+it('offers the rope and all ten plates only after the boy steps away from the bells', async () => {
+    const { clock, tap } = await openCount();
+    await clock.stepAsync(5000);
+    for (const n of [1, 2, 3]) tap(n);
+    await clock.stepAsync(4500);
+    expect(scene.buttons).toContain('bell.3');
+    scene.choose('bell.3');
+    await clock.stepAsync(400);
+    scene.atRack = true;
+    scene.choose('bell.3');
+    await clock.stepAsync(1000);
+    expect(scene.buttons).not.toContain('pull');
+    expect(scene.buttons).not.toContain('bell.2');
+    scene.atRack = false;
+    await clock.stepAsync(120);
+    expect(scene.buttons).toContain('pull');
+    expect(scene.buttons.filter(id => id.startsWith('bell.'))).toHaveLength(10);
+});
+
+it.each([0, 250])('counts one tap on the third Gearling %i ms into Rafi’s reminder', async delay => {
+    const { clock, read, tap, spoken } = await openCount();
+    await clock.stepAsync(5000);
+    for (const n of [1, 2]) {
+        tap(n);
+        await clock.stepAsync(1200);
+    }
+    expect(read().state.touches).toEqual([1, 2]);
+    await clock.stepAsync(4000);
+    // Cover both the tick that starts “Try counting them again” and a later render.
+    if (delay) await clock.stepAsync(delay);
+    expect(read().line).toBe('+0');
+    tap(3);
+    await clock.stepAsync(6000);
+    expect(read().state.touches).toEqual([1, 2, 3]);
+    expect(spoken()).toEqual([1, 2, 3]);
+    expect(read().log.filter(row => row.id === '4.07')).toHaveLength(1);
+    expect(read().phase).toBe('first');
 });
 
 it('holds early grass and pier groups, then seats in order and carries the bank reply through to the loan', async () => {

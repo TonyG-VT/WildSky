@@ -1,9 +1,10 @@
 import type { Point3 } from '../../core/child-pose.ts';
-import { actor, brass, group, loadModel, shapes } from '../../game/morning/props.ts';
+import { brass, group, loadModel, shapes } from '../../game/morning/props.ts';
 import type { Shell } from '../../game/shell.ts';
 import type { Stage } from './stage.ts';
 import { crew, type LessonState } from './lesson.ts';
-import { atHome, barrel, distance, duration, followers, gripAt, hopperAt, snag, spots } from './trail.ts';
+import { trellisGuide } from './trellis.ts';
+import { atHome, barrel, collected, distance, duration, followers, gripAt, hopperAt, snag, spots } from './trail.ts';
 import type { Effects } from './sound.ts';
 import barrelUrl from '../../../engine-tests/greybox/library/aw-barrel/barrel.glb?url';
 
@@ -14,15 +15,10 @@ export async function createHunt(shell: Shell, stage: Stage, s: LessonState, eff
     const cask = await loadModel(shell.stage.app, barrelUrl, shell.params.tier);
     const root = group(shell.stage.app.root, 'Roost search');
     const make = shapes();
+    const guide = trellisGuide(root, make);
     root.addChild(cask);
     cask.setEulerAngles(0, -90, 0);
     cask.setPosition(...barrel);
-    const plum = actor(root, make, 'Plum', '#a24c64', 1.15).root;
-    plum.setPosition(-20, .09, -1);
-    plum.setEulerAngles(0, 75, 0);
-    make(plum, 'apron', 'box', '#fff0c7', 0, .74, .17, .36, .4, .04);
-    make(plum, 'hat', 'cylinder', '#fff0c7', 0, 1.51, -.01, .44, .22, .44);
-    make(plum, 'cap', 'sphere', '#fff9e8', 0, 1.64, -.01, .52, .19, .5);
     const ties = [4, 5].map(n => {
         const loop = group(root, 'snag.' + n, ...snag(n));
         for (const k of [-1, 1]) {
@@ -82,7 +78,8 @@ export async function createHunt(shell: Shell, stage: Stage, s: LessonState, eff
     for (let n = 4; n <= 10; n++) {
         if (!s.finds.includes(crew[n-1])) stage.friend(n, spots[n], n < 6 ? 90 : 0);
     }
-    function tick(dt: number, here: Point3, state: LessonState, departing: boolean) {
+    function tick(dt: number, here: Point3, state: LessonState, departing: boolean, toRoof: boolean) {
+        guide(here, collected(state, 'roof'), toRoof);
         seconds += dt;
         ties.forEach((node, i) => { node.enabled = !state.finds.includes(crew[3+i]); });
         clumps.forEach((node, i) => {

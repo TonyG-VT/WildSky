@@ -196,6 +196,11 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
         assert.equal(view.controls.filter(id => /^bell\.\d+$/.test(id)).length, 10);
         await tap('bell.' + n, 2400);
         await tap('bell.' + n, 900);
+        if (n === 3) {
+            const clear = await offered('pull');
+            assert.equal(clear.controls.filter(id => id.startsWith('bell.')).length, 10);
+            await picture('02-bells-set');
+        }
         await tap('pull', 1100);
     }
     async function collectEvidence() {
@@ -229,7 +234,18 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await until('first view', v => v.phase === 'intro' || v.phase === 'count');
     await advance(950);
     await picture('00-arrival');
+    const centers = () => page.evaluate(() => [1,2,3].map(n => {
+        const button = document.querySelector('button[data-roost="pad.' + n + '"]');
+        const rect = button?.getBoundingClientRect();
+        return rect && !button.disabled ? [rect.x + rect.width / 2, rect.y + rect.height / 2] : null;
+    }));
+    await until('invitation to count', v => v.line === '4.05');
+    await advance(125);
+    const invited = await centers();
+    assert.ok(invited.every(Boolean), 'All three friends accept taps during the invitation');
+    await picture('01-ask');
     await idle('count');
+    assert.deepEqual(await centers(), invited, 'The first count stays where Rafi pointed');
     await picture('01-count');
     for (const pad of [2, 1, 3]) await tap('pad.' + pad, 1350);
     await offered('bell.3');
@@ -247,7 +263,20 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     // The straight diagonal hits the bakery wall. Take the open path into
     // Plum's yard, then turn its inside corner towards the trellis.
     const bakeryPath = [[-7.1, .06, 3.4], [-13.2, .06, .7], [-18.7, .05, 0]];
-    await travel([...bakeryPath, [-18.7, .05, -2.6], [-20.37, .05, -2.6]], -90);
+    // Turn at the bread window. Plum speaks through the bakery's encounter
+    // even before part 5. Wait for his actual delivery, including clip loading.
+    async function visitPlum(key, name) {
+        const state = () => page.evaluate(() => window.__game.bakery1.state());
+        for (let i = 0; i < 80 && !(await state()).heard.includes(key); i++) await advance(100);
+        assert.ok((await state()).heard.includes(key), key + ' at the bread window');
+        await advance(300);
+        await picture(name);
+        for (let i = 0; i < 120 && (await state()).speaking; i++) await advance(125);
+        assert.equal((await state()).speaking, null);
+    }
+    await travel(bakeryPath, -13);
+    await visitPlum('plum.alone.01', '03a-plum');
+    await travel([[-18.7, .05, -2.6], [-20.37, .05, -2.6]], -90);
     await idle('hunt');
     await climb(false);
     await offered('find.4');
@@ -260,7 +289,9 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await advance(400);
     await travel([[-18.7, .05, -2.6]], 90);
     await idle('hunt');
-    await home(...bakeryPath.toReversed());
+    await travel([bakeryPath.at(-1)], -13);
+    await visitPlum('plum.roof.01', '05-pigeons');
+    await home(...bakeryPath.slice(0, -1).toReversed());
     await until('Rafi points to the three', v => v.line === '4.22');
     await advance(800);
     await picture('05a-watch');
@@ -420,6 +451,8 @@ async function run(tier, reload, walk, shots) {
         assert.deepEqual(device, { gpu: tier === 'high', tier, db: reload ? 'indexeddb' : 'memory' });
         const report = await play(page, step, shot, { reload, walk });
         assert.deepEqual((await page.evaluate(status)).errors, []);
+        assert.deepEqual(report.log.filter(row => row.speaker === 'plum').map(row => row.key),
+            ['plum.alone.01', 'plum.roof.01'], 'One greeting per visit, from the bakery');
         const failures = [...issues, ...site.pageErrors, ...site.outside, ...site.missing];
         assert.deepEqual(failures, []);
         writeFileSync(join(here, label + '.json'), JSON.stringify({ ...report, device }, null, 2) + '\n');

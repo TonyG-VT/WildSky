@@ -13,7 +13,9 @@ import { createHunt } from './hunt.ts';
 import { cameraViews } from './view.ts';
 import { watchTravel } from './travel-view.ts';
 import { roostSound } from './sound.ts';
-import { aimFor, atHome, bakery, barrel, collected, distance, followers, siteOf, sites, snag, spots, trellis, waiting, yard } from './trail.ts';
+import { shareHuntWithPlum } from './plum.ts';
+import { BAKERY_SPOTS } from '../bakery-1/logic.ts';
+import { aimFor, atHome, bakery, barrel, collected, distance, siteOf, sites, snag, spots, trellis, waiting, yard } from './trail.ts';
 
 type Phase = 'intro'|'count'|'first'|'searchReply'|'hunt'|'roof'|'hopper'|'pair'|'last'|'victory'|'recount'|'drawing'|'drawReply'|'loan'|'leave';
 type Story = {
@@ -24,7 +26,7 @@ type Story = {
 const numbers = Array.from({length: 10}, (_,i) => i+1);
 const start: Point3 = [-1.98, .06, 1.53];
 const names = { roof: "Plum’s bakery", pier: 'the pier', grass: 'the long grass', home: 'Rafi’s roost' };
-const actors = { plum: [-20, 2.15, -1], orin: [-62, 2, -7], bea: [-64, 2, 5.45] } as const;
+const actors = { plum: [BAKERY_SPOTS.plum.pos[0], 2.15, BAKERY_SPOTS.plum.pos[2]], orin: [-62, 2, -7], bea: [-64, 2, 5.45] } as const;
 const reply = (n: number) => '4.' + n;
 
 async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: AbortSignal) {
@@ -43,6 +45,9 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     const read = () => frame ?? lesson.read();
     const resume = run.resumed && previous && from?.place === 'part.island';
     const entry: Point3 = resume ? [from.x, from.y, from.z] : [...start];
+    const shareHunt = shareHuntWithPlum();
+    const first = read();
+    shareHunt(first, entry, first.bellRung);
     await island.walk({ position: entry, facing: resume ? from.yaw : 180 });
     if (loading.aborted) return;
     const stage = await createStage(shell,loading);
@@ -71,8 +76,11 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     let recount: number[] = [], chalk: number[] = [];
     let comparison = 0, walkingAway = false;
     let directing = false;
+    let listeningForPads = false;
+    const pickedPads = new Set<number>();
     let yardMs = 0;
     const tassel = shell.stage.app.root.findByName('tassel');
+    let plumUntil = 0;
     const dialogue = createDialogue(shell, who => {
         const [x,y,z] = here();
         const t = tassel?.getPosition();
@@ -82,17 +90,40 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         if (who === 'rafi') point[1] += .27;
         const p = stage.project(point);
         return p.visible && p.y < innerHeight*.83 ? p : null;
+    }, (id, cue) => {
+        plumUntil = shell.clock.now + cue.seconds * 1000;
+        log.push({ id, key:cue.line, speaker:cue.speaker, words:cue.text, variant:0, at:shell.clock.now });
     });
     const ui = controls(stage, choose);
     const guard = () => { if (signal.aborted) throw signal.reason; };
     const reachFor = async (key: string) => { const seconds = reach.tap(key); if (seconds) await pause(seconds * 1000); };
     const pause = async (ms: number) => { guard(); await shell.clock.wait(ms, {signal,label:'roost'}); };
-    function request(task: () => Promise<void>) {
+    function request(task?: () => Promise<void>) {
         if (busy || signal.aborted) return;
         busy = true;
         idle = 0;
-        void task().catch(e => { if (!signal.aborted) shell.onError('roost: ' + String(e)); })
-            .finally(() => { busy = false; idle = 0; if (!signal.aborted) render(0); });
+        void runTurn(task);
+    }
+    async function runTurn(task?: () => Promise<void>) {
+        try {
+            if (task) await task();
+            // A child may tap ahead while the previous number or Rafi's
+            // reminder is playing. Finish each delivery in touch order.
+            for (const n of pickedPads) {
+                guard();
+                if (!home() || (story.phase !== 'count' && story.phase !== 'recount')) break;
+                await touch(n);
+                pickedPads.delete(n);
+            }
+        } catch (e) {
+            if (!signal.aborted) shell.onError('roost: ' + String(e));
+        } finally {
+            listeningForPads = false;
+            pickedPads.clear();
+            busy = false;
+            idle = 0;
+            if (!signal.aborted) render(0);
+        }
     }
     // Persist the narrative separately. An unfinished choice can be reopened without
     // changing the saved attempts, reserved seats or other parts' story flags.
@@ -115,6 +146,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     }
     async function say(id: string, n?: number, vary = false) {
         guard();
+        if (plumUntil > shell.clock.now) await pause(plumUntil - shell.clock.now);
         const turn = vary ? story.variants[id] ?? 0 : 0;
         const variant = id === '4.40' ? neutralTake(turn) : turn;
         if (vary) story.variants[id] = turn+1;
@@ -146,7 +178,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     }
     async function once(id: string, n?: number) {
         if (story.heard.includes(id)) return;
-        if (!id.startsWith('5.') && story.phase !== 'leave') await waitForReturn();
+        if (story.phase !== 'leave') await waitForReturn();
         await say(id,n);
         story.heard.push(id);
         await save();
@@ -181,13 +213,17 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         if (target !== 'home' && collected(s,target)) target = 'home';
         if (!free || (story.phase !== 'hunt' && story.phase !== 'searchReply')) target = 'home';
         let pos = target === 'home' ? yard : aimFor(target,s,here());
+        const climbingUp = pos === trellis;
+        const climbingDown = target === 'home' && collected(s, 'roof') && here()[1] > 3.3 && distance(here(),trellis) < 4;
+        if (climbingDown) pos = [...BAKERY_SPOTS.roof.pos];
         if (target === 'home' && here()[0] > 7 && here()[2] > 7) pos = [6.1,0,13];
         if (story.phase === 'leave') pos = bakery;
+        const radius = climbingUp || climbingDown ? .24 : 1.35;
         const old = getNextPlace();
         if (!free && story.phase !== 'leave') {
             if (old) setNextPlace(null);
-        } else if (!old || distance(pos, old.pos) > .05) {
-            setNextPlace({id: 'roost.' + target, label: names[target], pos, radius: 1.35});
+        } else if (!old || old.radius !== radius || distance(pos,old.pos) > .05) {
+            setNextPlace({id: 'roost.' + target, label: names[target], pos, radius});
         }
         return target;
     }
@@ -248,6 +284,10 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         requested = 'wide';
         await once('4.04');
         requested = 'count';
+        // Let the shelf finish moving before Rafi invites the first tap.
+        await pause(50);
+        while (!view.settled()) await pause(50);
+        listeningForPads = true;
         await once('4.05');
         stage.gesture('idle');
         await save('count');
@@ -628,6 +668,9 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
                 if (confirm) await reachFor(id);
                 const opening = story.phase === 'first';
                 await say(opening ? confirm ? '4.09' : '4.08' : confirm ? '4.36' : '4.35',n);
+                // Let him step back before the next choice. At the work spot
+                // his shoulder crosses the column beside the chosen plate.
+                while (confirm && reach.active()) await pause(50);
                 return;
             }
             case 'pull':
@@ -645,6 +688,15 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     }
     function choose(id: string) {
         if (shell.clock.paused || !choices().some(p => p.id === id)) return;
+        if (id.startsWith('pad.') && (listeningForPads || story.phase === 'count' || story.phase === 'recount')) {
+            if (busy && !listeningForPads) return;
+            const n = Number(id.slice(4));
+            if (busy && (story.phase === 'recount' ? recount : read().touches).includes(n)) return;
+            pickedPads.add(n);
+            listeningForPads = true;
+            if (!busy) request();
+            return;
+        }
         request(() => use(id));
     }
     function desiredView() {
@@ -653,7 +705,8 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
             // The barrel starts rolling 480 ms before the hopper moves.
             // Hold the pier view until the tracking shot starts in that same pose.
             if (hunt.crossing() && pos[0] > 24) return hunt.routeTime() > 0 ? 'spring' : 'pier';
-            if (pos[1] > 3.3 && distance(pos,trellis)<3.2 && readChildPose()?.grounded) return 'roof';
+            if (pos[1] > 3.3 && distance(pos,trellis)<3.2 && readChildPose()?.grounded &&
+                (!collected(read(),'roof') || reach.active())) return 'roof';
             if (distance(pos,barrel) < 1.85 && !read().finds.includes('hopper')) return 'pier';
             if (distance(pos,[0,0,-19]) < 3.6 && !collected(read(),'grass')) return 'grass';
             return '';
@@ -675,9 +728,10 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     }
     function choices() {
         const options: Pick[] = [];
-        const phase = story.phase, s = read();
+        const phase = story.phase === 'intro' && listeningForPads ? 'count' : story.phase;
+        const s = read();
         const add = (item:Pick) => options.push({...item,guided: item.guided || guide === item.id});
-        const pad = (n: number, plain = false) => add({id:'pad.'+n, point:stage.point(n), style:plain ? 'plain' : '',
+        const pad = (n: number, plain = false) => add({id:'pad.'+n, point:stage.point(n), chosen:pickedPads.has(n), style:plain ? 'plain' : '',
             size: phase === 'count' || phase === 'recount' ? Math.min(94,innerWidth/11) : Math.max(34, Math.min(65,innerWidth/25))});
         if (!home()) {
             for (const n of available()) add({id:'find.'+n, point:n <= 5 ? snag(n) : n === 6 ? [25.89,1.75,13.04] : stage.point(n)});
@@ -719,7 +773,8 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     function render(dt:number) {
         const s = frame = lesson.read();
         const phase = story.phase;
-        hunt.tick(dt,here(),s,phase === 'leave');
+        shareHunt(s, here(), s.bellRung);
+        hunt.tick(dt,here(),s,phase === 'leave', markRoute() === 'roof');
         const onStage = home() || phase === 'leave';
         if (onStage) yardMs += dt * 1000;
         stage.tick(!onStage && (s.pending || requested) ? 0 : dt);
@@ -730,11 +785,12 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         const wanted = desiredView();
         shot = moving || directing ? '' : wanted;
         view.tick(shot,dt,hunt.routeTime());
-        markRoute();
-        const keep = !busy || submitted || ['4.08','4.09','4.35','4.36','4.06','4.26','4.13','4.14','4.15','4.53','4.54','4.55'].includes(current);
-        const options = keep ? choices().filter(p => !(moving && wanted && p.point)) : [];
+        if (!home()) pickedPads.clear();
+        const accepting = listeningForPads && home() && (phase === 'intro' || phase === 'count' || phase === 'recount');
+        const keep = accepting || !busy || submitted || ['4.08','4.35','4.06','4.26','4.13','4.14','4.15','4.53','4.54','4.55'].includes(current);
+        const options = keep ? choices().filter(p => (!accepting || p.id.startsWith('pad.')) && !(moving && wanted && p.point)) : [];
         if (comparison) options.push({id:'compare',point:[0,1.87,0],text:String(comparison),style:'handle'});
-        ui.show(options, busy || !view.settled(), shot);
+        ui.show(options, (busy && !accepting) || !view.settled(), shot);
         frame = undefined;
     }
     function tick(dt: number) {
@@ -748,10 +804,6 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         }
         if (!home() && !walkingAway) { walkingAway = true; lesson.walkAway(); }
         if (home()) walkingAway = false;
-        if (!home() && distance(here(),trellis) < 5 && here()[1] < 1.5) {
-            const id = collected(s,'roof') ? '5.03' : followers(s).length ? '5.02' : '5.01';
-            if (!story.heard.includes(id)) return request(() => once(id));
-        }
         const ready = phase === 'hunt' && (s.seats <= 4 && s.yard.includes('roof') ||
             s.seats === 5 && s.yard.includes('pier') || s.seats >= 6 && s.yard.includes('grass'));
         if (home() && (ready || waiting(s).some(site => site !== 'pier' || !hunt.crossing()))) {
@@ -762,6 +814,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         }
         if (phase === 'count' && home() && s.touches.length > 0 && s.touches.length < 3 && idle >= 4 && !reminder) {
             reminder = true;
+            listeningForPads = true;
             return request(() => say('+0'));
         }
         if ((idle >= 20 || s.easier) && ['count','first','hunt','hopper','pair','last','recount'].includes(phase)) offer();

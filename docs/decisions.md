@@ -6,6 +6,12 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-13
 
+- About 1:47 AM on 14 December (to the world thread), a few minutes after the raised-arms correction, typed: "It didn't need to sclupt anything just change where the arms bent and moved in the right way to do so.. 
+
+  Do you understand?" Claude answered in a question box that nothing gets reshaped and only how the arms bend and move changes, with the plan: start again from the passed skeletons with the rejected fix taken out completely; at full raise the shoulders lift, the upper arms turn so the elbows point out, and the arms lean in over the head with a slight bend until the hands meet; the boy shown beside the owner's two photos, front and back, with a slow film and elbow close-ups, checked by another AI first. The options were the boy first or all four at once. The owner typed instead: "yes: the boy first.
+  Look at the lessons it probaly teaches it. 
+  And/or look how humand naturally move."
+  - Claude's note: the boy first. The redo changes only the joint movement on the passed skeleton, with no change to the body or its skin. It is built from the course lessons that teach shoulders and raised arms, and from how people really move, with the owner's two photos as the target. Mara, Bea and Gale follow once the boy's passes.
 - About 1:44 AM on 14 December (to the world thread), after the update's pictures of the boy's raised arms before and after (a still sheet and a 17-second film from the skeleton job's raised-arms fix), typed instead of answering the open question about the glowing threads: "No the raised arms look horriable
   It basiclly added big bumps for elbow
 

@@ -11,6 +11,7 @@ import { loadContainer } from '../../src/actors/gearlings/gearling.js';
 import { createStage, type Stage } from '../../src/parts/roost/stage.ts';
 import { stageReach, whistleSeconds, workingStand } from '../../src/parts/roost/stage-reach.ts';
 import { cameraViews } from '../../src/parts/roost/view.ts';
+import { lipCheck } from './roost-lip.ts';
 import { sightCheck } from './roost-rows.ts';
 
 meshoptInitialize({ decoder: MeshoptDecoder });
@@ -206,9 +207,9 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         const home = pipe.getPosition().clone(), fixed = hook.getPosition().clone();
         const grip = home.clone().set(0, -.06, .0215);
         reach.tick(reach.tap('whistle') + whistleSeconds * .5);
-        expect(pipe.getEulerAngles().x).toBeCloseTo(-76, 3);
-        expect(pipe.getPosition().y).toBeCloseTo(.986, 6);
-        expect(pipe.getPosition().z).toBeCloseTo(.045, 6);
+        expect(pipe.getEulerAngles().x).toBeCloseTo(-48, 3);
+        expect(pipe.getPosition().y).toBeCloseTo(.978, 6);
+        expect(pipe.getPosition().z).toBeCloseTo(.039, 6);
         expect(reach.lifted()).toBe(false);
         child.translate(0, 0, .25);
         reach.tick(.016);
@@ -219,13 +220,24 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         reach.tick(reach.tap('whistle'));
         // Frame 23 in the fixed reach table, left shoulder and grip limit.
         const shoulder = home.clone().set(1.9647, .9684, .2927);
-        for (let i = 0; i <= 480; i++) {
-            if (i) reach.tick(whistleSeconds / 480);
+        view.tick('loan', 2, 0);
+        const check = lipCheck(camera, pipe as Entity, at('Skywright at a work spot') as Entity);
+        const lip = [];
+        const times = new Set(Array.from({ length: 481 }, (_, i) => i * 1000 * whistleSeconds / 480));
+        // Include each movie frame as well as the 2 ms sweep.
+        for (let i = 0; i / 60 < whistleSeconds; i++) times.add(i * 1000 / 60);
+        let last = 0;
+        for (const ms of [...times].sort((a, b) => a - b)) {
+            if (ms > last) reach.tick((ms - last) / 1000);
+            last = ms;
+            lip.push({ms, ...check()});
             const palm = at('left glove').getPosition();
             expect(pipe.getWorldTransform().transformPoint(grip).distance(palm)).toBeLessThan(.00001);
             expect(shoulder.distance(palm)).toBeLessThan(.44);
             expect(hook.getPosition().equals(fixed)).toBe(true);
         }
+        if (process.env.ROOST_LIP) writeFileSync(resolve(process.env.ROOST_LIP, tier + '.json'), JSON.stringify(lip));
+        for (const row of lip) expect(row.gap, row.nearest + ' at ' + row.ms + ' ms').toBeGreaterThan(0);
         expect(reach.lifted()).toBe(true);
         expect(pipe.getPosition().y).toBeCloseTo(1.002, 6);
         expect(pipe.getPosition().z).toBeCloseTo(.076, 6);
@@ -280,7 +292,7 @@ it('meets the 57 surveyed contacts without editing the walking child or showing 
         const child = new Entity('Skywright');
         app.root.addChild(child);
         child.addComponent('render', { type: 'box' });
-        const proxy = stageReach({stage: {app}} as unknown as Shell, {} as Stage);
+        const proxy = stageReach({stage: {app}} as unknown as Shell, {pipePitch: () => 0} as Stage);
         const aliases: Record<string, string> = {
             'pier.barrel.push': 'barrel', 'waiting.hopper': 'hopper', 'slate.face': 'board',
             'roof.crawler.snag': 'roof.4', 'roof.flyer.snag': 'roof.5', 'whistle.prop': 'whistle'

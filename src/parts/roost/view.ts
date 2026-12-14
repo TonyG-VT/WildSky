@@ -17,7 +17,8 @@ const frames: Record<string, Frame> = {
     greetings: {eye: [.956, 4.61, 12.2], aim: [0, .94, .06], lens: 27.7},
     whole: {eye: [.956, 3.25, 5.96], aim: [0, .85, -.16], lens: 36},
     drawing: {eye: [3.13, 1.31, 2.56], aim: [3.23, .89, .3], lens: 36},
-    loan: {eye: [2.04, 1.65, 3.2], aim: [2.01, .99, .13], lens: 41},
+    // See the hollow lip from the open side of the left hand.
+    loan: {eye: [1.38, .93, 1.15], aim: [1.78, .936, .05], lens: 24},
     // Look across the child's shoulder at both snags and follow the east push
     // from the south, as in surveyed shots 08–09 and 12–13.
     roof: {eye: [-21.881, 10.05, .04], aim: [-21.881, 3.911, -2.435], lens: 33},
@@ -55,8 +56,9 @@ export function cameraViews(shell: Shell) {
         if (last !== shot) {
             source = shown;
             elapsed = 0;
+            // Cut in to the hook and back out. A dolly crosses the child's body.
+            if (last === 'loan' || ['grass','roof','pier','spring','loan'].includes(shot)) source = undefined;
             last = shot;
-            if (['grass','roof','pier','spring'].includes(shot)) source = undefined;
         }
         elapsed += dt;
         // Resolve the display from the same endpoints on every frame, independent of refresh rate.

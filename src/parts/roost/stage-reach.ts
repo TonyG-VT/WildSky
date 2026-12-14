@@ -90,8 +90,17 @@ function costume(root: Node) {
         const boot = make(root, 'boot', 'sphere', shoe, 0, 0, 0, .118, .113, .206);
         const shoulder = make(root, 'shoulder', 'sphere', coat, 0, 0, 0, .114, .114, .114);
         const elbow = make(root, 'elbow', 'sphere', coat, 0, 0, 0, .092, .092, .092);
-        const glove = make(root, side < 0 ? 'right glove' : 'left glove', 'sphere', linen, 0, 0, 0, .085, .096, .083);
-        return (drop: number, gait: number, lift: number, use: number, touch: Point3, grip = false) => {
+        const glove = group(root, side < 0 ? 'right glove' : 'left glove');
+        const mitten = make(glove, 'mitten', 'sphere', linen, 0, 0, 0, .085, .096, .083);
+        const grasp = side > 0 ? group(glove, 'whistle grip') : null;
+        if (grasp) {
+            make(grasp, 'palm', 'sphere', linen, .040, .003, 0, .060, .047, .044);
+            for (const y of [-.007, .004, .015]) {
+                make(grasp, 'finger', 'sphere', linen, .009, y, .004, .047, .013, .016);
+            }
+            make(grasp, 'thumb', 'sphere', linen, .017, .018, -.019, .030, .018, .019);
+        }
+        return (drop: number, gait: number, lift: number, use: number, touch: Point3, yaw: number, pitch?: number) => {
             const ankle: Point3 = [side * .084, .064 + Math.max(0, lift * side), gait * side * .118];
             const hip: Point3 = [side * .072, .501 - drop, -.15 * drop];
             const bend = joint(hip, ankle, [side * .13, 0, 1], .233);
@@ -102,27 +111,35 @@ function costume(root: Node) {
             const up = use * ease((touch[1] - .81 + drop) / .32);
             const origin: Point3 = [side * (.109 + up * .018), .8524 - drop + up * .052, .049 * use];
             const hand = lerp([side * .173, .479 - drop, .066 - gait * side * .105], touch, use);
-            // The elbow opens out while the collar rises. This is the code
-            // stand-in only. The shared collar and shoulder clip fix is pending.
-            const pivot = joint(origin, hand, [side * (.48 + up), -.83, -.43], .232);
+            // At the pipe the surveyed contact is at the fingers. End the cuff
+            // at the wrist, east of the barrel, so the opening stays visible.
+            const close = pitch === undefined ? 0 : ease(use);
+            const wrist = add(hand, [.058 * Math.cos(yaw), .004, .058 * Math.sin(yaw)], close);
+            const pivot = joint(origin, wrist, [side * (.48 + up), -.83, -.43], .232);
             upper(origin, pivot);
-            lower(pivot, hand);
+            lower(pivot, wrist);
             shoulder.setLocalPosition(...origin);
             elbow.setLocalPosition(...pivot);
             glove.setLocalPosition(...hand);
-            // Close the left mitten around the narrow pipe, leaving its lip out.
-            const close = grip ? use : 0;
-            glove.setLocalScale(.085 - .026 * close, .096 - .042 * close, .083 - .024 * close);
+            if (grasp) {
+                const fold = ease((close - .25) / .6);
+                mitten.enabled = fold < 1;
+                mitten.setLocalScale(.085 * (1-fold), .096 * (1-fold), .083 * (1-fold));
+                grasp.enabled = fold > 0;
+                grasp.setLocalScale(fold, fold, fold);
+                if (grasp.enabled) glove.setEulerAngles(pitch ?? 0, 0, 0);
+                else glove.setLocalEulerAngles(0, 0, 0);
+            }
         };
     });
-    return (work: Stand, reach: number, gait: number, lift: number, grip: boolean) => {
+    return (work: Stand, reach: number, gait: number, lift: number, pitch?: number) => {
         const drop = work.drop * reach;
         trunk.setLocalPosition(0, -drop, -.15 * drop);
         const [x, y, z] = delta(work.feet, work.touch);
         const c = Math.cos(work.yaw * radians), s = Math.sin(work.yaw * radians);
         const point: Point3 = [c*x - s*z, y, s*x + c*z];
-        sides[0](drop, gait, lift, work.hand === -1 ? reach : 0, point);
-        sides[1](drop, gait, lift, work.hand === 1 ? reach : 0, point, grip);
+        sides[0](drop, gait, lift, work.hand === -1 ? reach : 0, point, work.yaw * radians);
+        sides[1](drop, gait, lift, work.hand === 1 ? reach : 0, point, work.yaw * radians, pitch);
     };
 }
 
@@ -231,10 +248,13 @@ export function stageReach(shell: Shell, stage: Stage) {
         mannequin.setLocalEulerAngles(0, yaw, 0);
         // Follow the rim as the barrel tips on its bottom hoop.
         if (slide) target = {...work, touch: add(work.touch, [0, 1, 0], .154 * Math.sin(slide * Math.PI))};
-        pose(target, reach, swing, moving ? .094 * Math.sin(elapsed * 15 + 1.57) : 0, pipe);
+        pose(target, reach, swing, moving ? .094 * Math.sin(elapsed * 15 + 1.57) : 0,
+            pipe ? stage.pipePitch() : undefined);
     }
     return {
         tap, tick, cancel, active: () => !!action, lifted: () => lifted,
+        // Signed time from the surveyed grip, independent of the walk up.
+        pickupMs: () => action?.pipe ? 1000 * (action.elapsed - action.there.seconds - .36) : null,
         point(): Point3 {
             if (!action) return add(feet(), [0, 1.65, 0], 1);
             return add(at, [0, 1.4 - action.work.drop, 0], 1);

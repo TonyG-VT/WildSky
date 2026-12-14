@@ -1,0 +1,14 @@
+READY — 01-dock
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- The same 1.40 m open gap (x 19.30 to 20.70, z 12 to 14, deck top y 0) on both visits, with two unmarked heavy deck panels (200 by 70 by 5 cm) hanging 60 cm below on four root collars.
+- Arrival: boy runs and jumps unassisted from the east boards toward the three crate steps on the west. No Gearling and no jump help.
+- Week later: boy alone with Tassel aligns the bare zero end of his notched two-metre stick flush with the near lip at x 19.30 so the seventh notch hits the far lip at x 20.70 and three notches extend beyond; no numerals or highlighted seventh notch.
+- Week-later plank choices: three 80 cm wide by 5 cm thick planks (160, 140 and 100 cm) laid flat on the west gravel landing west of x 17.95, clear of the fence post at x 18.1 and clear of the walking path; labels hidden until after chalk. After-miss 60 cm retry frame reserved on the pier (x 25.50 to 26.30, z 13.30 to 14.10) only after the barrel moves east.
+- Pier barrel remains on the pier at (26.2624, 1.027, 13.0421) pending the hopper lane return proof.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags)
+- frames/01-arrival-jump.jpg, frames/02-week-later-stick.jpg, frames/03-week-later-planks.jpg (clean 1920x1080, no survey marks)

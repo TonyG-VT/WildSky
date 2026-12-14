@@ -1,0 +1,7 @@
+READY · 04-mara-brake · 2026-12-13 · 8:09 PM EST
+
+First-visit layout for the world lead. Start in frame 03. Frame 01 holds the eight-set miss. The brake handle is lower and closer to the boy. Use the pivot, arm and grip in layout.md and asks.json together.
+
+15 owner frames at 1920 × 1080. All 296 screen targets pass the default all-pairs checker. All 68 boy contacts pass. The entire pull stays within 0.405029 m of the left shoulder. The right-hand knob and spare loading stops each have separate stands. No Gearling at the controls.
+
+Use top-down.jpg for the landing, hatch route and shoulders, and reach-table.md for individual contacts. The moving pickup and final character still need checking in the built scene.

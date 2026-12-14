@@ -14,7 +14,7 @@ import { barrel, yard } from '../../src/parts/roost/trail.ts';
 // The real game test clock drives the same awaited pauses as a rendered frame.
 const scene = vi.hoisted(() => ({
     choose: (_id: string) => {}, buttons: [] as string[], loaded: () => Promise.resolve(),
-    hopTime: null as number | null,
+    hopTime: null as number | null, lifted: false,
     stage: {
         show: vi.fn(), move: vi.fn(), jolt: vi.fn(), bell: vi.fn(), point: () => [0, 0, 0],
         friend() {}, mark() {}, whistle() {}, drawing() {}, gesture() {}, tick() {}, destroy: vi.fn()
@@ -32,7 +32,11 @@ vi.mock('../../src/parts/roost/controls.ts', () => ({
     }
 }));
 vi.mock('../../src/parts/roost/stage.ts', () => ({ createStage: async () => { await scene.loaded(); return scene.stage; } }));
-vi.mock('../../src/parts/roost/stage-reach.ts', () => ({ stageReach: () => ({ tap() {}, tick() {}, destroy() {} }) }));
+vi.mock('../../src/parts/roost/stage-reach.ts', () => ({
+    whistleSeconds: .96,
+    stageReach: () => ({ tap: (key: string) => key === 'whistle' ? .36 : 0,
+        lifted: () => scene.lifted, tick() {}, destroy() {} })
+}));
 vi.mock('../../src/parts/roost/hunt.ts', () => ({
     createHunt: async () => ({
         freed() {}, tick() {}, crossing: () => scene.hopTime !== null, routeTime: () => scene.hopTime ?? 0, close() {}
@@ -186,7 +190,10 @@ it('holds early grass and pier groups, then seats in order and carries the bank 
         expect(lines().slice(-3)).toEqual(['4.49', '4.51', '4.52']);
         await tap('reply.55', 'reply.55');
         expect(lines().slice(-4)).toEqual(['4.55', '4.58', '4.59', '4.60']);
+        await tap('whistle');
+        expect(save.section('roostStory')).toMatchObject({ phase: 'loan', whistle: false, workers: [] });
         expect(finished).not.toHaveBeenCalled();
+        scene.lifted = true;
         await tap('whistle');
         expect(finished).toHaveBeenCalledOnce();
         expect(save.section('roostStory')).toMatchObject({
@@ -194,6 +201,7 @@ it('holds early grass and pier groups, then seats in order and carries the bank 
         });
     } finally {
         scene.hopTime = null;
+        scene.lifted = false;
         await part.stop();
         publishChildPose(null);
         vi.unstubAllGlobals();

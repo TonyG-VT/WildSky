@@ -18,7 +18,7 @@ function status() {
     const controls = Array.from(document.querySelectorAll('button[data-roost]'))
         .filter(b => !b.disabled && b.getClientRects().length && !b.hidden).map(b => b.dataset.roost);
     return {
-        current, advancing, phase: r?.phase, busy: r?.busy, line: r?.line, state: r?.state, controls,
+        current, advancing, phase: r?.phase, busy: r?.busy, line: r?.line, shot: r?.shot, state: r?.state, controls,
         position: r?.position, lastMove: r?.trace?.at(-1)?.action,
         now: g.now(), errors: [...g.errors, ...(g.problem() ? [g.problem()] : [])]
     };
@@ -233,6 +233,10 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await offered('bell.3');
     await picture('02-bells');
     await bell(3);
+    await until('Rafi calls for help', v => v.line === '4.12');
+    await advance(600);
+    assert.equal((await page.evaluate(status)).shot, 'wide');
+    await picture('02a-question');
     await offered('reply.13');
     await picture('03-yard');
     await tap('reply.13');
@@ -272,6 +276,10 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await offered('find.6');
     await picture('08-pier');
     await tap('find.6', 1750);
+    await until('barrel rolling', v => v.state.finds.includes('hopper'), 12000, 80);
+    await advance(250);
+    assert.equal((await page.evaluate(status)).shot, 'pier');
+    await picture('08a-roll');
     await until('hopper spring', v => v.lastMove === 'spring', 12000, 80);
     await advance(270);
     await picture('09-spring');
@@ -332,6 +340,9 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await offered('whistle');
     await picture('20-whistle');
     await tap('whistle', 1400);
+    await advance(2250);
+    assert.equal((await page.evaluate(status)).phase, 'loan');
+    await picture('20a-grip');
     await until('three more follow', v => v.line === '4.61');
     await advance(1740);
     await picture('20a-workers');

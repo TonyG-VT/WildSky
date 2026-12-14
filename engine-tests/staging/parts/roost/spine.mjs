@@ -2,6 +2,7 @@
 // card step is replaced. The default keeps every other action, assertion and limit.
 // --continue-slow finishes the walk after a timeout and still fails at the end
 // for any shared step over 60 s. --no-pictures preserves the first run's frames.
+// In diagnostic mode also collect the four updated views in a separate folder.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -37,9 +38,12 @@ const replacement = `await here('roost');
             await page.evaluate(() => window.__game.save.settled());
         };
         const recordBeat = async name => {
-            if (tier !== 'high' || ${flags.has('--no-pictures')}) return;
+            if (tier !== 'high') return;
+            const revised = ${keepGoing} && ['02a-question', '08a-roll', '20-whistle', '20a-grip'].includes(name);
+            if (!revised && ${flags.has('--no-pictures')}) return;
             await read(() => window.__game.waitFrames(3));
-            await page.screenshot({ path: join(${JSON.stringify(fileURLToPath(new URL('.', import.meta.url)))}, name + '.jpg'),
+            await page.screenshot({ path: join(${JSON.stringify(fileURLToPath(new URL('.', import.meta.url)))},
+                revised ? 'recheck' : '', name + '.jpg'),
                 quality: 94, animations: 'disabled' });
         };
         const report = await playRoost(page, stepRoost, recordBeat, { walk: true });

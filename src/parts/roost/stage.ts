@@ -13,6 +13,14 @@ type Node = ReturnType<typeof group>;
 type Gesture = 'wave' | 'board' | 'point' | 'idle' | 'draw' | 'lend';
 type Target = number | 'board' | 'rafi' | 'whistle' | 'rope' | 'drawing' | 'cover' | 'chime' | `bell.${number}` | `pad.${number}`;
 
+// World release 2, checks/03c/lift.json. Rise in mm, travel toward the
+// player in mm, pitch in degrees. Keep straight segments between the tested
+// poses so the ring goes over the hook without cutting through the tip.
+const whistlePath = [
+    [0, 0, 0], [7, 0, 0], [8, 6, -12], [12, 13.5, -32], [18, 19, -48],
+    [28, 21, -53], [36, 27, -46], [42, 42, -26], [42, 56, 0]
+];
+
 // Remove the visit's extra followers while this scene supplies its own. The old
 // frame shares some draw calls with the deck, so its stand-in includes planks.
 function retire(haven: Node, replaceFrame: boolean) {
@@ -144,6 +152,20 @@ export async function createStage(shell: Shell, loading?: AbortSignal) {
     const cord = pullCord(root, make);
     const ghosts = outlines(root, make);
     const whistle = frame.findByName('whistle')!;
+    const rest = whistle.getLocalPosition().clone();
+    const grip = rest.clone().set(0, -.06, .0215);
+    function liftWhistle(progress: number): Point3 {
+        const index = ease(progress) * (whistlePath.length - 1);
+        const i = Math.min(whistlePath.length - 2, Math.floor(index));
+        const [up, out, pitch] = whistlePath[i].map((a,k) => a + (whistlePath[i+1][k] - a) * (index - i));
+        if (!closed) {
+            whistle.setLocalPosition(rest.x, rest.y + up / 1000, rest.z + out / 1000);
+            whistle.setLocalEulerAngles(pitch, 0, 0);
+            const p = whistle.getWorldTransform().transformPoint(grip);
+            return [p.x, p.y, p.z];
+        }
+        return [1.72, .90, .0415];
+    }
     setRoostChime(frame, false);
     const bells = cast.friends.map((_, i) => {
         const bell = frame.findByName('bell.' + suffix(i + 1))!;
@@ -228,7 +250,13 @@ export async function createStage(shell: Shell, loading?: AbortSignal) {
         jolt(harder: boolean) { strong = harder; gust = 1; },
         gesture: rafi.gesture,
         drawing(visible: boolean) { sheet.enabled = visible; },
-        whistle(visible: boolean) { if (!closed) whistle.enabled = visible; },
+        liftWhistle,
+        whistle(visible: boolean) {
+            if (!closed) {
+                if (visible) liftWhistle(0);
+                whistle.enabled = visible;
+            }
+        },
         point(key: Target): Point {
             if (typeof key === 'number') return key === 0 ? [0, 1.24, -.02] : cast.friends[key - 1].centre;
             switch (key) {
@@ -269,6 +297,8 @@ export async function createStage(shell: Shell, loading?: AbortSignal) {
             // it, in which case its chalk, cover and clapper no longer exist.
             if (released?.parent) {
                 showRoostState(frame, 'open', 'blank');
+                whistle.setLocalPosition(rest);
+                whistle.setLocalEulerAngles(0, 0, 0);
                 whistle.enabled = true;
                 setRoostChime(frame, false);
                 for (const item of bells) item.bell.setLocalRotation(item.home);

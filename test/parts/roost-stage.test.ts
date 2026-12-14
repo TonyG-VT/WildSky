@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest';
 import type { Shell } from '../../src/game/shell.ts';
 import { loadContainer } from '../../src/actors/gearlings/gearling.js';
 import { createStage, type Stage } from '../../src/parts/roost/stage.ts';
-import { stageReach, workingStand } from '../../src/parts/roost/stage-reach.ts';
+import { stageReach, whistleSeconds, workingStand } from '../../src/parts/roost/stage-reach.ts';
 
 meshoptInitialize({ decoder: MeshoptDecoder });
 const local = (url: string) => resolve(url.split('?')[0].replace(/^\//, ''));
@@ -159,6 +159,37 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         expect(at('chalk.10').enabled).toBe(true);
         expect(at('cover.open').enabled).toBe(true);
         expect(at('Rafi.drawing').enabled).toBe(true);
+        const child = new Entity('Skywright');
+        app.root.addChild(child);
+        child.addComponent('render', { type: 'box' });
+        child.setPosition(...workingStand('whistle')!.feet);
+        const reach = stageReach({stage: {app}} as unknown as Shell, stage);
+        const pipe = at('whistle'), hook = at('whistle.home');
+        const home = pipe.getPosition().clone(), fixed = hook.getPosition().clone();
+        const grip = home.clone().set(0, -.06, .0215);
+        reach.tick(reach.tap('whistle') + whistleSeconds * .5);
+        expect(pipe.getEulerAngles().x).toBeCloseTo(-48, 3);
+        expect(pipe.getPosition().y).toBeCloseTo(.978, 6);
+        expect(pipe.getPosition().z).toBeCloseTo(.039, 6);
+        expect(reach.lifted()).toBe(false);
+        child.translate(0, 0, .25);
+        reach.tick(.016);
+        expect(reach.active()).toBe(false);
+        expect(pipe.getPosition().equals(home)).toBe(true);
+        expect(pipe.getEulerAngles().x).toBeCloseTo(0);
+        child.setPosition(...workingStand('whistle')!.feet);
+        reach.tick(reach.tap('whistle'));
+        for (let i = 0; i <= 480; i++) {
+            if (i) reach.tick(whistleSeconds / 480);
+            const palm = at('left glove').getPosition();
+            expect(pipe.getWorldTransform().transformPoint(grip).distance(palm)).toBeLessThan(.00001);
+            expect(hook.getPosition().equals(fixed)).toBe(true);
+        }
+        expect(reach.lifted()).toBe(true);
+        expect(pipe.getPosition().y).toBeCloseTo(1.002, 6);
+        expect(pipe.getPosition().z).toBeCloseTo(.076, 6);
+        expect(pipe.getEulerAngles().x).toBeCloseTo(0);
+        reach.destroy();
         stage.whistle(false);
         expect(at('whistle').enabled).toBe(false);
         // The frame belongs to Haven and survives quitting in mid-strike.
@@ -173,6 +204,7 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         expect(at('chalk.blank').enabled).toBe(true);
         expect(at('chalk.10').enabled).toBe(false);
         expect(at('whistle').enabled).toBe(true);
+        expect(pipe.getPosition().equals(home)).toBe(true);
         expect(bell.getLocalRotation().equals(still)).toBe(true);
         expect(clapper.getLocalPosition().equals(resting)).toBe(true);
         expect(solids.every(node => !node.enabled)).toBe(true);

@@ -47,6 +47,7 @@ const delta = (a: Point3, b: Point3) => add(b, a, -1);
 const lerp = (a: Point3, b: Point3, t: number) => add(a, delta(a, b), t);
 const dot = (a: Point3, b: Point3) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const radians = Math.PI / 180;
+export const whistleSeconds = .96;
 
 function joint(a: Point3, b: Point3, bend: Point3, length: number) {
     const axis = delta(a, b), d2 = Math.max(.0001, dot(axis, axis));
@@ -90,7 +91,7 @@ function costume(root: Node) {
         const shoulder = make(root, 'shoulder', 'sphere', coat, 0, 0, 0, .114, .114, .114);
         const elbow = make(root, 'elbow', 'sphere', coat, 0, 0, 0, .092, .092, .092);
         const glove = make(root, side < 0 ? 'right glove' : 'left glove', 'sphere', linen, 0, 0, 0, .085, .096, .083);
-        return (drop: number, gait: number, lift: number, use: number, touch: Point3) => {
+        return (drop: number, gait: number, lift: number, use: number, touch: Point3, grip = false) => {
             const ankle: Point3 = [side * .084, .064 + Math.max(0, lift * side), gait * side * .118];
             const hip: Point3 = [side * .072, .501 - drop, -.15 * drop];
             const bend = joint(hip, ankle, [side * .13, 0, 1], .233);
@@ -109,16 +110,19 @@ function costume(root: Node) {
             shoulder.setLocalPosition(...origin);
             elbow.setLocalPosition(...pivot);
             glove.setLocalPosition(...hand);
+            // Close the left mitten around the narrow pipe, leaving its lip out.
+            const close = grip ? use : 0;
+            glove.setLocalScale(.085 - .026 * close, .096 - .042 * close, .083 - .024 * close);
         };
     });
-    return (work: Stand, reach: number, gait: number, lift: number) => {
+    return (work: Stand, reach: number, gait: number, lift: number, grip: boolean) => {
         const drop = work.drop * reach;
         trunk.setLocalPosition(0, -drop, -.15 * drop);
         const [x, y, z] = delta(work.feet, work.touch);
         const c = Math.cos(work.yaw * radians), s = Math.sin(work.yaw * radians);
         const point: Point3 = [c*x - s*z, y, s*x + c*z];
         sides[0](drop, gait, lift, work.hand === -1 ? reach : 0, point);
-        sides[1](drop, gait, lift, work.hand === 1 ? reach : 0, point);
+        sides[1](drop, gait, lift, work.hand === 1 ? reach : 0, point, grip);
     };
 }
 
@@ -161,7 +165,8 @@ export function stageReach(shell: Shell, stage: Stage) {
     const pose = costume(mannequin);
     const hidden: NonNullable<Node['render']>[] = [];
     let at: Point3 = [0, 0, 0], yaw = 0;
-    let action: { from: Point3; work: Stand; push: boolean; elapsed: number; there: ReturnType<typeof route>; back: ReturnType<typeof route> } | null = null;
+    let lifted = false;
+    let action: { from: Point3; work: Stand; push: boolean; pipe: boolean; elapsed: number; there: ReturnType<typeof route>; back: ReturnType<typeof route> } | null = null;
     function feet(): Point3 {
         const live = readChildPose();
         if (live) return live.position;
@@ -169,6 +174,7 @@ export function stageReach(shell: Shell, stage: Stage) {
         return p ? [p.x, p.y, p.z] : [0, .06, 1.53];
     }
     function cancel() {
+        if (action?.pipe && !lifted && action.elapsed > action.there.seconds + .36) stage.liftWhistle(0);
         action = null;
         mannequin.enabled = false;
         for (const part of hidden) part.enabled = true;
@@ -192,16 +198,24 @@ export function stageReach(shell: Shell, stage: Stage) {
         const there = route(at, work.feet);
         const push = key === 'barrel';
         const end = push ? add(work.feet, [1, 0, 0], 1) : work.feet;
-        action = {from, work, push, elapsed: 0, there, back: route(end, from)};
+        if (key === 'whistle') lifted = false;
+        action = {from, work, push, pipe: key === 'whistle', elapsed: 0, there, back: route(end, from)};
         tick(0);
         return there.seconds + .36;
     }
     function tick(dt: number) {
         if (!action) return;
-        const {work, from, there, back, push} = action;
+        const {work, from, there, back, push, pipe} = action;
         const elapsed = action.elapsed += dt;
-        const away = elapsed - there.seconds - .95 - (push ? 1.1 : 0);
-        if (away >= back.seconds || Math.hypot(...delta(from, feet())) > .135) return cancel();
+        const away = elapsed - there.seconds - .95 - (push ? 1.1 : pipe ? whistleSeconds : 0);
+        if (Math.hypot(...delta(from, feet())) > .135) return cancel();
+        let target = work;
+        if (pipe && elapsed > there.seconds + .36) {
+            const progress = (elapsed - there.seconds - .36) / whistleSeconds;
+            target = {...work, touch: stage.liftWhistle(progress)};
+            if (progress >= 1 - 1e-8) lifted = true;
+        }
+        if (away >= back.seconds) return cancel();
         const moving = elapsed < there.seconds || away > 0;
         const leg = away > 0 ? back : there;
         const motion = leg.sample((away > 0 ? away : elapsed) / leg.seconds);
@@ -216,11 +230,11 @@ export function stageReach(shell: Shell, stage: Stage) {
         mannequin.setLocalPosition(...at);
         mannequin.setLocalEulerAngles(0, yaw, 0);
         // Follow the rim as the barrel tips on its bottom hoop.
-        const target = slide ? {...work, touch: add(work.touch, [0, 1, 0], .154 * Math.sin(slide * Math.PI))} : work;
-        pose(target, reach, swing, moving ? .094 * Math.sin(elapsed * 15 + 1.57) : 0);
+        if (slide) target = {...work, touch: add(work.touch, [0, 1, 0], .154 * Math.sin(slide * Math.PI))};
+        pose(target, reach, swing, moving ? .094 * Math.sin(elapsed * 15 + 1.57) : 0, pipe);
     }
     return {
-        tap, tick, cancel, active: () => !!action,
+        tap, tick, cancel, active: () => !!action, lifted: () => lifted,
         point(): Point3 {
             if (!action) return add(feet(), [0, 1.65, 0], 1);
             return add(at, [0, 1.4 - action.work.drop, 0], 1);

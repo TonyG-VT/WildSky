@@ -7,7 +7,7 @@ import { controls, type Pick } from './controls.ts';
 import { createDialogue, line, registerDialogue } from './lines.ts';
 import { crew, groups, openLesson, type Trial, type Site } from './lesson.ts';
 import { flightPoint, neutralTake, nextObject } from './guidance.ts';
-import { stageReach } from './stage-reach.ts';
+import { stageReach, whistleSeconds } from './stage-reach.ts';
 import { createStage } from './stage.ts';
 import { createHunt } from './hunt.ts';
 import { cameraViews } from './view.ts';
@@ -625,7 +625,14 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
             case 'pull':
                 if (bell) await submit('pull',bell);
                 return;
-            case 'whistle': await reachFor('whistle'); return leave();
+            case 'whistle': {
+                const approach = reach.tap('whistle');
+                if (!approach) return;
+                // Hold the cleared ring in the hand before stowing the pipe.
+                await pause(1000 * (approach + whistleSeconds + .16));
+                if (reach.lifted()) return leave();
+                return;
+            }
         }
     }
     function choose(id: string) {

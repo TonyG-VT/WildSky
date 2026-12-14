@@ -165,3 +165,32 @@ it('starts a mouse drag from the raised bow view without dropping to the deck', 
     expect(Math.abs(drag.pitch - raised.pitch)).toBeLessThan(2);
     expect(Math.abs(drag.pos[1] - raised.pos[1])).toBeLessThan(0.07);
 });
+
+it('keeps the low drag above the bow rail and holds that view on release', () => {
+    const { walk } = deckWalk(ammo);
+    walk.step(0, idle);
+    advance(walk, 180);
+    advance(walk, 80, { turn: 1 });
+    advance(walk, 30);
+    const dragged = advance(walk, 49, { held: true, lookPitch: -1 }).camera;
+    const released = advance(walk, 125).camera;
+    expect(dragged.tilt).toBeLessThan(0);
+    expect(released.tilt).toBeCloseTo(dragged.tilt);
+    expect(released.pos[1]).toBeGreaterThan(3);
+    expect(released.pitch).toBeCloseTo(dragged.pitch);
+});
+
+it('keeps a clear view behind the child coming down from the helm', () => {
+    const { walk, world } = deckWalk(ammo);
+    walk.place([-3.2, 2.1, 1.69], 90);
+    walk.step(0, idle);
+    advance(walk, 180);
+    for (let i = 0; i < 155; i++) {
+        const { camera, drawn } = walk.step(tick, { ...idle, walk: 1 });
+        expect(camera.eyeBehind).toBe(true);
+        if (drawn[1] < 0.15 || drawn[1] > 1.95) continue;
+        const mask = G.STATIC | G.FERRY | G.CAMERA_ONLY | G.THIN;
+        expect(world.sweepSphere(camera.look, camera.pos, 0.15, mask).hit).toBe(false);
+        expect(camera.pos[1] - drawn[1]).toBeGreaterThan(2.4);
+    }
+});

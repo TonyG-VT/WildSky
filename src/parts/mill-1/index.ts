@@ -29,6 +29,12 @@ export const part: Part = {
         if (!shellRef) throw new Error('mill-1 started before setUp');
         if (!shellRef.places.has(PLACE_ID)) throw new Error(`mill-1: place "${PLACE_ID}" is not registered`);
         detach();
+        // The seventh chime stores the completed lesson just before the run save.
+        // If play was interrupted between them, finish that transition on reload.
+        if (run.resumed && (shellRef.save.section(PLACE_ID) as { hands?: { phase?: string } } | undefined)?.hands?.phase === 'done') {
+            void run.finished();
+            return;
+        }
         offFinish = onMorningFinish(PLACE_ID, () => {
             run.finished();
         });

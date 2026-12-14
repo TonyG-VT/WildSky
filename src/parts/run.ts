@@ -11,6 +11,7 @@ import {
     type StoryRun
 } from '../core/story-run.ts';
 import type { StoryIsland } from '../game/morning/story.ts';
+import { showProblem } from '../ui/problem.ts';
 import { confirmRestart, mountEnding } from './ending.ts';
 import type { Shell } from '../game/shell.ts';
 import type { Sky } from '../world/sky/sky.ts';
@@ -118,7 +119,9 @@ export async function mountStoryRun(shell: Shell, sky: Sky, island: StoryIsland)
     }
 
     const ending = mountEnding(shell, island.explore, newGame);
-    const driver = createPlacesDriver(shell, parts);
+    // On a failed transition the previous part has already stopped. Try again from
+    // the newly saved part, even when there is no title button left to press.
+    const driver = createPlacesDriver(shell, parts, () => showProblem('load', () => run.keepPlaying()));
     const run = createStoryRun({
         manifest,
         includeUnready: shell.params.standins,
@@ -129,6 +132,15 @@ export async function mountStoryRun(shell: Shell, sky: Sky, island: StoryIsland)
     });
 
     wireRunEvents(shell.events, run);
+    run.onChange(({ current, done }) => {
+        const saved = shell.save.current();
+        const look = current === 'pick' && saved.look === null ? 'look-1' : saved.look;
+        const docked = saved.docked || done.includes('ferry');
+        const ended = saved.ended || shell.places.current() === 'demo-end';
+        if (saved.look !== look || saved.docked !== docked || saved.ended !== ended) {
+            void shell.save.write(s => ({ ...s, look, docked, ended })).catch(() => undefined);
+        }
+    });
 
     shell.startActions({
         active: !shell.params.visits && run.playable().length > 0,

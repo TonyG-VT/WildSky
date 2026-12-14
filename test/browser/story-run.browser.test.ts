@@ -11,7 +11,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseRunManifest, type RunState } from '../../src/core/story-run.ts';
 import { builtPage, game, type BuiltPage } from './built-page.ts';
 
@@ -21,11 +21,11 @@ const manifest = parseRunManifest(
 
 let site: BuiltPage;
 
-beforeAll(async () => {
+beforeEach(async () => {
     site = await builtPage({ browser: 'chromium' });
 }, 150_000);
 
-afterAll(async () => {
+afterEach(async () => {
     await site?.close();
 });
 
@@ -178,47 +178,41 @@ describe('the story run in Chromium', () => {
     }, 120_000);
 
     it('resumes town, the roost card and Mara on reload, and asks before a new game', async () => {
-        // A separate player so the longer stand-in test cannot supply any finished parts.
-        const world = await builtPage();
-        try {
-            const page = await world.open('?seed=41');
-            const g = <T>(fn: string) => game<T>(page, fn);
-            const player = await g<string>('g => g.save.read().player');
-            for (const id of ['town', 'roost', 'mill-1']) {
-                await page.evaluate((id) => (window as any).__game.run.jump(id), id);
-                await g('g => g.save.settled()');
-                expect(await g('async g => (await g.save.stored()).sections.run.current')).toBe(id);
-                await page.reload();
-                await page.waitForFunction(() => (window as any).__game?.ready === true);
-                expect(await g('g => g.run.state()')).toMatchObject({ current: id, saved: id, resumed: true, busy: false });
-                expect(await g('g => g.save.read().player')).toBe(player);
-                if (id === 'town') {
-                    expect(await g('g => g.morning.read().nextPlace.id')).toBe('roost');
-                    expect(await g("g => g.save.read().sections['mill-morning']")).toBeUndefined();
-                } else if (id === 'roost') {
-                    expect(await page.locator('.aw-standin[data-part="roost"][data-resumed="true"]').isVisible()).toBe(true);
-                } else {
-                    expect(await g('g => g.place()')).toBe('mill-morning');
-                    expect(await page.locator('.morning-ui[data-round="rack-show"]').isVisible()).toBe(true);
-                }
-                expect(await g('g => g.errors')).toEqual([]);
-            }
-            await page.keyboard.press('Escape');
-            await page.click('.aw-menu-quit');
-            await page.click('.aw-start-new');
-            await page.getByRole('button', { name: 'Cancel' }).click();
+        const page = await site.open('?seed=41');
+        const g = <T>(fn: string) => game<T>(page, fn);
+        const player = await g<string>('g => g.save.read().player');
+        for (const id of ['town', 'roost', 'mill-1']) {
+            await page.evaluate((id) => (window as any).__game.run.jump(id), id);
+            await g('g => g.save.settled()');
+            expect(await g('async g => (await g.save.stored()).sections.run.current')).toBe(id);
+            await page.reload();
+            await page.waitForFunction(() => (window as any).__game?.ready === true);
+            expect(await g('g => g.run.state()')).toMatchObject({ current: id, saved: id, resumed: true, busy: false });
             expect(await g('g => g.save.read().player')).toBe(player);
-            expect(await g('g => g.run.state().saved')).toBe('mill-1');
-            await page.click('.aw-start-new');
-            await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
-            await page.locator('.aw-standin[data-part="pick"]').waitFor();
-            expect(await g('g => g.save.read().player')).not.toBe(player);
-            expect(await g('g => g.run.state().done')).toEqual([]);
+            if (id === 'town') {
+                expect(await g('g => g.morning.read().nextPlace.id')).toBe('roost');
+                expect(await g("g => g.save.read().sections['mill-morning']")).toBeUndefined();
+            } else if (id === 'roost') {
+                expect(await page.locator('.aw-standin[data-part="roost"][data-resumed="true"]').isVisible()).toBe(true);
+            } else {
+                expect(await g('g => g.place()')).toBe('mill-morning');
+                expect(await page.locator('.morning-ui[data-round="rack-show"]').isVisible()).toBe(true);
+            }
             expect(await g('g => g.errors')).toEqual([]);
-            expect([...world.pageErrors, ...world.missing, ...world.outside]).toEqual([]);
-        } finally {
-            await world.close();
         }
+        await page.keyboard.press('Escape');
+        await page.click('.aw-menu-quit');
+        await page.click('.aw-start-new');
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        expect(await g('g => g.save.read().player')).toBe(player);
+        expect(await g('g => g.run.state().saved')).toBe('mill-1');
+        await page.click('.aw-start-new');
+        await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
+        await page.locator('.aw-standin[data-part="pick"]').waitFor();
+        expect(await g('g => g.save.read().player')).not.toBe(player);
+        expect(await g('g => g.run.state().done')).toEqual([]);
+        expect(await g('g => g.errors')).toEqual([]);
+        expect([...site.pageErrors, ...site.missing, ...site.outside]).toEqual([]);
     });
 
     it('keeps the save notice with Try again across an unrelated write after a failed story save, and lets Try again and card retry move on without reloading', async () => {

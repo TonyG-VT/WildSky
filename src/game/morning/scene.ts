@@ -200,6 +200,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         [x, y, z] = pose.position;
         yaw = pose.facing;
         grounded = pose.grounded;
+        if (walking && grounded) shell.save.markSafeSpot({ place: 'part.island', x, y, z, yaw });
         freshAim();
         sync();
         updateSmallMap(0, true);

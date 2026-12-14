@@ -27,6 +27,19 @@ function fakeShell(places: ReturnType<typeof createPlaces>, errors: string[]): S
 }
 
 describe('morning part adapters (mill-1 and bea-1)', () => {
+    it('recovers a completed mill if the browser closed between the seventh chime and saving the end', async () => {
+        const places = createPlaces();
+        places.add({ id: 'mill-morning' });
+        const save = await openKeeper(memoryStore());
+        await save.setSection('mill-morning', { hands: { phase: 'done' } });
+        await millPart.setUp({ ...fakeShell(places, []), save }, {} as Sky);
+        let finished = 0;
+        await millPart.start({ resumed: true, finished() { finished++; } });
+        expect(finished).toBe(1);
+        expect(places.current()).toBeNull();
+        expect(notifyMorningFinish('mill-morning')).toBe(false);
+    });
+
     it('hear the visit finish signal, pass run.finished() once, suppress standalone places.go, and clean up on stop (finding 2)', async () => {
         const errors: string[] = [];
         const places = createPlaces((m) => errors.push(m));

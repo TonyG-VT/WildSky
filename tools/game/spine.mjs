@@ -125,6 +125,7 @@ async function play(tier) {
         await step('Rafi', async () => { await card('way-in'); await here('town'); });
         await step('Town', async () => {
             assert.equal(await read(() => window.__game.morning.read().nextPlace.id), 'roost');
+            assert.ok(await read(() => window.__game.safeSpot.last().x < 7), 'safe ground is still on the dock');
             await page.keyboard.down('w');
             try {
                 for (let i = 0; i < 80; i++) {
@@ -137,8 +138,8 @@ async function play(tier) {
         await step('Roost', async () => { await card('roost'); await here('bakery-1'); });
         await step('Bakery', async () => { await card('bakery-1'); await here('mill-1'); });
         // Use the same tablet viewport and real controls as the existing morning visit test.
-        await page.setViewportSize({ width: 1024, height: 768 });
         await step('To the rack', async () => {
+            await page.setViewportSize({ width: 1024, height: 768 });
             await advance(500);
             await bot.walk(-97.55, -49.5);
             await bot.walk(-97.55, -42.1);
@@ -158,6 +159,8 @@ async function play(tier) {
             assert.equal(save.sections.run.current, null);
             assert.equal(save.sections['mill-morning'].hands.phase, 'done');
             assert.equal(save.place, 'demo-end');
+            assert.equal(save.look, 'look-1');
+            assert.ok(save.docked && save.ended);
             await page.setViewportSize(wide);
             await shot('end');
         });
@@ -166,6 +169,11 @@ async function play(tier) {
             await page.locator('.morning-ui[data-phase="explore"]').waitFor();
             assert.equal(await read(() => window.__game.morning.read().millTurning), true);
             assert.equal(await read(() => window.__game.morning.read().nextPlace), null);
+            const before = await read(() => window.__game.morning.read().movement.child.position);
+            await page.keyboard.down('w');
+            try { await advance(350); } finally { await page.keyboard.up('w'); }
+            const after = await read(() => window.__game.morning.read().movement.child.position);
+            assert.ok(Math.hypot(after[0] - before[0], after[2] - before[2]) > 0.1, 'cannot walk after the ending');
         });
         await step('End reload and Start over', async () => {
             await page.reload();
@@ -177,6 +185,7 @@ async function play(tier) {
             await page.locator('.aw-restart').getByRole('button', { name: 'Start over' }).click();
             await here('pick');
             assert.equal(await read(() => window.__game.save.read().sections['mill-morning']), undefined);
+            assert.equal(await read(() => window.__game.save.read().ended), false);
         });
     } catch (error) {
         console.error(error);

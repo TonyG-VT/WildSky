@@ -226,7 +226,9 @@ async function start(): Promise<void> {
     /** Where Start carries on: the place the save says, or where a new player starts. */
     function resumePlace(): string {
         const saved = save.current().place;
-        if (saved && saved !== START_PLACE && places.has(saved)) return saved;
+        // Story places need their part's start handler. The standalone visit chooser
+        // can only reopen a place that works independently of the run.
+        if (saved && saved !== START_PLACE && !saved.startsWith('part.') && saved !== 'demo-end' && places.has(saved)) return saved;
         if (first && places.has(first)) return first;
         return places.ids().find((id) => id !== START_PLACE) ?? START_PLACE;
     }

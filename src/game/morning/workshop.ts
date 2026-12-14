@@ -307,6 +307,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         (body.findComponents('render') as RenderComponent[]).flatMap(r => r.meshInstances));
     let minBoneMargin = 1;
     const gait = groundGait({ walk: soles.measure(body.anim!, 'walk'), run: soles.measure(body.anim!, 'run') });
+    // The old child mesh includes facial features. Cover them from every angle with
+    // the same plain stand-in as the guides, fitted in the current Head joint's frame.
+    make(headBone, 'Plain head', 'sphere', '#dc9b72', -0.002, 0.042, 0.004, 0.15, 0.15, 0.15);
     body.anim!.baseLayer!.transition('idle', 0);
     let footwork: Footwork;
     // COMPANIONS-2: begin companion block; movement and camera code is unchanged.

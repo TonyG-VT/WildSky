@@ -90,10 +90,11 @@ export function temporaryRoost(parent: Node, make: Shapes) {
         box('pad.' + suffix(n), trim, [x, y - .03, z], [.436, .06, depth]);
         box('edge.' + suffix(n), gold, [x, y - .012, z + depth * .5], [.438, .024, .012]);
     }
-    box('climb.post', timber, [.956, .633, -.01], [.11, 1.034, .11]);
-    box('climb.lip', brass, [.956, 1.18, -.01], [.15, .06, .15]);
-    for (const x of [.784, 1.128]) box('climb.runner', bark, [x, .695, .023], [.054, .754, .044]);
-    for (const y of [.336, 1.037]) box('climb.tie', bark, [.956, y, -.002], [.388, .05, .044]);
+    const guide = group(root, 'climbing.post', .956, .633, -.01);
+    make(guide, 'climb.post', 'box', timber, 0, 0, 0, .11, 1.034, .11);
+    make(guide, 'climb.lip', 'box', brass, 0, .547, 0, .15, .06, .15);
+    for (const x of [-.172, .172]) make(guide, 'climb.runner', 'box', bark, x, .062, .033, .054, .754, .044);
+    for (const y of [-.297, .404]) make(guide, 'climb.tie', 'box', bark, 0, y, .008, .388, .05, .044);
     for (const x of [2.50, 3.95]) {
         post('fence.post', timber, [x, .48, -1.65], .84, .135);
         post('fence.cap', brass, [x, .895, -1.65], .033, .15);

@@ -256,7 +256,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     }
     async function victory() {
         await save('victory');
-        requested = 'wide';
+        requested = 'greetings';
         await ringFinal();
         await once('4.46');
         stage.show(10,false);
@@ -656,6 +656,8 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
             case 'first': return 'rack';
             case 'count': return 'count';
             case 'recount': return 'whole';
+            case 'victory':
+            case 'drawing': return 'greetings';
             case 'drawReply': return 'drawing';
             case 'loan': return 'loan';
             case 'hunt': return '';

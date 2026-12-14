@@ -8,7 +8,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { builtPage } from '../../../../test/browser/built-page.ts';
 
-const here = dirname(fileURLToPath(import.meta.url));
+// Retakes can go alongside the original evidence until they have been inspected.
+const here = process.env.ROOST_SHOTS || dirname(fileURLToPath(import.meta.url));
 const viewport = { width: 1920, height: 1080 };
 
 // Return only the current visible controls and evidence for this step. In particular,
@@ -91,7 +92,8 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
             await keys.down(key);
             try { await advance(1000 * (angle > 20 ? angle / 120 : Math.sqrt(angle / 720))); }
             finally { await keys.up(key); }
-            await advance(300);
+            // Finish braking before setting off in the next direction.
+            await advance(550);
         }
         throw Error('Cannot turn to ' + target);
     }
@@ -114,7 +116,7 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
                     distance = next;
                 }
             } finally { await keys.up('w'); }
-            await advance(250);
+            await advance(550);
         }
     }
     async function travel(points, facing) {
@@ -255,6 +257,7 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await idle('hunt');
     await face(90);
     await climb(true);
+    await advance(400);
     await travel([[-18.7, .05, -2.6]], 90);
     await idle('hunt');
     await home(...bakeryPath.toReversed());

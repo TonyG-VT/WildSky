@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
     AppBase, AppOptions, ASPECT_MANUAL, Asset, CameraComponentSystem, ContainerHandler, Entity, NullGraphicsDevice,
@@ -10,6 +10,8 @@ import type { Shell } from '../../src/game/shell.ts';
 import { loadContainer } from '../../src/actors/gearlings/gearling.js';
 import { createStage, type Stage } from '../../src/parts/roost/stage.ts';
 import { stageReach, whistleSeconds, workingStand } from '../../src/parts/roost/stage-reach.ts';
+import { cameraViews } from '../../src/parts/roost/view.ts';
+import { sightCheck } from './roost-rows.ts';
 
 meshoptInitialize({ decoder: MeshoptDecoder });
 const local = (url: string) => resolve(url.split('?')[0].replace(/^\//, ''));
@@ -50,6 +52,10 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         const haven = new Entity('Morning in Highwind Haven'), old = new Entity('Gearling digger');
         app.root.addChild(haven);
         haven.addChild(old);
+        const slate = new Entity('Market slate'), placed = new Entity('Market slate');
+        haven.addChild(slate);
+        haven.addChild(placed);
+        placed.setPosition(-62,1.84,3.73);
         const name = 'roost-' + tier + '.glb';
         const { container } = await loadContainer(app, 'art/3d/roost/' + name, name);
         const frame = container.instantiateRenderEntity();
@@ -63,7 +69,10 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         camera.camera!.aspectRatioMode = ASPECT_MANUAL;
         camera.camera!.aspectRatio = 16 / 9;
         Object.assign(device.canvas, {getBoundingClientRect: () => ({left: 0, top: 0, width: 1920, height: 1080})});
-        const stage = await createStage({ stage: {app, camera, device}, params: {tier} } as unknown as Shell);
+        const shell = { stage: {app, camera, device}, params: {tier} } as unknown as Shell;
+        const stage = await createStage(shell);
+        expect(slate.enabled).toBe(false);
+        expect(placed.enabled).toBe(true);
         const at = (name: string) => app.root.findByName(name)!;
         const pos = (slug: string) => {
             const {x, y, z} = (at('roost.' + slug) ?? at('waiting.' + slug)).getPosition();
@@ -92,12 +101,28 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         for (let i = 4; i <= 10; ++i) stage.friend(i, i < 9 ? 'line' : 'fence');
         stage.tick(0);
         stage.show(3, false);
+        const guide = at('climbing.post');
+        const guideHome = guide.getLocalPosition().clone(), front = guide.getLocalRotation().clone();
+        const saveView = (shot: string) => {
+            const proof = sightCheck(camera,frame,at('Rafi') as Entity);
+            if (process.env.ROOST_SIGHTS) writeFileSync(resolve(process.env.ROOST_SIGHTS,
+                tier + '-' + shot + '.json'), JSON.stringify(proof,null,2) + '\n');
+            return proof;
+        };
+        // Positive control. With the original view and both runners out the
+        // front guide covered the last pad, even though its centre was visible.
+        camera.setPosition(0,3.25,5.96);
+        camera.lookAt(0,.85,-.16);
+        camera.camera!.fov = 36;
+        expect(saveView('before').rows[9].platform.blocked).toBeGreaterThan(0);
         stage.move(4, 'seat', 3);
         wait(42);
         const winch = app.root.findByName('waiting.crawler');
         if (winch) expect(winch.findByName('hook')!.getPosition().y - .02).toBeCloseTo(1.21, 5);
         wait(14);
         expect(pos('crawler')).toEqual([.956, .875, .045]);
+        expect(guide.getLocalPosition().equals(guideHome)).toBe(true);
+        expect(guide.getLocalRotation().equals(front)).toBe(true);
         wait(35);
         stage.show(4, false);
         expect(at('chalk.4').enabled).toBe(true);
@@ -152,6 +177,19 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         stage.bell(0);
         stage.show(10, false);
         expect(clapper.getLocalPosition().x).toBeCloseTo(resting.x - .124, 6);
+        vi.stubGlobal('innerWidth',1920);
+        vi.stubGlobal('innerHeight',1080);
+        const view = cameraViews(shell);
+        for (const shot of ['greetings','whole']) {
+            view.tick(shot, 2, 0);
+            const proof = saveView(shot);
+            const [left,top,right,bottom] = proof.bounds;
+            expect(left > 0 && right < 1920 && top > 0 && bottom < 1080).toBe(true);
+            for (const row of proof.rows) for (const part of [row.platform,row.friend]) {
+                expect(part.samples).toBeGreaterThan(500);
+                expect(part.blocked, shot + ' / ' + row.pad).toBe(0);
+            }
+        }
         stage.gesture('draw');
         stage.drawing(true);
         wait(121);
@@ -212,9 +250,14 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         expect(clapper.getLocalPosition().equals(resting)).toBe(true);
         expect(solids.every(node => !node.enabled)).toBe(true);
         expect(old.enabled).toBe(true);
+        expect(slate.enabled).toBe(true);
+        expect(guide.getLocalPosition().equals(guideHome)).toBe(true);
+        expect(guide.getLocalRotation().equals(front)).toBe(true);
         expect(at('The roost lesson')).toBeFalsy();
         // The shell's Quit path unloads Haven before the run stops its part.
         const next = await createStage({ stage: {app, camera, device}, params: {tier} } as unknown as Shell);
+        next.show(10, false);
+        expect(guide.getLocalRotation().equals(front)).toBe(false);
         next.bell(0);
         haven.destroy();
         expect(() => next.destroy()).not.toThrow();

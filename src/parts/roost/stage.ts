@@ -28,7 +28,10 @@ const whistlePath = [
 function retire(haven: Node, replaceFrame: boolean) {
     const restore: (() => void)[] = [];
     for (const node of haven.children) {
-        if (/^Gearling(?: |$)/.test(node.name) && node.enabled) {
+        // In story walks the workshop never calls chalk() to move the market
+        // slate to its stand. Its unpainted top sticks up through the deck.
+        const unusedSlate = node.name === 'Market slate' && node.getPosition().lengthSq() < 1e-8;
+        if ((unusedSlate || /^Gearling(?: |$)/.test(node.name)) && node.enabled) {
             node.enabled = false;
             restore.push(() => { node.enabled = true; });
         }
@@ -149,6 +152,17 @@ export async function createStage(shell: Shell, loading?: AbortSignal) {
     }
     const restore = retire(haven, !released);
     const frame = released ?? temporaryRoost(root, make);
+    // Only the crawler needs the guide facing out. Once it is safely seated,
+    // slide the guide clear of the shelves, turn it edge on and dock it in
+    // the gap between seats 9 and 10. The seats and all contacts stay fixed.
+    const guide = frame.findByName('climbing.post')!;
+    const dock = guide.getLocalPosition().clone(), orientation = guide.getLocalRotation().clone();
+    let stow = 0, climbingDone = false;
+    function foldGuide(t: number) {
+        const out = ease(t * 4), turn = ease((t - .25) * 2), back = ease((t - .75) * 4);
+        guide.setLocalPosition(dock.x, dock.y, dock.z + .17 * out - .11 * back);
+        guide.setLocalEulerAngles(0, -90 * turn, 0);
+    }
     const rafi = createRafi(root, make);
     const sheet = makeDrawing(root, make);
     const cord = pullCord(root, make);
@@ -192,12 +206,15 @@ export async function createStage(shell: Shell, loading?: AbortSignal) {
         if (closed) return;
         // Five stays visible after the hopper parks. Trials retain the accepted tally.
         const chalk = n >= 10 ? 10 : n >= 8 ? 8 : n >= 5 ? 5 : n === 4 || n === 3 ? n : 'blank';
+        climbingDone = n >= 4;
+        if (!time && climbingDone) foldGuide(stow = 1);
         showRoostState(frame, covered ? 'dropped' : 'open', chalk);
         refreshMarks();
     }
     function tick(dt: number) {
         if (closed) return;
         time += dt;
+        if (climbingDone && stow < 1) foldGuide(stow = Math.min(1, stow + dt / 1.1));
         rafi.draw(dt, time);
         gust = Math.max(0, gust - dt);
         const shake = Math.sin(gust * 23) * (strong ? 4.5 : 2.6) * Math.sin(gust * Math.PI);
@@ -299,6 +316,8 @@ export async function createStage(shell: Shell, loading?: AbortSignal) {
             // it, in which case its chalk, cover and clapper no longer exist.
             if (released?.parent) {
                 showRoostState(frame, 'open', 'blank');
+                guide.setLocalPosition(dock);
+                guide.setLocalRotation(orientation);
                 whistle.setLocalPosition(rest);
                 whistle.setLocalEulerAngles(0, 0, 0);
                 whistle.enabled = true;

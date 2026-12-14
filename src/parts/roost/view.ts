@@ -12,7 +12,10 @@ const frames: Record<string, Frame> = {
     rack: {eye: [-4.19, 1.54, 3.45], aim: [-4.18, .75, .24], lens: 36},
     board: {eye: [2.86, 1.62, 3.86], aim: [3.03, .92, .22], lens: 39},
     pair: {eye: [1.11, 3.99, 8.7], aim: [1.11, .8, -.12], lens: 32},
-    whole: {eye: [0, 3.25, 5.96], aim: [0, .85, -.16], lens: 36},
+    // Look down the stowed guide during the greetings and keep that line
+    // through the move into recount. The outer edge of each seat stays clear.
+    greetings: {eye: [.956, 4.61, 12.2], aim: [0, .94, .06], lens: 27.7},
+    whole: {eye: [.956, 3.25, 5.96], aim: [0, .85, -.16], lens: 36},
     drawing: {eye: [3.13, 1.31, 2.56], aim: [3.23, .89, .3], lens: 36},
     loan: {eye: [2.04, 1.65, 3.2], aim: [2.01, .99, .13], lens: 41},
     // Look across the child's shoulder at both snags and follow the east push

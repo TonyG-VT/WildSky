@@ -212,6 +212,8 @@ try {
     await shot('14-four');
     await scene('1.35', '14-count');
     await line('1.36');
+    // Draw the last four-island frame before jumping ahead to the waterfall.
+    await page.evaluate(() => window.__game.waitFrames(2));
     await step(4660);
     await shot('14-fall');
     await line('1.37');

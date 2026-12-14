@@ -107,6 +107,11 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
 
         let frame = walk.step(0);
         let shot = '', near = false, cabin = false, bow = false, open = false;
+        // The dissolve captures the outgoing count at the end of the first
+        // frame of 1.36. Leave its four islands in place for that render,
+        // even if several game ticks run before the GPU submits the picture.
+        let countOnScreen = false;
+        disposals.push(shell.stage.frames.onFrame(() => { countOnScreen = shot === 'count'; }));
         const [hx, , hz] = BOARD_MARKS['horn.pull'];
         function tick(dt: number) {
             const grounded = frame.frame.child.grounded;
@@ -138,9 +143,11 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
                 dt, time, frame: frame.frame, position, yaw, speed, line: ride.stagingCue, gust, pull,
                 grounded: frame.frame.child.grounded, gate: path.gate, hint: toHorn || near, help: help > 0, toHorn,
             });
-            clouds.update(ride);
+            if (frame.skip || skip) countOnScreen = false;
+            const holdIslands = countOnScreen && ride.haven >= 0;
+            clouds.update(ride, holdIslands);
             if (town) {
-                town.enabled = ride.haven >= 0;
+                town.enabled = ride.haven >= 0 && !holdIslands;
                 const wobble = Math.sin(time * 2.3) * 1.6 + (mill < 0 ? 0 : 13 * Math.sin(mill * 5.8) * Math.exp(-mill * 0.56));
                 sails?.setLocalEulerAngles(0, 0, -45 + wobble);
                 wheel?.setLocalEulerAngles(wobble * 1.25, 0, 0);

@@ -20,14 +20,14 @@ export function rideCamera(shell: Shell, ship: Entity) {
     let last = '';
     let skipped = '';
     function update(dt: number, ride: Ride, walk: FerryFrame, skip: boolean) {
-        const { time, line, dock, reveal, haven } = ride;
+        const { time, stagingCue: line, dock, reveal, haven } = ride;
         // The island look spans the waterfall at the end of Gale's first
         // line and the windmill at the start of her next. The lines play out.
         const view = time < GLIDE_TIME ? 'glide'
             : line === '1.23' ? 'point'
             : line === '1.24' || line === '1.25' ? 'loom'
             : reveal >= 0 && haven < 0 ? 'count'
-            : haven >= 3.4 && haven < 9.25 ? 'haven'
+            : haven >= 4.18 && haven < 10.12 ? 'haven'
             : line === '1.40' ? 'bakery'
             : dock >= 0 ? 'dock'
             : 'follow';
@@ -68,7 +68,7 @@ export function rideCamera(shell: Shell, ship: Entity) {
                 fov = 49;
                 break;
             case 'haven': {
-                const t = smoother((haven - 3.4) / 5.85);
+                const t = smoother((haven - 4.18) / 5.94);
                 eye.set(...lerp3([18, 12, -137], [-49, 32, -112], t));
                 aim.set(...lerp3([-38, -14, -69], [-85, 24, -52], t));
                 fov = lerp(53, 36, t);

@@ -50,8 +50,8 @@ async function reply(id) {
     await step(1900);
     await tap(selector);
 }
-async function goHorn() {
-    if (touch) {
+async function goHorn(useStick = touch) {
+    if (useStick) {
         const cdp = await page.context().newCDPSession(page);
         const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
         await send('touchStart', [{ x: 150, y: 660, id: 1 }]);
@@ -119,7 +119,9 @@ try {
         assert.equal((await read()).name, 'sam');
         await task('sleep');
         await reply('1.03');
-        await goHorn();
+        // Retrace the same keyboard steps before the cabin. The stick
+        // approaches at a different angle on the final visit.
+        await goHorn(false);
         for (const expected of ['1.10a', '1.10b', '1.10c']) {
             const grip = (await read()).grip;
             if (grip) await page.mouse.click(grip.x, grip.y);
@@ -155,7 +157,7 @@ try {
     await step(1580);
     await shot('14-four');
     await line('1.36');
-    await step(3900);
+    await step(4660);
     await shot('14-fall');
     await line('1.37');
     await step(2160);

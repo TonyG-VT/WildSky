@@ -28,6 +28,7 @@ export interface ActorFrame {
     gate?: number;
     hint?: boolean;
     help?: boolean;
+    toHorn?: boolean;
 }
 
 function hornCord(root: Entity, mark: Entity, device: GraphicsDevice) {

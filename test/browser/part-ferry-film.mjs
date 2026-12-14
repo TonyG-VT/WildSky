@@ -23,20 +23,28 @@ function record() {
     };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (at, offset, ...args) {
-        const t = window.__game.now() / 1000 + Math.max(0, at - this.context.currentTime);
+        const t = window.__game.now() / 1000 + Math.max(0, (at ?? 0) - this.context.currentTime);
         let node = targets.get(this), volume = 1, pan = 0, voice = false;
+        let effects = false;
+        const filters = [];
         let first = true;
         while (node && !(node instanceof DynamicsCompressorNode)) {
             if (node instanceof GainNode) {
+                // The bus gains are 32-bit floats. Apply the ducking envelope on
+                // game time below instead of freezing it at a wall-clock sample.
                 const level = first ? gains.get(node.gain) ?? node.gain.value : node.gain.value;
-                volume *= level;
-                if (!first && level === 1.6) voice = true;
+                const bus = !first && !gains.has(node.gain);
+                if (first || bus) volume *= level;
+                if (bus && level === Math.fround(1.6)) voice = true;
+                if (bus && level === Math.fround(0.9)) effects = true;
                 first = false;
             }
+            if (node instanceof BiquadFilterNode) filters.push([node.type, node.frequency.value, node.Q.value]);
             if (node instanceof StereoPannerNode) pan = node.pan.value;
             node = targets.get(node);
         }
-        sources.push({ buffer: this.buffer, rate: this.playbackRate.value, at: t, offset, loop: this.loop, volume, pan, voice });
+        sources.push({ buffer: this.buffer, rate: this.playbackRate.value, at: t, offset: offset ?? 0,
+            loop: this.loop, volume, pan, voice, effects, filters });
         return start.call(this, at, offset, ...args);
     };
     window.finishFerrySound = async seconds => {
@@ -54,6 +62,20 @@ function record() {
         const master = ctx.createGain();
         master.gain.value = 10 ** (-2 / 20);
         limiter.connect(master).connect(ctx.destination);
+        const duck = (depth, down, up) => {
+            const bus = ctx.createGain();
+            bus.connect(limiter);
+            for (const v of sources.filter(a => a.voice)) {
+                const end = v.at + (v.buffer.duration - v.offset) / v.rate;
+                bus.gain.cancelScheduledValues(v.at);
+                bus.gain.setValueAtTime(1, v.at);
+                bus.gain.linearRampToValueAtTime(depth, v.at + down);
+                bus.gain.setValueAtTime(depth, end);
+                bus.gain.linearRampToValueAtTime(1, end + up);
+            }
+            return bus;
+        };
+        const beds = duck(0.4, 0.18, 0.7), effects = duck(0.6, 0.08, 0.5);
         for (const take of sources) {
             const src = ctx.createBufferSource();
             src.buffer = take.buffer;
@@ -67,7 +89,15 @@ function record() {
                 gain.gain.setValueAtTime(take.volume, seconds - 1);
                 gain.gain.linearRampToValueAtTime(0, seconds);
             }
-            src.connect(gain).connect(pan).connect(limiter);
+            let head = src;
+            for (const [type, hz, q] of take.filters) {
+                const filter = ctx.createBiquadFilter();
+                filter.type = type;
+                filter.frequency.value = hz;
+                filter.Q.value = q;
+                head = head.connect(filter);
+            }
+            head.connect(gain).connect(pan).connect(take.voice ? limiter : take.effects ? effects : beds);
             src.start(take.at, take.offset);
         }
         const mix = await ctx.startRendering();

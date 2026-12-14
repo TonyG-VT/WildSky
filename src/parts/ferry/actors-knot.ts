@@ -88,7 +88,7 @@ export function createKnot(root: Entity, device: GraphicsDevice, model: Containe
     let pointed: V3 | undefined;
     let prior: string | undefined | null;
     let here: V3 = [0, 0, 0];
-    function wake({ dt, gust = -1, position, yaw, time, hint, help, line }: ActorFrame) {
+    function wake({ dt, gust = -1, position, yaw, time, hint, help, toHorn = hint, line }: ActorFrame) {
         if (gust < 0) return;
         const [x, y, z] = position;
         const impact: V3 = [x + 0.115, y + 1.205, z + 0.124];
@@ -116,8 +116,8 @@ export function createKnot(root: Entity, device: GraphicsDevice, model: Containe
                 cabin ? 1.29 : y + 1.29 + 0.047 * Math.sin(time * 1.98),
                 clamp(z + zOffset, cabin ? -0.83 : -1.97, cabin ? 0.83 : 1.97),
             ];
-            const target = help ? (hint ? BOARD_MARKS['horn.pull'] : BOARD_MARKS['bow.stand']) : undefined;
-            const goal: V3 = target ? (hint ? [0.9, 1.38, 0.91] : [5.53, 1.31, 0.51]) : shoulder;
+            const target = help ? (toHorn ? BOARD_MARKS['horn.pull'] : BOARD_MARKS['bow.stand']) : undefined;
+            const goal: V3 = target ? (toHorn ? [0.9, 1.38, 0.91] : [5.53, 1.31, 0.51]) : shoulder;
             gaze = [x, y + 1.076, z];
             if (gust < 2.12) friend.place(here);
             else friend.moveTo(throughArch(here, goal));

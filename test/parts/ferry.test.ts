@@ -6,8 +6,8 @@ import script from '../../src/parts/ferry/lines-data.json';
 import voices from '../../src/parts/ferry/lines-voices/index.json';
 import world from '../../content/story/world.json';
 
-function board(saved: string | null = null) {
-    const action: Action = { bow: true, cabin: false, byGale: false, moving: false, ready: true, pull: false };
+function board(saved: string | null = null, controls: readonly string[] = []) {
+    const action: Action = { bow: true, cabin: false, moving: false, ready: true, pull: false };
     const events: string[] = [];
     let respond: ((id: string) => void) | undefined;
     let help: (() => void) | undefined;
@@ -20,7 +20,7 @@ function board(saved: string | null = null) {
         saveName(name) { events.push('save-' + name); },
         help(fn) { help = fn; },
         finish() { events.push('finish'); },
-    }, saved);
+    }, saved, controls);
     const advance = (n: number) => {
         for (let i = 0; i < n * 20; i++) ride.step(0.05, action);
     };
@@ -37,6 +37,34 @@ function board(saved: string | null = null) {
 }
 
 describe('Ferry ride', () => {
+    it.each([['0.09', '0.10'], ['0.11']])('reads prompts starting with %s before the greeting', (...ids) => {
+        const { wait, ride } = board(null, ids);
+        wait('sleep');
+        expect(ride.spoken).toEqual([...ids, '1.01']);
+    });
+
+    it('holds the Skyloom view between recordings and gives the child time after a reminder', () => {
+        const { ride, wait, choose, advance } = board();
+        wait('sleep');
+        choose(null);
+        wait('bump');
+        choose(null);
+        // The fake speaker ends immediately, so every sample is between lines.
+        for (const id of ['1.23', '1.24', '1.25', '1.26']) {
+            for (let j = 0; j < 20 && ride.spoken.at(-1) !== id; j++) advance(0.05);
+            expect(ride.spoken.at(-1)).toBe(id);
+            expect(ride.line).toBeNull();
+            expect(ride.stagingCue).toBe(id === '1.26' ? null : id);
+        }
+        wait('name');
+        choose('max');
+        wait('horn');
+        advance(19);
+        expect(ride.spoken.at(-1)).toBe('1.41');
+        advance(16);
+        expect(ride.spoken.filter(line => line === '1.42')).toHaveLength(1);
+    });
+
     it.each([
         ['1.02', '1.05', '1.38', '1.16', '1.19'],
         ['1.03', '1.06', '1.39', '1.17', '1.20'],
@@ -119,7 +147,7 @@ describe('Ferry ride', () => {
     });
 
     it('plays no stale warning and preserves the timed words in each local take', () => {
-        expect(voices.lines).not.toHaveProperty(['1.12']);
+        expect(voices.lines['1.12'].speaker).toBe('gale');
         expect(script.lines.find(l => l.id === '1.12')?.everyLevel.text).toBe('Hold on! A big one is coming!');
         for (const [id, line] of Object.entries(voices.lines)) {
             const key = line.levels.early.clips[0].f as keyof typeof voices.clips;

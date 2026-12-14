@@ -21,7 +21,6 @@ export const GLIDE_TIME = 7.2;
 export interface Action {
     bow: boolean;
     cabin: boolean;
-    byGale: boolean;
     moving: boolean;
     pull: boolean;
     ready: boolean;
@@ -47,7 +46,7 @@ export class Ride {
     asked = false;
     readonly spoken: string[] = [];
     private port: RidePort;
-    private steps: Step[] = [3.5, '1.01', 'sleep'];
+    private steps: Step[];
     private reactions: string[] = [];
     private delay = 0;
     private idle = 0;
@@ -55,9 +54,12 @@ export class Ride {
     private hornReady = false;
     private toot = false;
 
-    constructor(port: RidePort, saved: string | null) {
+    constructor(port: RidePort, saved: string | null, controls: readonly string[] = []) {
         this.port = port;
         this.name = saved;
+        // The optional reader speaks the device prompts before Gale calls.
+        // Steering and the opening glide are live during both recordings.
+        this.steps = [...(controls.length ? controls : [3.5]), '1.01', 'sleep'];
     }
 
     private queue(...steps: Step[]) {
@@ -114,7 +116,7 @@ export class Ride {
         const step = this.steps.shift();
         if (typeof step === 'number') { this.delay = step; return; }
         if (!step) return;
-        if (step.startsWith('1.')) { this.speak(step); return; }
+        if (step.startsWith('1.') || step.startsWith('0.')) { this.speak(step); return; }
         this.task = step;
         this.idle = 0;
         switch (step) {
@@ -143,6 +145,13 @@ export class Ride {
 
     get canPull() { return !this.asked && (this.pull < 0 || this.pull > 2.9); }
     get atHorn() { return this.hornReady && !this.asked; }
+
+    // Hold the camera and Gale's gesture across the short breath between
+    // lines. The caption still ends at the recording's last word.
+    get stagingCue() {
+        const last = this.spoken.at(-1);
+        return this.line ?? (last === '1.23' || last === '1.24' || last === '1.25' ? last : null);
+    }
 
     step(dt: number, action: Action) {
         this.time += dt;
@@ -207,9 +216,11 @@ export class Ride {
                 }
                 break;
             case 'horn':
-                if (this.idle >= 20 || (action.byGale && this.idle > 1)) {
+                // The captain can mime as often as needed at the wheel.
+                // Leave quiet time for the child to get down the steps.
+                if (this.idle >= 20) {
                     this.speak('1.42');
-                    this.idle = -5;
+                    this.idle = 0;
                 }
                 break;
             case 'dock':

@@ -16,8 +16,10 @@ it('plays the ferry takes in step with the shared captions, including after a me
     const sound = createSound({ clock, audible: false });
     sound.useVoices({ index: screen, fileUrl: file => file });
     const restore = useFerryVoices(sound);
+    sound.apply({ ...DEFAULT_SETTINGS, readAloud: true });
     const checked = validateLinesFile(script);
     expect(checked.lines).toHaveLength(script.lines.length);
+    expect(Object.keys(takes.lines).sort()).toEqual(script.lines.map(l => l.id).sort());
     const library = createLineLibrary([checked]);
     const speaker = createReadingSpeaker({ library, clock, voice: sound.voice });
     for (const [id, take] of Object.entries(takes.lines)) {
@@ -42,6 +44,21 @@ it('plays the ferry takes in step with the shared captions, including after a me
     expect(sound.report().misses).toEqual([]);
     restore();
     expect(sound.report().voiceIndex.lines).toBe(Object.keys(screen.lines).length);
+});
+
+it('reads the three device prompts only when the parent enables reading', async () => {
+    const sound = createSound({ clock: createTestClock(), audible: false });
+    sound.useVoices({ index: screen, fileUrl: file => file });
+    const restore = useFerryVoices(sound);
+    for (const id of ['0.09', '0.10', '0.11']) {
+        sound.apply({ ...DEFAULT_SETTINGS, readAloud: false });
+        expect(await sound.voice.line(id, LINE_LEVEL, {}), id).toBeNull();
+        sound.apply({ ...DEFAULT_SETTINGS, readAloud: true });
+        const spoken = await sound.voice.line(id, LINE_LEVEL, {});
+        expect(spoken?.words.map(w => w.text).join(' '), id).toBe(script.lines.find(l => l.id === id)?.everyLevel.text);
+    }
+    expect(sound.report().misses).toEqual([]);
+    restore();
 });
 
 it('keeps all nine plain name previews optional alongside the story takes', async () => {

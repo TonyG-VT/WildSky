@@ -1,5 +1,5 @@
 // The base join registers only the screen index. Keep that reader (including all nine name
-// cards) available during the ride. The shared lane can fold these 45 files into its index.
+// cards) available during the ride. Defer to the host once its full index lands.
 import screen from '../../../content/voice/screen/index.json';
 import story from '../../../content/voice/story/index.json';
 import ferry from './lines-voices/index.json';
@@ -26,7 +26,7 @@ export function useFerryVoices(sound: Sound): () => void {
         lines === Object.keys(shared.lines).length ? shared : null;
     if (!original) return () => {};
 
-    // Newly supplied story takes win. The local folder has no stale 1.12 take.
+    // Shared takes win. The local folder includes the approved revised warning.
     const combined = {
         ...shared, lines: { ...ferry.lines, ...shared.lines }, clips: { ...ferry.clips, ...shared.clips }
     };

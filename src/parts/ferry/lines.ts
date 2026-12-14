@@ -162,12 +162,16 @@ export function ferryLines(shell: Shell, project: Project, touch: boolean) {
         },
         prompts() {
             shownAt = clock.now;
-            hint.replaceChildren(...(touch ? ['0.11'] : ['0.09', '0.10']).map(id => {
+            const ids = touch ? ['0.11'] : ['0.09', '0.10'];
+            hint.replaceChildren(...ids.map(id => {
                 const line = el('p', '', text.get(id));
                 line.dataset.ferryPrompt = id;
                 return line;
             }));
-            hint.hidden = false;
+            // The reader has its own word-by-word caption in the shared card.
+            // Show the small plain prompt wherever that card would be absent.
+            hint.hidden = reading() && settings.current().captions;
+            return reading() ? ids : [];
         },
         update() {
             if (disposed) return;

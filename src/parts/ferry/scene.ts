@@ -4,6 +4,7 @@ import type { PartRun } from '../part.ts';
 import type { Shell } from '../../game/shell.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import { el } from '../../ui/dom.ts';
+import { showProblem } from '../../ui/problem.ts';
 import { sayFirstGroup } from '../../ui/say-first.ts';
 import { createActors } from './actors.ts';
 import { rideCamera } from './camera.ts';
@@ -55,8 +56,7 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
             async finish() {
                 if (await run.finished() === false && !closed) ride.retry();
             }
-        }, shell.save.current().name);
-        lines.prompts();
+        }, shell.save.current().name, lines.prompts());
         let skip = false;
         const skipButton = el('button', 'ferry-skip', 'Skip');
         const skipGroup = sayFirstGroup({ reading: () => shell.settings.current().readAloud, tap: () => shell.sound.tap() });
@@ -91,7 +91,11 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
             sails = root.findByName('windmill_sails') as Entity;
             wheel = root.findByName('windmill_wheel') as Entity;
             disposals.push(() => root.destroy());
-        }).catch(error => { if (!closed) shell.onError(String(error)); });
+        }).catch(error => {
+            if (closed) return;
+            shell.onError(String(error));
+            showProblem('load');
+        });
 
         let frame = walk.step(0);
         let shot = '', near = false, cabin = false, bow = false, open = false;
@@ -109,7 +113,7 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
             bow = x >= 4.48 && y < 0.5;
             near = Math.hypot(x - hx, z - hz) < 1.32 && y < 0.42;
             ride.step(dt, {
-                bow, cabin, byGale: y > 1.9 && x < -2.45, moving: frame.moving,
+                bow, cabin, moving: frame.moving,
                 pull: frame.interact && near, ready: !!town,
             });
             const { time, line, gust, pull, mill, help } = ride;
@@ -121,9 +125,10 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
             }
             actors.root.setPosition(...path.position);
             actors.root.setRotation(...path.rotation);
+            const toHorn = ride.atHorn || (line === '1.41' && help > 0);
             actors.update({
-                dt, time, frame: frame.frame, position, yaw, speed, line, gust, pull,
-                grounded: frame.frame.child.grounded, gate: path.gate, hint: ride.atHorn || near, help: help > 0,
+                dt, time, frame: frame.frame, position, yaw, speed, line: ride.stagingCue, gust, pull,
+                grounded: frame.frame.child.grounded, gate: path.gate, hint: toHorn || near, help: help > 0, toHorn,
             });
             clouds.update(ride);
             if (town) {
@@ -138,8 +143,7 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
             const grip = camera.project(actors.horn.getPosition());
             walk.horn(grip, near && ride.canPull, p => camera.project(camera.world(p)));
             // An edge arrow points to the actual mark when it is behind the player.
-            const toBow = ride.task === 'bow' || (ride.task === 'deck' && cabin);
-            const toHorn = ride.atHorn || (help > 0 && !toBow && !ride.asked);
+            const toBow = ride.task === 'bow' || (ride.task === 'deck' && cabin) || (help > 0 && !toHorn && !ride.asked);
             const target = toBow ? actors.bow : actors.horn;
             pointer.hidden = (!toBow && !toHorn) || (toHorn && near) || !!camera.project(target.getPosition());
             if (!pointer.hidden) {

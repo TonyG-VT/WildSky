@@ -1,166 +1,165 @@
 {
- "format": "story-room/lines@1",
- "scene": "title",
+ "note": "WildSky part 0 (title / pick / shared reader cues) captions in player format.",
  "lines": [
   {
    "id": "0.03",
    "speaker": "voice",
-   "intent": "dialogue",
+   "intent": "hint",
    "scene": "title",
-   "text": "Start.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.03",
-   "rev": 1,
-   "direction": {
-    "feeling": "plain, friendly"
-   }
+   "everyLevel": {
+    "text": "Start."
+   },
+   "note": "source: 9 Dec script; direction: plain, friendly"
   },
   {
    "id": "0.04",
    "speaker": "voice",
-   "intent": "dialogue",
+   "intent": "hint",
    "scene": "title",
-   "text": "New game.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.04",
-   "rev": 1,
-   "direction": {
-    "feeling": "plain, friendly"
-   }
+   "everyLevel": {
+    "text": "New game."
+   },
+   "note": "source: 9 Dec script; direction: plain, friendly"
   },
   {
    "id": "0.05",
    "speaker": "voice",
-   "intent": "dialogue",
+   "intent": "hint",
    "scene": "title",
-   "text": "Keep playing.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.05",
-   "rev": 1,
-   "direction": {
-    "feeling": "plain, friendly"
-   }
+   "everyLevel": {
+    "text": "Keep playing."
+   },
+   "note": "source: 9 Dec script; direction: plain, friendly"
   },
   {
    "id": "0.06",
    "speaker": "voice",
-   "intent": "dialogue",
+   "intent": "hint",
    "scene": "title",
-   "text": "Settings.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.06",
-   "rev": 1,
-   "direction": {
-    "feeling": "plain, friendly"
-   }
+   "everyLevel": {
+    "text": "Settings."
+   },
+   "note": "source: 9 Dec script; direction: plain, friendly"
   },
   {
    "id": "0.07",
    "speaker": "voice",
-   "intent": "dialogue",
+   "intent": "hint",
    "scene": "title",
-   "text": "Who will you be?",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.07",
-   "rev": 1,
-   "direction": {
-    "feeling": "plain, friendly"
-   }
+   "everyLevel": {
+    "text": "Who will you be?"
+   },
+   "note": "source: 9 Dec script; direction: plain, friendly"
   },
   {
    "id": "0.08a",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "title",
-   "text": "Hi!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.08a",
-   "rev": 1,
-   "direction": {
-    "feeling": "friendly"
-   }
+   "everyLevel": {
+    "text": "Hi!"
+   },
+   "note": "source: 9 Dec script; direction: friendly"
   },
   {
    "id": "0.08b",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "title",
-   "text": "Hey.",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.08b",
-   "rev": 1,
-   "direction": {
-    "feeling": "friendly"
-   }
+   "everyLevel": {
+    "text": "Hey."
+   },
+   "note": "source: 9 Dec script; direction: friendly"
   },
   {
    "id": "0.08c",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "title",
-   "text": "Hello!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.08c",
-   "rev": 1,
-   "direction": {
-    "feeling": "friendly"
-   }
+   "everyLevel": {
+    "text": "Hello!"
+   },
+   "note": "source: 9 Dec script; direction: friendly"
   },
   {
    "id": "0.08d",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "title",
-   "text": "Hiya!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.08d",
-   "rev": 1,
-   "direction": {
-    "feeling": "friendly"
-   }
+   "everyLevel": {
+    "text": "Hiya!"
+   },
+   "note": "source: 9 Dec script; direction: friendly"
   },
   {
    "id": "0.08e",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "title",
-   "text": "Good morning!",
-   "example": {},
-   "note": "source: 9 Dec script",
-   "facts": [],
-   "source": "writer",
-   "group": "0.08e",
-   "rev": 1,
-   "direction": {
-    "feeling": "friendly"
-   }
+   "everyLevel": {
+    "text": "Good morning!"
+   },
+   "note": "source: 9 Dec script; direction: friendly"
+  },
+  {
+   "id": "0.09",
+   "speaker": "voice",
+   "intent": "hint",
+   "scene": "title",
+   "everyLevel": {
+    "text": "Use WASD or the arrows. Hold Shift as you walk forward to run. Space jumps. Hold a mouse button and drag to look."
+   },
+   "note": "Optional reader control hint (Mac); source: decisions 12 Dec + playorder + ferry NEEDS-RECORDING; direction: plain, friendly"
+  },
+  {
+   "id": "0.10",
+   "speaker": "voice",
+   "intent": "hint",
+   "scene": "title",
+   "everyLevel": {
+    "text": "Press E or click to use things."
+   },
+   "note": "Optional reader control hint (Mac); source: decisions 12 Dec + playorder + ferry NEEDS-RECORDING; direction: plain, friendly"
+  },
+  {
+   "id": "0.11",
+   "speaker": "voice",
+   "intent": "hint",
+   "scene": "title",
+   "everyLevel": {
+    "text": "Push the stick to walk. Push farther to run. Tap Jump. Drag on the right to look. Tap things to use them."
+   },
+   "note": "Optional reader control hint (iPad); source: decisions 12 Dec + playorder + ferry NEEDS-RECORDING; direction: plain, friendly"
+  },
+  {
+   "id": "ui.cancel.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "title",
+   "everyLevel": {
+    "text": "Cancel."
+   },
+   "note": "Shared UI button: keep existing save; source: shared NEEDS-RECORDING; direction: plain, friendly"
+  },
+  {
+   "id": "ui.start-over.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "title",
+   "everyLevel": {
+    "text": "Start over."
+   },
+   "note": "Shared UI button: confirmation & end card; source: shared NEEDS-RECORDING; direction: plain, friendly"
+  },
+  {
+   "id": "ui.continue-card.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "title",
+   "everyLevel": {
+    "text": "Continue."
+   },
+   "note": "Shared UI button: temporary summary cards; source: shared NEEDS-RECORDING; direction: plain, friendly"
   }
  ]
 }

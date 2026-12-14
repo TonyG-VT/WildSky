@@ -2,26 +2,6 @@
   "format": "story-room/index@1",
   "lines": [
     {
-      "id": "+0",
-      "speaker": "rafi",
-      "scene": "roost",
-      "group": "+0",
-      "source": "writer",
-      "text": "Hmmm... Try counting them again, you got this!",
-      "hash": "dab5890e432a",
-      "file": "content/lines/roost-story.lines.json"
-    },
-    {
-      "id": "+707",
-      "speaker": "rafi",
-      "scene": "roost",
-      "group": "+707",
-      "source": "writer",
-      "text": "Remember we have five under here.",
-      "hash": "f17b687dca5f",
-      "file": "content/lines/roost-story.lines.json"
-    },
-    {
       "id": "0.03",
       "speaker": "voice",
       "scene": "title",
@@ -124,32 +104,32 @@
     {
       "id": "0.09",
       "speaker": "voice",
-      "scene": "screens",
-      "group": "ui.controls",
+      "scene": "title",
+      "group": "0.09",
       "source": "writer",
       "text": "Use WASD or the arrows. Hold Shift as you walk forward to run. Space jumps. Hold a mouse button and drag to look.",
       "hash": "964bf859192b",
-      "file": "content/lines/screens.lines.json"
+      "file": "content/lines/pick.lines.json"
     },
     {
       "id": "0.10",
       "speaker": "voice",
-      "scene": "screens",
-      "group": "ui.controls",
+      "scene": "title",
+      "group": "0.10",
       "source": "writer",
       "text": "Press E or click to use things.",
       "hash": "f352764e7dff",
-      "file": "content/lines/screens.lines.json"
+      "file": "content/lines/pick.lines.json"
     },
     {
       "id": "0.11",
       "speaker": "voice",
-      "scene": "screens",
-      "group": "ui.controls",
+      "scene": "title",
+      "group": "0.11",
       "source": "writer",
       "text": "Push the stick to walk. Push farther to run. Tap Jump. Drag on the right to look. Tap things to use them.",
       "hash": "85794ebc771e",
-      "file": "content/lines/screens.lines.json"
+      "file": "content/lines/pick.lines.json"
     },
     {
       "id": "1.01",
@@ -5052,6 +5032,28 @@
       "file": "content/lines/ending.lines.json"
     },
     {
+      "id": "roost.plus0",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "roost.plus0",
+      "source": "writer",
+      "text": "Hmmm... Try counting them again, you got this!",
+      "hash": "dab5890e432a",
+      "file": "content/lines/roost-story.lines.json",
+      "scriptId": "+0"
+    },
+    {
+      "id": "roost.plus707",
+      "speaker": "rafi",
+      "scene": "roost",
+      "group": "roost.plus707",
+      "source": "writer",
+      "text": "Remember we have five under here.",
+      "hash": "f17b687dca5f",
+      "file": "content/lines/roost-story.lines.json",
+      "scriptId": "+707"
+    },
+    {
       "id": "tassel.resting.01",
       "speaker": "tassel",
       "scene": "ending",
@@ -5084,12 +5086,12 @@
     {
       "id": "ui.cancel.01",
       "speaker": "voice",
-      "scene": "screens",
-      "group": "ui.cancel",
+      "scene": "title",
+      "group": "ui.cancel.01",
       "source": "writer",
       "text": "Cancel.",
       "hash": "f003cf5cde9f",
-      "file": "content/lines/screens.lines.json"
+      "file": "content/lines/pick.lines.json"
     },
     {
       "id": "ui.captions-big.01",
@@ -5114,12 +5116,12 @@
     {
       "id": "ui.continue-card.01",
       "speaker": "voice",
-      "scene": "screens",
-      "group": "ui.continue-card",
+      "scene": "title",
+      "group": "ui.continue-card.01",
       "source": "writer",
       "text": "Continue.",
       "hash": "0b9d5f08db64",
-      "file": "content/lines/screens.lines.json"
+      "file": "content/lines/pick.lines.json"
     },
     {
       "id": "ui.continue.01",
@@ -5464,12 +5466,12 @@
     {
       "id": "ui.start-over.01",
       "speaker": "voice",
-      "scene": "screens",
-      "group": "ui.start-over",
+      "scene": "title",
+      "group": "ui.start-over.01",
       "source": "writer",
       "text": "Start over.",
       "hash": "764e01187d89",
-      "file": "content/lines/screens.lines.json"
+      "file": "content/lines/pick.lines.json"
     },
     {
       "id": "ui.start.01",

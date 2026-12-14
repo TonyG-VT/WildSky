@@ -2,7 +2,7 @@
  "schema": "aetherwild/voice-index/1",
  "note": "Made by tools/voice/import_voice.mjs from the voices job's picks. Don't edit: run it again.",
  "standIn": false,
- "made": "2026-12-13, voice A (aw3-plain-warm, yKygu3GsPfn2ryOq2xC4): 51 sound-build screen clips + 6 opening/shared clips (0.09-0.11, ui.cancel.01, ui.start-over.01, ui.continue-card.01)",
+ "made": "2026-12-14, voice A (aw3-plain-warm, yKygu3GsPfn2ryOq2xC4): 51 sound-build screen clips + 6 opening/shared clips (0.09-0.11, ui.cancel.01, ui.start-over.01, ui.continue-card.01)",
  "fromLines": "content/lines/screens.lines.json (speaker voice) and content/story/run.json (the two cards)",
  "voices": {
   "voice": {

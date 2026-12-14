@@ -1,438 +1,275 @@
 {
- "format": "story-room/lines@1",
- "scene": "dock",
+ "note": "WildSky part 2 (dock) captions in player format.",
  "lines": [
   {
    "id": "2.01",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "No Mara? She'll be up at her windmill, top of the hill. Off you go.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: gale-0027",
-   "facts": [],
-   "source": "writer",
-   "group": "2.01",
-   "rev": 1,
-   "direction": {
-    "feeling": "sending them off, dry about the windmill"
-   }
+   "everyLevel": {
+    "text": "No Mara? She'll be up at her windmill, top of the hill. Off you go."
+   },
+   "note": "source: 9 Dec script; aliases: gale-0027; direction: sending them off, dry about the windmill"
   },
   {
    "id": "2.02",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Watch the gap! That gust took two planks right off.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: gale-0028",
-   "facts": [],
-   "source": "writer",
-   "group": "2.02",
-   "rev": 1,
-   "direction": {
-    "feeling": "a quick warning"
-   }
+   "everyLevel": {
+    "text": "Watch the gap! That gust took two planks right off."
+   },
+   "note": "source: 9 Dec script; aliases: gale-0028; direction: a quick warning"
   },
   {
    "id": "2.03",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Ooh! They're stuck down there, in the roots.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0015",
-   "facts": [],
-   "source": "writer",
-   "group": "2.03",
-   "rev": 1,
-   "direction": {
-    "feeling": "peering over the edge"
-   }
+   "everyLevel": {
+    "text": "Ooh! They're stuck down there, in the roots."
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0015; direction: peering over the edge"
   },
   {
    "id": "2.04",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "They're not going anywhere. Jump across, you'll be fine.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: gale-0029",
-   "facts": [],
-   "source": "writer",
-   "group": "2.04",
-   "rev": 1,
-   "direction": {
-    "feeling": "calm"
-   }
+   "everyLevel": {
+    "text": "They're not going anywhere. Jump across, you'll be fine."
+   },
+   "note": "source: 9 Dec script; aliases: gale-0029; direction: calm"
   },
   {
    "id": "2.05a",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Got you!",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0016",
-   "facts": [],
-   "source": "writer",
-   "group": "2.05a",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful; a fall is nothing"
-   }
+   "everyLevel": {
+    "text": "Got you!"
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0016; direction: cheerful; a fall is nothing"
   },
   {
    "id": "2.05b",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Up you come!",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0017",
-   "facts": [],
-   "source": "writer",
-   "group": "2.05b",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful"
-   }
+   "everyLevel": {
+    "text": "Up you come!"
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0017; direction: cheerful"
   },
   {
    "id": "2.05c",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Whoa. I caught you!",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0018",
-   "facts": [],
-   "source": "writer",
-   "group": "2.05c",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful"
-   }
+   "everyLevel": {
+    "text": "Whoa. I caught you!"
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0018; direction: cheerful"
   },
   {
    "id": "2.05d",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "There. Back on the floor.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0019",
-   "facts": [],
-   "source": "writer",
-   "group": "2.05d",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful"
-   }
+   "everyLevel": {
+    "text": "There. Back on the floor."
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0019; direction: cheerful"
   },
   {
    "id": "2.05e",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "My thread caught you!",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0020",
-   "facts": [],
-   "source": "writer",
-   "group": "2.05e",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful"
-   }
+   "everyLevel": {
+    "text": "My thread caught you!"
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0020; direction: cheerful"
   },
   {
    "id": "2.05f",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Careful! I only have one of you.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0021",
-   "facts": [],
-   "source": "writer",
-   "group": "2.05f",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful"
-   }
+   "everyLevel": {
+    "text": "Careful! I only have one of you."
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0021; direction: cheerful"
   },
   {
    "id": "2.05g",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Oops! That part has no floor.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0022",
-   "facts": [],
-   "source": "writer",
-   "group": "2.05g",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful"
-   }
+   "everyLevel": {
+    "text": "Oops! That part has no floor."
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0022; direction: cheerful"
   },
   {
    "id": "2.05h",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "You fell! Good thing I've got thread.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0023",
-   "facts": [],
-   "source": "writer",
-   "group": "2.05h",
-   "rev": 1,
-   "direction": {
-    "feeling": "cheerful"
-   }
+   "everyLevel": {
+    "text": "You fell! Good thing I've got thread."
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0023; direction: cheerful"
   },
   {
    "id": "2.06",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Still here! I'm not flying till this wind behaves.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: gale-0030",
-   "facts": [],
-   "source": "writer",
-   "group": "2.06",
-   "rev": 1,
-   "direction": {
-    "feeling": "friendly, resigned"
-   }
+   "everyLevel": {
+    "text": "Still here! I'm not flying till this wind behaves."
+   },
+   "note": "source: 9 Dec script; aliases: gale-0030; direction: friendly, resigned"
   },
   {
    "id": "2.07",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "You're back! Look at my balloon bobbing about. I'm staying put.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: gale-0031",
-   "facts": [],
-   "source": "writer",
-   "group": "2.07",
-   "rev": 1,
-   "direction": {
-    "feeling": "friendly, resigned"
-   }
+   "everyLevel": {
+    "text": "You're back! Look at my balloon bobbing about. I'm staying put."
+   },
+   "note": "source: 9 Dec script; aliases: gale-0031; direction: friendly, resigned"
   },
   {
    "id": "2.08",
    "speaker": "gale",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "I heard that bell! I had to toot back.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: gale-0032",
-   "facts": [],
-   "source": "writer",
-   "group": "2.08",
-   "rev": 1,
-   "direction": {
-    "feeling": "friendly"
-   }
+   "everyLevel": {
+    "text": "I heard that bell! I had to toot back."
+   },
+   "note": "source: 9 Dec script; aliases: gale-0032; direction: friendly"
   },
   {
    "id": "2.09",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "My Gearlings blew away!",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: rafi-0001",
-   "facts": [],
-   "source": "writer",
-   "group": "2.09",
-   "rev": 1,
-   "direction": {
-    "feeling": "upset, out of breath"
-   }
+   "everyLevel": {
+    "text": "My Gearlings blew away!"
+   },
+   "note": "source: 9 Dec script; aliases: rafi-0001; direction: upset, out of breath"
   },
   {
    "id": "2.10",
    "speaker": "tassel",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Are you a Gearling?",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: tassel-0024",
-   "facts": [],
-   "source": "writer",
-   "group": "2.10",
-   "rev": 1,
-   "direction": {
-    "feeling": "earnest"
-   }
+   "everyLevel": {
+    "text": "Are you a Gearling?"
+   },
+   "note": "source: 9 Dec script; aliases: tassel-0024; direction: earnest"
   },
   {
    "id": "2.11",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "No! I'm Rafi. Gearlings are my little machines. That big wind took them.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: rafi-0002",
-   "facts": [],
-   "source": "writer",
-   "group": "2.11",
-   "rev": 1,
-   "direction": {
-    "feeling": "a laugh, then upset again"
-   }
+   "everyLevel": {
+    "text": "No! I'm Rafi. Gearlings are my little machines. That big wind took them."
+   },
+   "note": "source: 9 Dec script; aliases: rafi-0002; direction: a laugh, then upset again"
   },
   {
    "id": "2.12",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Wait. Are you the Skywright? Mara said you were coming!",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: rafi-0003",
-   "facts": [],
-   "source": "writer",
-   "group": "2.12",
-   "rev": 1,
-   "direction": {
-    "feeling": "it dawns on her"
-   }
+   "everyLevel": {
+    "text": "Wait. Are you the Skywright? Mara said you were coming!"
+   },
+   "note": "source: 9 Dec script; aliases: rafi-0003; direction: it dawns on her"
   },
   {
    "id": "2.13",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Can you help me find them? Please?",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: rafi-0004",
-   "facts": [],
-   "source": "writer",
-   "group": "2.13",
-   "rev": 1,
-   "direction": {
-    "feeling": "pleading"
-   }
+   "everyLevel": {
+    "text": "Can you help me find them? Please?"
+   },
+   "note": "source: 9 Dec script; aliases: rafi-0004; direction: pleading"
   },
   {
    "id": "2.14",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "I'll help you look!",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: you-0008",
-   "facts": [],
-   "source": "writer",
-   "group": "2.14",
-   "rev": 1,
-   "direction": {
-    "feeling": "offering"
-   }
+   "everyLevel": {
+    "text": "I'll help you look!"
+   },
+   "note": "source: 9 Dec script; aliases: you-0008; direction: offering"
   },
   {
    "id": "2.15",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "How many did you lose?",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: you-0009",
-   "facts": [],
-   "source": "writer",
-   "group": "2.15",
-   "rev": 1,
-   "direction": {
-    "feeling": "asking"
-   }
+   "everyLevel": {
+    "text": "How many did you lose?"
+   },
+   "note": "source: 9 Dec script; aliases: you-0009; direction: asking"
   },
   {
    "id": "2.16",
    "speaker": "child",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Where did they go?",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: you-0010",
-   "facts": [],
-   "source": "writer",
-   "group": "2.16",
-   "rev": 1,
-   "direction": {
-    "feeling": "asking"
-   }
+   "everyLevel": {
+    "text": "Where did they go?"
+   },
+   "note": "source: 9 Dec script; aliases: you-0010; direction: asking"
   },
   {
    "id": "2.17",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "You will? Thank you! Everybody else is too busy. It's that windmill.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: rafi-0005",
-   "facts": [],
-   "source": "writer",
-   "group": "2.17",
-   "rev": 1,
-   "direction": {
-    "feeling": "relieved"
-   }
+   "everyLevel": {
+    "text": "You will? Thank you! Everybody else is too busy. It's that windmill."
+   },
+   "note": "source: 9 Dec script; aliases: rafi-0005; direction: relieved"
   },
   {
    "id": "2.18",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "I don't know! I never even counted them this morning.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: rafi-0006",
-   "facts": [],
-   "source": "writer",
-   "group": "2.18",
-   "rev": 1,
-   "direction": {
-    "feeling": "cross with herself"
-   }
+   "everyLevel": {
+    "text": "I don't know! I never even counted them this morning."
+   },
+   "note": "source: 9 Dec script; aliases: rafi-0006; direction: cross with herself"
   },
   {
    "id": "2.19",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Everywhere! The wind threw them all over town.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: rafi-0007",
-   "facts": [],
-   "source": "writer",
-   "group": "2.19",
-   "rev": 1,
-   "direction": {
-    "feeling": "waving at the whole town"
-   }
+   "everyLevel": {
+    "text": "Everywhere! The wind threw them all over town."
+   },
+   "note": "source: 9 Dec script; aliases: rafi-0007; direction: waving at the whole town"
   },
   {
    "id": "2.20",
    "speaker": "rafi",
-   "intent": "dialogue",
+   "intent": "story",
    "scene": "dock",
-   "text": "Come on, it's this way! I've got to get back, in case they come home.",
-   "example": {},
-   "note": "source: 9 Dec script; aliases: rafi-0008",
-   "facts": [],
-   "source": "writer",
-   "group": "2.20",
-   "rev": 1,
-   "direction": {
-    "feeling": "hurrying"
-   }
+   "everyLevel": {
+    "text": "Come on, it's this way! I've got to get back, in case they come home."
+   },
+   "note": "source: 9 Dec script; aliases: rafi-0008; direction: hurrying"
   }
  ]
 }

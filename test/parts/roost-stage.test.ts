@@ -7,7 +7,9 @@ import {
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { expect, it, vi } from 'vitest';
 import type { Shell } from '../../src/game/shell.ts';
-import { createStage } from '../../src/parts/roost/stage.ts';
+import { loadContainer } from '../../src/actors/gearlings/gearling.js';
+import { createStage, type Stage } from '../../src/parts/roost/stage.ts';
+import { stageReach, workingStand } from '../../src/parts/roost/stage-reach.ts';
 
 meshoptInitialize({ decoder: MeshoptDecoder });
 const local = (url: string) => resolve(url.split('?')[0].replace(/^\//, ''));
@@ -48,6 +50,10 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         const haven = new Entity('Morning in Highwind Haven'), old = new Entity('Gearling digger');
         app.root.addChild(haven);
         haven.addChild(old);
+        const name = 'roost-' + tier + '.glb';
+        const { container } = await loadContainer(app, 'art/3d/roost/' + name, name);
+        const frame = container.instantiateRenderEntity();
+        haven.addChild(frame);
         const camera = new Entity('camera');
         app.root.addChild(camera);
         camera.addComponent('camera');
@@ -65,11 +71,21 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         };
         const wait = (frames: number) => { for (let i = 0; i < frames; i++) stage.tick(1 / 30); };
         const seat = (n: number) => { stage.move(n, 'seat', 2); wait(61); };
+        expect(stage.temporary).toBe(false);
+        expect(haven.find(node => node.name === 'Rafi.roost')).toHaveLength(1);
+        const solids = frame.find(node => node.name.endsWith('.collision'));
+        expect(solids).toHaveLength(11);
+        expect(solids.every(node => !node.enabled)).toBe(true);
         expect(old.enabled).toBe(false);
         expect(at('chalk.blank').enabled).toBe(true);
         for (let i = 1; i <= 10; ++i) {
             const suffix = String(i).padStart(2, '0');
-            expect(at('pad.' + suffix)).toBeTruthy();
+            const pad = at('pad.' + suffix).getPosition();
+            const plate = at('plate.' + suffix).getPosition();
+            const [x,y,z] = stage.point(`pad.${i}`);
+            const [u,v,w] = stage.point(`bell.${i}`);
+            expect(Math.hypot(pad.x - x, pad.y + .1 - y, pad.z + .11 - z)).toBeLessThan(.00001);
+            expect(Math.hypot(plate.x - u, plate.y - v, plate.z + .01 - w)).toBeLessThan(.00001);
             expect(at('bell.' + suffix)).toBeTruthy();
             expect(stage.project(stage.point(`bell.${i}`)).visible).toBe(true);
         }
@@ -77,7 +93,10 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         stage.tick(0);
         stage.show(3, false);
         stage.move(4, 'seat', 3);
-        wait(56);
+        wait(42);
+        const winch = app.root.findByName('waiting.crawler');
+        if (winch) expect(winch.findByName('hook')!.getPosition().y - .02).toBeCloseTo(1.21, 5);
+        wait(14);
         expect(pos('crawler')).toEqual([.956, .875, .045]);
         wait(35);
         stage.show(4, false);
@@ -120,18 +139,43 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         seat(9);
         expect(pos('paddleboat')).toEqual([1.72, .06, 2.11]);
         seat(10);
-        stage.show(10, false);
+        const clapper = at('chime.clapper');
+        const resting = clapper.getLocalPosition().clone();
+        const bell = at('bell.03'), still = bell.getLocalRotation().clone();
+        stage.bell(3);
+        wait(2);
+        expect(clapper.getLocalPosition().equals(resting)).toBe(true);
+        expect(bell.getLocalRotation().equals(still)).toBe(false);
         stage.bell(0);
+        stage.show(10, true);
+        expect(clapper.getLocalPosition().x).toBeCloseTo(resting.x - .124, 6);
+        stage.bell(0);
+        stage.show(10, false);
+        expect(clapper.getLocalPosition().x).toBeCloseTo(resting.x - .124, 6);
         stage.gesture('draw');
         stage.drawing(true);
         wait(121);
+        expect(clapper.getLocalPosition().equals(resting)).toBe(true);
         expect(at('chalk.10').enabled).toBe(true);
         expect(at('cover.open').enabled).toBe(true);
         expect(at('Rafi.drawing').enabled).toBe(true);
         stage.whistle(false);
         expect(at('whistle').enabled).toBe(false);
+        // The frame belongs to Haven and survives quitting in mid-strike.
+        stage.show(10, true);
+        stage.bell(3);
+        stage.bell(0);
+        wait(2);
         stage.destroy();
         stage.destroy();
+        expect(at('cover.open').enabled).toBe(true);
+        expect(at('cover.dropped').enabled).toBe(false);
+        expect(at('chalk.blank').enabled).toBe(true);
+        expect(at('chalk.10').enabled).toBe(false);
+        expect(at('whistle').enabled).toBe(true);
+        expect(bell.getLocalRotation().equals(still)).toBe(true);
+        expect(clapper.getLocalPosition().equals(resting)).toBe(true);
+        expect(solids.every(node => !node.enabled)).toBe(true);
         expect(old.enabled).toBe(true);
         expect(at('The roost lesson')).toBeFalsy();
     } finally {
@@ -140,9 +184,6 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         app.destroy();
     }
 });
-
-import { stageReach, workingStand } from '../../src/parts/roost/stage-reach.ts';
-import type { Stage } from '../../src/parts/roost/stage.ts';
 
 it('meets the 57 surveyed contacts without editing the walking child or showing two children', () => {
     const layout = JSON.parse(readFileSync('engine-tests/staging/gearlings/layout/02-roost/asks.json', 'utf8'));

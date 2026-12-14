@@ -1,6 +1,7 @@
 // The scene owns its props and performances only. The controller owns the clock,
 // prompts and accepted seats. A failed trial can be drawn without changing a save.
 import { actor, group, shapes, type Shapes } from '../../game/morning/props.ts';
+import { setRoostChime, showRoostState } from '../../game/morning/roost.mjs';
 import type { Shell } from '../../game/shell.ts';
 import type { Point3 } from '../../core/child-pose.ts';
 import { ease, loadCrew, pad, type Miss, type Placement, type Point } from './stage-crew.ts';
@@ -138,20 +139,18 @@ export async function createStage(shell: Shell) {
     const cord = pullCord(root, make);
     const ghosts = outlines(root, make);
     const whistle = frame.findByName('whistle')!;
-    const clapper = frame.findByName('chime.clapper')!;
-    const home = clapper.getLocalPosition().clone();
+    setRoostChime(frame, false);
     const bells = cast.friends.map((_, i) => {
         const bell = frame.findByName('bell.' + suffix(i + 1))!;
         return {bell, home: bell.getLocalRotation().clone(), swing: 0};
     });
-    const clear = frame.findByName('cover.open')!, cover = frame.findByName('cover.dropped')!;
-    const chalk = [0, 3, 4, 5, 8, 10].map(n => ({ n, node: frame.findByName('chalk.' + (n || 'blank'))! }));
+    const cover = frame.findByName('cover.dropped')!;
     const coverMark = group(root, 'covered.tick', 0, 1.271, .018);
     make(coverMark, 'short', 'box', '#fff5d8', -.06, 0, 0, .034, .14, .01).setLocalEulerAngles(0, 0, 43);
     make(coverMark, 'long', 'box', '#fff5d8', .036, .047, 0, .034, .245, .01).setLocalEulerAngles(0, 0, -35);
     coverMark.enabled = false;
     let time = 0, big = 0, tug = 0, gust = 0, strong = false, closed = false;
-    let marks: readonly number[] = [], hints = false, tally = 0;
+    let marks: readonly number[] = [], hints = false;
     const seated = new Set([1, 2, 3]);
     function refreshMarks() {
         cast.friends.forEach((friend, i) => {
@@ -161,11 +160,10 @@ export async function createStage(shell: Shell) {
         coverMark.enabled = cover.enabled && marks.includes(0);
     }
     function show(n: number, covered: boolean) {
+        if (closed) return;
         // Five stays visible after the hopper parks. Trials retain the accepted tally.
-        tally = n === 6 ? 5 : n;
-        clear.enabled = !covered;
-        cover.enabled = covered;
-        for (const entry of chalk) entry.node.enabled = entry.n === tally;
+        const chalk = n >= 10 ? 10 : n >= 8 ? 8 : n >= 5 ? 5 : n === 4 || n === 3 ? n : 'blank';
+        showRoostState(frame, covered ? 'dropped' : 'open', chalk);
         refreshMarks();
     }
     function tick(dt: number) {
@@ -181,7 +179,7 @@ export async function createStage(shell: Shell) {
         }
         if (big) {
             big = Math.max(0, big - dt);
-            clapper.setLocalPosition(home.x - .124 * Math.sin(big * Math.PI * 3) * big, home.y, home.z);
+            if (!big) setRoostChime(frame, false);
         }
         for (const item of bells) {
             if (!item.swing) continue;
@@ -193,7 +191,6 @@ export async function createStage(shell: Shell) {
     root.enabled = true;
     show(0, false);
     tick(0);
-    const scratch = camera.getPosition().clone();
     const matrix = camera.getWorldTransform().clone(), view = matrix.clone();
     return {
         standins: cast.standins, temporary: !released,
@@ -217,13 +214,16 @@ export async function createStage(shell: Shell) {
             refreshMarks();
         },
         bell(n: number) {
-            if (n === 0) big = 1;
-            else { bells[n - 1].swing = 1; tug = .55; }
+            if (closed) return;
+            if (n === 0) {
+                setRoostChime(frame, true);
+                big = .25;
+            } else { bells[n - 1].swing = 1; tug = .55; }
         },
         jolt(harder: boolean) { strong = harder; gust = 1; },
         gesture: rafi.gesture,
         drawing(visible: boolean) { sheet.enabled = visible; },
-        whistle(visible: boolean) { whistle.enabled = visible; },
+        whistle(visible: boolean) { if (!closed) whistle.enabled = visible; },
         point(key: Target): Point {
             if (typeof key === 'number') return key === 0 ? [0, 1.24, -.02] : cast.friends[key - 1].centre;
             switch (key) {
@@ -245,7 +245,7 @@ export async function createStage(shell: Shell) {
         project(point: Point3) {
             // Use the live transform. The engine caches worldToScreen until prerender,
             // after the controller has already moved the camera and aligned the buttons.
-            const {x, y, z} = scratch.set(...point);
+            const [x, y, z] = point;
             const m = matrix.mul2(camera.camera!.projectionMatrix, view.copy(camera.getWorldTransform()).invert()).data;
             const w = m[3] * x + m[7] * y + m[11] * z + m[15];
             if (w <= 0) return {x: -1, y: -1, visible: false};
@@ -261,9 +261,9 @@ export async function createStage(shell: Shell) {
             closed = true;
             for (const friend of cast.friends) friend.dispose();
             if (released) {
-                show(0, false);
+                showRoostState(frame, 'open', 'blank');
                 whistle.enabled = true;
-                clapper.setLocalPosition(home);
+                setRoostChime(frame, false);
                 for (const item of bells) item.bell.setLocalRotation(item.home);
             }
             restore();

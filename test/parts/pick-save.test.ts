@@ -17,6 +17,24 @@ const choice = {
 } as const;
 
 describe('player checkpoints', () => {
+    it('lets the roost read the saved bank reply without a second copy or a second write', async () => {
+        const store = memoryStore();
+        const save = await open(store);
+        const legacy = { metRafi: true, reply: '2.16' };
+        await save.setSection('wayIn', legacy);
+        expect(save.section('wayIn')).toEqual(legacy);
+        for (const [choice, line] of [['help', '2.14'], ['many', '2.15'], ['where', '2.16'], [null, null]]) {
+            const bankReply = { status: choice ? 'answered' : 'silent', choice };
+            await save.setSection('way-in', { rafiMet: true, bankReply });
+            const loaded = await open(store);
+            expect(loaded.section('wayIn')).toEqual({ metRafi: true, reply: line });
+            expect(loaded.section('way-in')).toEqual({ rafiMet: true, bankReply });
+            expect(loaded.current().sections.wayIn).toEqual(legacy);
+        }
+        await save.startOver();
+        expect(save.section('wayIn')).toBeUndefined();
+    });
+
     it('reopens at the dock before the roost and uses saved island footing from the roost onward', () => {
         const saved = { place: 'part.island', x: 7, y: 2, z: -4, yaw: 22 };
         for (const part of ['way-in', 'town']) {

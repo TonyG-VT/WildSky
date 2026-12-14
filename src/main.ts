@@ -41,7 +41,7 @@ import { mountStart } from './ui/start.ts';
 import { mountSoundOn } from './ui/sound-on.ts';
 import { musicArea } from './audio/music-places.ts';
 import { lineFor, words, type WordId } from './ui/words.ts';
-import { screenClipUrls, storyVoices, storyVoiceSource } from './ui/story-voices.ts';
+import { bindStoryCaptions, screenClipUrls, storyVoices, storyVoiceSource } from './ui/story-voices.ts';
 import { confirmRestart } from './parts/ending.ts';
 import { storyPart } from './parts/card.ts';
 
@@ -197,6 +197,7 @@ async function start(): Promise<void> {
     });
     sound.onRunning(() => { if (hidden() && document.visibilityState === 'visible') clock.resume(HIDDEN_PAUSE); });
     const captions = mountCaptions({ clock, voice: storyVoiceSource(sound.voice), settings, onError });
+    bindStoryCaptions(captions, sound.voice);
     const places = createPlaces(onError);
     places.add({ id: START_PLACE, menu: false });
     const safeSpots = createSafeSpots(() => save.safeSpot());

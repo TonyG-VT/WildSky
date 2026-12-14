@@ -9,7 +9,8 @@ import { createEvents } from '../../src/core/events.ts';
 import { createSettings } from '../../src/core/settings.ts';
 import type { Shell } from '../../src/game/shell.ts';
 import { nameCards, nameChoices, replyChoices, sayStory, tasselButton } from '../../src/ui/story-controls.ts';
-import { combineVoices, screenClipUrls, storyVoices, storyVoiceSource, voiceLookup } from '../../src/ui/story-voices.ts';
+import { bindStoryCaptions, combineVoices, screenClipUrls, storyVoices, storyVoiceSource, voiceLookup } from '../../src/ui/story-voices.ts';
+import opening from '../../content/voice/index.json';
 import screen from '../../content/voice/screen/index.json';
 import story from '../../content/voice/story/index.json';
 
@@ -17,7 +18,8 @@ describe('one voice index', () => {
     it('resolves every approved clip and keeps the nine recorded names alongside the cast', () => {
         const { index, fileUrl } = storyVoices;
         expect(checkVoiceIndex(index)).toEqual([]);
-        expect(Object.keys(index.lines).sort()).toEqual([...new Set([...Object.keys(screen.lines), ...Object.keys(story.lines)])].sort());
+        const approved = opening.standIn === false ? Object.keys(opening.lines) : [];
+        expect(Object.keys(index.lines).sort()).toEqual([...new Set([...Object.keys(screen.lines), ...approved, ...Object.keys(story.lines)])].sort());
         expect(screenClipUrls).toHaveLength(Object.keys(screen.clips).length);
         for (const file of Object.keys(index.clips)) expect(fileUrl(file), file).toBeTruthy();
         expect(nameCards(null)).toHaveLength(9);
@@ -29,6 +31,55 @@ describe('one voice index', () => {
         }
         expect(nameCards('name-9')[0].text).toBe('Ivy');
         expect(nameCards('bogus')).toEqual(nameCards(null));
+    });
+
+    it('leaves out the stand-in cast and resolves the 28 dock and bank recordings when delivered', () => {
+        const { index, fileUrl } = storyVoices;
+        if (opening.standIn !== false) {
+            expect(Object.keys(index.clips).some(file => file.startsWith('clips/'))).toBe(false);
+            expect(fileUrl(Object.keys(opening.clips)[0])).toBeUndefined();
+            return;
+        }
+        const ids = (name: string, start: number, count: number) =>
+            Array.from({ length: count }, (_, i) => name + '-' + String(start + i).padStart(4, '0'));
+        const dock = [...ids('gale', 27, 6), ...ids('tassel', 15, 10), ...ids('rafi', 1, 8),
+            ...ids('you', 8, 3), 'mara-0003'];
+        for (const id of dock) {
+            const take = pickClip(index, id, 'early', {}, 0, 'look-1');
+            expect('file' in take && fileUrl(take.file), id).toBeTruthy();
+        }
+        expect(index.lines['you-0008'].speaker).toBe('child');
+    });
+
+    it('accepts aliases of one recording and keeps counted numbers apart from questions', () => {
+        const take = (f: string) => ({ speaker: 'child', levels: { early: { clips: [{ f }] } } });
+        const sample: VoiceIndex = {
+            schema: storyVoices.index.schema, numbers: {},
+            clips: {
+                count: { d: 1, w: [['Three.', 'three', 0, 1, 0, 1, 0, 5]] },
+                question: { d: 1, w: [['Three?', 'three', 0, 1, 0, 1, 0, 5]] },
+            },
+            lines: { '4.06.n3': take('count'), '4.26.n3': take('count'), '4.08.n3': take('question') },
+        };
+        const bank = combineVoices({ '': sample });
+        expect(pickClip(bank, '4.26.n3', 'early', {})).toEqual({ file: 'count' });
+        const find = voiceLookup(bank), local = { id: 'roost.4.06.0.3', speaker: 'boy' };
+        expect(find({ ...local, text: 'Three.' })).toBe('4.06.n3');
+        expect(find({ ...local, text: 'Three?' })).toBe('4.08.n3');
+        expect(find({ ...local, text: 'Three!' })).toBeNull();
+    });
+
+    it('requires the right catalog ID when identical words have different performances', () => {
+        const take = (f: string) => ({ speaker: 'tassel', levels: { early: { clips: [{ f }] } } });
+        const clip = { d: 1, w: [["You count. I'll point.", "you", 0, 1, 0, 1, 0, 3]] } as const;
+        const find = voiceLookup({
+            schema: storyVoices.index.schema, numbers: {}, clips: { a: clip, b: clip },
+            lines: { '4.T12': take('a'), '6.T46': take('b') },
+        });
+        const hint = { speaker: 'tassel', text: "You count. I'll point." };
+        expect(find({ ...hint, id: 'tassel-0039' })).toBe('4.T12');
+        expect(find({ ...hint, id: 'tassel-0094' })).toBe('6.T46');
+        expect(find({ ...hint, id: 'unrelated' })).toBeNull();
     });
 
     it('separates equal relative paths, look variants, borrowed levels and number banks', () => {
@@ -92,6 +143,7 @@ function harness(name: string | null = null) {
             frames: { onFrame(fn: () => void) { frames.add(fn); return () => frames.delete(fn); } } },
         onError: (error: string) => { throw Error(error); }
     } as unknown as Shell;
+    bindStoryCaptions(shell.captions, sound.voice);
     return { shell, heard, clock, frames, element };
 }
 
@@ -104,6 +156,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('script words and button rules', () => {
+    it('finds literal captions registered by a part and forgets superseded or non-story bindings', async () => {
+        const { shell, clock, heard } = harness();
+        const id = 'visit.bea.0', text = 'Oh! Now the sack side’s too heavy.';
+        for (const [intent, words] of [['story', text], ['story', text + ' ' + text], ['name', text]]) {
+            expect(shell.captions.add({ lines: [{ id, speaker: 'bea', intent, everyLevel: { text: words } }] })).toEqual([]);
+            const done = shell.captions.say(id);
+            await flushMicrotasks();
+            await clock.stepAsync(15000);
+            await done;
+        }
+        expect(heard.map(line => line.timing)).toEqual(['voice', 'estimated', 'estimated']);
+    });
+
     it('passes the lesson numbers through the shared caption reader to the take selector', async () => {
         const { shell, clock } = harness();
         const select = vi.spyOn(shell.sound.voice, 'line');

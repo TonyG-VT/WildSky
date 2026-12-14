@@ -1,4 +1,4 @@
-// From the real Start button, through the island and all seven windmill rounds.
+// From the real Start button through each installed scene to the seventh strike.
 // Run after npm run build on Node 22.18. Optional argument: directory for 1920-wide pictures.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -103,6 +103,128 @@ async function play(tier) {
         await shot(id);
         await panel.getByRole('button', { name: 'Continue', exact: true }).click();
     }
+    const hasCard = id => page.locator(`.aw-standin[data-part="${id}"]`).isVisible();
+    async function until(label, ready, ms = 90_000) {
+        for (let t = 0; t < ms; t += 250) {
+            if (await read(ready)) return;
+            await advance(250);
+        }
+        throw Error('Did not reach ' + label);
+    }
+    async function sail() {
+        const task = async name => {
+            for (let i = 0; i < 360; i++) {
+                if (await read(() => window.__game.ferry.read()?.task) === name) return;
+                await advance(250);
+            }
+            throw Error('Ferry did not reach ' + name);
+        };
+        // The ferry lane's real two-tap replies, name selection and horn walk.
+        for (const [name, id] of [['sleep', '1.02'], ['bump', '1.17']]) {
+            await step('Ferry ' + name, async () => {
+                await task(name);
+                const reply = page.locator(`[data-ferry-reply="${id}"]`);
+                await reply.tap();
+                assert.equal(await reply.getAttribute('data-armed'), 'true');
+                for (let i = 0; i < 8; i++) await advance(250);
+                assert.equal(await read(() => window.__game.ferry.read().task), name);
+                await reply.tap();
+            });
+        }
+        await step('Choose a name', async () => {
+            await task('name');
+            assert.equal(await page.locator('[data-ferry-name]').count(), 9);
+            await page.locator('[data-ferry-name="sam"]').tap();
+        });
+        await step('Find the horn', async () => {
+            await task('horn');
+            await page.locator('[data-ferry-help]').tap();
+            for (const [key, ms] of [['d', 80 * 1000 / 60], ['w', 2600]]) {
+                await page.keyboard.down(key);
+                try {
+                    for (let t = 0; t < ms; t += 250) await advance(Math.min(250, ms - t));
+                } finally { await page.keyboard.up(key); }
+                await advance(250);
+            }
+            assert.ok(await read(() => window.__game.ferry.read().near), 'out of reach of the horn');
+            await shot('ferry');
+            if (tier === 'high') await page.keyboard.press('e');
+            else await page.locator('.ferry-walk .morning-action[data-act="horn"]').tap();
+        });
+        await step('Dock', async () => {
+            await task('dock');
+            await until('disembark', () => {
+                const state = window.__game.run.state();
+                return state.current !== 'ferry' || state.busy;
+            });
+            await here('way-in');
+        });
+    }
+    async function meetRafi() {
+        if (await hasCard('way-in')) {
+            await card('way-in');
+            return;
+        }
+        await until('Rafi replies', () => window.__game.wayIn.state().repliesOpen);
+        assert.equal(await page.locator('.aw-wayin-reply').count(), 3);
+        await shot('way-in');
+        const reply = page.locator('.aw-wayin-reply[data-choice="help"]');
+        await reply.tap();
+        assert.equal(await reply.getAttribute('data-armed'), 'true');
+        assert.equal(await read(() => window.__game.wayIn.state().save.bankReply.status), 'open');
+        for (let i = 0; i < 12; i++) await advance(250);
+        await reply.tap();
+        await until('Rafi leaving for town', () => window.__game.run.state().current === 'town');
+        const saved = await read(async () => (await window.__game.save.stored()).sections['way-in']);
+        assert.deepEqual(saved.bankReply, { status: 'answered', choice: 'help' });
+        assert.ok(saved.rafiFinished && saved.crossedGap && saved.climbedCrates && saved.slidBank);
+    }
+    async function findGearlings() {
+        const { play } = await import('../../engine-tests/staging/parts/roost/play.mjs');
+        // The hunt has many separate beats. Time each one, with a continuous
+        // walk between sites and the same persisted lesson checks as its own proof.
+        let at = performance.now();
+        const tick = async ms => {
+            await advance(ms);
+            await read(() => window.__game.save.settled());
+            assert.ok(performance.now() - at <= stepLimit, 'roost beat over 60 seconds');
+        };
+        const beat = async name => {
+            await check();
+            await shot('roost-' + name);
+            const elapsed = performance.now() - at;
+            assert.ok(elapsed <= stepLimit, 'roost ' + name + ' over 60 seconds');
+            console.log(tier, 'Roost', name, (elapsed / 1000).toFixed(2) + 's');
+            at = performance.now();
+        };
+        const report = await play(page, tick, beat, { walk: true });
+        await here('bakery-1');
+        await check();
+        assert.ok(performance.now() - at <= stepLimit, 'roost handoff over 60 seconds');
+        console.log(tier, 'Roost', (report.elapsedMs / 60000).toFixed(2), 'game minutes');
+    }
+    async function bakery(bot) {
+        await step('Plum and the cold oven', async () => {
+            assert.equal(await read(() => window.__game.place()), 'part.island');
+            await bot.walk(-17.5, 3.95);
+            await until('Plum directing the boy uphill', () => window.__game.morning.read().nextPlace?.id === 'mill-1');
+            await shot('bakery-1');
+        });
+        await step('Bakery yard and village lane', async () => {
+            for (const [x,z] of [[-17.2,0],[-14.2,-5.8],[-22,-8.5],[-28,-11.5],[-34.4,-14.2],[-56,-14.2]]) {
+                await bot.walk(x, z);
+            }
+        });
+        await step('Hill to the scaffold', async () => {
+            for (const [x,z] of [[-66.8,-22.2],[-69.7,-24.6],[-72,-29],[-75,-32.7],[-82.8,-37.4],[-88.5,-40.7],[-92.8,-45.8]]) {
+                if (await read(() => window.__game.run.state().current !== 'bakery-1')) break;
+                await bot.walk(x, z);
+            }
+            await until('Mara at the scaffold', () => window.__game.run.state().current === 'mill-1');
+            await here('mill-1');
+            assert.equal(await read(() => window.__game.save.read().sections['bakery-1'].stage), 'done');
+        });
+    }
 
     try {
         await step('Title', async () => {
@@ -127,7 +249,10 @@ async function play(tier) {
             assert.equal(await read(() => window.__game.save.read().look), 'look-1');
             assert.equal(await page.locator('.aw-standin[data-part="pick"]').count(), 0);
         });
-        await step('Ferry', async () => { await card('ferry'); await here('way-in'); });
+        if (await hasCard('ferry')) {
+            await step('Ferry', async () => { await card('ferry'); await here('way-in'); });
+        } else await sail();
+        const wayIn = await read(() => !!window.__game.wayIn?.state().active);
         await step('Dock gap, crates and bank', async () => {
             assert.equal(await read(() => window.__game.morning.read().nextPlace.id), 'town');
             generation = await read(() => window.__game.morning.read().generation);
@@ -157,8 +282,9 @@ async function play(tier) {
                     const { x, mode, mantle, arrived } = await read(() => {
                         const m = window.__game.morning.read().movement.child;
                         return { x: m.position[0], mode: m.mode,
-                            mantle: !!document.querySelector('.morning-action[data-act="mantle"]:not([hidden])'),
-                            arrived: !!document.querySelector('.aw-standin[data-part="way-in"]:not([hidden])') };
+                            mantle: !!document.querySelector('.morning-action[data-act="mantle"]:not([hidden]), .morning-key[data-for="mantle"]:not([hidden])'),
+                            arrived: window.__game.wayIn?.state().save?.rafiMet ||
+                                !!document.querySelector('.aw-standin[data-part="way-in"]:not([hidden])') };
                     });
                     if (arrived) break;
                     if (x <= 21.45 && !jumped) {
@@ -176,11 +302,13 @@ async function play(tier) {
                 await keys.up('Shift');
             }
             assert.ok(jumped && climbed > 0, 'did not run, jump and climb');
-            assert.ok(await page.locator('.aw-standin[data-part="way-in"]').isVisible(), 'never reached Rafi');
+            if (wayIn) {
+                assert.ok(climbed >= 3 && await read(() => window.__game.wayIn.state().save.rafiMet), 'never reached Rafi');
+            } else assert.ok(await hasCard('way-in'), 'never reached Rafi');
         });
         await step('Rafi', async () => {
             bank = await read(() => window.__game.morning.read().movement.child.position);
-            await card('way-in');
+            await meetRafi();
             await here('town');
         });
         await step('Town', async () => {
@@ -197,24 +325,36 @@ async function play(tier) {
             } finally { await page.keyboard.up('w'); }
             await here('roost');
         });
-        await step('Roost', async () => { await card('roost'); await here('bakery-1'); });
-        await step('Bakery', async () => { await card('bakery-1'); await here('mill-1'); });
-        // Use the same tablet viewport and real controls as the existing morning visit test.
-        await step('To the rack', async () => {
-            assert.equal(await read(() => window.__game.morning.read().generation), generation);
-            assert.deepEqual(await read(() => window.__game.morning.read().followers.map(friend => friend.id)),
-                ['crawler', 'tractor', 'lift', 'grabber']);
-            await page.setViewportSize({ width: 1024, height: 768 });
-            await advance(500);
-            await bot.walk(-97.55, -49.5);
-            await bot.walk(-97.55, -42.1);
-        });
-        await bot.mill('alone', { clockEnding: true, step });
+        if (await hasCard('roost')) {
+            await step('Roost', async () => { await card('roost'); await here('bakery-1'); });
+        } else await findGearlings();
+        if (await hasCard('bakery-1')) {
+            await step('Bakery', async () => { await card('bakery-1'); await here('mill-1'); });
+        } else await bakery(bot);
+        assert.equal(await read(() => window.__game.morning.read().generation), generation);
+        const newMill = await read(() => !!window.__game.mill?.read());
+        if (newMill) {
+            const { playMill } = await import('../../test/browser/part-mill-1-inputs.mjs');
+            await playMill(page, { step });
+        } else {
+            // The older visit uses the tablet viewport and its own seven rounds.
+            await step('To the rack', async () => {
+                assert.deepEqual(await read(() => window.__game.morning.read().followers.map(friend => friend.id)),
+                    ['crawler', 'tractor', 'lift', 'grabber']);
+                await page.setViewportSize({ width: 1024, height: 768 });
+                await advance(500);
+                await bot.walk(-97.55, -49.5);
+                await bot.walk(-97.55, -42.1);
+            });
+            await bot.mill('alone', { clockEnding: true, step });
+            await step('Six strikes before the seventh', async () => {
+                await read(() => window.__game.save.settled());
+                await advance(7000);
+                assert.equal(await read(() => window.__game.morning.read().bellCount), 6);
+                await advance(500);
+            });
+        }
         await step('Seven strikes and end save', async () => {
-            await read(() => window.__game.save.settled());
-            await advance(7000);
-            assert.equal(await read(() => window.__game.morning.read().bellCount), 6);
-            await advance(500);
             await page.locator('.aw-ending').waitFor();
             const save = await read(async () => {
                 const g = window.__game;
@@ -223,8 +363,18 @@ async function play(tier) {
             });
             assert.deepEqual(save.sections.run.done, order);
             assert.equal(save.sections.run.current, null);
-            assert.equal(save.sections['mill-morning'].hands.phase, 'done');
-            assert.equal(save.sections['mill-morning'].strikes, 7);
+            if (newMill) {
+                const mill = save.sections['mill-1'];
+                assert.equal(mill.phase, 'done');
+                assert.equal(mill.strokes, 7);
+                assert.equal(mill.braces, 3);
+                assert.equal(mill.bars, 3);
+                assert.equal(mill.branch, true);
+                assert.equal(mill.beads, 10);
+            } else {
+                assert.equal(save.sections['mill-morning'].hands.phase, 'done');
+                assert.equal(save.sections['mill-morning'].strikes, 7);
+            }
             assert.equal(save.place, 'demo-end');
             assert.equal(save.look, 'look-1');
             assert.ok(save.docked && save.ended);
@@ -252,6 +402,7 @@ async function play(tier) {
             await page.locator('.aw-restart').getByRole('button', { name: 'Start over' }).click();
             await here('ferry');
             assert.equal(await read(() => window.__game.save.read().sections['mill-morning']), undefined);
+            assert.equal(await read(() => window.__game.save.read().sections['mill-1']), undefined);
             assert.equal(await read(() => window.__game.save.read().ended), false);
         });
     } catch (error) {

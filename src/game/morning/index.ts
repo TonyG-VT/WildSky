@@ -5,7 +5,7 @@ import { musicArea } from '../../audio/music-places.ts';
 import { sayFirstGroup } from '../../ui/say-first.ts';
 import type { Shell } from '../shell.ts';
 import type { morningScene } from './scene.ts';
-import { CREW, type FollowerId, type MorningEntry, type StoryIsland, type StoryMode } from './story.ts';
+import { CREW, type FollowerId, type Machine, type MorningEntry, type StoryIsland, type StoryMode } from './story.ts';
 import { el } from '../../ui/dom.ts';
 import type { Ledger, VisitId } from './adapter.ts';
 import words from './lines.json';
@@ -158,7 +158,17 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
             else if (!scene) await open('mill-morning', walkEntry, 'walk');
             if (continuing && scene) {
                 const here = scene.standing();
-                if (here.facing !== entry.facing) scene.place(here.position, entry.facing);
+                // A temporary bakery card has no uphill walk. The real mill
+                // calls walk at the apron only when the boy has not reached it.
+                if (part === 'mill-1') scene.place(entry.position, entry.facing);
+                else if (here.facing !== entry.facing) scene.place(here.position, entry.facing);
+            }
+            if (part === 'bakery-1' && scene?.stage) {
+                const loan = shell.save.section('roostStory') as { whistle?: boolean; workers?: string[] } | undefined;
+                if (loan?.whistle && Array.isArray(loan.workers)) {
+                    const workers = loan.workers.filter((id): id is Machine => CREW.some(machine => machine === id));
+                    await scene.stage.setFollowers(workers);
+                }
             }
         },
         hint(text) { scene?.hint(text); },

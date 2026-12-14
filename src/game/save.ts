@@ -33,8 +33,24 @@ const sectionReaders: SectionReaders = {
     ...(readRoost ? { roost: readRoost } : {})
 };
 
-export function openPlayerSave(store: SaveStore, onError: (message: string) => void) {
-    return openKeeper(store, { onError, sectionReaders });
+export async function openPlayerSave(store: SaveStore, onError: (message: string) => void): Promise<SaveKeeper> {
+    const keeper = await openKeeper(store, { onError, sectionReaders });
+    // The roost's first release reads wayIn.reply as a script line id. Derive
+    // that view from the committed bank choice, including a silent departure.
+    // Never duplicate the answer on disk or carry it across a player reset.
+    const section = keeper.section;
+    keeper.section = owner => {
+        if (owner === 'wayIn') {
+            const bank = section('way-in');
+            if (isRecord(bank) && isRecord(bank.bankReply)) {
+                const choice = bank.bankReply.status === 'answered' ? bank.bankReply.choice : null;
+                const reply = choice === 'help' ? '2.14' : choice === 'many' ? '2.15' : choice === 'where' ? '2.16' : null;
+                return { metRafi: bank.rafiMet === true, reply };
+            }
+        }
+        return section(owner);
+    };
+    return keeper;
 }
 
 export async function openPlayerStore(inMemory: boolean, factory?: IDBFactory, onBlocked?: () => void): Promise<SaveStore> {

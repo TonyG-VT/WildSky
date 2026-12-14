@@ -61,7 +61,10 @@ export function createPlacesDriver(shell: Shell, parts: ReadonlyMap<string, Part
         async startPart(id, run: RunPartHandle) {
             const part = parts.get(id);
             if (!part) throw new Error(`story-run: no part registered for "${id}"`);
-            island?.setPart?.(id, !run.continued, run.resumed ? resumedWalk(id, shell.save.safeSpot()) : undefined);
+            // A scene with its own stops also knows which station to resume at
+            // (Rafi's open replies, the roost board, or the current mill tool).
+            const fallback = run.resumed && !part.ownsNextPlace ? resumedWalk(id, shell.save.safeSpot()) : undefined;
+            island?.setPart?.(id, !run.continued, fallback);
             publishFromRun(null);
             partManagesNext = id === 'pick' || id === 'ferry' || Boolean(part.ownsNextPlace);
             const off = onNextPlaceChange((place) => {
@@ -70,6 +73,9 @@ export function createPlacesDriver(shell: Shell, parts: ReadonlyMap<string, Part
                 }
             });
             try {
+                // The mill stages its own workers. Hand the four identities off
+                // before their work poses appear so no road copies remain.
+                if (id === 'mill-1' && run.continued) await island?.stage()?.setFollowers([]);
                 await part.start(run);
             } catch (err) {
                 partManagesNext = false;

@@ -12,12 +12,12 @@
 // it (holdPicture).
 import type { AppBase, Entity, GraphicsDevice, Layer, MeshInstance, RenderComponent } from 'playcanvas';
 import type { ShellStage } from '../game/shell.ts';
-import { leftSome, linkedFirst } from './pipelines.ts';
+import { leftSome, linkedFirst, paceLook } from './pipelines.ts';
 
 /** A batch that took less than this makes the next one twice as big; one that took twice this, half as big. */
-const QUICK_MS = 20;
+const QUICK_MS = 16;
 /** No batch is bigger: one new shader after the other takes the page a moment each, however quick the last batch was. */
-const MOST_KINDS = 16;
+const MOST_KINDS = 10;
 /** A slow chip builds the rest when the place is shown, as it would have without this. */
 const MOST_MS = 60_000;
 
@@ -85,9 +85,11 @@ export async function firstLook(stage: ShellStage, roots: readonly Entity[], sha
         if (!batch.length) return;
         from = performance.now();
         takeBack = showKinds(batch);
+        paceLook(device, true);
         batch = [];
     };
     const drawn = () => {
+        paceLook(device, false);
         takeBack?.();
         takeBack = undefined;
     };
@@ -104,7 +106,7 @@ export async function firstLook(stage: ShellStage, roots: readonly Entity[], sha
                 free = end;
                 longest = Math.max(longest, took);
                 if (again) return;
-                if (took < QUICK_MS) size = Math.min(MOST_KINDS, size * 2);
+                if (took < QUICK_MS) size = Math.min(whole ? MOST_KINDS : 22, size * 2);
                 else if (took > QUICK_MS * 2) size = Math.max(1, size >> 1);
             });
             // The next batch goes in while this one is being built, or every second frame would stand idle. A third never waits.
@@ -122,6 +124,7 @@ export async function firstLook(stage: ShellStage, roots: readonly Entity[], sha
         linkedMs = Math.round(performance.now() - start);
         done = await show(true);
     } finally {
+        paceLook(device, false);
         app.off('prerender', put);
         app.off('postrender', drawn);
     }

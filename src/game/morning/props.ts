@@ -1,3 +1,4 @@
+import { breathe } from '../../stage/slices.ts';
 import {
     Asset,
     Color,
@@ -233,7 +234,9 @@ export function containerFor(app: AppBase, url: string): Promise<ContainerResour
             });
             app.assets.load(asset);
         }));
-        opened = loaded.catch(() => cache.delete(url));
+        // Start the next file in a new task, after the current file's callers
+        // have had a chance to attach it. Keep the original material order.
+        opened = loaded.then(breathe, () => cache.delete(url));
         cache.set(url, loaded);
     }
     return loaded;
@@ -262,6 +265,7 @@ export function containersAhead(app: AppBase, urls: readonly string[], later: re
 }
 export async function loadModel(app: AppBase, url: string, tier: TierId): Promise<Entity> {
     const container = await containerFor(app, url);
+    await breathe();
     applyWorldAnisotropy(container, tier, app.graphicsDevice.maxAnisotropy);
     const root = container.instantiateRenderEntity();
     for (const c of root.findComponents('render') as RenderComponent[]) {

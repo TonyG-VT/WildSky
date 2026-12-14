@@ -25,9 +25,11 @@ import { bindHavenWater, useRiverStones } from './haven-water.ts';
 import { Plants } from './plants.ts';
 import { springTreeGrowth, type GrowthNode } from './spring-tree.ts';
 import { markersForTier } from './terrain-markers.ts';
-import { createPorchMask, filterPorchTurf } from './porch-mask.mjs';
+import { plantAside } from '../../../src/game/morning/grass-aside.ts';
+import { inSlices } from '../../../src/stage/slices.ts';
+import { firstLook } from '../../../src/stage/first-look.ts';
 import { applyIslandLook } from './island-look.mjs';
-import { groundDataOf, Grass } from '../../../src/world/grass/index.ts';
+import { groundDataOf, Grass, GRASS_TIERS } from '../../../src/world/grass/index.ts';
 import { installHavenGL } from '../../../src/game/morning/haven-gl.mjs';
 import { ferryMotion, FERRY, BOARD_MARKS, HORN_PULL_DIRECTION, ferryBoard } from '../src/ferry.mjs';
 import { HILL, MILL, TOWER, BEA } from '../src/layout.mjs';
@@ -119,10 +121,20 @@ async function main(): Promise<void> {
     hook['info'] = { deviceType: device.deviceType, isWebGPU: !!device.isWebGPU, tier, still, hidden: [...hidden] };
 
     // ------------------------------------------------------------------------------ the light and the air
-    const sky: Sky = await createSky(stage, clock, {
+    const coverOpening = q.get('opening') === '1' && q.get('walk') !== '1';
+    const mount = () => createSky(stage, clock, {
         tier, timeOfDay: startTime, frame: q.get('frame') !== '0', cloudShadows: cloudsArg !== 'none',
         cloudShadeRepeat: /^x\d+$/.test(cloudsArg ?? '') ? Number(cloudsArg!.slice(1)) : 1, onError: (m) => errors.push(m)
     });
+    // The first show bakes the sky light. Wait for its programs and re-bake the real
+    // atlas just as mountGame does. A placeholder must never supply the final light.
+    const sky: Sky = coverOpening ? await pipelinesAside(stage, async () => {
+        const first = await mount();
+        first.show();
+        first.hide();
+        return first;
+    }, { passes: true, smooth: true }) : await mount();
+    if (coverOpening) sky.light.remake();
     if (timeName) sky.setTime(timeName);
     if (cloudsArg === '0') sky.setCloudShadows(false);
     sky.show();
@@ -131,7 +143,6 @@ async function main(): Promise<void> {
 
     // Loading each model into the active camera builds shaders for incomplete scenery.
     // Keep only the UI layer until the opening materials, shadows and lighting are final.
-    const coverOpening = q.get('opening') === '1' && q.get('walk') !== '1';
     const drawnLayers = cam.camera!.layers.slice();
     if (coverOpening) cam.camera!.layers = [4];
 
@@ -191,6 +202,7 @@ async function main(): Promise<void> {
     for (const [id, bp] of Object.entries((layout as { built_pieces: Record<string, { drawn?: Drawn }> }).built_pieces)) {
         const d = bp.drawn;
         if (!d) continue;
+        if (coverOpening) await stage.frames.nextFrame();
         const t0 = performance.now();
         const file = tier === 'low' && d.low ? d.low : d.high;
         const original = '/engine-tests/greybox/' + file;
@@ -331,13 +343,9 @@ async function main(): Promise<void> {
     const islandLook = applyIslandLook(island, grass, colours);
     if (grass) {
         const t0 = performance.now();
-        const porchMask = createPorchMask(porches);
-        let removed = 0;
-        const result = grass.plant(surfaces, { filterPlanted(raw) {
-            const kept = filterPorchTurf(raw, porchMask, { animatedMargin: true });
-            removed += raw.blades - kept.blades;
-            return kept;
-        } });
+        const planted = await plantAside({ surfaces, porches, tier: GRASS_TIERS[tier], seed: 1, reportRemoved: true });
+        const removed = planted.reduce((n, ground) => n + (ground.removed ?? 0), 0);
+        const result = await inSlices(grass.plantSteps(surfaces, { planted }));
         grass.followSun(sky.sun);
         hook['grassPlant'] = { ms: Math.round(performance.now() - t0), blades: result.map(r => r.blades), porchBladesRemoved: removed, ...islandLook };
     }
@@ -880,10 +888,34 @@ async function main(): Promise<void> {
     } else {
         (hook['shot'] as (n: string) => boolean)('eye-roost');
     }
-    if (coverOpening) cam.camera!.layers = drawnLayers;
-    const warm = coverOpening && !(graphics === 'webgl2' && tier === 'high')
-        ? await pipelinesAside(stage, () => stage.warmUp(), { covers: true, smooth: true })
-        : await stage.warmUp();
+    const warm = coverOpening ? await pipelinesAside(stage, async () => {
+        // Rehearse a few real surfaces per frame, without reparenting entities or touching layer order.
+        const roots = [haven, ferry, ...installed.values()];
+        const meshes = roots.flatMap(meshesOf);
+        const visible = new Set<MeshInstance>();
+        const hide = () => {
+            for (const mi of meshes) if (mi.visible) {
+                visible.add(mi);
+                mi.visible = false;
+            }
+        };
+        const restore = () => {
+            for (const mi of visible) mi.visible = true;
+            visible.clear();
+        };
+        cam.camera!.layers = drawnLayers;
+        app.on('prerender', hide);
+        // firstLook restores each batch at postrender. Restore the rest afterwards.
+        app.on('frameend', restore);
+        try {
+            await firstLook(stage, roots);
+        } finally {
+            app.off('prerender', hide);
+            app.off('frameend', restore);
+            restore();
+        }
+        return stage.warmUp();
+    }, { covers: true, smooth: true }) : await stage.warmUp();
     hook['warmup'] = { ms: Math.round((warm as unknown as { ms?: number }).ms ?? 0) };
     plants?.showAllForWarmup(false);
     if (q.get('walk') === '1') {

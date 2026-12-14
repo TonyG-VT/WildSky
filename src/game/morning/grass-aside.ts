@@ -1,12 +1,16 @@
 // Planting the town's grass takes the page half a second, so a worker does it. When the worker can't, the page does.
-import type { PlantResult } from '../../world/grass/plant.ts';
 import { plantAll, type Ask } from './grass-planting.ts';
 
-export async function plantAside(ask: Ask): Promise<PlantResult[]> {
-    const worker = new Worker(new URL('./grass-worker.ts', import.meta.url), { type: 'module' });
+export async function plantAside(ask: Ask): Promise<ReturnType<typeof plantAll>> {
+    let worker: Worker;
     try {
-        return await new Promise<PlantResult[]>((done, failed) => {
-            worker.onmessage = ({ data }: MessageEvent<PlantResult[]>) => done(data);
+        worker = new Worker(new URL('./grass-worker.ts', import.meta.url), { type: 'module' });
+    } catch {
+        return plantAll(ask);
+    }
+    try {
+        return await new Promise<ReturnType<typeof plantAll>>((done, failed) => {
+            worker.onmessage = ({ data }: MessageEvent<ReturnType<typeof plantAll>>) => done(data);
             worker.onerror = failed;
             worker.postMessage(ask);
         });

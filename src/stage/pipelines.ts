@@ -64,7 +64,12 @@ interface Links extends Inside {
 interface Waiting { readonly stand: object; readonly key: string; readonly here: () => object; readonly built: Promise<void> }
 interface Aside { readonly building: Set<Waiting>; readonly users: Set<How> }
 /** WebGL2: for each one that waits, the shaders asked for since it began; and the last frame that left some to the next (`smooth`). */
-interface Linking { readonly users: Map<Set<Shader>, How>; full: number }
+interface Linking { readonly users: Map<Set<Shader>, How>; full: number; paced?: boolean }
+/** Only firstLook waits for completion between small batches of draws. */
+export function paceLook(device: GraphicsDevice, active: boolean): void {
+    const links = linking.get(device);
+    if (links) links.paced = active;
+}
 
 /** A chip that isn't done by then builds the rest on the spot, as it would have without this. */
 const MOST_MS = 60_000;
@@ -161,14 +166,14 @@ export const leftSome = (device: GraphicsDevice): boolean => linking.get(device)
 
 /** Until a shader is linked, what needs it isn't drawn. In the last frame before this resolves everything is. */
 async function linkedAside<T>({ device, frames }: Stage, work: () => Promise<T>, how: How): Promise<T> {
-    const inside = device as unknown as Links, set = inside.setShader, asked = new Set<Shader>(), links = linking.get(device) ?? { users: new Map(), full: -1 }, { users } = links;
+    const inside = device as unknown as Links, set = inside.setShader, asked = new Set<Shader>(), links: Linking = linking.get(device) ?? { users: new Map(), full: -1 }, { users } = links;
     linking.set(device, links);
     if (!users.size) {
         const left = new Set<Shader>();
-        let frame = -1, first: number | undefined;
+        let frame = -1, fresh = 0, first: number | undefined;
         inside.setShader = (shader) => {
             if (frame !== inside.renderVersion) {
-                [frame, first] = [inside.renderVersion, undefined];
+                [frame, first, fresh] = [inside.renderVersion, undefined, 0];
                 // The engine looks at a shader again only after another one: the last one left out may be the next one drawn.
                 inside.shader = null;
             }
@@ -184,9 +189,12 @@ async function linkedAside<T>({ device, frames }: Stage, work: () => Promise<T>,
             if (links.full !== frame) {
                 inside.activateShader();
                 if (!inside.shaderValid) return;
-                inside.gl.getError();
+                // firstLook already waits for a GPU fence. A synchronous getError
+                // here waits for every earlier draw and can block the page for
+                // hundreds of milliseconds. Bound the new draws without a readback.
+                if (!links.paced) inside.gl.getError();
                 first ??= performance.now();
-                if (performance.now() - first < NEW_MS) return;
+                if (performance.now() - first < NEW_MS && (!links.paced || ++fresh <= 1)) return;
                 links.full = frame;
             }
             left.add(shader);

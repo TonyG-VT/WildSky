@@ -7,11 +7,15 @@ export interface Ask {
     surfaces: readonly GroundData[];
     tier: GrassTier;
     seed: number;
+    reportRemoved?: boolean;
     porches: Parameters<typeof createPorchMask>[0];
 }
 
-export function plantAll({ surfaces, tier, seed, porches }: Ask): PlantResult[] {
+export function plantAll({ surfaces, tier, seed, porches, reportRemoved }: Ask): (PlantResult & { removed?: number })[] {
     const mask = createPorchMask(porches);
-    return surfaces.map((ground, place) =>
-        filterPorchTurf(plantGround(ground, { tier, seed: seedOf(seed, place) }), mask, { animatedMargin: true }));
+    return surfaces.map((ground, place) => {
+        const raw = plantGround(ground, { tier, seed: seedOf(seed, place) });
+        const result = filterPorchTurf(raw, mask, { animatedMargin: true });
+        return reportRemoved ? { ...result, removed: raw.blades - result.blades } : result;
+    });
 }

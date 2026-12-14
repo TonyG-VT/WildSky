@@ -6,13 +6,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, readFileSync, statfsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, statfsSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { builtPage } from '../../../../test/browser/built-page.ts';
 import { play } from './play.mjs';
-import { review } from './review.mjs';
+import { checkVoices, review } from './review.mjs';
 
 const fps = process.argv.includes('--30') ? 30 : 24;
 const rate = 48000;
@@ -259,16 +259,7 @@ async function record(page) {
     });
     assert.ok(game.sound.started.some(cue => cue.bus === 'voice'), 'No recorded dialogue played');
     assert.ok(game.sound.started.some(cue => cue.bus === 'effects'), 'No sound effects played');
-    const local = JSON.parse(readFileSync(new URL('../../../../src/parts/roost/voices/index.json', import.meta.url), 'utf8'));
-    const heard = game.sound.started.filter(cue => cue.bus === 'voice').map(cue => cue.what);
-    const skipped = [];
-    for (const { key } of report.log) {
-        if (!local.lines[key]) continue;
-        const pos = heard.indexOf(key);
-        if (pos === -1) skipped.push(key);
-        else heard.splice(pos, 1);
-    }
-    assert.deepEqual(skipped, [], 'The mixer missed these expected recorded lines');
+    checkVoices(report.log, game.sound.started.filter(cue => cue.bus === 'voice'));
 }
 
 async function check() {

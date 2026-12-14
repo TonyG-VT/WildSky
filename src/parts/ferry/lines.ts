@@ -179,7 +179,7 @@ export function ferryLines(shell: Shell, project: Project, touch: boolean) {
         },
         update() {
             if (disposed) return;
-            if (!hint.hidden && clock.now - shownAt > 15700) hint.hidden = true;
+            if (!hint.hidden && (choices.length || clock.now - shownAt > 15700)) hint.hidden = true;
             if (savedAnswer && !current && clock.now - savedAt >= 1800) {
                 const answer = savedAnswer;
                 savedAnswer = null;

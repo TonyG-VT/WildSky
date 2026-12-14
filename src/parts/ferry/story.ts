@@ -46,7 +46,7 @@ export class Ride {
     asked = false;
     readonly spoken: string[] = [];
     private port: RidePort;
-    private steps: Step[];
+    private steps: Step[] = [];
     private reactions: string[] = [];
     private delay = 0;
     private idle = 0;
@@ -54,12 +54,17 @@ export class Ride {
     private hornReady = false;
     private toot = false;
 
-    constructor(port: RidePort, saved: string | null, controls: readonly string[] = []) {
+    constructor(port: RidePort, saved: string | null) {
         this.port = port;
         this.name = saved;
-        // The optional reader speaks the device prompts before Gale calls.
-        // Steering and the opening glide are live during both recordings.
-        this.steps = [...(controls.length ? controls : [3.5]), '1.01', 'sleep'];
+    }
+
+    // The camera signals its actual landing, including when the player
+    // steered early. Give the silent hint a beat before Gale calls.
+    land(controls: readonly string[]) {
+        if (this.task !== 'glide') return;
+        this.queue(...(controls.length ? controls : [3.5]), '1.01', 'sleep');
+        this.next();
     }
 
     private queue(...steps: Step[]) {
@@ -198,7 +203,7 @@ export class Ride {
             return;
         }
         switch (this.task) {
-            case 'glide': case 'play':
+            case 'play':
                 this.next();
                 break;
             case 'bow':

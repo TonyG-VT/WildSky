@@ -6,7 +6,7 @@ import script from '../../src/parts/ferry/lines-data.json';
 import voices from '../../src/parts/ferry/lines-voices/index.json';
 import world from '../../content/story/world.json';
 
-function board(saved: string | null = null, controls: readonly string[] = []) {
+function board(saved: string | null = null, controls: readonly string[] | null = []) {
     const action: Action = { bow: true, cabin: false, moving: false, ready: true, pull: false };
     const events: string[] = [];
     let respond: ((id: string) => void) | undefined;
@@ -20,7 +20,8 @@ function board(saved: string | null = null, controls: readonly string[] = []) {
         saveName(name) { events.push('save-' + name); },
         help(fn) { help = fn; },
         finish() { events.push('finish'); },
-    }, saved, controls);
+    }, saved);
+    if (controls) ride.land(controls);
     const advance = (n: number) => {
         for (let i = 0; i < n * 20; i++) ride.step(0.05, action);
     };
@@ -50,6 +51,7 @@ describe('Ferry ride', () => {
             names(_, accept) { accept('sam'); },
             clearChoices() {}, cue() {}, saveName() {}, help() {}, finish() {},
         }, null);
+        ride.land([]);
         for (const [id, field] of [['1.34', 'fourth'], ['1.36', 'haven'], ['1.37', 'mill']] as const) {
             for (let i = 0; i < 600 && !starts.has(id); i++) ride.step(0.05, action);
             expect(ride.line).toBe(id);
@@ -61,7 +63,12 @@ describe('Ferry ride', () => {
     });
 
     it.each([['0.09', '0.10'], ['0.11']])('reads prompts starting with %s before the greeting', (...ids) => {
-        const { wait, ride } = board(null, ids);
+        const { wait, ride, advance } = board(null, null);
+        advance(7.15);
+        expect(ride.spoken).toEqual([]);
+        ride.land(ids);
+        expect(ride.spoken).toEqual([ids[0]]);
+        ride.land(ids);
         wait('sleep');
         expect(ride.spoken).toEqual([...ids, '1.01']);
     });

@@ -94,15 +94,25 @@ try {
     await page.locator('#aw-loading').waitFor({ state: 'hidden' });
     await step(350);
     await shot('01-helm');
-    assert.equal((await read()).ui.prompts.length, touch ? 1 : 2);
+    assert.deepEqual((await read()).ui.prompts, []);
+    assert.deepEqual((await read()).spoken, []);
     if (touch && !reload) {
         await tap('.ferry-skip');
-        await step(100);
-        assert.equal((await read()).shot, 'follow');
+        await step(150);
+        assert.equal((await read()).shot, 'return');
+        assert.deepEqual((await read()).ui.prompts, []);
+    } else {
+        await step(4100);
+        await shot('02-wake');
+        assert.deepEqual((await read()).ui.prompts, []);
     }
-    await step(4100);
-    await shot('02-wake');
-    assert.equal((await read()).line, '1.01');
+    const landed = await until(s => s.shot === 'follow');
+    assert.ok(landed.time <= (touch && !reload ? 0.75 : 8));
+    assert.equal(landed.ui.prompts.length, touch ? 1 : 2);
+    await shot('02-landing');
+    await line('1.01');
+    await step(520);
+    await shot('02-morning');
     await task('sleep');
     await step(1350);
     await shot('03-reply');

@@ -56,8 +56,16 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
             async finish() {
                 if (await run.finished() === false && !closed) ride.retry();
             }
-        }, shell.save.current().name, lines.prompts());
+        }, shell.save.current().name);
         let skip = false;
+        // The walker samples at 60 Hz. Latch taps shorter than a step, as
+        // well as distance keys and Shift that needn't move the capsule.
+        const key = (event: KeyboardEvent) => {
+            if (!shell.clock.paused && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey)
+                skip = true;
+        };
+        window.addEventListener('keydown', key);
+        disposals.push(() => window.removeEventListener('keydown', key));
         const skipButton = el('button', 'ferry-skip', 'Skip');
         const skipGroup = sayFirstGroup({ reading: () => shell.settings.current().readAloud, tap: () => shell.sound.tap() });
         skipGroup.add(skipButton, { say: () => shell.sound.sayWord('ui.skip.01', 'Skip'), act: () => { skip = true; } });
@@ -139,6 +147,7 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
             }
             shot = camera.update(dt, ride, frame, skip);
             skip = false;
+            if (shot === 'follow' && ride.task === 'glide') ride.land(lines.prompts());
             skipButton.hidden = !['glide', 'haven', 'loom', 'count', 'bakery'].includes(shot);
             const grip = camera.project(actors.horn.getPosition());
             walk.horn(grip, near && ride.canPull, p => camera.project(camera.world(p)));
@@ -158,10 +167,21 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
             destroy,
             read() {
                 const { time, task, line, spoken, earlyPulls, name, gust, reveal, fourth, haven, dock, help, pull } = ride;
+                const lens = shell.stage.camera;
+                const eye = camera.world(frame.eye);
+                const direction = camera.world(frame.aim).sub(eye).normalize();
+                const [x, y, z] = frame.position;
                 return {
                     time, task, line, spoken: [...spoken], earlyPulls, name, gust, reveal, fourth, haven, dock, help, pull,
                     near, cabin, bow, open, shot, progress, position: [...frame.position], yaw: frame.yaw,
                     grounded: frame.frame.child.grounded, mode: frame.mode, ui: lines.read(),
+                    framing: {
+                        head: camera.project(camera.world([x, y + 1.27, z])),
+                        feet: camera.project(camera.world(frame.position)),
+                        eyeError: lens.getPosition().distance(eye),
+                        alignment: lens.forward.dot(direction),
+                        fovError: Math.abs(lens.camera!.fov - frame.frame.camera.fov),
+                    },
                     grip: camera.project(actors.horn.getPosition()), ship: actors.root.getPosition().toArray(),
                     effects: effects.report(),
                 };

@@ -4,6 +4,8 @@ import { lerp, lerp3, smoother, type V3 } from '../../core/sky/vec.ts';
 import { GLIDE_TIME, type Ride } from './story.ts';
 import type { FerryFrame } from './walk.ts';
 
+const RETURN_TIME = 0.30;
+
 // Keep one outgoing view behind the live captions and controls. Capture at
 // frameend, after WebGPU submits the draw and before the browser clears it.
 // The fade uses the game clock so a pause or a long frame stays in sync.
@@ -58,11 +60,19 @@ export function rideCamera(shell: Shell, ship: Entity) {
     let elapsed = 0;
     let last = '';
     let skipped = '';
+    let steeringAt: number | undefined;
     function update(dt: number, ride: Ride, walk: FerryFrame, skip: boolean) {
         const { time, stagingCue: line, dock, reveal, haven } = ride;
+        const interrupt = skip || walk.skip;
+        // Finish the remaining path on first input. Never restart the blend on
+        // a held key, stop the walker or advance the script to skip a view.
+        if (interrupt && time < GLIDE_TIME) steeringAt ??= time - dt;
+        const blend = steeringAt === undefined ? 0 :
+            Math.min(1, (time - steeringAt) / Math.min(RETURN_TIME, GLIDE_TIME - steeringAt));
+        const glide = blend >= 1 ? GLIDE_TIME : lerp(time, GLIDE_TIME, blend);
         // The island look spans the waterfall at the end of Gale's first
         // line and the windmill at the start of her next. The lines play out.
-        const view = time < GLIDE_TIME ? 'glide'
+        const view = glide < GLIDE_TIME ? 'glide'
             : line === '1.23' ? 'point'
             : line === '1.24' || line === '1.25' ? 'loom'
             : reveal >= 0 && haven < 0 ? 'count'
@@ -76,21 +86,32 @@ export function rideCamera(shell: Shell, ship: Entity) {
             skipped = '';
         }
         elapsed += dt;
-        const interrupt = skip || (walk.skip && view !== 'count');
-        if (interrupt) skipped = view;
+        if (interrupt && view !== 'glide') skipped = view;
         const previous = shot;
-        shot = skipped === view ? 'follow' : view;
-        const cut = previous !== '' && previous !== 'glide' && previous !== shot;
+        shot = skipped === view ? 'follow' : view === 'glide' && steeringAt !== undefined ? 'return' : view;
+        const cut = previous !== '' && previous !== 'glide' && previous !== 'return' && previous !== shot;
         if (transition.update(dt, cut, interrupt)) return shot;
         let eye = world(walk.eye), aim = world(walk.aim), fov = walk.frame.camera.fov;
         switch (shot) {
+            case 'return':
             case 'glide': {
-                const t = smoother(time / GLIDE_TIME);
+                const t = smoother(glide / GLIDE_TIME);
                 // Pass Gale on her right and clear the helm before descending.
-                const x = lerp(-6.35, walk.eye[0], t);
+                // On a look input swing round the child, never through him.
+                const dx = walk.aim[0] - walk.eye[0], dz = walk.aim[2] - walk.eye[2];
+                const yaw = Math.atan2(dz, dx) * smoother(blend);
+                const x = lerp(-6.35, walk.aim[0] - Math.hypot(dx, dz), t);
                 const y = lerp(4.16, walk.eye[1], smoother((t - 0.24) / 0.76));
-                eye = world([x, y, lerp(1.04, walk.eye[2], smoother((t - 0.25) / 0.75))]);
-                aim = world(lerp3([-2.5, 3.13, 0.24], walk.aim, smoother(time / 5)));
+                const z = lerp(1.04, walk.aim[2], smoother((t - 0.25) / 0.75));
+                const turn = ([px, py, pz]: V3): V3 => {
+                    const u = px - walk.aim[0], v = pz - walk.aim[2];
+                    return [
+                        walk.aim[0] + u * Math.cos(yaw) - v * Math.sin(yaw), py,
+                        walk.aim[2] + u * Math.sin(yaw) + v * Math.cos(yaw),
+                    ];
+                };
+                eye = world(turn([x, y, z]));
+                aim = world(turn(lerp3([-2.5, 3.13, 0.24], walk.aim, smoother(glide / 5))));
                 fov = lerp(51, fov, t);
                 break;
             }

@@ -1,3 +1,4 @@
+import type { StoryIsland } from '../game/morning/story.ts';
 import type { Shell } from '../game/shell.ts';
 import type { Sky } from '../world/sky/sky.ts';
 
@@ -16,7 +17,7 @@ export interface Part {
     /** True when this part sets its own stops via src/core/next-place.ts while running (e.g. morning visits). */
     readonly ownsNextPlace?: boolean;
     /** Called once at start-up: add the part's place(s), lines, voices and test hooks to the shell. */
-    setUp(shell: Shell, sky: Sky): void | Promise<void>;
+    setUp(shell: Shell, sky: Sky, island?: StoryIsland): void | Promise<void>;
     /** The run starts the part. */
     start(run: PartRun): Promise<void>;
     /** The run stops the part on every exit (normal finish, Quit to the title, or a test jump). Must be safe if already finished. */

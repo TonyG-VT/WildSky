@@ -47,13 +47,13 @@ const put = (page: Page, value: unknown): Promise<void> => page.evaluate((v) => 
 /** An opaque practice checkpoint at five. The real roost owns a separate, validated format. */
 const FIVE = { v: SAVE_VERSION, rev: 3, player: 'child-1', look: 'look-2', name: 'name-1', docked: true, place: 'shell-view', safeSpot: null, ended: false, sections: { practice: { perched: 5 } } };
 
-/** Opens the game on a stored save: a first page writes the record, then the page opens again on it. */
+/** Open the standalone visit chooser on a stored save, independently of story checkpoints. */
 async function openOn(record: unknown, init?: string): Promise<Page> {
     site = await builtPage({ browser: 'chromium' });
     const seed = await site.open('', { waitReady: true });
     await put(seed, record);
     await seed.close();
-    const page = await site.open('', init ? { init } : {});
+    const page = await site.open('?visits=1', init ? { init } : {});
     await ready(page);
     return page;
 }
@@ -61,7 +61,7 @@ async function openOn(record: unknown, init?: string): Promise<Page> {
 describe('saves that must not be written over', () => {
     it('two windows: the one that saved last wins, the other stops, says why, and Try again carries on from that save', async () => {
         const a = await openOn(FIVE);
-        const b = await site!.open('');
+        const b = await site!.open('?visits=1');
         await ready(b);
         expect(await game(a, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 5 } });
         expect(await game(b, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 5 } });
@@ -81,14 +81,14 @@ describe('saves that must not be written over', () => {
             expect(await b.evaluate(() => document.activeElement?.className)).toBe('aw-problem-again');
             expect(await game(b, '(g) => g.menu.state().open')).toBe(false);
         }
-        // A test switch left in the address must never follow a recovery action.
-        await b.evaluate(() => history.replaceState(null, '', '?fresh=1&seed=7#retry'));
+        // Recovery strips fresh but keeps the requested game mode and seed.
+        await b.evaluate(() => history.replaceState(null, '', '?fresh=1&visits=1&seed=7#retry'));
         // Try again: the page opens again on the newest save, and from then on this window saves
         await Promise.all([b.waitForEvent('load'), b.click('.aw-problem-again')]);
         await ready(b);
         expect(await game(b, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 7 } });
         expect(await game(b, '(g) => g.problem()')).toBeNull();
-        expect(new URL(b.url()).search).toBe('?seed=7');
+        expect(new URL(b.url()).search).toBe('?visits=1&seed=7');
         await b.click('.aw-start-go');
         await at(b, 'shell-view');
         await game(b, '(g) => g.save.settled()');
@@ -124,7 +124,7 @@ describe('saves that must not be written over', () => {
         await game(page, '(g) => g.save.startOver()');
         await game(page, '(g) => g.save.settled()');
         expect(await stored(page)).toEqual(FIVE);
-        await page.evaluate(() => history.replaceState(null, '', '?fresh=1#retry'));
+        await page.evaluate(() => history.replaceState(null, '', '?fresh=1&visits=1#retry'));
         await Promise.all([page.waitForEvent('load'), page.click('.aw-save-notice-again')]);
         await ready(page);
         expect(await game(page, '(g) => g.save.health().state')).toBe('ok');
@@ -139,7 +139,7 @@ describe('saves that must not be written over', () => {
 
     it('a fresh visit never opens the stored save, even through Start and New Player', async () => {
         const child = await openOn(FIVE);
-        const trial = await site!.open('?fresh=1', {
+        const trial = await site!.open('?fresh=1&visits=1', {
             init: "IDBFactory.prototype.open = function () { throw new Error('a fresh visit opened IndexedDB'); };"
         });
         await ready(trial);
@@ -222,7 +222,7 @@ describe('a place that fails to open', () => {
         // reach the app through PlayCanvas's own inspector hook, and make the stand-in place fail to open once
         const init = `globalThis[Symbol.for('playcanvas.inspector')] = { register(app) { window.__app = app; } };`;
         site = await builtPage({ browser: 'chromium' });
-        const page = await site.open('?save=memory', { init });
+        const page = await site.open('?save=memory&visits=1', { init });
         await ready(page);
         await page.evaluate(() => {
             const app = (window as unknown as { __app: { root: { findByName(n: string): object | null } } }).__app;

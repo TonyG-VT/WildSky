@@ -1,3 +1,4 @@
+import type { MorningEntry, StoryMode } from './story.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import type { Shell } from '../shell.ts';
 import { checkpointBelongsToPlayer } from '../../core/fresh-player.ts';
@@ -11,7 +12,7 @@ import { destinationOf, destinationRules } from './destination.ts';
 import { route, stops, weightPlaces, type Stop } from './route.ts';
 import { playMorning, type Morning, type Checkpoint, type Action } from './play.ts';
 import type { Ledger, VisitId } from './adapter.ts';
-import { createMorningExit } from './finish.ts';
+import { createMorningExit, notifyMorningFinish } from './finish.ts';
 import type { Haven } from './haven.ts';
 import { workshop } from './workshop.ts';
 import words from './lines.json';
@@ -37,10 +38,10 @@ const CUE_DELAY_MS: Readonly<Record<string, number>> = {
 };
 const levels = ['world', 'attention', 'strategy', 'scaffold', 'steps', 'together'];
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-export interface MorningEntry { position: [number, number, number]; facing: number }
 
-export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven: Haven, entry?: MorningEntry) {
-    const view = await workshop(shell, visit, sky, haven),
+export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven: Haven, entry?: MorningEntry, story?: StoryMode) {
+    const walking = story === 'walk' || story === 'explore';
+    const view = await workshop(shell, visit, sky, haven, story === 'explore'),
         mill = visit === 'mill-morning';
     const ui = document.createElement('section');
     ui.className = 'morning-ui';
@@ -93,7 +94,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         ),
     };
     const previous = shell.save.section(visit) as unknown as Checkpoint | undefined;
-    const saved = previous?.hands.phase === 'done' ? undefined : previous;
+    const saved = walking || previous?.hands.phase === 'done' ? undefined : previous;
     const explicitSeed = new URLSearchParams(location.search).has('seed');
     const seed =
         previous && !saved
@@ -114,8 +115,12 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     const start = mill && !saved
         ? [-2.5, view.floor(-2.5, 3.4), 3.4]
         : [sx - 0.5, saved?.hands.at === 'brake' ? 15 : view.floor(sx, sz), sz + 0.75];
-    let [x, y, z] = entry?.position ?? saved?.position ?? start;
-    let yaw = entry?.facing ?? saved?.facing ?? (mill && !saved ? -90 : 160);
+    // A saved lesson restores its own hands and footing. Exploration starts back at the
+    // finished brake and never writes a new lesson checkpoint over the completed visit.
+    const resume = story === 'explore' ? previous : saved;
+    const spawn = story === 'mill' && saved ? undefined : entry;
+    let [x, y, z] = spawn?.position ?? resume?.position ?? start;
+    let yaw = spawn?.facing ?? resume?.facing ?? (mill && !saved ? -90 : 160);
     let lastViewYaw = yaw;
     let grounded = true;
     const stepLog: { at: number; foot: number; gaitAt: number; surface: Surface; part: string }[] = [];
@@ -161,6 +166,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     // must not write itself onto the new player's save.
     const openedFor = shell.save.current().player;
     function checkpoint() {
+        if (walking) return;
         if (!checkpointBelongsToPlayer(openedFor, shell.save.current().player)) return;
         const snapshot = JSON.parse(JSON.stringify({ ...game.checkpoint(), position: [x, y, z], facing: yaw }));
         void shell.save
@@ -180,7 +186,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         const safe = view.safeSpot();
         if (!safe) return;
         const [x, y, z] = safe.position;
-        shell.save.markSafeSpot({ place: visit, x, y, z, yaw: safe.yaw });
+        shell.save.markSafeSpot({ place: walking ? 'part.island' : visit, x, y, z, yaw: safe.yaw });
     }
     function updateSmallMap(ms: number, cut = false) {
         const f = shell.stage.camera.forward;
@@ -194,12 +200,13 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         [x, y, z] = pose.position;
         yaw = pose.facing;
         grounded = pose.grounded;
+        if (walking && grounded) shell.save.markSafeSpot({ place: 'part.island', x, y, z, yaw });
         freshAim();
         sync();
         updateSmallMap(0, true);
     }
     const offReturn = shell.safeSpots.onReturn((s) => {
-        if (s.place === visit) placePlayer([s.x, s.y, s.z], s.yaw);
+        if (s.place === (walking ? 'part.island' : visit)) placePlayer([s.x, s.y, s.z], s.yaw);
     });
     const offSettings = shell.settings.onChange(() => {
         caption.hidden = !shell.settings.current().captions;
@@ -373,7 +380,8 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         const s = game.hands(),
             r = game.state().round,
             p = r?.problem;
-        actions = game.actions();
+        // The story stays for the seven strikes. Standalone lessons still offer Next and the market.
+        actions = story === 'mill' && bellTime ? [] : game.actions();
         ui.dataset.phase = s.phase;
         ui.dataset.round = r?.template ?? 'done';
         ui.dataset.help = game.state().help;
@@ -390,6 +398,10 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         sync();
     }
     function syncProjection() {
+        if (walking) {
+            view.presentActions([]); // Keep the island's climb, ledge and door actions.
+            return;
+        }
         const waitingForArrival = game.state().round && !game.hands().introduced;
         for (const { key, el } of marks) {
             const node = view.anchors.get(key)!;
@@ -411,6 +423,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         view.presentActions(targets);
     }
     function sync() {
+        if (walking) return syncProjection();
         const s = game.hands(), round = game.state().round;
         // The brake counts only while the child stands on its deck. Other stops ignore this.
         const mode = view.movementState()?.child.mode;
@@ -565,20 +578,33 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
             cue('orin-clock-chime', { scale: strikeScale(far, KIND_GAIN.payoff, KIND_GAIN.farOff) });
             bellCount++;
             bellTime += ORIN_STRIKE_S;
+            if (story === 'mill' && bellCount === ORIN_STRIKES) {
+                // Commit the existing lesson's final result before handing the run its end save.
+                game.actions().find(action => action.id === 'next')?.act();
+                notifyMorningFinish(visit, shell.onError);
+            }
         }
         sync();
     }
-    view.draw(game);
+    if (!walking) view.draw(game);
     view.startMovement([x, y, z], yaw, { stick: pad, knob: thumb, jump: jumpButton });
     const initial = view.step(0, 0, game);
     [x, y, z] = initial.position;
     yaw = initial.facing;
     grounded = initial.grounded;
-    refresh();
+    if (walking) {
+        title.hidden = helpButton.hidden = true;
+        caption.hidden = !shell.settings.current().captions;
+        caption.classList.toggle('big', shell.settings.current().bigCaptions);
+        ui.dataset.phase = story;
+        syncProjection();
+    } else {
+        if (game.hands().last?.correct && game.site() === 'brake') bellTime = ORIN_FIRST_STRIKE_S;
+        refresh();
+    }
     updateSmallMap(0, true);
     mark();
     checkpoint();
-    if (game.hands().last?.correct && game.site() === 'brake') bellTime = ORIN_FIRST_STRIKE_S;
     let remainder = 0;
     const fixedStep = 1 / 60;
     const off = shell.clock.on('tick', ({ dt }) => {
@@ -596,11 +622,15 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     });
     return {
         place: placePlayer,
+        hint(text: string) {
+            if (walking && caption.textContent !== text) caption.textContent = text;
+        },
         /**
          * For a film or a check: does the action with this id the way a child's tap or E would, after stepping the
          * child next to its target when it's out of reach (as place() does). False when no such action is offered.
          */
         act(id: string): boolean {
+            if (walking || (story === 'mill' && bellTime)) return false;
             // a round takes no action until the child has arrived at its place (invoke): step there, as walking would
             if (game.state().round && !game.hands().introduced) {
                 const goal = places.get(destinationOf(game));
@@ -636,7 +666,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         testGearlings: (count: 1 | 10) => view.testGearlings(count),
         standing: (): MorningEntry => ({ position: [x, y, z], facing: yaw }),
         read: () => ({
-            visit,
+            visit: walking ? story : visit,
             position: [x, y, z],
             nextPlace: getNextPlace(),
             movement: view.movementState(),

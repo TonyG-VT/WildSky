@@ -6,11 +6,13 @@ import { hasPriorSave } from '../core/fresh-player.ts';
 import {
     createStoryRun,
     parseRunManifest,
-    RUN_SAVE_SECTION,
     type RunManifest,
     type RunPartSpec,
     type StoryRun
 } from '../core/story-run.ts';
+import type { StoryIsland } from '../game/morning/story.ts';
+import { showProblem } from '../ui/problem.ts';
+import { confirmRestart, mountEnding } from './ending.ts';
 import type { Shell } from '../game/shell.ts';
 import type { Sky } from '../world/sky/sky.ts';
 import { createPlacesDriver } from './adapter.ts';
@@ -94,7 +96,7 @@ export function wireRunEvents(events: Shell['events'], run: StoryRun): void {
     });
 }
 
-export async function mountStoryRun(shell: Shell, sky: Sky): Promise<StoryRun> {
+export async function mountStoryRun(shell: Shell, sky: Sky, island: StoryIsland): Promise<StoryRun> {
     const manifest = parseRunManifest(rawRun);
     const { parts, realParts } = collectParts(manifest, DISCOVERED, {
         standins: shell.params.standins,
@@ -104,31 +106,48 @@ export async function mountStoryRun(shell: Shell, sky: Sky): Promise<StoryRun> {
     for (const spec of manifest.parts) {
         const part = parts.get(spec.id);
         if (!part) continue;
-        await part.setUp(shell, sky);
+        await part.setUp(shell, sky, island);
     }
 
-    const driver = createPlacesDriver(shell, parts);
+    async function newGame(): Promise<void> {
+        if (hasPriorSave(shell.save.current())) {
+            if (!await confirmRestart()) return;
+            await shell.save.startOver();
+            await shell.events.emit('new-player');
+        }
+        await run.startNew();
+    }
+
+    const ending = mountEnding(shell, island.explore, newGame);
+    // On a failed transition the previous part has already stopped. Try again from
+    // the newly saved part, even when there is no title button left to press.
+    const driver = createPlacesDriver(shell, parts, () => showProblem('load', () => run.keepPlaying()));
     const run = createStoryRun({
         manifest,
         includeUnready: shell.params.standins,
         save: shell.save,
         driver,
-        realParts
+        realParts,
+        ...(!shell.params.standins && { ending })
     });
 
     wireRunEvents(shell.events, run);
+    run.onChange(({ current, done }) => {
+        const saved = shell.save.current();
+        const look = current === 'pick' && saved.look === null ? 'look-1' : saved.look;
+        const docked = saved.docked || done.includes('ferry');
+        // A reset clears the run while the previous ending is still on screen.
+        // Only this player's completed story can set the flag.
+        const ended = saved.ended || (!shell.params.standins && current === null && done.at(-1) === ending.after);
+        if (saved.look !== look || saved.docked !== docked || saved.ended !== ended) {
+            void shell.save.write(s => ({ ...s, look, docked, ended })).catch(() => undefined);
+        }
+    });
 
     shell.startActions({
-        active: run.playable().length > 0,
+        active: !shell.params.visits && run.playable().length > 0,
         canContinue: () => run.canContinue(),
-        async newGame() {
-            // A morning checkpoint with no run, place, look or name is still a previous player.
-            if (hasPriorSave(shell.save.current())) {
-                await shell.save.startOver();
-                await shell.events.emit('new-player');
-            }
-            await run.startNew();
-        },
+        newGame,
         keepPlaying: () => run.keepPlaying(),
         async openInitialPart() {
             const id = shell.params.part;

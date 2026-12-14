@@ -1,6 +1,6 @@
 /**
  * Story run in headless Chromium (WebGPU):
- * - Opens with ?standins=1 from the title screen, clicks New game, and plays every part in
+ * - Opens with ?standins=1 from the title screen, clicks Start, and plays every part in
  *   content/story/run.json order through stand-ins, both real morning places (mill-1 -> mill-morning,
  *   bea-1 -> bea-weights), and both time-passage cards ("The next day", "A week later") with captions,
  *   to the ending and back to the title.
@@ -11,7 +11,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseRunManifest, type RunState } from '../../src/core/story-run.ts';
 import { builtPage, game, type BuiltPage } from './built-page.ts';
 
@@ -21,11 +21,11 @@ const manifest = parseRunManifest(
 
 let site: BuiltPage;
 
-beforeAll(async () => {
+beforeEach(async () => {
     site = await builtPage({ browser: 'chromium' });
 }, 150_000);
 
-afterAll(async () => {
+afterEach(async () => {
     await site?.close();
 });
 
@@ -40,7 +40,7 @@ describe('the story run in Chromium', () => {
         expect(device.isWebGPU).toBe(true);
         expect(await g('(g) => g.place()')).toBe('start');
         expect(await g('(g) => g.start.state().mode')).toBe('new');
-        expect(await page.textContent('.aw-start-go .aw-start-word')).toBe('New game');
+        expect(await page.textContent('.aw-start-go .aw-start-word')).toBe('Start');
         expect(await page.isVisible('.aw-start-new')).toBe(false);
 
         // Start a new game from the title screen.
@@ -92,7 +92,19 @@ describe('the story run in Chromium', () => {
                 expect(await page.getAttribute('.aw-standin[data-part="roost"]', 'data-resumed')).toBe('true');
             }
 
-            if (spec.id === 'mill-1') {
+            if (spec.id === 'way-in' || spec.id === 'town') {
+                // The separate spine bot drives both full walks. Here we check the two arrivals
+                // and ensure the entire longer script remains available for the other lanes.
+                await page.waitForFunction(() => !(window as any).__game.run.state().busy);
+                const next = await g<{ id: string; pos: number[] }>('g => g.morning.read().nextPlace');
+                expect(next.id).toBe(spec.id === 'way-in' ? 'town' : 'roost');
+                await page.evaluate((pos) => {
+                    const g = (window as any).__game;
+                    g.morning.place(pos, -90);
+                    g.advance(200);
+                }, next.pos);
+                if (spec.id === 'way-in') await page.click('.aw-standin[data-part="way-in"] .aw-standin-next');
+            } else if (spec.id === 'mill-1') {
                 await page.waitForFunction(
                     () => (window as unknown as { __game: { place(): string } }).__game.place() === 'mill-morning',
                     undefined,
@@ -164,6 +176,58 @@ describe('the story run in Chromium', () => {
         expect(site.missing).toEqual([]);
         await page.close();
     }, 120_000);
+
+    it('resumes town, the roost card and Mara on reload, and asks before a new game', async () => {
+        const page = await site.open('?seed=41');
+        const g = <T>(fn: string) => game<T>(page, fn);
+        const player = await g<string>('g => g.save.read().player');
+        for (const id of ['town', 'roost', 'mill-1']) {
+            await page.evaluate((id) => (window as any).__game.run.jump(id), id);
+            await g('g => g.save.settled()');
+            expect(await g('async g => (await g.save.stored()).sections.run.current')).toBe(id);
+            await page.reload();
+            await page.waitForFunction(() => (window as any).__game?.ready === true);
+            expect(await g('g => g.run.state()')).toMatchObject({ current: id, saved: id, resumed: true, busy: false });
+            expect(await g('g => g.save.read().player')).toBe(player);
+            if (id === 'town') {
+                expect(await g('g => g.morning.read().nextPlace.id')).toBe('roost');
+                expect(await g("g => g.save.read().sections['mill-morning']")).toBeUndefined();
+            } else if (id === 'roost') {
+                expect(await page.locator('.aw-standin[data-part="roost"][data-resumed="true"]').isVisible()).toBe(true);
+            } else {
+                expect(await g('g => g.place()')).toBe('mill-morning');
+                expect(await page.locator('.morning-ui[data-round="rack-show"]').isVisible()).toBe(true);
+            }
+            expect(await g('g => g.errors')).toEqual([]);
+        }
+        await page.keyboard.press('Escape');
+        await page.click('.aw-menu-quit');
+        await page.click('.aw-start-new');
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        expect(await g('g => g.save.read().player')).toBe(player);
+        expect(await g('g => g.run.state().saved')).toBe('mill-1');
+        await page.click('.aw-start-new');
+        await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
+        await page.locator('.aw-standin[data-part="pick"]').waitFor();
+        expect(await g('g => g.save.read().player')).not.toBe(player);
+        expect(await g('g => g.run.state().done')).toEqual([]);
+        // Starting over from the end resets the run before the old screen leaves.
+        // Its previous completion must never carry into the new player's save.
+        await g("g => g.run.jump('mill-1')");
+        await g('g => g.run.finish()');
+        await page.locator('.aw-ending').waitFor();
+        await g('g => g.save.settled()');
+        expect(await g('async g => (await g.save.stored()).ended')).toBe(true);
+        await page.locator('.aw-ending').getByText('Start over').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
+        await page.locator('.aw-standin[data-part="pick"]').waitFor();
+        await g('g => g.save.settled()');
+        expect(await g('async g => g.save.stored()')).toMatchObject({
+            look: 'look-1', ended: false, docked: false, sections: { run: { current: 'pick', done: [] } }
+        });
+        expect(await g('g => g.errors')).toEqual([]);
+        expect([...site.pageErrors, ...site.missing, ...site.outside]).toEqual([]);
+    });
 
     it('keeps the save notice with Try again across an unrelated write after a failed story save, and lets Try again and card retry move on without reloading', async () => {
         const init = `(() => {

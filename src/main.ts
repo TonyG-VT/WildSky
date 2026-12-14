@@ -226,7 +226,9 @@ async function start(): Promise<void> {
     /** Where Start carries on: the place the save says, or where a new player starts. */
     function resumePlace(): string {
         const saved = save.current().place;
-        if (saved && saved !== START_PLACE && places.has(saved)) return saved;
+        // Story places need their part's start handler. The standalone visit chooser
+        // can only reopen a place that works independently of the run.
+        if (saved && saved !== START_PLACE && !saved.startsWith('part.') && saved !== 'demo-end' && places.has(saved)) return saved;
         if (first && places.has(first)) return first;
         return places.ids().find((id) => id !== START_PLACE) ?? START_PLACE;
     }
@@ -359,7 +361,11 @@ async function start(): Promise<void> {
     const savedPlace = save.current().place;
     const initialRun = runStart as StartActions | null;
     let openedInitial = false;
-    if (reopened > 0 && initialRun?.active && initialRun.canContinue()) {
+    // A browser reload during play returns to the last committed part. A fresh visit opens
+    // the title with Keep playing. Explicit test starts and the full-script test keep their routes.
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const reload = navigation?.type === 'reload' && !params.standins && !params.part && !params.place;
+    if ((reopened > 0 || reload) && initialRun?.active && initialRun.canContinue()) {
         await runOrSay('story-run', () => initialRun.keepPlaying());
         openedInitial = true;
     } else if (reopened === 0 && params.part && initialRun?.openInitialPart) {

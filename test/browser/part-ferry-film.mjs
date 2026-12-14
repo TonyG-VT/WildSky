@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { builtPage } from './built-page.ts';
 import { ceilingCurve } from '../../src/audio/mixer.ts';
+import { DOCK_TIME } from '../../src/parts/ferry/story.ts';
 
 function record() {
     const sources = [];
@@ -129,6 +130,7 @@ const file = key => join(out, key);
 const fps = 24;
 const site = await builtPage({ viewport: { width: 1280, height: 720 } });
 const frames = [], clips = [], warnings = [];
+const headTrack = [];
 let ff;
 try {
     const page = await site.open('?still=1&fresh=1&seed=41&tier=high&graphics=webgpu', { init: '(' + record + ')()' });
@@ -173,10 +175,12 @@ try {
             if (s.shot !== 'follow' && (s.ui.prompts.length || s.line?.startsWith('0.')))
                 throw Error('Device prompt during ' + s.shot);
             const caption = g.captions();
-            return [s.task, s.shot, caption.playing && caption.showing ? caption.line : null, s.near, s.dock, s.time];
+            return [s.task, s.shot, caption.playing && caption.showing ? caption.line : null,
+                s.near, s.dock, s.time, s.framing.head, s.framing.feet];
         }, i ? 1000/fps : 0);
         if (!state) break;
-        const [task, shot, line, near, dock, time] = state;
+        const [task, shot, line, near, dock, time, head, feet] = state;
+        headTrack.push({ frame: i, shot, head, feet });
         const desc = [task, shot, line].join(' ');
         if (desc !== last) {
             console.log(i, time.toFixed(2), desc);
@@ -205,7 +209,7 @@ try {
         }
         const image = await page.screenshot({ type:'jpeg', quality:93 });
         if (!ff.stdin.write(image)) await once(ff.stdin,'drain');
-        if (dock > 10.91) {
+        if (dock >= DOCK_TIME - 1 / fps - 1e-6) {
             const seconds = (i + 1) / fps;
             ff.stdin.end();
             const closed = once(ff,'close');
@@ -215,6 +219,7 @@ try {
             const played = await page.evaluate(() => window.__game.sound().mixer?.started);
             writeFileSync(file('sound.pcm'), Buffer.concat(clips));
             writeFileSync(file('events.json'), JSON.stringify({ seconds, fps, frames, audio, played, warnings }, null, 2));
+            writeFileSync(file('head-track.json'), JSON.stringify(headTrack));
             assert.equal((await closed)[0], 0);
             assert.ok(audio.filter(a => a.voice).length >= 20, 'captured story voices');
             execFileSync('ffmpeg', ['-v','error','-n','-i',file('picture.mp4'),'-f','s16le','-ar','48000','-ac','2','-i',file('sound.pcm'),

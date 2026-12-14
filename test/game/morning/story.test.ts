@@ -41,6 +41,54 @@ describe('story companions', () => {
         expect(road.read()).toEqual(paused);
     });
 
+    it('takes the whistle loan from Rafi to Mara and keeps the shop doorway clear', () => {
+        const road = followerTrail(() => 0);
+        const workers = ['crawler', 'tractor', 'lift', 'grabber'] as const;
+        const start = child([-2, 0, 1.6]);
+        road.set(workers, start, undefined, 'mill-road');
+        for (let i = 0; i < 60; i++) road.step(1 / 60, start);
+        const positions = () => road.read().map(f => f.position);
+        expect(positions()).toEqual([[-1.28, 0, 1.6], [-7.6, 0, 3.4], [-8.44, 0, 3.86], [-9.28, 0, 4.32]]);
+        let here = start.position;
+        function walk(x: number, z: number) {
+            const [a,, b] = here;
+            const steps = Math.ceil(Math.hypot(x - a, z - b) * 20);
+            for (let n = 1; n <= steps; n++) {
+                here = [a + (x - a) * n / steps, 0, b + (z - b) * n / steps];
+                road.step(1 / 60, child(here));
+            }
+        }
+        walk(-7.1, 3.4);
+        walk(-13.2, 0.7);
+        walk(-17.2, 0);
+        walk(-18.2, 3.95);
+        for (let i = 0; i < 120; i++) road.step(1 / 60, child(here));
+        const parked = structuredClone(positions());
+        expect(parked[0][0]).toBeGreaterThan(-17.2);
+        expect(parked.slice(1).every(([x,, z]) => x > -14 && z < -2)).toBe(true);
+        walk(-20.35, 0.35);
+        walk(-26.8, 2.6);
+        expect(positions()).toEqual(parked);
+        walk(-17.2, 0);
+        walk(-14.2, 0.3);
+        walk(-14.2, -5.8);
+        walk(-22, -8.5);
+        expect(positions().slice(1).every(([x]) => x < -22)).toBe(true);
+        const resumed = followerTrail(() => 0);
+        resumed.set(workers, child(here), undefined, 'mill-road');
+        expect(resumed.read().slice(1).map(f => f.position)).toEqual(positions().slice(1));
+        walk(-34.4, -14.2);
+        walk(-56, -14.2);
+        walk(-72, -29);
+        walk(-82.8, -37.4);
+        walk(-93, -42.5);
+        expect(positions().every(([x,, z]) => x < -90 && z < -40)).toBe(true);
+        road.set([], child(here));
+        road.set(['crawler'], child(here));
+        expect(positions()[0][0]).toBeCloseTo(-93);
+        expect(positions()[0][2]).toBeCloseTo(-42.5 - 0.95);
+    });
+
     it('follows the ground around a turn in single file and waits clear of the ladder', () => {
         const road = followerTrail(x => x * 0.2);
         road.set(['tractor', 'crawler', 'paddleboat'], entry);

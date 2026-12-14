@@ -186,7 +186,7 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
                 const loan = shell.save.section('roostStory') as { whistle?: boolean; workers?: string[] } | undefined;
                 if (loan?.whistle && Array.isArray(loan.workers)) {
                     const workers = loan.workers.filter((id): id is Machine => CREW.some(machine => machine === id));
-                    await scene.stage.setFollowers(workers);
+                    await scene.stage.setFollowers(workers, undefined, 'mill-road');
                 }
             }
         },

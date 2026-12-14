@@ -72,6 +72,10 @@ displays('map-room', 'aw-haven-map-room', 2048);
 sidecar('aw-haven-square-v16', 'square-v38-walk.json');
 displays('bakery', 'aw-haven-bakery-v6');
 displays('wayIn', 'aw-haven-way-in');
+// These two models are already web-ready. Stage.initDecoders handles both
+// meshopt and KTX2 with the local static Basis worker.
+assets.set('roost.glb', () => resolve(grey, '../../art/3d/roost/roost-high.glb'));
+assets.set('roost-low.glb', () => resolve(grey, '../../art/3d/roost/roost-low.glb'));
 sidecar(houses, 'path-lamp-v37.bin', 'path-lamp-v37.glb');
 sidecar(houses, 'path-lamp-seats.json');
 for (const entry of lock.entries[plants].files) {

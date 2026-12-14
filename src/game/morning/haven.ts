@@ -17,6 +17,8 @@ export { joinedUnder } from '../../world/far-shadows.ts';
 import { mountMarket } from '../../../engine-tests/greybox/library/aw-haven-square-v16/square-v38-game.mjs';
 import { bakeryJamb } from './bakery-depth.mjs';
 import { dressMarketEdge } from './market-edge.mjs';
+import { meshPositions } from './mesh-positions.ts';
+import { hideLegacy, showRoostState } from './roost.mjs';
 
 const base = import.meta.env.BASE_URL + 'morning-assets/';
 export interface Haven {
@@ -182,7 +184,10 @@ export async function loadHaven(shell: Shell, sky: Sky): Promise<Haven> {
         const bakery = await add('bakery');
         bakeryJamb(bakery, tier);
         bakery.findByName('bakery.door')?.rotateLocal(0, 88, 0);
-        await add('wayIn');
+        const wayIn = await add('wayIn');
+        const roost = await add('roost');
+        hideLegacy(wayIn, meshPositions);
+        showRoostState(roost, 'open', 'blank');
         await add('map-room');
         await loadPlants(shell, root, springTree, url('plants'));
         const { water, wheelDegreesPerSecond } = await waterLook(shell, sky, root, river, mill);

@@ -124,7 +124,7 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
         for (const friend of trail.read()) crew.get(friend.id)!.draw(friend, time, dt, paint);
     }
     const stage: HavenStage = {
-        root, screen: view.screen,
+        root, screen: view.screen, floor: view.floor,
         groundAt: (x, z, fromY = 40) => view.groundAt(x, z, fromY),
         actor(name) {
             let actor = cast.get(name);

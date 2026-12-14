@@ -11,6 +11,7 @@ import { onChildPose, type ChildPose } from '../../core/child-pose.ts';
 import { checkpointBelongsToPlayer } from '../../core/fresh-player.ts';
 import { setNextPlace } from '../../core/next-place.ts';
 import { StaleSaveError } from '../../core/save.ts';
+import type { StoryIsland } from '../../game/morning/story.ts';
 import type { Shell } from '../../game/shell.ts';
 import { TOWN_LINE_IDS, type TownLineId } from './lines.ts';
 import { createBeaReplyPrompt, type BeaReplyPrompt } from './prompt.ts';
@@ -98,7 +99,7 @@ const POSE_CHECKPOINT_MIN_MS = 2500;
 const RETURN_TIP_PAUSE_MS = 480;
 const INTER_LINE_BEAT_MS = 260;
 
-export function createTownController(shell: Shell): TownController {
+export function createTownController(shell: Shell, island?: StoryIsland): TownController {
     let ctx: TownWorldContext = { ...DEFAULT_TOWN_CONTEXT };
     let save: TownSave = readSaved();
     let openedForPlayer = shell.save?.current().player ?? '';
@@ -191,7 +192,7 @@ export function createTownController(shell: Shell): TownController {
             });
         }
         if (!stage) {
-            stage = createTownStage(shell);
+            stage = createTownStage(shell, island);
             stage.setMaraPinned(save.scaffoldAfterDone);
         }
         stage.update(0, shell.clock.now / 1000, lastPos, ctx, townEncounterPhase(ctx), speakingSpeaker);

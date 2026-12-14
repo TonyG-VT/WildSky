@@ -4,6 +4,32 @@ import { structureCollision } from '../../../engine-tests/greybox/src/world-coll
 import { G } from '../../../engine-tests/movement/src/ammo-world.mjs';
 import { finish } from '../../core/slices.ts';
 import { stairRampSteps } from './stair-ramp.mjs';
+import { block } from '../../../engine-tests/greybox/src/geom.mjs';
+
+// Shared by the live controller and the offline return grid. The way-in
+// continues to supply the deck and cobbles. Layout 94a398c replaces the
+// old frame and moves the entire chalk board, including its post and foot.
+function replacedRoostPart(p) {
+    return p.place === 'way-in' && (p.name.startsWith('roost-frame.') || p.name.startsWith('chalk-board.') ||
+        p.name === 'roost.top-beam' || /^roost\.[^.]+\.pads$/.test(p.name));
+}
+
+export function roostSolids() {
+    const solid = (name, foot, size, yaw = 0) =>
+        block('roost.' + name, foot, size, yaw, { place: 'way-in', tag: 'wall' });
+    return [
+        solid('climb', [0.956, 0.116, -0.01], [0.11, 1.034, 0.11], 0),
+        solid('east.foot', [1.66, 0.116, -0.323], [0.335, 0.16, 0.304], 0),
+        solid('east.post', [1.66, 0.116, -0.286], [0.238, 1.74, 0.224], 0),
+        solid('lower.pads', [0, 0.192, -0.284], [3, 0.208, 0.22], 0),
+        solid('rack', [-4.33, 0.06, 0.195], [1.94, 1.268, 0.253], 0),
+        solid('slate', [4.101, 0.06, 0.222], [0.453, 1.126, 0.112], 0),
+        solid('upper.pads', [0, 0.992, -0.284], [3, 0.208, 0.22], 0),
+        solid('watch.fence', [3.225, 0.06, -1.65], [1.55, 0.84, 0.1], 0),
+        solid('west.foot', [-1.66, 0.116, -0.323], [0.335, 0.16, 0.304], 0),
+        solid('west.post', [-1.66, 0.116, -0.286], [0.238, 1.74, 0.224], 0),
+    ];
+}
 
 // Find each disconnected piece of a batched mesh. The soil also needs the
 // duplicate vertices at its texture seams joined before the flood.
@@ -115,8 +141,9 @@ export function* islandWorldSteps(Ammo, collision, bytes, island, extra, lanes) 
     // The morning allows entry into the stream (11 Dec decision). Omit only
     // the water access barriers. Keep the banks, well cover and other guards.
     const parts = structureCollision(collision, bytes).filter(
-        p => lanes.includes(p.place) && !(p.place === 'water' && p.tag === 'keep-out'),
+        p => lanes.includes(p.place) && !(p.place === 'water' && p.tag === 'keep-out') && !replacedRoostPart(p),
     );
+    if (lanes.includes('way-in')) parts.push(...roostSolids());
     const steps = island.filter((p) => p.name === 'island.steps.collision');
     const ramps = island.filter((p) => p.name === 'island.steps.ramp.collision');
     for (const p of island) {

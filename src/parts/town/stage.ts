@@ -1,7 +1,8 @@
 // 3D staging for Part 3 (Through town) and shared town encounters (Parts 2–5).
 // Uses ONLY src/game/morning/props.ts helpers (zero direct engine imports, keeping the engine boundary clean)
 // and featureless stand-in shapes (never any unpassed faces).
-import { actor, brass, floorOf, group, iron, shapes, wood } from '../../game/morning/props.ts';
+import { actor, brass, group, iron, shapes, wood } from '../../game/morning/props.ts';
+import type { StoryIsland } from '../../game/morning/story.ts';
 import type { Shell } from '../../game/shell.ts';
 import {
     TOWN_SPOTS,
@@ -61,7 +62,7 @@ function lerpAngleDeg(from: number, to: number, alpha: number): number {
 const RAFI_START: Point3 = [5.05, 0, 10.35];
 const RAFI_MID: Point3 = [3.5, 0, 5.6];
 
-export function createTownStage(shell: Shell): TownStage {
+export function createTownStage(shell: Shell, island?: StoryIsland): TownStage {
     let mountedRoot: StageEntity | null = null;
     let townGroup: StageEntity | null = null;
     let floorAt: (x: number, z: number) => number = () => 0;
@@ -245,11 +246,8 @@ export function createTownStage(shell: Shell): TownStage {
 
         teardownEntities();
         mountedRoot = havenRoot;
-        try {
-            floorAt = floorOf(havenRoot);
-        } catch {
-            floorAt = () => 0;
-        }
+        // Reuse the terrain lookup prepared in slices when this island opened.
+        floorAt = island?.stage()?.floor ?? (() => 0);
 
         const make = shapes();
         townGroup = group(havenRoot, 'Part 3 town stage');

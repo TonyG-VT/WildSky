@@ -111,7 +111,7 @@ export const part: Part = (() => {
             }
 
             controller?.dispose();
-            controller = createTownController(shell);
+            controller = createTownController(shell, morning);
             sharedController = controller;
 
             offNewPlayer?.();

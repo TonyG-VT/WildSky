@@ -3,555 +3,1651 @@
  "scene": "roost",
  "lines": [
   {
-   "id": "tassel.growl.01",
+   "id": "4.01",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Hey you! Over here! Come check out my roost.",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .11197 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.01",
+   "rev": 1,
+   "direction": {
+    "feeling": "relieved, waving both arms"
+   }
+  },
+  {
+   "id": "4.02",
    "speaker": "tassel",
-   "intent": "react",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "Something's growling.",
    "example": {},
-   "note": "One of the three Gearlings on the roost is snoring. Tassel shrinks into a knot and hides behind the child.",
-   "facts": [
-    "p.roost.snore",
-    "p.tassel.mixups",
-    "gearling.yawn"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "tassel.growl",
+   "group": "4.02",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "alarmed, small",
-    "after": "it heard a snore as they reached the roost",
-    "onScreen": "Tassel hiding behind the child; a kettle-shaped Gearling asleep on its perch",
-    "next": "Rafi laughs",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "alarmed, small"
    }
   },
   {
-   "id": "rafi.growl.01",
+   "id": "4.03",
    "speaker": "rafi",
-   "intent": "answer",
+   "intent": "dialogue",
    "scene": "roost",
-   "text": "That's just Yawn, snoring! Slept right through the whole thing.",
+   "text": "Ha! That's snoring. This one slept right through the whole thing. I'm Rafi by the way!",
    "example": {},
-   "note": "Rafi laughs and points at the sleeping one.",
-   "facts": [
-    "p.roost.snore",
-    "gearling.yawn",
-    "p.rafi.names"
-   ],
+   "note": "Owner edit; flag repeated intro for owner review; source: doc-now.xml .11330 + roost NEEDS-RECORDING",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.growl",
-   "rev": 3,
-   "direction": {
-    "to": "Tassel",
-    "distance": "close",
-    "feeling": "laughing, fond",
-    "after": "Tassel hid from the snore",
-    "onScreen": "Rafi pointing at the sleeping Gearling",
-    "next": "he turns to his blank board",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "rafi.roost.call.01",
-   "speaker": "rafi",
-   "intent": "call",
-   "scene": "roost",
-   "text": "Over here! This is the roost.",
-   "example": {},
-   "note": "Only when the child comes in sight of the roost without Rafi beside them: he is already there, waiting.",
-   "facts": [
-    "dock.rafi-says",
-    "p.rafi.busy"
-   ],
-   "source": "writer",
-   "group": "rafi.roost.call",
+   "group": "4.03",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "called across the yard",
-    "feeling": "relieved to see them",
-    "after": "the child came in sight of the roost on their own",
-    "onScreen": "Rafi at his roost, waving both arms",
-    "next": "the child comes over",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "laughing, fond, patting a block"
    }
   },
   {
-   "id": "child.reply.roost.where",
+   "id": "4.04",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "These ones held on! But the wind came before I could write them on my board.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.04",
+   "rev": 1,
+   "direction": {
+    "feeling": "worried, but glad three stayed"
+   }
+  },
+  {
+   "id": "4.05",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Can you count them with me?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.05",
+   "rev": 1,
+   "direction": {
+    "feeling": "hopeful"
+   }
+  },
+  {
+   "id": "4.06.n1",
    "speaker": "child",
-   "intent": "reply",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "One.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); source: 9 Dec script; aliases: 4.26.n1",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.06.n2",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Two.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); source: 9 Dec script; aliases: 4.26.n2",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.06.n3",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Three.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); 11 Dec you-0013 had noise floor -77.01 dB (> -78 dB bar); retaking cleanly (flagged by roost NEEDS-RECORDING); source: 9 Dec script; aliases: 4.26.n3",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.06.n4",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Four.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.26.n4",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.06.n5",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Five.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.26.n5",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.06.n6",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Six.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.26.n6",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.06.n7",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Seven.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.26.n7",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.06.n8",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Eight.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.26.n8",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.06.n9",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Nine.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.26.n9",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.06.n10",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Ten.",
+   "example": {},
+   "note": "Boy counting tap (shared by 4.06 and 4.26); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.26.n10",
+   "facts": [],
+   "source": "writer",
+   "group": "4.06",
+   "rev": 1,
+   "direction": {
+    "feeling": "counting, steady"
+   }
+  },
+  {
+   "id": "4.07",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "So how many do I write? Ring the bell for that many!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.07",
+   "rev": 1,
+   "direction": {
+    "feeling": "eager, chalk ready"
+   }
+  },
+  {
+   "id": "4.08.n1",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "One?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.35.n1",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.08.n2",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Two?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.35.n2",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.08.n3",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Three?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script; aliases: 4.35.n3",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.08.n4",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Four?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.35.n4",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.08.n5",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Five?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.35.n5",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.08.n6",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Six?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.35.n6",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.08.n7",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Seven?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.35.n7",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.08.n8",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Eight?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.35.n8",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.08.n9",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Nine?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.35.n9",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.08.n10",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Ten?",
+   "example": {},
+   "note": "Boy previewing bell (shared by 4.08 and 4.35); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.35.n10",
+   "facts": [],
+   "source": "writer",
+   "group": "4.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "thinking aloud, quiet"
+   }
+  },
+  {
+   "id": "4.09.n1",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "One!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.36.n1",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.09.n2",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Two!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.36.n2",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.09.n3",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Three!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script; aliases: 4.36.n3",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.09.n4",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Four!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.36.n4",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.09.n5",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Five!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.36.n5",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.09.n6",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Six!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.36.n6",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.09.n7",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Seven!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.36.n7",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.09.n8",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Eight!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.36.n8",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.09.n9",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Nine!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.36.n9",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.09.n10",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Ten!",
+   "example": {},
+   "note": "Boy ringing bell (shared by 4.09 and 4.36); source: 9 Dec script + roost NEEDS-RECORDING; aliases: 4.36.n10",
+   "facts": [],
+   "source": "writer",
+   "group": "4.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure, out loud"
+   }
+  },
+  {
+   "id": "4.10",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Three! Thanks.",
+   "example": {},
+   "note": "Matches 11 Dec rafi-0016; source: 9 Dec script (opening count is always 3)",
+   "facts": [],
+   "source": "writer",
+   "group": "4.10",
+   "rev": 1,
+   "direction": {
+    "feeling": "pleased, busy with her chalk"
+   }
+  },
+  {
+   "id": "4.11",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Whoa, that's way too many! Let's start again from the first one.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.11",
+   "rev": 1,
+   "direction": {
+    "feeling": "laughing, then patient"
+   }
+  },
+  {
+   "id": "+0",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Hmmm... Try counting them again, you got this!",
+   "example": {},
+   "note": "Owner added row; natural-lines flags 'you got this' (do not rewrite owner words); source: doc-now.xml m5m8ry90p74.0 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "+0",
+   "rev": 1,
+   "direction": {
+    "feeling": "encouraging"
+   }
+  },
+  {
+   "id": "4.12",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "That's everybody who held on. Will you help me get the rest home? I have to stay here, in case one comes back by itself.",
+   "example": {},
+   "note": "Owner edit (normalized double period); source: doc-now.xml .12002 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.12",
+   "rev": 1,
+   "direction": {
+    "feeling": "worried, trying to be brave"
+   }
+  },
+  {
+   "id": "4.13",
+   "speaker": "child",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "Where should I look?",
    "example": {},
-   "note": "One of three replies after Rafi asks them to find the rest.",
-   "facts": [
-    "child.replies",
-    "p.roost.replies"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "child.reply.roost",
+   "group": "4.13",
    "rev": 1,
    "direction": {
-    "to": "Rafi",
-    "distance": "close",
-    "feeling": "asking",
-    "after": "Rafi asked them to find the rest",
-    "onScreen": "Rafi at the roost",
-    "next": "Rafi answers",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "asking"
    }
   },
   {
-   "id": "child.reply.roost.look-like",
+   "id": "4.14",
    "speaker": "child",
-   "intent": "reply",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "What do they look like?",
    "example": {},
-   "note": "One of three replies after Rafi asks them to find the rest.",
-   "facts": [
-    "child.replies",
-    "p.roost.replies"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "child.reply.roost",
+   "group": "4.14",
    "rev": 1,
    "direction": {
-    "to": "Rafi",
-    "distance": "close",
-    "feeling": "asking",
-    "after": "Rafi asked them to find the rest",
-    "onScreen": "Rafi at the roost",
-    "next": "Rafi answers",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "asking"
    }
   },
   {
-   "id": "child.reply.roost.go",
+   "id": "4.15",
    "speaker": "child",
-   "intent": "reply",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "I'll find them all!",
    "example": {},
-   "note": "One of three replies after Rafi asks them to find the rest.",
-   "facts": [
-    "child.replies",
-    "p.roost.replies"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "child.reply.roost",
+   "group": "4.15",
    "rev": 1,
    "direction": {
-    "to": "Rafi",
-    "distance": "close",
-    "feeling": "eager",
-    "after": "Rafi asked them to find the rest",
-    "onScreen": "Rafi at the roost",
-    "next": "Rafi answers",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "eager"
    }
   },
   {
-   "id": "rafi.answer.where",
+   "id": "4.16",
    "speaker": "rafi",
-   "intent": "answer",
+   "intent": "dialogue",
    "scene": "roost",
-   "text": "I don't know! Listen for them. They're noisy when they're having fun.",
+   "text": "I don't know!? You should listen for them. They're pretty noisy when they're having fun.",
    "example": {},
-   "note": "Rafi's answer to \"Where should I look?\". It says how to look, never where.",
-   "facts": [
-    "gearlings.act",
-    "child.replies"
-   ],
+   "note": "Owner edit; source: doc-now.xml .12265 + roost NEEDS-RECORDING",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.answer.roost",
+   "group": "4.16",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "worried, thinking",
-    "after": "the child asked where to look",
-    "onScreen": "Rafi looking out over the town",
-    "next": "the child sets off",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "worried, thinking"
    }
   },
   {
-   "id": "rafi.answer.look-like",
+   "id": "4.17",
    "speaker": "rafi",
-   "intent": "answer",
+   "intent": "dialogue",
    "scene": "roost",
-   "text": "All different! But they've all got a wind-up key that turns.",
+   "text": "They're all different! But every one folds up into a block, like these.",
    "example": {},
-   "note": "Rafi's answer to \"What do they look like?\". He points at the keys of the three on the roost.",
-   "facts": [
-    "gearlings.what",
-    "child.replies"
-   ],
+   "note": "Owner edit; source: doc-now.xml .12394 + roost NEEDS-RECORDING",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.answer.roost",
-   "rev": 2,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "proud of them",
-    "after": "the child asked what they look like",
-    "onScreen": "the turning keys of the three on the roost",
-    "next": "the child sets off",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "rafi.answer.go",
-   "speaker": "rafi",
-   "intent": "answer",
-   "scene": "roost",
-   "text": "All of them? Even Nugget? Nugget's really good at hiding.",
-   "example": {},
-   "note": "Rafi's answer to \"I'll find them all!\". It names one that is out, and gives away nothing about where.",
-   "facts": [
-    "gearling.nugget",
-    "p.rafi.names",
-    "child.replies"
-   ],
-   "source": "writer",
-   "group": "rafi.answer.roost",
+   "group": "4.17",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "hopeful, a bit doubtful",
-    "after": "the child said they will find them all",
-    "onScreen": "Rafi, chalk in hand",
-    "next": "the child sets off",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "proud of them, tapping a block"
    }
   },
   {
-   "id": "rafi.thanks.remember-help",
+   "id": "4.18",
    "speaker": "rafi",
-   "intent": "remember",
+   "intent": "dialogue",
    "scene": "roost",
-   "text": "You said you'd help me look. And you did.",
+   "text": "All of them? Some of them are really good at hiding, so keep your eyes open.",
    "example": {},
-   "note": "Only if the child said \"I'll help you look!\" at the dock.",
-   "facts": [
-    "p.rafi.remembers",
-    "child.replies"
-   ],
+   "note": "Owner edit; source: doc-now.xml .12525 + roost NEEDS-RECORDING",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.thanks.remember",
+   "group": "4.18",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "grateful, a bit shy",
-    "after": "his thanks",
-    "onScreen": "Rafi and the child at the roost",
-    "next": "he starts his drawing",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "hopeful, a bit doubtful"
    }
   },
   {
-   "id": "rafi.thanks.remember-many",
+   "id": "4.19",
    "speaker": "rafi",
-   "intent": "remember",
+   "intent": "dialogue",
    "scene": "roost",
-   "text": "You asked how many I lost. It was seven! And they're all back.",
+   "text": "You got them off Plum's roof! How did they even get up there?",
    "example": {},
-   "note": "Only if the child asked \"How many did you lose?\" at the dock. He did not know then. Seven is always true here: three stayed and ten are home.",
-   "facts": [
-    "p.rafi.remembers",
-    "child.replies",
-    "roost.what"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.thanks.remember",
-   "rev": 2,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "pleased to know at last",
-    "after": "his thanks",
-    "onScreen": "Rafi looking along the full perches",
-    "next": "he starts his drawing",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "rafi.thanks.remember-dog",
-   "speaker": "rafi",
-   "intent": "remember",
-   "scene": "roost",
-   "text": "And I was right about Wag and the shoes. Wag sniffed yours!",
-   "example": {},
-   "note": "Only if the child asked about the blue dog at the dock. Wag sniffs the child's shoes when it is found in the long grass.",
-   "facts": [
-    "p.rafi.remembers",
-    "p.rafi.shoes",
-    "gearling.wag",
-    "child.replies"
-   ],
-   "source": "writer",
-   "group": "rafi.thanks.remember",
+   "group": "4.19",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "triumphant",
-    "after": "his thanks",
-    "onScreen": "Rafi pointing at the child's shoes",
-    "next": "he starts his drawing",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "relieved, fond"
    }
   },
   {
-   "id": "rafi.draw.01",
+   "id": "4.20",
    "speaker": "rafi",
-   "intent": "tell",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "It was in the barrel? So that's what was banging around!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.20",
+   "rev": 1,
+   "direction": {
+    "feeling": "delighted"
+   }
+  },
+  {
+   "id": "4.21",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "So that's where they went. Just look at how dirty they got, grass seeds all over them!",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .13008 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.21",
+   "rev": 1,
+   "direction": {
+    "feeling": "laughing"
+   }
+  },
+  {
+   "id": "wait",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Wait here, you lot. We're still looking for the others.",
+   "example": {},
+   "note": "Early yard arrival cue when another group is still out; source: playorder working cue + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "wait",
+   "rev": 1,
+   "direction": {
+    "feeling": "encouraging"
+   }
+  },
+  {
+   "id": "4.22",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Watch. My board says how many.",
+   "example": {},
+   "note": "Owner edit (no spoken number); source: doc-now.xml .13262 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.22",
+   "rev": 1,
+   "direction": {
+    "feeling": "showing how, a bit proud"
+   }
+  },
+  {
+   "id": "4.23.n4",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Four.",
+   "example": {},
+   "note": "source: 9 Dec script (owner retake 11 Dec rafi-0026)",
+   "facts": [],
+   "source": "writer",
+   "group": "4.23",
+   "rev": 1,
+   "direction": {
+    "feeling": "careful, one at a time"
+   }
+  },
+  {
+   "id": "4.23.n5",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Five.",
+   "example": {},
+   "note": "source: 9 Dec script (11 Dec rafi-0027)",
+   "facts": [],
+   "source": "writer",
+   "group": "4.23",
+   "rev": 1,
+   "direction": {
+    "feeling": "careful, one at a time"
+   }
+  },
+  {
+   "id": "4.24",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "So that's five home now.",
+   "example": {},
+   "note": "Matches 11 Dec rafi-0028; source: 9 Dec script (example always seats 2 onto 3)",
+   "facts": [],
+   "source": "writer",
+   "group": "4.24",
+   "rev": 1,
+   "direction": {
+    "feeling": "pleased"
+   }
+  },
+  {
+   "id": "4.25",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Your turn! Start from my board.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.25",
+   "rev": 1,
+   "direction": {
+    "feeling": "encouraging, stepping back from the board"
+   }
+  },
+  {
+   "id": "4.27",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Oops! Somebody's already parked there.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.27",
+   "rev": 1,
+   "direction": {
+    "feeling": "laughing, kind"
+   }
+  },
+  {
+   "id": "4.28",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Look, it went right past an empty pad!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.28",
+   "rev": 1,
+   "direction": {
+    "feeling": "curious, pointing"
+   }
+  },
+  {
+   "id": "4.29",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "There's no pad for that one!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.29",
+   "rev": 1,
+   "direction": {
+    "feeling": "laughing"
+   }
+  },
+  {
+   "id": "4.30",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Not again. That windmill! Stay put, you lot.",
+   "example": {},
+   "note": "Owner edit (split off +707); source: doc-now.xml .14076 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.30",
+   "rev": 1,
+   "direction": {
+    "feeling": "cross with the windmill, then careful"
+   }
+  },
+  {
+   "id": "+707",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Remember we have five under here.",
+   "example": {},
+   "note": "Owner added row after cover falls; source: doc-now.xml m5m8ry90p74.707 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "+707",
+   "rev": 1,
+   "direction": {
+    "feeling": "careful"
+   }
+  },
+  {
+   "id": "4.31",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Did you hear that? Something bumped under the cover.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.31",
+   "rev": 1,
+   "direction": {
+    "feeling": "surprised, amused"
+   }
+  },
+  {
+   "id": "4.32",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Oh no, it's doing it again. Hold on, guys!",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .14299 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.32",
+   "rev": 1,
+   "direction": {
+    "feeling": "fed up"
+   }
+  },
+  {
+   "id": "4.33",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Those two just want to watch. Leave them, they're all right there.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.33",
+   "rev": 1,
+   "direction": {
+    "feeling": "matter-of-fact; she knows them"
+   }
+  },
+  {
+   "id": "4.34",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "These two won't stand still! Let's try the bells. Five under the cover, one on pad six. How many will be home when these two park?",
+   "example": {},
+   "note": "Working cue for owner's 'Two in line' + 'Mention pad 6' pick; flag for owner review; source: decisions 11 Dec 9:27 PM + playorder working cue + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.34",
+   "rev": 1,
+   "direction": {
+    "feeling": "hands full, counting on the child"
+   }
+  },
+  {
+   "id": "4.37",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "They're all up! Every one landed.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.37",
+   "rev": 1,
+   "direction": {
+    "feeling": "delighted"
+   }
+  },
+  {
+   "id": "4.38",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Somebody's still down there.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.38",
+   "rev": 1,
+   "direction": {
+    "feeling": "gentle, pointing"
+   }
+  },
+  {
+   "id": "4.39",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Nobody came for that one.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.39",
+   "rev": 1,
+   "direction": {
+    "feeling": "puzzled, peering at the empty pad"
+   }
+  },
+  {
+   "id": "4.40",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Nobody new came up. Those ones are home already.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.40",
+   "rev": 1,
+   "direction": {
+    "feeling": "surprised, looking from the bells to her board"
+   }
+  },
+  {
+   "id": "4.41",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Those are the ones at home. These ones need numbers too.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.41",
+   "rev": 1,
+   "direction": {
+    "feeling": "patient, pointing from the pads to the line"
+   }
+  },
+  {
+   "id": "4.42",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Look, here they are. How many will be home when these are up too?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.42",
+   "rev": 1,
+   "direction": {
+    "feeling": "easy, no fuss"
+   }
+  },
+  {
+   "id": "4.43",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "That time every one of them landed!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.43",
+   "rev": 1,
+   "direction": {
+    "feeling": "pleased"
+   }
+  },
+  {
+   "id": "4.44",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "It's stopped! Come on, you two. Back in line.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.44",
+   "rev": 1,
+   "direction": {
+    "feeling": "brisk, relieved"
+   }
+  },
+  {
+   "id": "4.45",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Now these two. How many will be home when they're up?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.45",
+   "rev": 1,
+   "direction": {
+    "feeling": "easy; they've done this once"
+   }
+  },
+  {
+   "id": "4.46",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Ten! That's the big bell! They're all home!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.46",
+   "rev": 1,
+   "direction": {
+    "feeling": "bursting"
+   }
+  },
+  {
+   "id": "4.47",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Cover off. I want to see them all. You climbed right up on Plum's roof for them! I'd never have thought to look in that barrel.",
+   "example": {},
+   "note": "Working cue clarifying Rafi's thanks; flag for owner review; source: doc-now.xml .15774 question + playorder working cue + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.47",
+   "rev": 1,
+   "direction": {
+    "feeling": "happy and a little shy"
+   }
+  },
+  {
+   "id": "4.48",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "You said you'd help me look. And you did, thank you!",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .15913 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.48",
+   "rev": 1,
+   "direction": {
+    "feeling": "grateful, a bit shy"
+   }
+  },
+  {
+   "id": "4.49",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "You asked how many I lost. It was seven! And they're all back now.",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .15999 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.49",
+   "rev": 1,
+   "direction": {
+    "feeling": "pleased to know at last"
+   }
+  },
+  {
+   "id": "4.50",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "You asked where they went. Now we know where they like to hide!",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .16121 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.50",
+   "rev": 1,
+   "direction": {
+    "feeling": "pleased"
+   }
+  },
+  {
+   "id": "4.51",
+   "speaker": "rafi",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "Hold still. I'm drawing you.",
    "example": {},
-   "note": "He turns to the empty half of his board with his chalk.",
-   "facts": [
-    "end.earned",
-    "p.rafi.drawing"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.draw",
+   "group": "4.51",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "serious, tongue between his teeth",
-    "after": "his thanks",
-    "onScreen": "Rafi at the empty half of his board",
-    "next": "he draws",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "serious, tongue between her teeth"
    }
   },
   {
-   "id": "rafi.draw.02",
+   "id": "4.52",
    "speaker": "rafi",
-   "intent": "tell",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "Look! That's you, climbing. I'm keeping it forever.",
    "example": {},
-   "note": "The drawing: a chalk figure with the look the child picked, one knee up, and a squiggle with a tail beside it.",
-   "facts": [
-    "end.earned",
-    "p.rafi.drawing"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.draw",
-   "rev": 3,
+   "group": "4.52",
+   "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "proud",
-    "after": "he finished the drawing",
-    "onScreen": "the chalk drawing on his board, beside the tally",
-    "next": "the child answers, or walks off",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "proud"
    }
   },
   {
-   "id": "child.reply.thanks.me",
+   "id": "4.53",
    "speaker": "child",
-   "intent": "reply",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "That's me!",
    "example": {},
-   "note": "One of three replies to Rafi's drawing.",
-   "facts": [
-    "child.replies",
-    "p.roost.replies"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "child.reply.thanks",
+   "group": "4.53",
    "rev": 1,
    "direction": {
-    "to": "Rafi",
-    "distance": "close",
-    "feeling": "proud",
-    "after": "Rafi showed the drawing",
-    "onScreen": "the chalk drawing",
-    "next": "Rafi answers",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "proud"
    }
   },
   {
-   "id": "child.reply.thanks.not-me",
+   "id": "4.54",
    "speaker": "child",
-   "intent": "reply",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "That doesn't look like me!",
    "example": {},
-   "note": "One of three replies to Rafi's drawing.",
-   "facts": [
-    "child.replies",
-    "p.roost.replies"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "child.reply.thanks",
+   "group": "4.54",
    "rev": 1,
    "direction": {
-    "to": "Rafi",
-    "distance": "close",
-    "feeling": "teasing",
-    "after": "Rafi showed the drawing",
-    "onScreen": "the chalk drawing",
-    "next": "Rafi answers",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "teasing"
    }
   },
   {
-   "id": "child.reply.thanks.tassel",
+   "id": "4.55",
    "speaker": "child",
-   "intent": "reply",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "Is Tassel in it?",
    "example": {},
-   "note": "One of three replies to Rafi's drawing.",
-   "facts": [
-    "child.replies",
-    "p.roost.replies"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "child.reply.thanks",
+   "group": "4.55",
    "rev": 1,
    "direction": {
-    "to": "Rafi",
-    "distance": "close",
-    "feeling": "asking",
-    "after": "Rafi showed the drawing",
-    "onScreen": "the chalk drawing",
-    "next": "Rafi answers",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "asking"
    }
   },
   {
-   "id": "rafi.answer.me",
+   "id": "4.56",
    "speaker": "rafi",
-   "intent": "answer",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "It is you! Now my Gearlings won't forget who found them.",
    "example": {},
-   "note": "Rafi's answer to \"That's me!\".",
-   "facts": [
-    "end.earned",
-    "child.replies"
-   ],
+   "note": "11 Dec rafi-0054 heard as 'dearlings' by whisper; retaking for crisp 'Gearlings' (flagged by roost NEEDS-RECORDING); source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.answer.thanks",
-   "rev": 3,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "happy",
-    "after": "the child said that is them",
-    "onScreen": "the drawing",
-    "next": "the windmill groans",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "rafi.answer.not-me",
-   "speaker": "rafi",
-   "intent": "answer",
-   "scene": "roost",
-   "text": "It does! Look, that's your hair.",
-   "example": {},
-   "note": "Rafi's answer to \"That doesn't look like me!\". He taps the scribble on top of the chalk figure.",
-   "facts": [
-    "p.rafi.drawing",
-    "child.replies"
-   ],
-   "source": "writer",
-   "group": "rafi.answer.thanks",
+   "group": "4.56",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "indignant, laughing",
-    "after": "the child said it does not look like them",
-    "onScreen": "Rafi tapping the chalk hair",
-    "next": "the windmill groans",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "happy"
    }
   },
   {
-   "id": "rafi.answer.tassel",
+   "id": "4.57",
    "speaker": "rafi",
-   "intent": "answer",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "It does too! Look, that's your hair, I'm a good artist!",
+   "example": {},
+   "note": "Owner edit (normalized 'to'->'too'; stage note omitted); source: doc-now.xml .16529 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.57",
+   "rev": 1,
+   "direction": {
+    "feeling": "pretend cross, laughing"
+   }
+  },
+  {
+   "id": "4.58",
+   "speaker": "rafi",
+   "intent": "dialogue",
    "scene": "roost",
    "text": "That squiggle there. That's Tassel.",
    "example": {},
-   "note": "Rafi's answer to \"Is Tassel in it?\".",
-   "facts": [
-    "p.rafi.drawing",
-    "child.replies"
-   ],
+   "note": "source: 9 Dec script",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.answer.thanks",
+   "group": "4.58",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "matter-of-fact",
-    "after": "the child asked if Tassel is in it",
-    "onScreen": "Rafi pointing at the squiggle",
-    "next": "Tassel answers",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "matter-of-fact"
    }
   },
   {
-   "id": "tassel.squiggle.01",
+   "id": "4.59",
    "speaker": "tassel",
-   "intent": "react",
+   "intent": "dialogue",
    "scene": "roost",
-   "text": "I'm a squiggle!",
+   "text": "I'm a little squiggle! Who knew!?",
    "example": {},
-   "note": "Tassel presses close to the board to look at itself.",
-   "facts": [
-    "p.rafi.drawing",
-    "tassel.nature"
-   ],
+   "note": "Owner edit; source: doc-now.xml .16711 + roost NEEDS-RECORDING",
+   "facts": [],
    "source": "writer",
-   "group": "tassel.squiggle",
+   "group": "4.59",
    "rev": 1,
    "direction": {
-    "to": "everyone",
-    "distance": "close",
-    "feeling": "thrilled",
-    "after": "Rafi pointed at the squiggle",
-    "onScreen": "Tassel nose to nose with its chalk squiggle",
-    "next": "the windmill groans",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "thrilled"
+   }
+  },
+  {
+   "id": "4.60",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Here, take my whistle. At the bridge, give it a blow. That's how you tell our friend to start the belt.",
+   "example": {},
+   "note": "Working cue explaining whistle; flag for owner review; source: doc-now.xml .16749 question + playorder working cue + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.60",
+   "rev": 1,
+   "direction": {
+    "feeling": "proud to lend it"
+   }
+  },
+  {
+   "id": "4.61",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Take some up to Mara. They love to work!",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .16856 + roost NEEDS-RECORDING",
+   "facts": [],
+   "source": "writer",
+   "group": "4.61",
+   "rev": 1,
+   "direction": {
+    "feeling": "waving three Gearlings after the child"
+   }
+  },
+  {
+   "id": "4.62",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "That thread's gone dark. Is it asleep?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.62",
+   "rev": 1,
+   "direction": {
+    "feeling": "wondering"
+   }
+  },
+  {
+   "id": "4.63",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "No. It's dark because the windmill's broken. Plum's oven won't warm up till that's fixed.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.63",
+   "rev": 1,
+   "direction": {
+    "feeling": "matter-of-fact"
+   }
+  },
+  {
+   "id": "4.64",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Mara's been trying all morning. But now she's got you.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.64",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure of it"
+   }
+  },
+  {
+   "id": "4.T01",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Ooh, look at this!",
+   "example": {},
+   "note": "11 Dec tassel-0029 had blurred silence (0.16 s on 't'); retaking cleanly (flagged by roost NEEDS-RECORDING); source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T01",
+   "rev": 1,
+   "direction": {
+    "feeling": "wondering aloud"
+   }
+  },
+  {
+   "id": "4.T02",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "How many are still out?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T02",
+   "rev": 1,
+   "direction": {
+    "feeling": "wondering aloud"
+   }
+  },
+  {
+   "id": "4.T03",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Where does the counting start?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T03",
+   "rev": 1,
+   "direction": {
+    "feeling": "wondering aloud"
+   }
+  },
+  {
+   "id": "4.T04",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "What's on Rafi's board?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T04",
+   "rev": 1,
+   "direction": {
+    "feeling": "wondering aloud"
+   }
+  },
+  {
+   "id": "4.T05",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "What about under the cover?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T05",
+   "rev": 1,
+   "direction": {
+    "feeling": "wondering aloud"
+   }
+  },
+  {
+   "id": "4.T06",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Did somebody get counted again?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T06",
+   "rev": 1,
+   "direction": {
+    "feeling": "wondering aloud"
+   }
+  },
+  {
+   "id": "4.T07",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Did everyone get a turn?",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T07",
+   "rev": 1,
+   "direction": {
+    "feeling": "wondering aloud"
+   }
+  },
+  {
+   "id": "4.T09",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Start here.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T09",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure"
+   }
+  },
+  {
+   "id": "4.T10",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "Now this Gearling.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T10",
+   "rev": 1,
+   "direction": {
+    "feeling": "sure"
+   }
+  },
+  {
+   "id": "4.T11",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "This way!",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T11",
+   "rev": 1,
+   "direction": {
+    "feeling": "keen"
+   }
+  },
+  {
+   "id": "4.T12",
+   "speaker": "tassel",
+   "intent": "dialogue",
+   "scene": "roost",
+   "text": "You count. I'll point.",
+   "example": {},
+   "note": "source: 9 Dec script",
+   "facts": [],
+   "source": "writer",
+   "group": "4.T12",
+   "rev": 1,
+   "direction": {
+    "feeling": "steady"
    }
   }
  ]

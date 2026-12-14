@@ -15,6 +15,8 @@ The dawn screen and Settings precede pick. Start records the boy and opens ferry
 
 Use `summaryCard(id, copy)` for a temporary card or `walkPart` as in town for a walk to a grounded arrival. By default the run points the map at the next stop. Set `ownsNextPlace` to manage the marker yourself.
 
+Wait until the camera is behind the boy before inviting movement. If a shot accepts movement, the first stick, key, jump or look input must bring the camera back behind him within 0.4 seconds. Measure that return on both tiers. A shot with movement disabled keeps him in view and holds the movement prompt. The full-run bot checks the first dock input in this checkout. Parts with their own shots need their own measurements.
+
 Call `await island.walk({ position, facing })` and then `island.stage()` for the shared HavenStage in `src/game/morning/story.ts`. On normal handoffs from way-in through mill-1 the child keeps the reached position and the same scene, actors and crew survive. Presenter entry uses the supplied starting mark. On a saved walk, the first call to `walk` reopens at the dock for way-in and town. From roost onward it uses the last verified island footing stored at a checkpoint, falling back to the supplied mark. This keeps the saved beat and replies. Use `island.mill(entry)` to open the existing mill visit with its own saved footing and hands. Music and wind follow `part.<id>`.
 
 - Put temporary objects under your own child of `stage.root`. Remove only your group on exit. `stage.actor(name)` reuses Gale, Rafi, Mara, Orin, Bea or Plum by lowercase id. `stage.screen(entity)` projects a mark. `stage.groundAt(x, z, fromY?)` returns a height or null. Keep the unsubscribe function returned by `stage.actions(() => targets)`.

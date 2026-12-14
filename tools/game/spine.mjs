@@ -80,6 +80,19 @@ async function play(tier) {
         await read(() => window.__game.waitFrames(3));
         await page.screenshot({ path: join(pictures, name + '.png'), animations: 'disabled' });
     }
+    async function dockView() {
+        return read(() => {
+            const { child, camera } = window.__game.morning.read().movement;
+            // Zero is +Z. Measure the actual eye relative to the boy, not the
+            // desired camera yaw, which can lead the displayed view.
+            const dx = child.position[0] - camera.pos[0], dz = child.position[2] - camera.pos[2];
+            const bearing = Math.atan2(dx, dz) * 180 / Math.PI;
+            const error = Math.abs((bearing - child.facing + 540) % 360 - 180);
+            const caption = document.querySelector('.morning-caption');
+            return { now: window.__game.now(), error, behind: Math.hypot(dx, dz) > 0 && error <= 15,
+                prompted: !!caption?.textContent.trim() && caption.getClientRects().length > 0 };
+        });
+    }
     async function card(id) {
         await here(id);
         const panel = page.locator(`.aw-standin[data-part="${id}"]`);
@@ -122,10 +135,25 @@ async function play(tier) {
             assert.deepEqual(await read(() => window.__game.morning.read().followers), []);
             const keys = page.keyboard;
             let jumped = false, climbed = 0;
+            const initial = await dockView();
+            assert.ok(initial.behind || !initial.prompted, 'walk prompt before the dock camera was behind the boy');
             await keys.down('Shift');
             await keys.down('w');
             try {
+                let settled;
                 for (let i = 0; i < 240; i++) {
+                    if (i <= 6) {
+                        const view = await dockView();
+                        const elapsed = view.now - initial.now;
+                        assert.ok(view.behind || !view.prompted, 'walk prompt during dock camera return');
+                        if (view.behind) settled ??= elapsed;
+                        else settled = undefined;
+                        if (i === 6) {
+                            console.log(tier, 'dock camera behind after', settled, 'ms, heading error',
+                                initial.error.toFixed(2), 'to', view.error.toFixed(2), 'degrees at', elapsed, 'ms');
+                            assert.ok(elapsed >= 400 && settled <= 400, 'dock camera did not settle within 400 ms');
+                        }
+                    }
                     const { x, mode, mantle, arrived } = await read(() => {
                         const m = window.__game.morning.read().movement.child;
                         return { x: m.position[0], mode: m.mode,

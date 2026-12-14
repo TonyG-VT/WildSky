@@ -15,6 +15,14 @@
 .rs-object.plain { border-color: transparent; box-shadow: none; }
 .rs-object:not(:disabled):hover, .rs-object.guide, .rs-object.armed, .rs-object:focus-visible { background: #ffdc7914; border: 3px solid #fff6cc; box-shadow: 0 0 15px #ffc448, inset 0 0 10px #ffc448; }
 .rs-object.armed { outline: 2px solid #e6973e; }
+.rs-controls .rs-object.rs-plate {
+    border-radius: 9px; font-size: 22px; font-variant-numeric: tabular-nums;
+    color: #fff8dd; background: #193c48; border: 2px solid #edbc6d;
+    box-shadow: 0 0 0 2px #674326, inset 0 3px 0 #ffffff18;
+}
+.rs-controls .rs-object.rs-plate:is(.armed,:focus-visible,:hover) {
+    background: #ffe6ae; color: #452917; border-color: #ffffdf;
+}
 .rs-object.handle, .rs-object.guide::before { color: #fff8d9; background: #20545ae8; border-color: #ffe79e; }
 .rs-object.guide::before { content:''; position:absolute; top:-24px; border:11px solid transparent; border-top-color: #ffe69a; background:transparent; filter:drop-shadow(0 2px 2px #402404); }
 .rs-detail .aw-small-map { visibility:hidden; }

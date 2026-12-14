@@ -33,12 +33,18 @@ export async function createHunt(shell: Shell, stage: Stage, s: LessonState, eff
         make(loop, 'pin', 'sphere', '#fece56', 0, .05, 0, .12, .12, .12);
         return loop;
     });
-    // The furrow stops at Rusty. Use paired banks so it reads in both turf tiers.
+    // The grass reaches well above the meadow floor. Let the earth Rusty
+    // pushed aside break the tops of the blades all the way to his tracks.
     for (let i = 0; i < 18; ++i) {
-        const x = -2.5 + .1 * Math.sin(i * .64);
+        const x = -2.5 + .16 * Math.sin(i * .47);
         for (const side of [-1, 1]) {
-            make(root, 'upturned soil', 'sphere', i % 3 ? '#865739' : '#74462b',
-                x + side * .12, .058, -13 - .248 * i, .23, .105, .3);
+            const rise = .42 + .09 * Math.sin(i * 1.6 + side);
+            const z = -13 - .248 * i + side * .046;
+            make(root, 'upturned soil', 'sphere', (i + side) % 3 ? '#935432' : '#70412a',
+                x + side * .19, .04, z, .34, rise * 2, .47)
+                .setLocalEulerAngles(0, i * 21, side * 8);
+            if (i % 2) make(root, 'clod', 'sphere', '#b67d4a',
+                x + side * .156, rise + .012, z + .02, .108, .094, .15);
         }
     }
     const clumps = [7, 8, 9, 10].map(n => {

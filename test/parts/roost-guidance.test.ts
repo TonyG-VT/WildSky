@@ -2,11 +2,24 @@ import { describe, expect, it } from 'vitest';
 import type { LessonState } from '../../src/parts/roost/lesson.ts';
 import { flightPoint, neutralTake, nextObject } from '../../src/parts/roost/guidance.ts';
 import { line } from '../../src/parts/roost/lines.ts';
+import { magnifiedRack } from '../../src/parts/roost/controls.ts';
 
 const state: LessonState = { board:5, seats:6, touches:[], finds:[], yard:[], excess:false,
     pending:null, help:[], misses:0, bellRung:false, easier:false, specific:null };
 
 describe('Tassel at the roost', () => {
+    it.each([768,800,960,1024,1366])('keeps all ten choices and the pull separate at %i px', width => {
+        const ids = [...Array.from({length:10}, (_,i) => 'bell.' + (i+1)), 'pull'];
+        const buttons = ids.map(id => magnifiedRack(width, width * .125, 250, id));
+        for (const [i, { x, y, size }] of buttons.entries()) {
+            expect(size).toBeGreaterThanOrEqual(44);
+            expect(x - size/2).toBeGreaterThan(0);
+            expect(x + size/2).toBeLessThan(width * .39);
+            for (const other of buttons.slice(i+1)) {
+                expect(Math.hypot(x-other.x,y-other.y)).toBeGreaterThan(size);
+            }
+        }
+    });
     it('points once per object including the cover, with the watchers excluded', () => {
         const next = (touches:number[]) => nextObject('pair',{...state,touches},[],[]);
         expect(next([])).toBe('pad.0');

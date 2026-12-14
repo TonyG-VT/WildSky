@@ -60,6 +60,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
     let replyAt: Point3 = [...here()];
     let recount: number[] = [], chalk: number[] = [];
     let comparison = 0, walkingAway = false;
+    let yardMs = 0;
     const tassel = shell.stage.app.root.findByName('tassel');
     const dialogue = createDialogue(shell, who => {
         const [x,y,z] = here();
@@ -118,9 +119,19 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
     async function waitForReturn() {
         while (!home()) await pause(160);
     }
+    // Count only time spent watching the shelf. The world clock and the
+    // child's movement continue even if a landing stops halfway through.
+    async function watch(ms: number) {
+        const end = yardMs + ms;
+        await waitForReturn();
+        while (end - yardMs > .01) {
+            await pause(end - yardMs);
+            await waitForReturn();
+        }
+    }
     async function once(id: string, n?: number) {
         if (story.heard.includes(id)) return;
-        if (id.startsWith('4.') && story.phase !== 'leave') await waitForReturn();
+        if (!id.startsWith('5.') && story.phase !== 'leave') await waitForReturn();
         await say(id,n);
         story.heard.push(id);
         await save();
@@ -195,7 +206,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
                 const n = crew.indexOf(gear)+1;
                 if (n > read().seats) stage.move(n,'yard',1.35);
             }
-            await pause(1450);
+            await watch(1450);
         }
         for (const site of read().yard) {
             const id = reply(19+sites.indexOf(site));
@@ -230,7 +241,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
         if (await lesson.chime()) {
             stage.bell(0);
             effects.play('bell-ten',.7);
-            await pause(1220);
+            await watch(1220);
             effects.play('horn-toot',.31);
         }
         story.bell = true;
@@ -257,28 +268,30 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
         const duration = n === 4 ? 3800 : n === 5 ? 2550 : 1550;
         stage.move(n,'seat',duration / 1000);
         effects.play(n === 6 ? 'spring-02' : 'gearling-fold',.32);
-        await pause(duration);
+        await watch(duration);
         if (n === 10 && exact) await ringFinal();
         else effects.landing(n);
         if (n === 4) stage.show(4,false);
         if (n === 4 || n === 5) await say('4.23',n);
-        await pause(270);
+        await watch(270);
     }
     async function nextGroup() {
         const s = read();
+        if (story.phase === 'hunt') resetHints();
         if (s.seats <= 4 && s.yard.includes('roof')) {
             await save('roof');
             requested = 'wide';
-            stage.gesture('point');
             if (s.seats === 3) {
                 stage.move(4,'line'); stage.move(5,'line');
+                stage.gesture('board');
                 await once('4.22');
+                stage.gesture('point');
                 requested = 'pair';
                 await landing(4,true);
             }
             requested = 'pair';
-            await landing(5,true);
             stage.gesture('board');
+            await landing(5,true);
             stage.show(5,false);
             effects.play('number-01');
             requested = 'board';
@@ -327,18 +340,20 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
         await trial(attempt);
     }
     async function trial(result: Trial) {
+        await waitForReturn();
         focus = guide = '';
         const {base, correct, land, cue, choice, hollow} = result;
         if (base !== 5) {
             await reachFor('rope');
+            await waitForReturn();
             stage.bell(choice);
             effects.play('rope-slide');
-            await pause(550);
+            await watch(550);
         }
         bell = 0;
         preview = '';
         requested = base === 0 ? 'count' : 'pair';
-        await pause(1260);
+        await watch(1260);
         if (base === 0) {
             if (correct) {
                 requested = 'wide';
@@ -348,7 +363,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
                 await say('4.10',3);
             } else {
                 comparison = choice;
-                await pause(1550);
+                await watch(1550);
                 if (cue) await say(cue,undefined,true);
                 comparison = 0;
             }
@@ -359,12 +374,13 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
                 stage.jolt(false);
                 effects.play('wind-gust');
                 await once('4.30');
+                await waitForReturn();
                 effects.play('cover-throw');
                 stage.show(5,true);
                 await once('+707');
             } else {
                 stage.move(6,'line',2.25,choice <= 5 ? 'bump' : choice > 10 ? 'no-pad' : 'skip');
-                await pause(1040);
+                await watch(1040);
                 effects.play('rock-02');
                 if (cue) await say(cue,undefined,true);
             }
@@ -373,17 +389,19 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
             for (const n of land) await landing(n,correct);
             for (let i=0; i<hollow; ++i) {
                 effects.play('rock-01',.43,.74);
-                await pause(690);
+                await watch(690);
             }
             if (!land.length) comparison = choice;
             if (correct) { stage.show(base+2,true); effects.play('number-02'); }
             if (cue) await say(cue,undefined,true);
+            await waitForReturn();
             comparison = 0;
             if (!correct) {
                 for (const n of land) stage.move(n,'line',1.5);
-                if (land.length) await pause(1550);
+                if (land.length) await watch(1550);
             }
         }
+        await waitForReturn();
         await lesson.settle();
         resetHints();
         requested = '';
@@ -424,8 +442,13 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
     async function loan() {
         await save('loan');
         stage.drawing(false);
+        // The tractor on the third lower pad starts the belt at the bridge.
+        // Show Rafi pointing across the row before moving in to the hook.
+        requested = 'pair';
         stage.gesture('lend');
+        await watch(950);
         await once('4.60');
+        requested = '';
     }
     async function answer(n: number) {
         const search = story.phase === 'searchReply';
@@ -491,8 +514,10 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
         const step = away ? '4.T11' :
             ['4.T01',thinking,'4.T08',steps,'4.T12'][Math.min(help,4)];
         if (!away && (s.easier || which === 'first')) easierUntil = shell.clock.now + 5600;
-        await lesson.hint(step);
-        help++;
+        if (!away) {
+            await lesson.hint(step);
+            help++;
+        }
         if (step === '4.T08') { stage.mark(s.touches,true); effects.play('mark-03'); }
         if (step === '4.T11') guide = 'route.' + markRoute();
         else if (step === '4.T01' || step === '4.T02') focus = 'empty';
@@ -663,7 +688,9 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
         const s = frame = lesson.read();
         const phase = story.phase;
         hunt.tick(dt,here(),s,phase === 'leave');
-        stage.tick(dt);
+        const onStage = home() || phase === 'leave';
+        if (onStage) yardMs += dt * 1000;
+        stage.tick(!onStage && (s.pending || requested) ? 0 : dt);
         reach.tick(dt);
         point(dt);
         shot = desiredView();

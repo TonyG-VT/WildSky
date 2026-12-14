@@ -45,10 +45,11 @@ it('holds early grass and pier groups, then seats in order and carries the bank 
     const clock = createTestClock();
     const save = await openKeeper(memoryStore());
     await save.setSection('wayIn', { reply: '2.15' });
-    let read!: () => { phase: string; busy: boolean; state: LessonState; log: { id: string; n?: number }[] };
+    let read!: () => { phase: string; busy: boolean; state: LessonState; shot: string; log: { id: string; n?: number }[] };
     const onError = vi.fn(), finished = vi.fn();
     const shell = {
         clock, save, onError, stage: { app: { root: { findByName: () => null } } },
+        settings: { current: () => ({ readAloud: false }) },
         events: { on: () => () => {} },
         hook: (_name: string, api: { read: typeof read }) => { read = api.read; }
     } as unknown as Shell;
@@ -62,9 +63,12 @@ it('holds early grass and pier groups, then seats in order and carries the bank 
         }
         throw Error('Controller stalled during ' + read().phase);
     }
-    async function visit(position: Point3) {
+    function move(position: Point3) {
         publishChildPose({ position, velocity: [0,0,0], facing: 180, mode: 'ground', grounded: true,
             onStairs: false, jumping: false, carried: null });
+    }
+    async function visit(position: Point3) {
+        move(position);
         await settle();
     }
     async function tap(...ids: string[]) {
@@ -94,17 +98,37 @@ it('holds early grass and pier groups, then seats in order and carries the bank 
         await visit(yard);
         expect(read().state).toMatchObject({ seats: 3, board: 3, yard: ['grass', 'pier'] });
         expect(lines().slice(-4)).toEqual(['4.21', 'wait', '4.20', 'wait']);
+        await tap('ask');
+        expect(lines().at(-1)).toBe('4.T11');
+        expect(read().state.help).toEqual([]);
         await visit([-21.21, 3.617, -2.6]);
         await tap('find.5', 'find.4');
         await visit(yard);
         expect(read().phase).toBe('hopper');
         expect(read().log.filter(row => row.id === '4.23').map(row => row.n)).toEqual([4, 5]);
+        expect(scene.buttons).not.toContain('decline');
+        clock.advance(20100);
+        await settle();
+        expect(scene.buttons).toContain('decline');
+        await tap('ask');
+        expect(lines().at(-1)).toBe('4.T01');
         await tap('board', 'pad.6');
         expect(read().phase).toBe('pair');
         expect(scene.stage.jolt.mock.calls).toEqual([[false], [true]]);
         expect(lines().slice(-5)).toEqual(['4.30', '+707', '4.32', '4.33', '4.34']);
         expect(scene.stage.move).toHaveBeenCalledWith(10, 'fence');
-        await ring(9);
+        await tap('bell.9','bell.9');
+        scene.choose('pull');
+        for (let i = 0; i < 15 && !scene.stage.move.mock.calls.some(([n, to]) => n === 7 && to === 'seat'); i++) {
+            clock.advance(400);
+            await flushMicrotasks();
+        }
+        expect(scene.stage.move).toHaveBeenCalledWith(7, 'seat', 1.55);
+        move(barrel);
+        for (let i = 0; i < 12; i++) { clock.advance(800); await flushMicrotasks(); }
+        expect(read().state.pending?.hollow).toBe(1);
+        expect(lines().at(-1)).toBe('4.36');
+        await visit(yard);
         expect(lines().slice(-2)).toEqual(['4.39', '4.42']);
         expect(read().state).toMatchObject({ seats: 6, board: 5, bellRung: false });
         await ring(8);

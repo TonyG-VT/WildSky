@@ -21,6 +21,19 @@ const icons: Record<string,string> = {
 function symbol(id: string) {
     return '<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+icons[id]+'</svg>';
 }
+// On tablets the wide view can put the neighbouring plates 30 px apart.
+// Enlarge the entire rack together, preserving its two rows and equal targets.
+export function magnifiedRack(width: number, middleX: number, middleY: number, id: string) {
+    const spacing = 46;
+    const center = Math.max(middleX, 2.5 * spacing + 6);
+    const pull = id === 'pull';
+    const index = Number(id.split('.')[1]) - 1;
+    return {
+        x: pull ? Math.min(width - spacing / 2, center + 3 * spacing) : center + (index % 5 - 2) * spacing,
+        y: middleY + (pull ? 0 : index < 5 ? -.5 : .5) * spacing,
+        size: spacing - 2
+    };
+}
 export function controls(stage: Stage, choose: (id:string)=>void) {
     const root = document.createElement('section');
     const row = document.createElement('div');
@@ -41,6 +54,9 @@ export function controls(stage: Stage, choose: (id:string)=>void) {
     window.addEventListener('keydown', keys, true);
     function show(options: Pick[], blocked: boolean, shot: string) {
         root.dataset.shot = shot;
+        const enlarge = shot === 'wide' && innerWidth < 1375 && options.some(p => p.id === 'bell.1');
+        const top = enlarge && stage.project(stage.point('bell.3'));
+        const bottom = enlarge && stage.project(stage.point('bell.8'));
         document.body.classList.toggle('rs-detail', !!shot && shot !== 'spring');
         for (const [key, old] of buttons) if (!options.some(o => o.id === key)) {
             old.remove(); buttons.delete(key);
@@ -57,19 +73,22 @@ export function controls(stage: Stage, choose: (id:string)=>void) {
                 (pick.point || pick.style === 'ask' || pick.style === 'decline' ? root : row).append(button);
                 buttons.set(pick.id, button);
             }
-            button.className = ['rs-action', pick.point ? 'rs-object' : '', pick.style ?? '',
+            const inset = top && bottom && (pick.id.startsWith('bell.') || pick.id === 'pull')
+                ? magnifiedRack(innerWidth, top.x, (top.y + bottom.y) / 2, pick.id) : null;
+            const label = inset && !pick.icon ? pick.label : pick.text;
+            button.className = ['rs-action', pick.point ? 'rs-object' : '', pick.style ?? '', inset ? 'rs-plate' : '',
                 pick.chosen ? 'armed' : '', pick.guided ? 'guide' : ''].join(' ');
-            const content = (pick.icon ?? '') + '/' + (pick.text ?? '');
+            const content = (pick.icon ?? '') + '/' + (label ?? '');
             if (button.dataset.content !== content) {
                 button.dataset.content = content;
                 button.innerHTML = pick.icon ? symbol(pick.icon) : '';
-                if (pick.text) button.append(document.createTextNode(pick.text));
+                if (label) button.append(document.createTextNode(label));
                 button.setAttribute('aria-label', pick.label ?? pick.text ?? pick.icon ?? pick.id);
             }
             button.disabled = blocked;
             if (pick.point) {
-                const { x,y,visible } = stage.project(pick.point);
-                const size = pick.size ?? Math.max(46, Math.min(84, innerHeight * .075));
+                const { x,y,visible } = inset ? {...inset,visible:true} : stage.project(pick.point);
+                const size = inset?.size ?? pick.size ?? Math.max(46, Math.min(84, innerHeight * .075));
                 button.hidden = !visible;
                 button.style.width = button.style.height = size + 'px';
                 button.style.transform = 'translate3d('+Math.round(x-size/2)+'px,'+Math.round(y-size/2)+'px,0)';

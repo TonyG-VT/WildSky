@@ -224,6 +224,9 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
         await mark('reload-at-four');
     }
 
+    await until('first view', v => v.phase === 'intro' || v.phase === 'count');
+    await advance(950);
+    await picture('00-arrival');
     await idle('count');
     await picture('01-count');
     for (const pad of [2, 1, 3]) await tap('pad.' + pad, 1350);
@@ -251,6 +254,9 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await travel([[-18.7, .05, -2.6]], 90);
     await idle('hunt');
     await home(...bakeryPath.toReversed());
+    await until('Rafi points to the three', v => v.line === '4.22');
+    await advance(800);
+    await picture('05a-watch');
     await until('reserved flyer', v => v.state.seats === 4 && v.line === '4.23', 55000, 90);
     await picture('06-four');
     if (reload) await reopenAtFour();
@@ -292,6 +298,9 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     for (let n = 7; n <= 10; n++) await tap('find.' + n, 1450);
     await idle('hunt');
     await home([-6.9, .06, -10], [-6.9, .06, 3.2]);
+    await until('two in the line', v => v.line === '4.34');
+    await advance(700);
+    await picture('13a-two-in-line');
     await offered('bell.7');
     await picture('14-watchers');
     for (const [wrong, name] of [[7, '15-rusty'], [9, '17-grabber']]) {
@@ -307,6 +316,9 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
             await picture('16-last-pair');
         }
     }
+    await until('ten on the board', v => v.line === '3.09');
+    await advance(520);
+    await picture('17a-greetings');
     await offered('pad.1');
     await picture('18-full-rows');
     for (let n = 1; n <= 10; n++) await tap('pad.' + n, 1050);
@@ -314,9 +326,15 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await picture('19-drawing');
     await tap('reply.55');
     await tap('reply.55');
+    await until('bridge loan', v => v.line === '4.60');
+    await advance(720);
+    await picture('19a-tractor');
     await offered('whistle');
     await picture('20-whistle');
     await tap('whistle', 1400);
+    await until('three more follow', v => v.line === '4.61');
+    await advance(1740);
+    await picture('20a-workers');
     await collectEvidence();
     await until('Mara', v => v.current === 'bakery-1' || v.line === '4.64');
     if ((await page.evaluate(status)).current === 'roost') {
@@ -365,7 +383,7 @@ async function run(tier, reload, walk, shots) {
     async function shot(name) {
         if (!shots) return;
         await page.evaluate(() => window.__game.waitFrames(3));
-        await page.screenshot({ path: join(here, name + '.png'), animations: 'disabled' });
+        await page.screenshot({ path: join(here, name + '.jpg'), quality: 94, animations: 'disabled' });
     }
     try {
         const query = (reload ? '?' : '?fresh=1&') + 'part=roost&still=1&seed=41&tier=' + tier +

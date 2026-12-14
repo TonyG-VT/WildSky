@@ -57,13 +57,19 @@ function joint(a: Point3, b: Point3, bend: Point3, length: number) {
 
 function costume(root: Node) {
     const make = shapes();
-    const skin = '#d8956c', coat = '#2f697b', linen = '#e8c394', shoe = '#5c3a2e', slate = '#34465a';
+    const skin = '#d8956c', coat = '#425c85', linen = '#e8c394', shoe = '#5c3a2e', slate = '#564439';
     const trunk = group(root, 'coat');
     make(trunk, 'vest', 'capsule', coat, 0, .727, 0, .289, .444, .212);
     make(trunk, 'trousers', 'sphere', slate, 0, .528, 0, .249, .191, .191);
     make(trunk, 'belt', 'cylinder', shoe, 0, .589, 0, .27, .046, .204);
-    make(trunk, 'scarf', 'sphere', '#cc632e', 0, .934, 0, .272, .119, .244);
+    make(trunk, 'scarf', 'sphere', '#354d78', 0, .934, 0, .32, .139, .274);
     make(trunk, 'plain head', 'sphere', skin, 0, 1.098, .012, .281, .307, .269);
+    make(trunk, 'hair', 'sphere', '#71351f', 0, 1.178, -.022, .319, .235, .32);
+    for (let i = 0; i < 10; i++) {
+        const a = i * Math.PI / 5;
+        make(trunk, 'curl', 'sphere', i % 3 ? '#72351f' : '#823e23', .114 * Math.sin(a),
+            1.165 + .048 * Math.cos(a), .116 * Math.cos(a) - .018, .1, .134, .094);
+    }
     make(trunk, 'satchel', 'box', shoe, 0, .721, -.104, .219, .212, .083);
     make(trunk, 'flap', 'box', '#96633f', 0, .78, -.141, .229, .105, .031);
     make(trunk, 'stud', 'sphere', '#e4ad4e', 0, .736, -.163, .036, .036, .018);

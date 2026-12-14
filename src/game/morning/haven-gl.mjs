@@ -97,7 +97,9 @@ function convert(s){
  .replaceAll('uniform.','').replaceAll('output.position','gl_Position').replaceAll('output.','')
  .replaceAll('inverseSqrt','inversesqrt').replaceAll('atan2','atan')
  .replace(/\b(let|var)\s+(\w+)\s*=\s*([^;#]+)/g,(_,kind,n,expr)=>local(n,expr.trim(),s)+' '+n+' = '+expr)
- .replaceAll('select(','awSelect(');
+ .replaceAll('select(','awSelect(')
+ // The spring tree's leaf mask sits in litUserMainEndVS, where no awSelect is declared (14 Dec, as greybox page/main.ts does).
+ .replace('awSelect(0.0, 1.0, vertex_texCoord0.x > 0.50 && vertex_texCoord0.x < 0.989)','((vertex_texCoord0.x > 0.50 && vertex_texCoord0.x < 0.989) ? 1.0 : 0.0)');
 }
 const selects=['float','vec2','vec3','vec4'].map(t=>t+' awSelect('+t+' a, '+t+' b, bool useB) { return useB ? b : a; }').join('\n')+'\n';
 export function installHavenGL(device,root,grass){

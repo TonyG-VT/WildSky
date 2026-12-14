@@ -11,6 +11,9 @@ import { displayFiles } from '../../engine-tests/greybox/src/world-pieces.mjs';
 import { browserModel } from './browser-model.mjs';
 const grey = fileURLToPath(new URL('../../engine-tests/greybox/', import.meta.url));
 const lock = JSON.parse(readFileSync(resolve(grey, 'library.lock.json')));
+// The cove and stone finish replaces only the display meshes. Keep the studio
+// copies and their collision/placement files pinned to their original records.
+const groundModels = JSON.parse(readFileSync(resolve(grey, 'data/ground-models.json')));
 const registry = process.env.AW_STUDIO_LIBRARY ?? resolve(homedir(), 'Code/nerdy-games/library');
 const castLock = JSON.parse(readFileSync(resolve(grey, '../walkin-device/library.lock.json')));
 const skywright = castLock.entries['aw-skywright'].files[0];
@@ -26,6 +29,8 @@ const assets = new Map();
 const cache = resolve(grey, '../../node_modules/.cache/morning');
 const built = JSON.parse(readFileSync(resolve(grey, 'data/built-pieces.json')));
 function model(name, id, entry, limit = 512) {
+    const replacement = groundModels[entry.path];
+    if (replacement) entry = { ...replacement, path: '../../' + replacement.path };
     assets.set(name + '.glb', () => browserModel(lockedFile(id, entry), entry.sha256, cache, limit));
 }
 function displays(name, id, limit = 512) {

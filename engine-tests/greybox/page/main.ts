@@ -33,6 +33,7 @@ import { HILL, MILL, TOWER, BEA } from '../src/layout.mjs';
 import { sunsetGroundMap } from './sunset-ground.ts';
 import layout from '../../../art/3d/greybox/layout.json';
 import builtPieces from '../data/built-pieces.json';
+import groundModels from '../data/ground-models.json';
 import { GreySim, STEP, WHEEL_DEGREES_PER_SECOND } from '../src/world.mjs';
 import { Bot } from '../src/route.mjs';
 import { readGlb } from '../../movement/src/ammo-world.mjs';
@@ -174,6 +175,7 @@ async function main(): Promise<void> {
     type Drawn = { place: string; lane: string; high: string; low: string | null; replaces: string[]; replacedGrey: number; open?: { node: string; deg: number } };
     const drawnInfo: { id: string; lane: string; url: string; ms: number; meshes: number; hiddenGrey: number }[] = [];
     const installed = new Map<string, Entity>();
+    const companions = new Map<string, string>();
     let barrelModel: ReturnType<typeof readGlb>;
     let plants: Plants | undefined;
     const replacedPrefixes = new Set<string>();
@@ -183,7 +185,12 @@ async function main(): Promise<void> {
         const d = bp.drawn;
         if (!d) continue;
         const t0 = performance.now();
-        const url = (d.lane === 'bakery' && q.get('drawn-url')) || `/engine-tests/greybox/${tier === 'low' && d.low ? d.low : d.high}`;
+        const file = tier === 'low' && d.low ? d.low : d.high;
+        const original = '/engine-tests/greybox/' + file;
+        const replacement = groundModels[file as keyof typeof groundModels];
+        const url = (d.lane === 'bakery' && q.get('drawn-url')) || (replacement ? '/' + replacement.path : original);
+        // The ground release supplies geometry only. Its companion data stays with the locked originals.
+        companions.set(d.lane, original.slice(0, original.lastIndexOf('/') + 1));
         let piece: Entity;
         if (d.lane === 'plants') {
             plants = await Plants.load(app, { version: parseInt(builtPieces.pieces['aw-haven-plants'].version, 10), placedUrl: url, tier, base: url.slice(0, url.lastIndexOf('/') + 1), hide: plantHide, seats: builtPieces.collision.islandTiers[tier] }, u => loadContainer(stage, u));
@@ -280,9 +287,9 @@ async function main(): Promise<void> {
     // ------------------------------------------------------------------------------------------ the water
     const water = new Water(device);
     async function companion(lane: string, file: string) {
-        const model = drawnInfo.find(piece => piece.lane === lane);
-        if (!model) throw new Error(`Missing world piece ${lane}`);
-        const path = model.url.slice(0, model.url.lastIndexOf('/') + 1) + file;
+        const directory = companions.get(lane);
+        if (!directory) throw new Error(`Missing world piece ${lane}`);
+        const path = directory + file;
         const response = await fetch(path);
         if (!response.ok) throw new Error(`Missing world data ${path}`);
         return response.json();

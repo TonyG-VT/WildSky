@@ -2021,6 +2021,232 @@
         "right": 0.97,
         "bottom": 0.88
       }
+    },
+    {
+      "name": "45-arrival",
+      "picture": "frames/45-arrival.jpg",
+      "things": {
+        "cargo.handle": {
+          "x": 1082.1,
+          "y": 494,
+          "rx": 44.3,
+          "ry": 20.5
+        },
+        "cargo.wood": {
+          "x": 950.3,
+          "y": 783.3,
+          "rx": 331.6,
+          "ry": 91.2
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "46-crossing",
+      "picture": "frames/46-crossing.jpg",
+      "things": {
+        "cargo.handle": {
+          "x": 1094.4,
+          "y": 362.1,
+          "rx": 48.4,
+          "ry": 20.1
+        },
+        "cargo.wood": {
+          "x": 917.1,
+          "y": 653.9,
+          "rx": 270.9,
+          "ry": 65.8
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "47-east-stop",
+      "picture": "frames/47-east-stop.jpg",
+      "things": {
+        "cargo.handle": {
+          "x": 1109.5,
+          "y": 200.8,
+          "rx": 53.5,
+          "ry": 19
+        },
+        "cargo.wood": {
+          "x": 893.4,
+          "y": 566.1,
+          "rx": 229.2,
+          "ry": 50.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "48-empty-east",
+      "picture": "frames/48-empty-east.jpg",
+      "things": {
+        "cargo.handle": {
+          "x": 1109.5,
+          "y": 200.8,
+          "rx": 53.5,
+          "ry": 19
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "49-return",
+      "picture": "frames/49-return.jpg",
+      "things": {
+        "cargo.handle": {
+          "x": 1094.4,
+          "y": 362.1,
+          "rx": 48.4,
+          "ry": 20.1
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "50-parked",
+      "picture": "frames/50-parked.jpg",
+      "things": {
+        "cargo.handle": {
+          "x": 1082.1,
+          "y": 494,
+          "rx": 44.3,
+          "ry": 20.5
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "51-clear-west",
+      "picture": "frames/51-clear-west.jpg",
+      "things": {
+        "cargo.wood": {
+          "x": 933.3,
+          "y": 479.7,
+          "rx": 198.5,
+          "ry": 70.7
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "52-clear-east",
+      "picture": "frames/52-clear-east.jpg",
+      "things": {
+        "cargo.wood": {
+          "x": 984.3,
+          "y": 571,
+          "rx": 177.4,
+          "ry": 65.4
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
     }
   ]
 }

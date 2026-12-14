@@ -10,6 +10,7 @@ import {Entity, Mat4, Vec3, Quat} from 'playcanvas';
 import {buildShorterLift} from '../_kit/standins.mjs';
 import {measure,extent} from '../_kit/contacts.mjs';
 import './verify-transfer.mjs';
+import './verify-carrier.mjs';
 
 const {asks,kit}=JSON.parse(readFileSync(new URL('asks.json',import.meta.url)));
 const one=id=>asks.find(a=>Number(a.id.slice(0,2))===id);
@@ -80,8 +81,11 @@ const fixed=new Map([one(1),one(3),hi].flatMap(a=>a.props)
     .filter(p=>!p.id.startsWith('cargo.')&&!p.id.startsWith('hoist.rope.')).map(p=>[p.id,p]));
 const supports=lo.props.filter(p=>p.id.startsWith('cargo.cradle.'));
 assert.equal(supports.length,2);
-for(const p of [...moving,...supports]) {
-    const top=piece(hi,p.id), size=extent(p,p.size);
+// The cage arrives with the carrier still WEST. Sweep the entire insert
+// and its load up to that state, before the handle moves.
+const insert=lo.props.filter(p=>p.id.startsWith('cargo.') && !moving.includes(p));
+for(const p of [...moving,...insert]) {
+    const top=piece(one(45),p.id), size=extent(p,p.size);
     close(top.pos[1]-p.pos[1],5.69);
     for(const i of [0,2]) close(p.pos[i],top.pos[i]);
     assert.deepEqual(top.size,p.size);
@@ -93,7 +97,7 @@ for(const p of [...moving,...supports]) {
         assert.ok(gap>=-1e-6,p.id+' through '+q.id);
     }
 }
-console.log(moving.length+' moving components plus '+supports.length+' removable supports swept against '+fixed.size+' stationary props.');
+console.log(moving.length+' moving components plus '+supports.length+ ' rails ('+insert.length+' insert parts including load) swept against '+fixed.size+' stationary props.');
 const gate=hi.gate;
 close(gate.max[2]-gate.min[2],1.32);
 close(gate.min[2],threshold.pos[2]-threshold.size[2]/2);
@@ -116,7 +120,9 @@ for(const a of [lo,mid,hi]) {
         const rail=piece(a,p.id);
         assert.deepEqual(rail.size,p.size);
         close(rail.pos[1]-rail.size[1]/2,deck);
-        close(rail.pos[1]+rail.size[1]/2,load.pos[1]-load.size[1]/2);
+        const shoe=piece(a,'cargo.shoe.'+supports.indexOf(p));
+        close(rail.pos[1]+rail.size[1]/2,shoe.pos[1]-shoe.size[1]/2);
+        close(shoe.pos[1]+shoe.size[1]/2,load.pos[1]-load.size[1]/2);
         close(rail.pos[0],x);
         close(rail.pos[2],p.pos[2]);
         assert.ok(rail.size[0]/2>=.315+load.size[0]/2 && rail.size[0]/2<.4);

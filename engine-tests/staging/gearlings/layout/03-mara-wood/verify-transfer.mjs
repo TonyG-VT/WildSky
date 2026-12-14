@@ -44,7 +44,7 @@ for (const a of spec.asks) {
         });
     }
 }
-assert.equal(contacts,104);
+assert.equal(contacts,112);
 
 const bounds = p => {
     const {center,size}=geometry(p);
@@ -112,7 +112,9 @@ check('Empty cage and upper opening fit a 0.56 m wide, 1.25 m tall rider',()=>{
     const threshold=part(shot(8),'upper.threshold'), apron=part(empty,'apron');
     near(width,.8); near(length,1.35); near(yoke.pos[1]-deck,1.52);
     near(headroom,.2425); near(opening,1.32);
-    near(gate.max[1]-threshold.pos[1]-threshold.size[1]/2-kit.height,.05);
+    // Gate max Y is a shader clip bound. The jambs have no lintel.
+    near(gate.max[1],19.30);
+    near(threshold.pos[1]+threshold.size[1]/2,18);
     near(deck-apron.pos[1]-apron.size[1]/2,.21);
     const controls=measure(shot(6),kit).reaches;
     const westEdge=x-floor.size[0]/2;

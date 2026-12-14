@@ -46,8 +46,55 @@ function line(id, from, to) {
     if (!dy) return box(id,pos,[.022,.022,Math.abs(dz)+.022],ROPE);
     return box(id,pos,[.022,Math.hypot(dy,dz)+.022,.022],ROPE,[dz ? Math.atan2(dz,dy)*180/Math.PI : 0,0,0]);
 }
-const cradleHeight=.30;
-function hoist(floor, load) {
+// Removable wood insert. A closed belt at the south end turns 630 mm of
+// vertical hand travel into exactly 630 mm of horizontal saddle travel.
+// Its two clamps stay on straight runs even at the mechanical stops.
+const stroke=.630, gripBottom=.44, gripZ=.43;
+function carrier(floor, travel, loaded=true, lift=0) {
+    if (!(travel>=0 && travel<=stroke)) throw Error('Outside carrier stops');
+    const x=cx-stroke/2+travel, h=floor+gripBottom+travel, bz=cz+.65;
+    const props=[];
+    for (const [i,dz] of [-.23,.23].entries()) {
+        const z=cz+dz;
+        props.push(
+            box('cargo.cradle.'+i,[cx,floor+.135,z],[.75,.27,.06],PAINT),
+            box('cargo.shoe.'+i,[x,floor+.285,z],[.07,.03,.06],IRON));
+        for (const sign of [-1,1]) {
+            props.push(
+                box('cargo.stop.'+i+'.'+sign,[cx+sign*.36,floor+.285,z],[.02,.03,.06],GOLD),
+                box('cargo.lip.'+i+'.'+sign,[x+sign*.029,floor+.324,z],[.012,.048,.06],GOLD));
+        }
+    }
+    // Tie both shoes below the wood. Continue to the belt on the far side
+    // of even a 1.25 m bar. Keep the entire centre free above the tie.
+    props.push(
+        box('cargo.tie',[x,floor+.284,cz],[.034,.022,.40],IRON),
+        box('cargo.tongue',[x,floor+.284,cz+.45],[.018,.022,.38],IRON),
+        box('cargo.clamp',[x,floor+.264,cz+.646],[.018,.062,.020],GOLD));
+    // Pitch radius .018. The lower west wheel and upper turn take half
+    // turns. The two east corners each take a quarter turn. Belt runs are
+    // tangent to the wheels. The layout uses solid rollers for the wraps.
+    const rollers=[[-.35,.227],[.344,.263],[.38,1.145],[.38,.227]];
+    props.push(
+        box('cargo.back',[cx+.015,floor+.211,cz+.669],[.79,.422,.012],PAINT),
+        box('cargo.track',[cx+.37,floor+.805,cz+.669],[.08,.766,.012],PAINT));
+    for (const [i,[dx,dy]] of rollers.entries()) {
+        props.push(pin('cargo.roller.'+i,[cx+dx,floor+dy,bz],.036,.026,GOLD));
+    }
+    for (const [i,[dx,dy,w,height]] of [
+        [-.003,.245,.694,.006], [.362,.704,.006,.882],
+        [.398,.686,.006,.918], [.015,.209,.73,.006],
+    ].entries()) {
+        props.push(box('cargo.belt.'+i,[cx+dx,floor+dy,bz],[w,height,.009],ROPE));
+    }
+    props.push(
+        box('cargo.slider',[cx+.362,h,bz],[.032,.065,.026],IRON),
+        pin('cargo.arm',[cx+.362,h,cz+.5785],.024,.117,IRON),
+        pin('cargo.handle',[cx+.362,h,cz+gripZ],.044,.18,GOLD));
+    if (loaded) props.push(box('cargo.wood',[x,floor+.30+.0385+lift,cz],[.0418,.077,1],ASH));
+    return props;
+}
+function hoist(floor) {
     const eye = floor+1.59;
     // Run against the west edge, across the north part of the lip. The
     // crawler hooks the south side. The lower end stays inside the same knot.
@@ -73,12 +120,6 @@ function hoist(floor, load) {
         ]),
         box('cargo.cage.yoke',[cx,floor+1.52,cz],[.075,.055,1.43],IRON),
         pin('cargo.cage.eye',[cx-.035,eye-.025,cz],.095,.08,GOLD),
-        // Removable cross supports leave the grip open even under the shortest choice.
-        ...(load ? [
-            ...[-.23,.23].map((dz,i)=>box('cargo.cradle.'+i,
-                [cx,floor+cradleHeight/2,cz+dz],[.72,cradleHeight,.06],PAINT)),
-            box('cargo.wood',[load,floor+cradleHeight+.0385,cz],[.0418,.077,1],ASH),
-        ] : []),
     ];
 }
 const treadX=-95.99, treadZ=-49.94, controlX=-96.41, controlZ=-48.94;
@@ -167,18 +208,39 @@ const lever = shot('06-control-and-send','Basket controls',
     [reach('travel.control.lever',[controlX-.46,LOW,controlZ+.125],90,'R',0,'west'),
      reach('send.button',[controlX+.18,LOW,controlZ+.45],180,'L',0,'south','tap'),see('tractor.tread')],
     'travel.control.lever',null,[tractor]);
-function transfer(upper) {
+const gate={min:[-94.25,18.012,cz-.66],max:[-93.67,19.3,cz+.66]};
+const threshold=[
+    box('upper.threshold',[-94.05,17.945,cz],[.74,.11,1.32],PINE),
+    ...[-.72,.72].map((dz,i)=>box('upper.jamb.'+i,[-93.92,18.54,cz+dz],[.22,1.08,.12])),
+];
+function transfer(upper, lifted=false) {
     const floor=upper?HIGH:LOW+.21;
-    const load=cx+(upper ? .315 : -.315);
     const x=upper ? cx+.693 : cx-.703;
     const base=upper?HIGH:LOW;
-    return shot(upper?'08-upper-stop':'07-lower-stop','Cargo transfer',
-        'A guide keeps both ends open. Stage wood at the open side. Send before shifting it across to unload. Use the ladders for the boy.',
+    const id=lifted ? (upper?'52-clear-east':'51-clear-west') : (upper?'08-upper-stop':'07-lower-stop');
+    const a=shot(id,'Cargo transfer',
+        upper?'Take the wood from the east saddles. Lift clear before drawing it through the gate.':
+            'Set the wood between the west lips. Send it up with the carrier parked. Use the ladders for the boy.',
         upper?'Take the wood.':'Put the wood in the basket.',
-        view([cx+(upper ? -.575 : .575),base+1.36,cz-.442],[cx+(upper ? .48 : -.48),base+.302,cz],59),
-        [...(upper?[box('upper.threshold',[-94.05,17.945,cz],[.74,.11,1.32],PINE),
-            ...[-.72,.72].map((dz,i)=>box('upper.jamb.'+i,[-93.92,18.54,cz+dz],[.22,1.08,.12]))]:apron), ...hoist(floor,load)],
+        view([cx+(upper ? -.575 : .575),base+(lifted ? 1.61 : 1.36),cz-(lifted ? .292 : .442)],[cx+(upper ? .48 : -.48),base+.302,cz],59),
+        [...(upper?threshold:apron), ...hoist(floor), ...carrier(floor,upper?stroke:0,true,lifted ? .08 : 0)],
         [reach('cargo.wood',[x,base,cz+(upper ? .0935 : -.0935)],upper?-90:90,'R',upper ? MAX_CROUCH_DROP : .20,'top','grip',[.042,.077,.55])],'cargo.wood');
+    return upper ? {...a,gate} : a;
+}
+
+// Keep the body out of the cage. The left shoulder follows the handle up
+// as the boy stands. After unloading, reverse the same stroke before travel.
+const pullView=view([cx-1.09,HIGH+1.23,cz-.21],[cx+.17,HIGH+.47,cz+.09],72);
+export function pull(id, fraction, loaded) {
+    const handle=reach('cargo.handle',[cx+.693,HIGH,cz+gripZ-.0935],-90,'L',
+        MAX_CROUCH_DROP*(1-fraction),'east','grip');
+    const a=shot(id,loaded?'Bring the wood across':'Park the carrier',
+        loaded?'Lift the handle from the threshold. The paired saddles move east together.':
+            'With the wood clear, lower the same handle to park both saddles against the west stops.',
+        loaded?'Lift the handle.':'Lower the handle.',pullView,
+        [...threshold,...hoist(HIGH),...carrier(HIGH,stroke*fraction,loaded)],
+        loaded?[handle,see('cargo.wood')]:[handle],handle.id);
+    return {...a,gate};
 }
 
 // Pinned sail. The tie hangs the first pin from above, behind the cart's working box.
@@ -406,7 +468,7 @@ const climbs=[
 const rig = shot('42-full-hoist','Guided travel',
     'The crawler has rigged the rope. The chosen wood rises outside the scaffold. The boy takes the ladder.',
     'Follow the basket up.',view([-105.21,17.62,-44.23],[-94.68,15.75,cz],52),
-    [...apron,...hoist(15.10,cx-.315),...send],
+    [...apron,...hoist(15.10),...carrier(15.10,0),...send],
     [see('cargo.cage.floor'),see('cargo.cage.eye'),see('hoist.crosshead'),see('high.post.lip'),see('tie.knot')],
     null,{pos:[-95.40,LOW,-46.98],yaw:142},[tractor]);
 
@@ -421,11 +483,14 @@ export default {
     folder:'03-mara-wood', fixed:true, title:'03 · Mara’s wood',
     worldPieces:['island','mill'], mood:'day',
     asks:[overview,press,miss,comparePair(true),comparePair(false),lever,
-        transfer(false),{...transfer(true),gate:{min:[-94.25,18.012,cz-.66],max:[-93.67,19.3,cz+.66]}},
+        transfer(false),transfer(true),
         swing('09-withdraw',.95,.90,0,'Hold the miss after withdrawing the hand so the air gap is clear.','look',gapView),
         ...lessons.map(comparison),...arc,...sailShots,...climbs,lipDetail,rig,
         swing('43-post-fit',.95,.95,0,'The new piece meets the far pin with the route post behind it.','hold',gapView),
-        swing('44-cloth-fit',1.05,1.05,0,'The full span is covered after lifting the cloth.','hold')],
+        swing('44-cloth-fit',1.05,1.05,0,'The full span is covered after lifting the cloth.','hold'),
+        pull('45-arrival',0,true),pull('46-crossing',.5,true),pull('47-east-stop',1,true),
+        pull('48-empty-east',1,false),pull('49-return',.5,false),pull('50-parked',0,false),
+        transfer(false,true),transfer(true,true)],
     topDown:{zones:[
         {x0:-98.3,z0:-50.30,x1:-94.32,z1:-44.9,label:'Timber apron'},
         {x0:cx-.44,z0:cz-.715,x1:cx+.44,z1:cz+.715,label:'Cargo'},

@@ -263,6 +263,54 @@
    "picture": "frames/44-cloth-fit.jpg",
    "things": 4,
    "flags": []
+  },
+  {
+   "frame": "45-arrival",
+   "picture": "frames/45-arrival.jpg",
+   "things": 2,
+   "flags": []
+  },
+  {
+   "frame": "46-crossing",
+   "picture": "frames/46-crossing.jpg",
+   "things": 2,
+   "flags": []
+  },
+  {
+   "frame": "47-east-stop",
+   "picture": "frames/47-east-stop.jpg",
+   "things": 2,
+   "flags": []
+  },
+  {
+   "frame": "48-empty-east",
+   "picture": "frames/48-empty-east.jpg",
+   "things": 1,
+   "flags": []
+  },
+  {
+   "frame": "49-return",
+   "picture": "frames/49-return.jpg",
+   "things": 1,
+   "flags": []
+  },
+  {
+   "frame": "50-parked",
+   "picture": "frames/50-parked.jpg",
+   "things": 1,
+   "flags": []
+  },
+  {
+   "frame": "51-clear-west",
+   "picture": "frames/51-clear-west.jpg",
+   "things": 1,
+   "flags": []
+  },
+  {
+   "frame": "52-clear-east",
+   "picture": "frames/52-clear-east.jpg",
+   "things": 1,
+   "flags": []
   }
  ],
  "counts": {},

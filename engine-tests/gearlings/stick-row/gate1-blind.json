@@ -1,0 +1,477 @@
+{
+ "note": "Face positions only. Recompute every width and every miss from these metres. Do not treat a later verdict as an input.",
+ "bodies": [
+  {
+   "id": "digger",
+   "friend": "Rusty",
+   "passedShell": true,
+   "sha256": "4f75c7de9de2f9b2390397c4d31f4c0085bd574382c688aea333ab1882db73e7",
+   "bytes": 6288132,
+   "withEyes_min_m": [
+    -0.100004,
+    0.000048,
+    -0.100009
+   ],
+   "withEyes_max_m": [
+    0.100004,
+    0.200056,
+    0.110567
+   ],
+   "withoutEyes_min_m": [
+    -0.100004,
+    0.000048,
+    -0.100009
+   ],
+   "withoutEyes_max_m": [
+    0.100004,
+    0.200056,
+    0.10706
+   ],
+   "frontExtreme": {
+    "mesh": "digger-glass",
+    "joint": "eye.L",
+    "eye": true,
+    "at_m": [
+     0.049282,
+     0.099627,
+     0.110567
+    ]
+   },
+   "sideExtremes": {
+    "left": {
+     "mesh": "digger-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      -0.100004,
+      0.01705,
+      0.082997
+     ]
+    },
+    "right": {
+     "mesh": "digger-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      0.100004,
+      0.01705,
+      0.082997
+     ]
+    }
+   }
+  },
+  {
+   "id": "tractor",
+   "friend": "the tractor",
+   "passedShell": true,
+   "sha256": "bf577f3d7540f7fd7788b7f13c721aadb44f801d94670b42bcec5ce9f1c3712d",
+   "bytes": 4475740,
+   "withEyes_min_m": [
+    -0.100003,
+    0.000024,
+    -0.099986
+   ],
+   "withEyes_max_m": [
+    0.099999,
+    0.200019,
+    0.107605
+   ],
+   "withoutEyes_min_m": [
+    -0.100003,
+    0.000024,
+    -0.099986
+   ],
+   "withoutEyes_max_m": [
+    0.099999,
+    0.200019,
+    0.104927
+   ],
+   "frontExtreme": {
+    "mesh": "tractor-glass",
+    "joint": "eye.L",
+    "eye": true,
+    "at_m": [
+     0.049988,
+     0.09944,
+     0.107605
+    ]
+   },
+   "sideExtremes": {
+    "left": {
+     "mesh": "tractor-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      -0.100003,
+      0.017021,
+      0.083012
+     ]
+    },
+    "right": {
+     "mesh": "tractor-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      0.099999,
+      0.017021,
+      0.083012
+     ]
+    }
+   }
+  },
+  {
+   "id": "grabber",
+   "friend": "the grabber",
+   "passedShell": true,
+   "sha256": "cb36a8507ce1b7ceda2cbdc750f6c61006d30757c026d23ae949a4160120fc4b",
+   "bytes": 7960352,
+   "withEyes_min_m": [
+    -0.100004,
+    -0.000032,
+    -0.100078
+   ],
+   "withEyes_max_m": [
+    0.100004,
+    0.199961,
+    0.110383
+   ],
+   "withoutEyes_min_m": [
+    -0.100004,
+    -0.000032,
+    -0.100078
+   ],
+   "withoutEyes_max_m": [
+    0.100004,
+    0.199961,
+    0.106877
+   ],
+   "frontExtreme": {
+    "mesh": "grabber-glass",
+    "joint": "eye.L",
+    "eye": true,
+    "at_m": [
+     0.05005,
+     0.099218,
+     0.110383
+    ]
+   },
+   "sideExtremes": {
+    "left": {
+     "mesh": "grabber-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      -0.100004,
+      0.01697,
+      0.082913
+     ]
+    },
+    "right": {
+     "mesh": "grabber-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      0.100004,
+      0.01697,
+      0.082913
+     ]
+    }
+   }
+  },
+  {
+   "id": "rover",
+   "friend": "the rover",
+   "passedShell": true,
+   "sha256": "74ac824a1795a99e34ac4d0af28651ed2e19e66d7d069224e7e6581c617b9e8b",
+   "bytes": 7909680,
+   "withEyes_min_m": [
+    -0.099997,
+    0.000003,
+    -0.099984
+   ],
+   "withEyes_max_m": [
+    0.099997,
+    0.199997,
+    0.110542
+   ],
+   "withoutEyes_min_m": [
+    -0.099997,
+    0.000003,
+    -0.099984
+   ],
+   "withoutEyes_max_m": [
+    0.099997,
+    0.199997,
+    0.107026
+   ],
+   "frontExtreme": {
+    "mesh": "rover-glass",
+    "joint": "eye.L",
+    "eye": true,
+    "at_m": [
+     0.050052,
+     0.100385,
+     0.110542
+    ]
+   },
+   "sideExtremes": {
+    "left": {
+     "mesh": "rover-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      -0.099997,
+      0.016998,
+      0.083014
+     ]
+    },
+    "right": {
+     "mesh": "rover-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      0.099997,
+      0.016998,
+      0.083014
+     ]
+    }
+   }
+  },
+  {
+   "id": "paddleboat",
+   "friend": "the boat",
+   "passedShell": true,
+   "sha256": "05f3471243392f35c7fce068850f6d1a5d880e075057af75e47201e0bd3b2a26",
+   "bytes": 3324480,
+   "withEyes_min_m": [
+    -0.099997,
+    -0.000065,
+    -0.099995
+   ],
+   "withEyes_max_m": [
+    0.099997,
+    0.199928,
+    0.109972
+   ],
+   "withoutEyes_min_m": [
+    -0.099997,
+    -0.000065,
+    -0.099995
+   ],
+   "withoutEyes_max_m": [
+    0.099997,
+    0.199928,
+    0.10602
+   ],
+   "frontExtreme": {
+    "mesh": "paddleboat-glass",
+    "joint": "eye.L",
+    "eye": true,
+    "at_m": [
+     0.050671,
+     0.099548,
+     0.109972
+    ]
+   },
+   "sideExtremes": {
+    "left": {
+     "mesh": "paddleboat-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      -0.099997,
+      0.01693,
+      0.083003
+     ]
+    },
+    "right": {
+     "mesh": "paddleboat-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      0.099997,
+      0.01693,
+      0.083003
+     ]
+    }
+   }
+  },
+  {
+   "id": "flyer",
+   "friend": "the flyer",
+   "passedShell": true,
+   "sha256": "ffc619689b039fd421f51c7cf50d25115f12500c8e70ca283233ffe294a90d27",
+   "bytes": 6268644,
+   "withEyes_min_m": [
+    -0.099997,
+    0.000038,
+    -0.099976
+   ],
+   "withEyes_max_m": [
+    0.099997,
+    0.200039,
+    0.110497
+   ],
+   "withoutEyes_min_m": [
+    -0.099997,
+    0.000038,
+    -0.099976
+   ],
+   "withoutEyes_max_m": [
+    0.099997,
+    0.200039,
+    0.106997
+   ],
+   "frontExtreme": {
+    "mesh": "flyer-glass",
+    "joint": "eye.L",
+    "eye": true,
+    "at_m": [
+     0.05005,
+     0.09902,
+     0.110497
+    ]
+   },
+   "sideExtremes": {
+    "left": {
+     "mesh": "flyer-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      -0.099997,
+      0.017033,
+      0.083022
+     ]
+    },
+    "right": {
+     "mesh": "flyer-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      0.099997,
+      0.017033,
+      0.083022
+     ]
+    }
+   }
+  },
+  {
+   "id": "lamp",
+   "friend": "Sunny",
+   "passedShell": false,
+   "sha256": "77706291ed04c0c6fc00659039b4bae1f9120c8d7f7359f82decb6b7cf449fc7",
+   "bytes": 6079644,
+   "withEyes_min_m": [
+    -0.100004,
+    0.000055,
+    -0.099999
+   ],
+   "withEyes_max_m": [
+    0.100004,
+    0.200049,
+    0.110493
+   ],
+   "withoutEyes_min_m": [
+    -0.100004,
+    0.000055,
+    -0.099999
+   ],
+   "withoutEyes_max_m": [
+    0.100004,
+    0.200049,
+    0.107
+   ],
+   "frontExtreme": {
+    "mesh": "lamp-glass",
+    "joint": "eye.L",
+    "eye": true,
+    "at_m": [
+     0.050044,
+     0.10142,
+     0.110493
+    ]
+   },
+   "sideExtremes": {
+    "left": {
+     "mesh": "lamp-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      -0.100004,
+      0.017058,
+      0.082992
+     ]
+    },
+    "right": {
+     "mesh": "lamp-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      0.100004,
+      0.017058,
+      0.082992
+     ]
+    }
+   }
+  },
+  {
+   "id": "hopper",
+   "friend": "the hopper",
+   "passedShell": false,
+   "sha256": "9e5e08e86a47cdaf089bf52dbb9013ea2fd82096c94629d79b19582b2b70c494",
+   "bytes": 6123532,
+   "withEyes_min_m": [
+    -0.099997,
+    0.000017,
+    -0.099982
+   ],
+   "withEyes_max_m": [
+    0.099997,
+    0.200018,
+    0.10876
+   ],
+   "withoutEyes_min_m": [
+    -0.099997,
+    0.000017,
+    -0.099982
+   ],
+   "withoutEyes_max_m": [
+    0.099997,
+    0.200018,
+    0.104728
+   ],
+   "frontExtreme": {
+    "mesh": "hopper-glass",
+    "joint": "eye.L",
+    "eye": true,
+    "at_m": [
+     0.050318,
+     0.100496,
+     0.10876
+    ]
+   },
+   "sideExtremes": {
+    "left": {
+     "mesh": "hopper-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      -0.099997,
+      0.017012,
+      0.083016
+     ]
+    },
+    "right": {
+     "mesh": "hopper-shell",
+     "joint": "cowl",
+     "eye": false,
+     "at_m": [
+      0.099997,
+      0.017012,
+      0.083016
+     ]
+    }
+   }
+  }
+ ]
+}

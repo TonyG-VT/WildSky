@@ -1,0 +1,10 @@
+The three files in reader/ are copies of the Gearling test page's file reader and CPU skin,
+taken from lane/gearlings-lessons at 74f078d09725e1198b77d796c71fa719f2d89443:
+
+  engine-tests/gearlings/page/lib/glb.js
+  engine-tests/gearlings/page/lib/m.js
+  engine-tests/gearlings/page/lib/skin.js
+
+They are the same reader the page uses for its fold check. This lane does not change them.
+The fold check on that page compares the mesh to rig.fold.block_box_m. measure.mjs does not.
+It reports the mesh faces.

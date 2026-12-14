@@ -1,0 +1,3254 @@
+{
+ "measured": "mesh faces at the last time of the clip whose rig map says ends_in block",
+ "notUsed": "rig.fold.block_box_m is copied onto each body as authorBox_m and is not a face",
+ "frame": "root frame. +X left, +Y up, +Z forward, origin on the floor, from the rig map.",
+ "eyes": "An eye vertex is one whose strongest joint is the rig map eye, upper lid or lower lid, or a vertex of the glass mesh. Clasps and eye mounts stay in the without-eyes measure.",
+ "tolerance": "A face misses when it is more than 2 mm from its target. Targets: left -0.10 m, right +0.10 m, floor 0, top 0.20 m, back -0.10 m. Front Z is recorded as proud of +0.10 m and is not a miss by itself.",
+ "contact": "The width that would touch the next body is max X minus min X of the whole mesh, eyes included.",
+ "bodies": [
+  {
+   "id": "digger",
+   "friend": "Rusty",
+   "passedShell": true,
+   "library": "aw-gearling-digger",
+   "version": "1.0.0",
+   "source": "aw-gearling-digger 1.0.0",
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-digger/digger.glb",
+   "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-digger/rig-map.json",
+   "sha256": "4f75c7de9de2f9b2390397c4d31f4c0085bd574382c688aea333ab1882db73e7",
+   "bytes": 6288132,
+   "root": "gearling.02",
+   "foldClip": "fold",
+   "foldSeconds": 3.4,
+   "rigFoldSeconds": 3.4,
+   "unskinnedMeshes": [],
+   "vertexCounts": {
+    "withEyes": 89171,
+    "withoutEyes": 79799,
+    "eyes": 9372
+   },
+   "withEyes": {
+    "min_m": [
+     -0.100004,
+     0.000048,
+     -0.100009
+    ],
+    "max_m": [
+     0.100004,
+     0.200056,
+     0.110567
+    ],
+    "size_m": [
+     0.200009,
+     0.200009,
+     0.210576
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.05,
+     "top": 200.06,
+     "back": -100.01,
+     "front": 110.57
+    },
+    "extreme": {
+     "left": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.100004,
+       0.01705,
+       0.082997
+      ]
+     },
+     "right": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.100004,
+       0.01705,
+       0.082997
+      ]
+     },
+     "floor": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000048,
+       0.082997
+      ]
+     },
+     "top": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.200056,
+       0.082997
+      ]
+     },
+     "back": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.01705,
+       -0.100009
+      ]
+     },
+     "front": {
+      "mesh": "digger-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.049282,
+       0.099627,
+       0.110567
+      ]
+     }
+    },
+    "vertices": 89171
+   },
+   "withoutEyes": {
+    "min_m": [
+     -0.100004,
+     0.000048,
+     -0.100009
+    ],
+    "max_m": [
+     0.100004,
+     0.200056,
+     0.10706
+    ],
+    "size_m": [
+     0.200009,
+     0.200009,
+     0.20707
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.05,
+     "top": 200.06,
+     "back": -100.01,
+     "front": 107.06
+    },
+    "extreme": {
+     "left": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.100004,
+       0.01705,
+       0.082997
+      ]
+     },
+     "right": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.100004,
+       0.01705,
+       0.082997
+      ]
+     },
+     "floor": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000048,
+       0.082997
+      ]
+     },
+     "top": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.200056,
+       0.082997
+      ]
+     },
+     "back": {
+      "mesh": "digger-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.01705,
+       -0.100009
+      ]
+     },
+     "front": {
+      "mesh": "digger-body",
+      "joint": "eye-mount.L",
+      "eye": false,
+      "at_m": [
+       0.060467,
+       0.071491,
+       0.10706
+      ]
+     }
+    },
+    "vertices": 79799
+   },
+   "eyesOnly": {
+    "min_m": [
+     -0.089825,
+     0.060325,
+     0.056201
+    ],
+    "max_m": [
+     0.089825,
+     0.139776,
+     0.110567
+    ],
+    "size_m": [
+     0.17965,
+     0.079451,
+     0.054366
+    ],
+    "faces_mm": {
+     "left": -89.83,
+     "right": 89.83,
+     "floor": 60.33,
+     "top": 139.78,
+     "back": 56.2,
+     "front": 110.57
+    },
+    "extreme": {
+     "left": {
+      "mesh": "digger-body",
+      "joint": "eyelid.R",
+      "eye": true,
+      "at_m": [
+       -0.089825,
+       0.100096,
+       0.072573
+      ]
+     },
+     "right": {
+      "mesh": "digger-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.089825,
+       0.100096,
+       0.072573
+      ]
+     },
+     "floor": {
+      "mesh": "digger-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050045,
+       0.060325,
+       0.072363
+      ]
+     },
+     "top": {
+      "mesh": "digger-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.050045,
+       0.139776,
+       0.075405
+      ]
+     },
+     "back": {
+      "mesh": "digger-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050045,
+       0.063844,
+       0.056201
+      ]
+     },
+     "front": {
+      "mesh": "digger-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.049282,
+       0.099627,
+       0.110567
+      ]
+     }
+    },
+    "vertices": 9372
+   },
+   "rest": {
+    "min_m": [
+     -0.175003,
+     0,
+     -0.240799
+    ],
+    "max_m": [
+     0.175003,
+     0.568848,
+     0.466034
+    ],
+    "size_m": [
+     0.350006,
+     0.568848,
+     0.706833
+    ]
+   },
+   "missWithEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000048,
+     "miss_mm": 0.05,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200056,
+     "miss_mm": 0.06,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.100009,
+     "miss_mm": -0.01,
+     "within2mm": true
+    }
+   },
+   "missWithoutEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000048,
+     "miss_mm": 0.05,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200056,
+     "miss_mm": 0.06,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.100009,
+     "miss_mm": -0.01,
+     "within2mm": true
+    }
+   },
+   "frontProud_mm": {
+    "withEyes": 10.57,
+    "withoutEyes": 7.06,
+    "eyesOnly": 10.57
+   },
+   "sideVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "heightVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "authorBox_m": {
+    "note": "the folded block as drawn: the cube to its caps, the bezel eyes 11.8 mm proud of the front (the engine checks measure it)",
+    "min": [
+     -0.1,
+     0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.2,
+     0.1118
+    ]
+   },
+   "authorIsNotTheMeasurement": true,
+   "clasp": {
+    "gap_m": 0.03,
+    "pitch_m": 0.23
+   },
+   "xFacesWithin2mm": true,
+   "heightWithin2mm": true,
+   "width_um": 200008,
+   "width_m": 0.200008
+  },
+  {
+   "id": "tractor",
+   "friend": "the tractor",
+   "passedShell": true,
+   "library": "aw-gearling-tractor",
+   "version": "1.0.0",
+   "source": "aw-gearling-tractor 1.0.0",
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-tractor/tractor.glb",
+   "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-tractor/rig-map.json",
+   "sha256": "bf577f3d7540f7fd7788b7f13c721aadb44f801d94670b42bcec5ce9f1c3712d",
+   "bytes": 4475740,
+   "root": "gearling.03",
+   "foldClip": "fold",
+   "foldSeconds": 3.4,
+   "rigFoldSeconds": 3.4,
+   "unskinnedMeshes": [],
+   "vertexCounts": {
+    "withEyes": 113346,
+    "withoutEyes": 103946,
+    "eyes": 9400
+   },
+   "withEyes": {
+    "min_m": [
+     -0.100003,
+     0.000024,
+     -0.099986
+    ],
+    "max_m": [
+     0.099999,
+     0.200019,
+     0.107605
+    ],
+    "size_m": [
+     0.200002,
+     0.199994,
+     0.207591
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.02,
+     "top": 200.02,
+     "back": -99.99,
+     "front": 107.61
+    },
+    "extreme": {
+     "left": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.100003,
+       0.017021,
+       0.083012
+      ]
+     },
+     "right": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099999,
+       0.017021,
+       0.083012
+      ]
+     },
+     "floor": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.082999,
+       0.000024,
+       0.083012
+      ]
+     },
+     "top": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.082999,
+       0.200019,
+       0.083012
+      ]
+     },
+     "back": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.082999,
+       0.017021,
+       -0.099986
+      ]
+     },
+     "front": {
+      "mesh": "tractor-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.049988,
+       0.09944,
+       0.107605
+      ]
+     }
+    },
+    "vertices": 113346
+   },
+   "withoutEyes": {
+    "min_m": [
+     -0.100003,
+     0.000024,
+     -0.099986
+    ],
+    "max_m": [
+     0.099999,
+     0.200019,
+     0.104927
+    ],
+    "size_m": [
+     0.200002,
+     0.199994,
+     0.204913
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.02,
+     "top": 200.02,
+     "back": -99.99,
+     "front": 104.93
+    },
+    "extreme": {
+     "left": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.100003,
+       0.017021,
+       0.083012
+      ]
+     },
+     "right": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099999,
+       0.017021,
+       0.083012
+      ]
+     },
+     "floor": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.082999,
+       0.000024,
+       0.083012
+      ]
+     },
+     "top": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.082999,
+       0.200019,
+       0.083012
+      ]
+     },
+     "back": {
+      "mesh": "tractor-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.082999,
+       0.017021,
+       -0.099986
+      ]
+     },
+     "front": {
+      "mesh": "tractor-body",
+      "joint": "eye-mount.L",
+      "eye": false,
+      "at_m": [
+       0.054337,
+       0.124685,
+       0.104927
+      ]
+     }
+    },
+    "vertices": 103946
+   },
+   "eyesOnly": {
+    "min_m": [
+     -0.080666,
+     0.069358,
+     0.065681
+    ],
+    "max_m": [
+     0.080666,
+     0.130634,
+     0.107605
+    ],
+    "size_m": [
+     0.161331,
+     0.061276,
+     0.041924
+    ],
+    "faces_mm": {
+     "left": -80.67,
+     "right": 80.67,
+     "floor": 69.36,
+     "top": 130.63,
+     "back": 65.68,
+     "front": 107.61
+    },
+    "extreme": {
+     "left": {
+      "mesh": "tractor-body",
+      "joint": "eyelid.R",
+      "eye": true,
+      "at_m": [
+       -0.080666,
+       0.100034,
+       0.078309
+      ]
+     },
+     "right": {
+      "mesh": "tractor-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.080666,
+       0.100034,
+       0.078309
+      ]
+     },
+     "floor": {
+      "mesh": "tractor-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.049988,
+       0.069358,
+       0.078145
+      ]
+     },
+     "top": {
+      "mesh": "tractor-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.049988,
+       0.130634,
+       0.080513
+      ]
+     },
+     "back": {
+      "mesh": "tractor-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.049988,
+       0.072072,
+       0.065681
+      ]
+     },
+     "front": {
+      "mesh": "tractor-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.049988,
+       0.09944,
+       0.107605
+      ]
+     }
+    },
+    "vertices": 9400
+   },
+   "rest": {
+    "min_m": [
+     -0.205002,
+     -0.001427,
+     -0.415642
+    ],
+    "max_m": [
+     0.205002,
+     0.309502,
+     0.250435
+    ],
+    "size_m": [
+     0.410004,
+     0.310928,
+     0.666077
+    ]
+   },
+   "missWithEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.100003,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099999,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000024,
+     "miss_mm": 0.02,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200019,
+     "miss_mm": 0.02,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099986,
+     "miss_mm": 0.01,
+     "within2mm": true
+    }
+   },
+   "missWithoutEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.100003,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099999,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000024,
+     "miss_mm": 0.02,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200019,
+     "miss_mm": 0.02,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099986,
+     "miss_mm": 0.01,
+     "within2mm": true
+    }
+   },
+   "frontProud_mm": {
+    "withEyes": 7.61,
+    "withoutEyes": 4.93,
+    "eyesOnly": 7.61
+   },
+   "sideVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "heightVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "authorBox_m": {
+    "note": "the folded block as drawn: the cube to its caps, the bezel eyes proud of the front (the engine checks measure it)",
+    "min": [
+     -0.1,
+     0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.2,
+     0.10758
+    ]
+   },
+   "authorIsNotTheMeasurement": true,
+   "clasp": {
+    "gap_m": 0.03,
+    "pitch_m": 0.23
+   },
+   "xFacesWithin2mm": true,
+   "heightWithin2mm": true,
+   "width_um": 200002,
+   "width_m": 0.200002
+  },
+  {
+   "id": "grabber",
+   "friend": "the grabber",
+   "passedShell": true,
+   "library": "aw-gearling-grabber",
+   "version": "1.0.0",
+   "source": "aw-gearling-grabber 1.0.0",
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-grabber/grabber.glb",
+   "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-grabber/rig-map.json",
+   "sha256": "cb36a8507ce1b7ceda2cbdc750f6c61006d30757c026d23ae949a4160120fc4b",
+   "bytes": 7960352,
+   "root": "gearling.06",
+   "foldClip": "fold",
+   "foldSeconds": 3.4,
+   "rigFoldSeconds": 3.4,
+   "unskinnedMeshes": [],
+   "vertexCounts": {
+    "withEyes": 83746,
+    "withoutEyes": 74374,
+    "eyes": 9372
+   },
+   "withEyes": {
+    "min_m": [
+     -0.100004,
+     -0.000032,
+     -0.100078
+    ],
+    "max_m": [
+     0.100004,
+     0.199961,
+     0.110383
+    ],
+    "size_m": [
+     0.200009,
+     0.199993,
+     0.210461
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": -0.03,
+     "top": 199.96,
+     "back": -100.08,
+     "front": 110.38
+    },
+    "extreme": {
+     "left": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.100004,
+       0.01697,
+       0.082913
+      ]
+     },
+     "right": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.100004,
+       0.01697,
+       0.082913
+      ]
+     },
+     "floor": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       -0.000032,
+       0.082913
+      ]
+     },
+     "top": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.199961,
+       0.082913
+      ]
+     },
+     "back": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.01697,
+       -0.100078
+      ]
+     },
+     "front": {
+      "mesh": "grabber-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.099218,
+       0.110383
+      ]
+     }
+    },
+    "vertices": 83746
+   },
+   "withoutEyes": {
+    "min_m": [
+     -0.100004,
+     -0.000032,
+     -0.100078
+    ],
+    "max_m": [
+     0.100004,
+     0.199961,
+     0.106877
+    ],
+    "size_m": [
+     0.200009,
+     0.199993,
+     0.206955
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": -0.03,
+     "top": 199.96,
+     "back": -100.08,
+     "front": 106.88
+    },
+    "extreme": {
+     "left": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.100004,
+       0.01697,
+       0.082913
+      ]
+     },
+     "right": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.100004,
+       0.01697,
+       0.082913
+      ]
+     },
+     "floor": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       -0.000032,
+       0.082913
+      ]
+     },
+     "top": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.199961,
+       0.082913
+      ]
+     },
+     "back": {
+      "mesh": "grabber-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.01697,
+       -0.100078
+      ]
+     },
+     "front": {
+      "mesh": "grabber-body",
+      "joint": "eye-mount.L",
+      "eye": false,
+      "at_m": [
+       0.062913,
+       0.127569,
+       0.106877
+      ]
+     }
+    },
+    "vertices": 74374
+   },
+   "eyesOnly": {
+    "min_m": [
+     -0.08983,
+     0.060197,
+     0.056013
+    ],
+    "max_m": [
+     0.08983,
+     0.139657,
+     0.110383
+    ],
+    "size_m": [
+     0.17966,
+     0.07946,
+     0.05437
+    ],
+    "faces_mm": {
+     "left": -89.83,
+     "right": 89.83,
+     "floor": 60.2,
+     "top": 139.66,
+     "back": 56.01,
+     "front": 110.38
+    },
+    "extreme": {
+     "left": {
+      "mesh": "grabber-body",
+      "joint": "eyelid.R",
+      "eye": true,
+      "at_m": [
+       -0.08983,
+       0.099981,
+       0.072386
+      ]
+     },
+     "right": {
+      "mesh": "grabber-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.08983,
+       0.099981,
+       0.072386
+      ]
+     },
+     "floor": {
+      "mesh": "grabber-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.060197,
+       0.072177
+      ]
+     },
+     "top": {
+      "mesh": "grabber-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.139657,
+       0.075231
+      ]
+     },
+     "back": {
+      "mesh": "grabber-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.063727,
+       0.056013
+      ]
+     },
+     "front": {
+      "mesh": "grabber-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.099218,
+       0.110383
+      ]
+     }
+    },
+    "vertices": 9372
+   },
+   "rest": {
+    "min_m": [
+     -0.183594,
+     0,
+     -0.356842
+    ],
+    "max_m": [
+     0.183594,
+     0.578384,
+     0.279007
+    ],
+    "size_m": [
+     0.367187,
+     0.578384,
+     0.635849
+    ]
+   },
+   "missWithEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": -0.000032,
+     "miss_mm": -0.03,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.199961,
+     "miss_mm": -0.04,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.100078,
+     "miss_mm": -0.08,
+     "within2mm": true
+    }
+   },
+   "missWithoutEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": -0.000032,
+     "miss_mm": -0.03,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.199961,
+     "miss_mm": -0.04,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.100078,
+     "miss_mm": -0.08,
+     "within2mm": true
+    }
+   },
+   "frontProud_mm": {
+    "withEyes": 10.38,
+    "withoutEyes": 6.88,
+    "eyesOnly": 10.38
+   },
+   "sideVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "heightVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "authorBox_m": {
+    "note": "the folded block as drawn: the cube to its caps, the bezel eyes 11.8 mm proud of the front (the engine checks measure it)",
+    "min": [
+     -0.1,
+     0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.2,
+     0.1118
+    ]
+   },
+   "authorIsNotTheMeasurement": true,
+   "clasp": {
+    "gap_m": 0.03,
+    "pitch_m": 0.23
+   },
+   "xFacesWithin2mm": true,
+   "heightWithin2mm": true,
+   "width_um": 200008,
+   "width_m": 0.200008
+  },
+  {
+   "id": "rover",
+   "friend": "the rover",
+   "passedShell": true,
+   "library": "aw-gearling-rover",
+   "version": "1.0.0",
+   "source": "aw-gearling-rover 1.0.0",
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-rover/rover.glb",
+   "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-rover/rig-map.json",
+   "sha256": "74ac824a1795a99e34ac4d0af28651ed2e19e66d7d069224e7e6581c617b9e8b",
+   "bytes": 7909680,
+   "root": "gearling.7",
+   "foldClip": "fold",
+   "foldSeconds": 3.4,
+   "rigFoldSeconds": 3.4,
+   "unskinnedMeshes": [],
+   "vertexCounts": {
+    "withEyes": 130982,
+    "withoutEyes": 121610,
+    "eyes": 9372
+   },
+   "withEyes": {
+    "min_m": [
+     -0.099997,
+     0.000003,
+     -0.099984
+    ],
+    "max_m": [
+     0.099997,
+     0.199997,
+     0.110542
+    ],
+    "size_m": [
+     0.199993,
+     0.199993,
+     0.210526
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0,
+     "top": 200,
+     "back": -99.98,
+     "front": 110.54
+    },
+    "extreme": {
+     "left": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.099997,
+       0.016998,
+       0.083014
+      ]
+     },
+     "right": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099997,
+       0.016998,
+       0.083014
+      ]
+     },
+     "floor": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000003,
+       0.083014
+      ]
+     },
+     "top": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.199997,
+       0.083014
+      ]
+     },
+     "back": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.016998,
+       -0.099984
+      ]
+     },
+     "front": {
+      "mesh": "rover-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.050052,
+       0.100385,
+       0.110542
+      ]
+     }
+    },
+    "vertices": 130982
+   },
+   "withoutEyes": {
+    "min_m": [
+     -0.099997,
+     0.000003,
+     -0.099984
+    ],
+    "max_m": [
+     0.099997,
+     0.199997,
+     0.107026
+    ],
+    "size_m": [
+     0.199993,
+     0.199993,
+     0.20701
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0,
+     "top": 200,
+     "back": -99.98,
+     "front": 107.03
+    },
+    "extreme": {
+     "left": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.099997,
+       0.016998,
+       0.083014
+      ]
+     },
+     "right": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099997,
+       0.016998,
+       0.083014
+      ]
+     },
+     "floor": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000003,
+       0.083014
+      ]
+     },
+     "top": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.199997,
+       0.083014
+      ]
+     },
+     "back": {
+      "mesh": "rover-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.016998,
+       -0.099984
+      ]
+     },
+     "front": {
+      "mesh": "rover-body",
+      "joint": "eye-mount.L",
+      "eye": false,
+      "at_m": [
+       0.073367,
+       0.080412,
+       0.107026
+      ]
+     }
+    },
+    "vertices": 121610
+   },
+   "eyesOnly": {
+    "min_m": [
+     -0.089831,
+     0.060198,
+     0.056168
+    ],
+    "max_m": [
+     0.089831,
+     0.139656,
+     0.110542
+    ],
+    "size_m": [
+     0.179662,
+     0.079458,
+     0.054374
+    ],
+    "faces_mm": {
+     "left": -89.83,
+     "right": 89.83,
+     "floor": 60.2,
+     "top": 139.66,
+     "back": 56.17,
+     "front": 110.54
+    },
+    "extreme": {
+     "left": {
+      "mesh": "rover-body",
+      "joint": "eyelid.R",
+      "eye": true,
+      "at_m": [
+       -0.089831,
+       0.099977,
+       0.072543
+      ]
+     },
+     "right": {
+      "mesh": "rover-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.089831,
+       0.099977,
+       0.072543
+      ]
+     },
+     "floor": {
+      "mesh": "rover-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050052,
+       0.060198,
+       0.072329
+      ]
+     },
+     "top": {
+      "mesh": "rover-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.050052,
+       0.139656,
+       0.075382
+      ]
+     },
+     "back": {
+      "mesh": "rover-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050052,
+       0.06372,
+       0.056168
+      ]
+     },
+     "front": {
+      "mesh": "rover-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.050052,
+       0.100385,
+       0.110542
+      ]
+     }
+    },
+    "vertices": 9372
+   },
+   "rest": {
+    "min_m": [
+     -0.1922,
+     0,
+     -0.270302
+    ],
+    "max_m": [
+     0.1922,
+     0.298462,
+     0.250694
+    ],
+    "size_m": [
+     0.384399,
+     0.298462,
+     0.520996
+    ]
+   },
+   "missWithEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000003,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.199997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099984,
+     "miss_mm": 0.02,
+     "within2mm": true
+    }
+   },
+   "missWithoutEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000003,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.199997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099984,
+     "miss_mm": 0.02,
+     "within2mm": true
+    }
+   },
+   "frontProud_mm": {
+    "withEyes": 10.54,
+    "withoutEyes": 7.03,
+    "eyesOnly": 10.54
+   },
+   "sideVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "heightVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "authorBox_m": {
+    "note": "the folded block with its eyes, in the game file's axes (Y up, front +Z)",
+    "min": [
+     -0.1,
+     0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.2,
+     0.1118
+    ]
+   },
+   "authorIsNotTheMeasurement": true,
+   "clasp": {
+    "gap_m": 0.03,
+    "pitch_m": 0.23
+   },
+   "xFacesWithin2mm": true,
+   "heightWithin2mm": true,
+   "width_um": 199994,
+   "width_m": 0.199994
+  },
+  {
+   "id": "paddleboat",
+   "friend": "the boat",
+   "passedShell": true,
+   "library": "aw-gearling-paddleboat",
+   "version": "1.0.0",
+   "source": "aw-gearling-paddleboat 1.0.0",
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-paddleboat/paddleboat.glb",
+   "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-paddleboat/rig-map.json",
+   "sha256": "05f3471243392f35c7fce068850f6d1a5d880e075057af75e47201e0bd3b2a26",
+   "bytes": 3324480,
+   "root": "gearling.08",
+   "foldClip": "fold",
+   "foldSeconds": 3.4,
+   "rigFoldSeconds": 3.4,
+   "unskinnedMeshes": [],
+   "vertexCounts": {
+    "withEyes": 71425,
+    "withoutEyes": 62057,
+    "eyes": 9368
+   },
+   "withEyes": {
+    "min_m": [
+     -0.099997,
+     -0.000065,
+     -0.099995
+    ],
+    "max_m": [
+     0.099997,
+     0.199928,
+     0.109972
+    ],
+    "size_m": [
+     0.199993,
+     0.199993,
+     0.209967
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": -0.07,
+     "top": 199.93,
+     "back": -99.99,
+     "front": 109.97
+    },
+    "extreme": {
+     "left": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.099997,
+       0.01693,
+       0.083003
+      ]
+     },
+     "right": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099997,
+       0.01693,
+       0.083003
+      ]
+     },
+     "floor": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       -0.000065,
+       0.083003
+      ]
+     },
+     "top": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.199928,
+       0.083003
+      ]
+     },
+     "back": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.01693,
+       -0.099995
+      ]
+     },
+     "front": {
+      "mesh": "paddleboat-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.050671,
+       0.099548,
+       0.109972
+      ]
+     }
+    },
+    "vertices": 71425
+   },
+   "withoutEyes": {
+    "min_m": [
+     -0.099997,
+     -0.000065,
+     -0.099995
+    ],
+    "max_m": [
+     0.099997,
+     0.199928,
+     0.10602
+    ],
+    "size_m": [
+     0.199993,
+     0.199993,
+     0.206015
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": -0.07,
+     "top": 199.93,
+     "back": -99.99,
+     "front": 106.02
+    },
+    "extreme": {
+     "left": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.099997,
+       0.01693,
+       0.083003
+      ]
+     },
+     "right": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099997,
+       0.01693,
+       0.083003
+      ]
+     },
+     "floor": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       -0.000065,
+       0.083003
+      ]
+     },
+     "top": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.199928,
+       0.083003
+      ]
+     },
+     "back": {
+      "mesh": "paddleboat-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.01693,
+       -0.099995
+      ]
+     },
+     "front": {
+      "mesh": "paddleboat-body",
+      "joint": "eye-mount.L",
+      "eye": false,
+      "at_m": [
+       0.052487,
+       0.127869,
+       0.10602
+      ]
+     }
+    },
+    "vertices": 62057
+   },
+   "eyesOnly": {
+    "min_m": [
+     -0.082829,
+     0.0672,
+     0.065493
+    ],
+    "max_m": [
+     0.082829,
+     0.132752,
+     0.109972
+    ],
+    "size_m": [
+     0.165659,
+     0.065552,
+     0.044479
+    ],
+    "faces_mm": {
+     "left": -82.83,
+     "right": 82.83,
+     "floor": 67.2,
+     "top": 132.75,
+     "back": 65.49,
+     "front": 109.97
+    },
+    "extreme": {
+     "left": {
+      "mesh": "paddleboat-body",
+      "joint": "eyelid.R",
+      "eye": true,
+      "at_m": [
+       -0.082829,
+       0.099976,
+       0.078982
+      ]
+     },
+     "right": {
+      "mesh": "paddleboat-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.082829,
+       0.099976,
+       0.078982
+      ]
+     },
+     "floor": {
+      "mesh": "paddleboat-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050046,
+       0.0672,
+       0.078806
+      ]
+     },
+     "top": {
+      "mesh": "paddleboat-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.050046,
+       0.132752,
+       0.079424
+      ]
+     },
+     "back": {
+      "mesh": "paddleboat-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050046,
+       0.070099,
+       0.065493
+      ]
+     },
+     "front": {
+      "mesh": "paddleboat-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.050671,
+       0.099548,
+       0.109972
+      ]
+     }
+    },
+    "vertices": 9368
+   },
+   "rest": {
+    "min_m": [
+     -0.204201,
+     -0.000221,
+     -0.402794
+    ],
+    "max_m": [
+     0.204201,
+     0.340202,
+     0.381104
+    ],
+    "size_m": [
+     0.408401,
+     0.340424,
+     0.783897
+    ]
+   },
+   "missWithEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": -0.000065,
+     "miss_mm": -0.06,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.199928,
+     "miss_mm": -0.07,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099995,
+     "miss_mm": 0.01,
+     "within2mm": true
+    }
+   },
+   "missWithoutEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": -0.000065,
+     "miss_mm": -0.06,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.199928,
+     "miss_mm": -0.07,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099995,
+     "miss_mm": 0.01,
+     "within2mm": true
+    }
+   },
+   "frontProud_mm": {
+    "withEyes": 9.97,
+    "withoutEyes": 6.02,
+    "eyesOnly": 9.97
+   },
+   "sideVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "heightVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "authorBox_m": {
+    "note": "the folded block as drawn: the cube to its caps, the bezel eyes 10.0 mm proud of the front (the engine checks measure it)",
+    "min": [
+     -0.1,
+     0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.2,
+     0.11
+    ]
+   },
+   "authorIsNotTheMeasurement": true,
+   "clasp": {
+    "gap_m": 0.03,
+    "pitch_m": 0.23
+   },
+   "xFacesWithin2mm": true,
+   "heightWithin2mm": true,
+   "width_um": 199994,
+   "width_m": 0.199994
+  },
+  {
+   "id": "flyer",
+   "friend": "the flyer",
+   "passedShell": true,
+   "library": "aw-gearling-flyer",
+   "version": "1.0.0",
+   "source": "aw-gearling-flyer 1.0.0",
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-flyer/flyer.glb",
+   "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-fold/library/aw-gearling-flyer/rig-map.json",
+   "sha256": "ffc619689b039fd421f51c7cf50d25115f12500c8e70ca283233ffe294a90d27",
+   "bytes": 6268644,
+   "root": "gearling.09",
+   "foldClip": "fold",
+   "foldSeconds": 3.4,
+   "rigFoldSeconds": 3.4,
+   "unskinnedMeshes": [],
+   "vertexCounts": {
+    "withEyes": 114695,
+    "withoutEyes": 105323,
+    "eyes": 9372
+   },
+   "withEyes": {
+    "min_m": [
+     -0.099997,
+     0.000038,
+     -0.099976
+    ],
+    "max_m": [
+     0.099997,
+     0.200039,
+     0.110497
+    ],
+    "size_m": [
+     0.199993,
+     0.200001,
+     0.210474
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.04,
+     "top": 200.04,
+     "back": -99.98,
+     "front": 110.5
+    },
+    "extreme": {
+     "left": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.099997,
+       0.017033,
+       0.083022
+      ]
+     },
+     "right": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099997,
+       0.017033,
+       0.083022
+      ]
+     },
+     "floor": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000038,
+       0.083022
+      ]
+     },
+     "top": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.200039,
+       0.083022
+      ]
+     },
+     "back": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.017033,
+       -0.099976
+      ]
+     },
+     "front": {
+      "mesh": "flyer-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.09902,
+       0.110497
+      ]
+     }
+    },
+    "vertices": 114695
+   },
+   "withoutEyes": {
+    "min_m": [
+     -0.099997,
+     0.000038,
+     -0.099976
+    ],
+    "max_m": [
+     0.099997,
+     0.200039,
+     0.106997
+    ],
+    "size_m": [
+     0.199993,
+     0.200001,
+     0.206973
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.04,
+     "top": 200.04,
+     "back": -99.98,
+     "front": 107
+    },
+    "extreme": {
+     "left": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.099997,
+       0.017033,
+       0.083022
+      ]
+     },
+     "right": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099997,
+       0.017033,
+       0.083022
+      ]
+     },
+     "floor": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000038,
+       0.083022
+      ]
+     },
+     "top": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.200039,
+       0.083022
+      ]
+     },
+     "back": {
+      "mesh": "flyer-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.017033,
+       -0.099976
+      ]
+     },
+     "front": {
+      "mesh": "flyer-body",
+      "joint": "eye-mount.L",
+      "eye": false,
+      "at_m": [
+       0.055528,
+       0.068895,
+       0.106997
+      ]
+     }
+    },
+    "vertices": 105323
+   },
+   "eyesOnly": {
+    "min_m": [
+     -0.08983,
+     0.060194,
+     0.056145
+    ],
+    "max_m": [
+     0.08983,
+     0.139652,
+     0.110497
+    ],
+    "size_m": [
+     0.17966,
+     0.079459,
+     0.054352
+    ],
+    "faces_mm": {
+     "left": -89.83,
+     "right": 89.83,
+     "floor": 60.19,
+     "top": 139.65,
+     "back": 56.15,
+     "front": 110.5
+    },
+    "extreme": {
+     "left": {
+      "mesh": "flyer-body",
+      "joint": "eyelid.R",
+      "eye": true,
+      "at_m": [
+       -0.08983,
+       0.099973,
+       0.07251
+      ]
+     },
+     "right": {
+      "mesh": "flyer-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.08983,
+       0.099973,
+       0.07251
+      ]
+     },
+     "floor": {
+      "mesh": "flyer-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.060194,
+       0.072306
+      ]
+     },
+     "top": {
+      "mesh": "flyer-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.139652,
+       0.07535
+      ]
+     },
+     "back": {
+      "mesh": "flyer-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.06372,
+       0.056145
+      ]
+     },
+     "front": {
+      "mesh": "flyer-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.05005,
+       0.09902,
+       0.110497
+      ]
+     }
+    },
+    "vertices": 9372
+   },
+   "rest": {
+    "min_m": [
+     -0.385262,
+     0,
+     -0.359497
+    ],
+    "max_m": [
+     0.386307,
+     0.399002,
+     0.214989
+    ],
+    "size_m": [
+     0.771568,
+     0.399002,
+     0.574486
+    ]
+   },
+   "missWithEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000038,
+     "miss_mm": 0.04,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200039,
+     "miss_mm": 0.04,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099976,
+     "miss_mm": 0.02,
+     "within2mm": true
+    }
+   },
+   "missWithoutEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000038,
+     "miss_mm": 0.04,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200039,
+     "miss_mm": 0.04,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099976,
+     "miss_mm": 0.02,
+     "within2mm": true
+    }
+   },
+   "frontProud_mm": {
+    "withEyes": 10.5,
+    "withoutEyes": 7,
+    "eyesOnly": 10.5
+   },
+   "sideVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "heightVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "authorBox_m": {
+    "note": "the folded block as drawn: the cube to its caps, the bezel eyes 11.8 mm proud of the front (the engine checks measure it)",
+    "min": [
+     -0.1,
+     0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.2,
+     0.1118
+    ]
+   },
+   "authorIsNotTheMeasurement": true,
+   "clasp": {
+    "gap_m": 0.03,
+    "pitch_m": 0.23
+   },
+   "xFacesWithin2mm": true,
+   "heightWithin2mm": true,
+   "width_um": 199994,
+   "width_m": 0.199994
+  },
+  {
+   "id": "lamp",
+   "friend": "Sunny",
+   "passedShell": false,
+   "library": null,
+   "version": null,
+   "source": "lane/gearling-lamp at 1a831e2c2a3f719652ef1a651a3482e3b06f8f60",
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-lamp/engine-tests/gearlings/models/lamp/lamp.glb",
+   "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-lamp/engine-tests/gearlings/models/lamp/rig-map.json",
+   "sha256": "77706291ed04c0c6fc00659039b4bae1f9120c8d7f7359f82decb6b7cf449fc7",
+   "bytes": 6079644,
+   "root": "gearling.04",
+   "foldClip": "fold",
+   "foldSeconds": 3.4,
+   "rigFoldSeconds": 3.4,
+   "unskinnedMeshes": [],
+   "vertexCounts": {
+    "withEyes": 85055,
+    "withoutEyes": 75683,
+    "eyes": 9372
+   },
+   "withEyes": {
+    "min_m": [
+     -0.100004,
+     0.000055,
+     -0.099999
+    ],
+    "max_m": [
+     0.100004,
+     0.200049,
+     0.110493
+    ],
+    "size_m": [
+     0.200009,
+     0.199993,
+     0.210492
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.06,
+     "top": 200.05,
+     "back": -100,
+     "front": 110.49
+    },
+    "extreme": {
+     "left": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.100004,
+       0.017058,
+       0.082992
+      ]
+     },
+     "right": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.100004,
+       0.017058,
+       0.082992
+      ]
+     },
+     "floor": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000055,
+       0.082992
+      ]
+     },
+     "top": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.200049,
+       0.082992
+      ]
+     },
+     "back": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.017058,
+       -0.099999
+      ]
+     },
+     "front": {
+      "mesh": "lamp-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.050044,
+       0.10142,
+       0.110493
+      ]
+     }
+    },
+    "vertices": 85055
+   },
+   "withoutEyes": {
+    "min_m": [
+     -0.100004,
+     0.000055,
+     -0.099999
+    ],
+    "max_m": [
+     0.100004,
+     0.200049,
+     0.107
+    ],
+    "size_m": [
+     0.200009,
+     0.199993,
+     0.206998
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.06,
+     "top": 200.05,
+     "back": -100,
+     "front": 107
+    },
+    "extreme": {
+     "left": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.100004,
+       0.017058,
+       0.082992
+      ]
+     },
+     "right": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.100004,
+       0.017058,
+       0.082992
+      ]
+     },
+     "floor": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000055,
+       0.082992
+      ]
+     },
+     "top": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.200049,
+       0.082992
+      ]
+     },
+     "back": {
+      "mesh": "lamp-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.017058,
+       -0.099999
+      ]
+     },
+     "front": {
+      "mesh": "lamp-body",
+      "joint": "eye-mount.L",
+      "eye": false,
+      "at_m": [
+       0.068156,
+       0.074253,
+       0.107
+      ]
+     }
+    },
+    "vertices": 75683
+   },
+   "eyesOnly": {
+    "min_m": [
+     -0.089823,
+     0.060314,
+     0.056138
+    ],
+    "max_m": [
+     0.089823,
+     0.13978,
+     0.110493
+    ],
+    "size_m": [
+     0.179647,
+     0.079466,
+     0.054355
+    ],
+    "faces_mm": {
+     "left": -89.82,
+     "right": 89.82,
+     "floor": 60.31,
+     "top": 139.78,
+     "back": 56.14,
+     "front": 110.49
+    },
+    "extreme": {
+     "left": {
+      "mesh": "lamp-body",
+      "joint": "eyelid.R",
+      "eye": true,
+      "at_m": [
+       -0.089823,
+       0.1001,
+       0.07251
+      ]
+     },
+     "right": {
+      "mesh": "lamp-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.089823,
+       0.1001,
+       0.07251
+      ]
+     },
+     "floor": {
+      "mesh": "lamp-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050044,
+       0.060314,
+       0.072298
+      ]
+     },
+     "top": {
+      "mesh": "lamp-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.050044,
+       0.13978,
+       0.075342
+      ]
+     },
+     "back": {
+      "mesh": "lamp-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050044,
+       0.063848,
+       0.056138
+      ]
+     },
+     "front": {
+      "mesh": "lamp-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.050044,
+       0.10142,
+       0.110493
+      ]
+     }
+    },
+    "vertices": 9372
+   },
+   "rest": {
+    "min_m": [
+     -0.1875,
+     -0.000168,
+     -0.099167
+    ],
+    "max_m": [
+     0.1875,
+     0.567993,
+     0.537994
+    ],
+    "size_m": [
+     0.375,
+     0.568161,
+     0.637161
+    ]
+   },
+   "missWithEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000055,
+     "miss_mm": 0.06,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200049,
+     "miss_mm": 0.05,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099999,
+     "miss_mm": 0,
+     "within2mm": true
+    }
+   },
+   "missWithoutEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.100004,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000055,
+     "miss_mm": 0.06,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200049,
+     "miss_mm": 0.05,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099999,
+     "miss_mm": 0,
+     "within2mm": true
+    }
+   },
+   "frontProud_mm": {
+    "withEyes": 10.49,
+    "withoutEyes": 7,
+    "eyesOnly": 10.49
+   },
+   "sideVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "heightVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "authorBox_m": {
+    "note": "the folded block as drawn: the cube to its caps, the bezel eyes 11.8 mm proud of the front (the engine checks measure it)",
+    "min": [
+     -0.1,
+     0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.2,
+     0.1118
+    ]
+   },
+   "authorIsNotTheMeasurement": true,
+   "clasp": {
+    "gap_m": 0.03,
+    "pitch_m": 0.23
+   },
+   "xFacesWithin2mm": true,
+   "heightWithin2mm": true,
+   "width_um": 200008,
+   "width_m": 0.200008
+  },
+  {
+   "id": "hopper",
+   "friend": "the hopper",
+   "passedShell": false,
+   "library": null,
+   "version": null,
+   "source": "lane/gearling-hopper at b3e27669ad87a33c0d65b6385139980a5f6073ba",
+   "glb": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-hopper/engine-tests/gearlings/models/hopper/hopper.glb",
+   "rig": "/Users/tony.guillaro/Code/nerdy-games/.helpers/aetherwild-gearling-hopper/engine-tests/gearlings/models/hopper/rig-map.json",
+   "sha256": "9e5e08e86a47cdaf089bf52dbb9013ea2fd82096c94629d79b19582b2b70c494",
+   "bytes": 6123532,
+   "root": "gearling.05",
+   "foldClip": "fold",
+   "foldSeconds": 3.4,
+   "rigFoldSeconds": 3.4,
+   "unskinnedMeshes": [],
+   "vertexCounts": {
+    "withEyes": 132510,
+    "withoutEyes": 123142,
+    "eyes": 9368
+   },
+   "withEyes": {
+    "min_m": [
+     -0.099997,
+     0.000017,
+     -0.099982
+    ],
+    "max_m": [
+     0.099997,
+     0.200018,
+     0.10876
+    ],
+    "size_m": [
+     0.199993,
+     0.200001,
+     0.208742
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.02,
+     "top": 200.02,
+     "back": -99.98,
+     "front": 108.76
+    },
+    "extreme": {
+     "left": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.099997,
+       0.017012,
+       0.083016
+      ]
+     },
+     "right": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099997,
+       0.017012,
+       0.083016
+      ]
+     },
+     "floor": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000017,
+       0.083016
+      ]
+     },
+     "top": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.200018,
+       0.083016
+      ]
+     },
+     "back": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.017012,
+       -0.099982
+      ]
+     },
+     "front": {
+      "mesh": "hopper-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.050318,
+       0.100496,
+       0.10876
+      ]
+     }
+    },
+    "vertices": 132510
+   },
+   "withoutEyes": {
+    "min_m": [
+     -0.099997,
+     0.000017,
+     -0.099982
+    ],
+    "max_m": [
+     0.099997,
+     0.200018,
+     0.104728
+    ],
+    "size_m": [
+     0.199993,
+     0.200001,
+     0.20471
+    ],
+    "faces_mm": {
+     "left": -100,
+     "right": 100,
+     "floor": 0.02,
+     "top": 200.02,
+     "back": -99.98,
+     "front": 104.73
+    },
+    "extreme": {
+     "left": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.099997,
+       0.017012,
+       0.083016
+      ]
+     },
+     "right": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       0.099997,
+       0.017012,
+       0.083016
+      ]
+     },
+     "floor": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.000017,
+       0.083016
+      ]
+     },
+     "top": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.200018,
+       0.083016
+      ]
+     },
+     "back": {
+      "mesh": "hopper-shell",
+      "joint": "cowl",
+      "eye": false,
+      "at_m": [
+       -0.083002,
+       0.017012,
+       -0.099982
+      ]
+     },
+     "front": {
+      "mesh": "hopper-body",
+      "joint": "eye-mount.L",
+      "eye": false,
+      "at_m": [
+       0.074381,
+       0.100692,
+       0.104728
+      ]
+     }
+    },
+    "vertices": 123142
+   },
+   "eyesOnly": {
+    "min_m": [
+     -0.078928,
+     0.071115,
+     0.066362
+    ],
+    "max_m": [
+     0.078928,
+     0.128851,
+     0.10876
+    ],
+    "size_m": [
+     0.157856,
+     0.057736,
+     0.042398
+    ],
+    "faces_mm": {
+     "left": -78.93,
+     "right": 78.93,
+     "floor": 71.12,
+     "top": 128.85,
+     "back": 66.36,
+     "front": 108.76
+    },
+    "extreme": {
+     "left": {
+      "mesh": "hopper-body",
+      "joint": "eyelid.R",
+      "eye": true,
+      "at_m": [
+       -0.078928,
+       0.099972,
+       0.081667
+      ]
+     },
+     "right": {
+      "mesh": "hopper-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.078928,
+       0.099972,
+       0.081667
+      ]
+     },
+     "floor": {
+      "mesh": "hopper-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050051,
+       0.071115,
+       0.080656
+      ]
+     },
+     "top": {
+      "mesh": "hopper-body",
+      "joint": "eyelid.L",
+      "eye": true,
+      "at_m": [
+       0.050051,
+       0.128851,
+       0.082196
+      ]
+     },
+     "back": {
+      "mesh": "hopper-body",
+      "joint": "eyelid.low.L",
+      "eye": true,
+      "at_m": [
+       0.050051,
+       0.075481,
+       0.066362
+      ]
+     },
+     "front": {
+      "mesh": "hopper-glass",
+      "joint": "eye.L",
+      "eye": true,
+      "at_m": [
+       0.050318,
+       0.100496,
+       0.10876
+      ]
+     }
+    },
+    "vertices": 9368
+   },
+   "rest": {
+    "min_m": [
+     -0.201752,
+     0,
+     -0.185059
+    ],
+    "max_m": [
+     0.201752,
+     0.326416,
+     0.185059
+    ],
+    "size_m": [
+     0.403503,
+     0.326416,
+     0.370117
+    ]
+   },
+   "missWithEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000017,
+     "miss_mm": 0.02,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200018,
+     "miss_mm": 0.02,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099982,
+     "miss_mm": 0.02,
+     "within2mm": true
+    }
+   },
+   "missWithoutEyes": {
+    "left": {
+     "target_m": -0.1,
+     "actual_m": -0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "right": {
+     "target_m": 0.1,
+     "actual_m": 0.099997,
+     "miss_mm": 0,
+     "within2mm": true
+    },
+    "floor": {
+     "target_m": 0,
+     "actual_m": 0.000017,
+     "miss_mm": 0.02,
+     "within2mm": true
+    },
+    "top": {
+     "target_m": 0.2,
+     "actual_m": 0.200018,
+     "miss_mm": 0.02,
+     "within2mm": true
+    },
+    "back": {
+     "target_m": -0.1,
+     "actual_m": -0.099982,
+     "miss_mm": 0.02,
+     "within2mm": true
+    }
+   },
+   "frontProud_mm": {
+    "withEyes": 8.76,
+    "withoutEyes": 4.73,
+    "eyesOnly": 8.76
+   },
+   "sideVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "heightVerticesPast2mm": {
+    "count": 0,
+    "worst_mm": 0,
+    "at": null
+   },
+   "authorBox_m": {
+    "note": "the folded block as drawn: the cube to its caps, the bezel eyes proud of the front (8.7 mm on this body, as the fold check measures the block)",
+    "min": [
+     -0.1,
+     0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.2,
+     0.1087
+    ]
+   },
+   "authorIsNotTheMeasurement": true,
+   "clasp": {
+    "gap_m": 0.03,
+    "pitch_m": 0.23
+   },
+   "xFacesWithin2mm": true,
+   "heightWithin2mm": true,
+   "width_um": 199994,
+   "width_m": 0.199994
+  }
+ ],
+ "eightWidths": {
+  "bodies": 8,
+  "sum_um": 1600002,
+  "sum_m": 1.600002,
+  "sum_mm": 1600
+ },
+ "passedShellWidths": {
+  "bodies": 6,
+  "sum_um": 1200000,
+  "sum_m": 1.2,
+  "sum_mm": 1200
+ }
+}

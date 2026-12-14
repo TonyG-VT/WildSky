@@ -1,10 +1,14 @@
 // Standalone proof against the unchanged joined runner. Only the obsolete roost
-// card step is replaced. Every other action, assertion and step limit stays intact.
+// card step is replaced. The default keeps every other action, assertion and limit.
+// --continue-slow finishes the walk after a timeout and still fails at the end
+// for any shared step over 60 s. --no-pictures preserves the first run's frames.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 process.env.AW_TEST_PORTS = '5620-5623';
+const flags = new Set(process.argv.splice(2));
+const keepGoing = flags.has('--continue-slow');
 const source = new URL('../../../../tools/game/spine.mjs', import.meta.url);
 const previous = "await step('Roost', async () => { await card('roost'); await here('bakery-1'); });";
 const body = readFileSync(source, 'utf8');
@@ -33,7 +37,7 @@ const replacement = `await here('roost');
             await page.evaluate(() => window.__game.save.settled());
         };
         const recordBeat = async name => {
-            if (tier !== 'high') return;
+            if (tier !== 'high' || ${flags.has('--no-pictures')}) return;
             await read(() => window.__game.waitFrames(3));
             await page.screenshot({ path: join(${JSON.stringify(fileURLToPath(new URL('.', import.meta.url)))}, name + '.jpg'),
                 quality: 94, animations: 'disabled' });
@@ -42,9 +46,18 @@ const replacement = `await here('roost');
         await here('bakery-1');
         await check();
         console.log(tier, 'Roost', (report.elapsedMs / 60000).toFixed(2), 'game minutes');`;
-const program = `import { play as playRoost } from '${new URL('./play.mjs', import.meta.url).href}';\n`
+let program = `import { play as playRoost } from '${new URL('./play.mjs', import.meta.url).href}';\n`
     + body.replace(previous, replacement)
         .replace(/from '(\.\.?\/[^']+)'/g, (_, rel) => "from '" + new URL(rel, source).href + "'")
         .replace('No warnings, errors, dead ends or steps over 60 seconds.',
             'Adapted roost played in full. The other steps kept their 60-second limits.');
+if (keepGoing) {
+    const check = "assert.ok(ms <= 60_000, 'step over 60 seconds');";
+    assert.ok(program.includes(check) && program.includes(', 60_000);'));
+    program = 'const slow = [];\n' + program
+        .replace(', 60_000);', ', 180_000);')
+        .replace('dead end or step over 60 seconds', 'dead end or step over 180 seconds')
+        .replace(check, 'if (ms > 60_000) slow.push({tier, name, ms});')
+        .replace("console.log('PASS WebGPU", "assert.deepEqual(slow, [], 'Steps over 60 seconds');\nconsole.log('PASS WebGPU");
+}
 await import('data:text/javascript;base64,' + Buffer.from(program).toString('base64'));

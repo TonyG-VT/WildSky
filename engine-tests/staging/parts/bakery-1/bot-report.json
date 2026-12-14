@@ -1,0 +1,321 @@
+{
+  "high": {
+    "label": "webgpu-high",
+    "device": {
+      "type": "webgpu",
+      "isWebGPU": true,
+      "lost": 0,
+      "restored": 0,
+      "failed": 0,
+      "down": false,
+      "adapter": "apple metal-3",
+      "renderer": "apple metal-3"
+    },
+    "totalSeconds": 90.91,
+    "milestones": [
+      {
+        "name": "start",
+        "seconds": 0,
+        "stage": "approach",
+        "heard": [],
+        "ovenSeen": false,
+        "sailPinned": false,
+        "pos": [
+          -12.4,
+          0.06,
+          2.2
+        ]
+      },
+      {
+        "name": "plum-5.04-triggered",
+        "seconds": 5.72,
+        "stage": "plum-greeted",
+        "heard": [
+          "plum.after.01"
+        ],
+        "ovenSeen": false,
+        "sailPinned": false,
+        "pos": [
+          -18.18,
+          0.04,
+          3.83
+        ]
+      },
+      {
+        "name": "plum-5.04-finished",
+        "seconds": 18.72,
+        "stage": "plum-greeted",
+        "heard": [
+          "plum.after.01"
+        ],
+        "ovenSeen": false,
+        "sailPinned": false,
+        "pos": [
+          -18.18,
+          0.04,
+          3.83
+        ]
+      },
+      {
+        "name": "cold-oven-seen",
+        "seconds": 23.83,
+        "stage": "plum-greeted",
+        "heard": [
+          "plum.after.01"
+        ],
+        "ovenSeen": true,
+        "sailPinned": false,
+        "pos": [
+          -26.67,
+          0.16,
+          2.53
+        ]
+      },
+      {
+        "name": "mara-3.13-triggered",
+        "seconds": 65.01,
+        "stage": "mara-called",
+        "heard": [
+          "plum.after.01",
+          "mara.after.01"
+        ],
+        "ovenSeen": true,
+        "sailPinned": true,
+        "pos": [
+          -74.9,
+          7.53,
+          -32.58
+        ]
+      },
+      {
+        "name": "mara-3.13-finished",
+        "seconds": 78.01,
+        "stage": "mara-called",
+        "heard": [
+          "plum.after.01",
+          "mara.after.01"
+        ],
+        "ovenSeen": true,
+        "sailPinned": true,
+        "pos": [
+          -74.9,
+          7.53,
+          -32.58
+        ]
+      }
+    ]
+  },
+  "webgpuLow": {
+    "label": "webgpu-low",
+    "device": {
+      "type": "webgpu",
+      "isWebGPU": true,
+      "lost": 0,
+      "restored": 0,
+      "failed": 0,
+      "down": false,
+      "adapter": "apple metal-3",
+      "renderer": "apple metal-3"
+    },
+    "totalSeconds": 91.88,
+    "milestones": [
+      {
+        "name": "start",
+        "seconds": 0,
+        "stage": "approach",
+        "heard": [],
+        "ovenSeen": false,
+        "sailPinned": false,
+        "pos": [
+          -12.4,
+          0.05,
+          2.2
+        ]
+      },
+      {
+        "name": "plum-5.04-triggered",
+        "seconds": 5.75,
+        "stage": "plum-greeted",
+        "heard": [
+          "plum.after.01"
+        ],
+        "ovenSeen": false,
+        "sailPinned": false,
+        "pos": [
+          -18.19,
+          0.04,
+          3.8
+        ]
+      },
+      {
+        "name": "plum-5.04-finished",
+        "seconds": 18.75,
+        "stage": "plum-greeted",
+        "heard": [
+          "plum.after.01"
+        ],
+        "ovenSeen": false,
+        "sailPinned": false,
+        "pos": [
+          -18.19,
+          0.04,
+          3.8
+        ]
+      },
+      {
+        "name": "cold-oven-seen",
+        "seconds": 24,
+        "stage": "plum-greeted",
+        "heard": [
+          "plum.after.01"
+        ],
+        "ovenSeen": true,
+        "sailPinned": false,
+        "pos": [
+          -26.72,
+          0.16,
+          2.57
+        ]
+      },
+      {
+        "name": "mara-3.13-triggered",
+        "seconds": 66.77,
+        "stage": "mara-called",
+        "heard": [
+          "plum.after.01",
+          "mara.after.01"
+        ],
+        "ovenSeen": true,
+        "sailPinned": true,
+        "pos": [
+          -74.9,
+          7.53,
+          -32.58
+        ]
+      },
+      {
+        "name": "mara-3.13-finished",
+        "seconds": 79.77,
+        "stage": "mara-called",
+        "heard": [
+          "plum.after.01",
+          "mara.after.01"
+        ],
+        "ovenSeen": true,
+        "sailPinned": true,
+        "pos": [
+          -74.9,
+          7.53,
+          -32.58
+        ]
+      }
+    ]
+  },
+  "low": {
+    "label": "webgl2-low",
+    "device": {
+      "type": "webgl2",
+      "isWebGPU": false,
+      "lost": 0,
+      "restored": 0,
+      "failed": 0,
+      "down": false,
+      "adapter": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)"
+    },
+    "totalSeconds": 91.88,
+    "milestones": [
+      {
+        "name": "start",
+        "seconds": 0,
+        "stage": "approach",
+        "heard": [],
+        "ovenSeen": false,
+        "sailPinned": false,
+        "pos": [
+          -12.4,
+          0.05,
+          2.2
+        ]
+      },
+      {
+        "name": "plum-5.04-triggered",
+        "seconds": 5.75,
+        "stage": "plum-greeted",
+        "heard": [
+          "plum.after.01"
+        ],
+        "ovenSeen": false,
+        "sailPinned": false,
+        "pos": [
+          -18.19,
+          0.04,
+          3.8
+        ]
+      },
+      {
+        "name": "plum-5.04-finished",
+        "seconds": 18.75,
+        "stage": "plum-greeted",
+        "heard": [
+          "plum.after.01"
+        ],
+        "ovenSeen": false,
+        "sailPinned": false,
+        "pos": [
+          -18.19,
+          0.04,
+          3.8
+        ]
+      },
+      {
+        "name": "cold-oven-seen",
+        "seconds": 24,
+        "stage": "plum-greeted",
+        "heard": [
+          "plum.after.01"
+        ],
+        "ovenSeen": true,
+        "sailPinned": false,
+        "pos": [
+          -26.72,
+          0.16,
+          2.57
+        ]
+      },
+      {
+        "name": "mara-3.13-triggered",
+        "seconds": 66.77,
+        "stage": "mara-called",
+        "heard": [
+          "plum.after.01",
+          "mara.after.01"
+        ],
+        "ovenSeen": true,
+        "sailPinned": true,
+        "pos": [
+          -74.9,
+          7.53,
+          -32.58
+        ]
+      },
+      {
+        "name": "mara-3.13-finished",
+        "seconds": 79.77,
+        "stage": "mara-called",
+        "heard": [
+          "plum.after.01",
+          "mara.after.01"
+        ],
+        "ovenSeen": true,
+        "sailPinned": true,
+        "pos": [
+          -74.9,
+          7.53,
+          -32.58
+        ]
+      }
+    ],
+    "knownSharedWebGL2ShaderErrors": 4
+  }
+}

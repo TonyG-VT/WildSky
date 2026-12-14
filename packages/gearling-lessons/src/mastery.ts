@@ -15,6 +15,7 @@ export type FixedItem = {
 };
 
 export type CountedSlot = {
+    /** For an original-miss extra, identify the missed job here and its fresh version in variantId. */
     readonly itemId: string;
     readonly kind: string;
     readonly independentFirstSuccess: boolean;
@@ -73,16 +74,36 @@ export function latestFivePass(slots: readonly CountedSlot[]): boolean {
     return slots.slice(-5).filter((slot) => slot.independentFirstSuccess).length >= 4;
 }
 
+function validateHistory({ fixedItems, slots }: ListInput): void {
+    const remaining = new Map(fixedItems.map((item) => [item.id, item.kind]));
+    const used = new Set(remaining.keys());
+    for (const [index, slot] of slots.entries()) {
+        if (slot.origin === 'fixed') {
+            if (remaining.get(slot.itemId) !== slot.kind) {
+                throw new Error('a fixed job must match the list and count only once');
+            }
+            remaining.delete(slot.itemId);
+            continue;
+        }
+        if (remaining.size) throw new Error('finish the fixed list before counting extras');
+        if (latestFivePass(slots.slice(0, index))) throw new Error('stop counted work after passing');
+        const version = slot.variantId ?? slot.itemId;
+        if (used.has(version)) throw new Error('each extra needs an unused variant');
+        used.add(version);
+    }
+}
+
 export function assessList(input: ListInput): ListAssessment {
     validateFixedList(input.kind, input.fixedItems);
     if (!Number.isInteger(input.extraCap) || input.extraCap < 0) throw new RangeError('extra cap must not be negative');
-    const fixedComplete = input.fixedItems.every((item) => input.slots.some((slot) => slot.itemId === item.id));
-    const extras = input.slots.filter((slot) => slot.origin !== 'fixed');
-    if (extras.length > input.extraCap) throw new Error('counted extras exceed the station cap');
+    const fixedCount = input.fixedItems.length;
+    const cap = Math.min(LIST_BOUNDS[input.kind].maximum, fixedCount + input.extraCap);
+    if (input.slots.length > cap) throw new Error('counted jobs exceed the list cap');
+    validateHistory(input);
+    const fixedComplete = input.slots.length >= fixedCount;
     const passed = fixedComplete && latestFivePass(input.slots);
-    const failedCap = fixedComplete && !passed && extras.length >= input.extraCap;
-    const perfectFixedList = input.fixedItems.every((item) =>
-        input.slots.some((slot) => slot.itemId === item.id && slot.independentFirstSuccess));
+    const failedCap = !passed && input.slots.length === cap;
+    const perfectFixedList = input.slots.slice(0, fixedCount).every((slot) => slot.independentFirstSuccess);
     const hardest = input.hardestMissedKind;
     const hardestStillMissed = hardest !== undefined && !input.slots.some(
         (slot) => slot.kind === hardest && slot.independentFirstSuccess,
@@ -104,6 +125,7 @@ export function chooseExtra(input: ExtraInput): ExtraChoice | null {
     const assessment = assessList(input);
     if (!assessment.fixedComplete || assessment.stopCountedWork) return null;
     const blocked = new Set([...input.usedVariantIds, ...input.missedExtraIds]);
+    for (const slot of input.slots) blocked.add(slot.variantId ?? slot.itemId);
     const legal = input.variants.filter((variant) => !blocked.has(variant.id));
     const fixedSlots = input.slots.filter((slot) => slot.origin === 'fixed');
     const originalMisses = fixedSlots.filter((slot) => !slot.independentFirstSuccess);
@@ -112,9 +134,9 @@ export function chooseExtra(input: ExtraInput): ExtraChoice | null {
     );
     for (const miss of originalMisses) {
         if (alreadyRevisited.has(miss.itemId)) continue;
-        const direct = legal.filter((variant) => variant.originalItemId === miss.itemId);
-        const substitutes = legal.filter((variant) => variant.kind === miss.kind && variant.originalItemId !== miss.itemId);
-        const variant = seededList([...direct, ...substitutes], `${input.seed}:${miss.itemId}`)[0];
+        const sameKind = legal.filter((variant) => variant.kind === miss.kind);
+        const direct = sameKind.filter((variant) => variant.originalItemId === miss.itemId);
+        const variant = seededList(direct.length ? direct : sameKind, `${input.seed}:${miss.itemId}`)[0];
         if (variant) return { variant, origin: 'original-miss' };
     }
     const hardest = input.hardestMissedKind;

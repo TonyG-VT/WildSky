@@ -162,7 +162,7 @@ test('recorded-answer bounds are fixture checks, including the three morning sel
 });
 
 test('the amended supply is 10 plus 16 plus 15, split into 11 oven and 30 rack beads', () => {
-    assert.equal(SUPPLY_AMENDMENT.millSpool + SUPPLY_AMENDMENT.finiteSunsetSpool + SUPPLY_AMENDMENT.existingBridgeArrivals, 41);
+    assert.equal(SUPPLY_AMENDMENT.millSpool + SUPPLY_AMENDMENT.finiteSunsetSpool + SUPPLY_AMENDMENT.retainedBeltOutput, 41);
     assert.equal(SUPPLY_AMENDMENT.total, 41);
     assert.equal(SUPPLY_AMENDMENT.ovenHeat, 11);
     assert.equal(SUPPLY_AMENDMENT.threeRacks, 30);
@@ -182,9 +182,9 @@ test('when wind drops the feed stops and a miss returns every new bead to separa
     assert.deepEqual((await supply.feed(['d'])).accepted, []);
     assert.deepEqual(supply.snapshot().childSupply, ['a']);
     const samples = Array.from({ length: 9 }, (_, index) => `wood-${index}`);
-    assert.deepEqual(supply.resetTestStrip(samples), samples);
-    assert.throws(() => supply.resetTestStrip([...samples, 'tenth']), /up to nine/);
-    assert.throws(() => supply.resetTestStrip(['a']), /never join the real supply/);
+    assert.deepEqual(await supply.resetTestStrip(samples), samples);
+    await assert.rejects(supply.resetTestStrip([...samples, 'tenth']), /up to nine/);
+    await assert.rejects(supply.resetTestStrip(['a']), /never join the real supply/);
     assert.deepEqual(supply.snapshot().childSupply, ['a']);
 });
 

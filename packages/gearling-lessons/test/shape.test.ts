@@ -17,7 +17,7 @@ test('recordBefore saves every pre-feedback field before any consequence', async
     const result = await rules.recordBefore(before('a'));
     assert.equal(result.saved, true);
     assert.equal(result.record.holder, 'child');
-    assert.equal(result.record.pendingMove.from, 'tray');
+    assert.deepEqual(result.record.pendingMove, { objectId: 'a-object', from: 'tray', to: 'work' });
     assert.equal(result.record.answer, 3);
     assert.equal(result.record.aid, null);
     assert.equal(result.record.objects[0]?.id, 'a-object');
@@ -278,4 +278,43 @@ test('shape snapshots and saved records survive a JSON round trip', async () => 
         assert.deepEqual(JSON.parse(JSON.stringify(value)), value);
     }
     assert.equal(SAVE_SECTION, 'gearlingLessons');
+});
+
+test('an ordinary second build cannot earn even when correct', async () => {
+    const rules = createAttemptRules(saveRecorder().save);
+    await rules.recordBefore(before('second'));
+    assert.equal((await rules.credit({
+        attemptId: 'second', kind: 'build', first: false, correct: true, help: 'none', result: 'fit',
+    })).point, 0);
+});
+
+test('an unplaced marked crate cannot earn even on the first try', async () => {
+    const rules = createAttemptRules(saveRecorder().save);
+    await rules.recordBefore(before('unplaced'));
+    assert.equal((await rules.credit({
+        attemptId: 'unplaced', kind: 'ferry-crate', first: true, correct: true, help: 'none', result: 'level',
+        markedCratePlaced: false,
+    })).point, 0);
+});
+
+test('a changed tray restores all six seated and four hidden bead IDs', async () => {
+    const priorTray = { seated: ['a', 'b', 'c', 'd', 'e', 'f'], hidden: ['g', 'h', 'i', 'j'] };
+    const options = { runId: 'restore', save: saveRecorder().save, priorTray };
+    const sent = await createScoopRules(options).setOrder(3);
+    const tray = { seated: [...priorTray.seated, 'g', 'h', 'i'], hidden: ['j'] };
+    const changed = createScoopRules({ ...options, saved: { ...sent.snapshot, tray } });
+    assert.deepEqual(changed.snapshot().tray, tray);
+    assert.deepEqual((await changed.restoreMiss()).snapshot.tray, priorTray);
+});
+
+test('a wrong build and its repair retain both choices and both results in one save', async () => {
+    const recorder = saveRecorder();
+    const rules = createAttemptRules(recorder.save);
+    await rules.recordBefore(before('wrong'));
+    await rules.credit({ attemptId: 'wrong', kind: 'build', first: true, correct: false, help: 'none', result: 'short' });
+    await rules.recordBefore(before('repair'));
+    await rules.credit({ attemptId: 'repair', kind: 'correction', first: false, correct: true, help: 'none', result: 'fits' });
+    assert.deepEqual(rules.snapshot().results.map(r => [r.attemptId, r.point]), [['wrong', 0], ['repair', 0]]);
+    assert.match(JSON.stringify(recorder.records.at(-1)), /wrong-object/);
+    assert.match(JSON.stringify(recorder.records.at(-1)), /repair-object/);
 });

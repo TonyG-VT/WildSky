@@ -1,4 +1,5 @@
-import { SAVE_SECTION, type SaveSink } from './shape.ts';
+import type { SaveSink } from './shape.ts';
+import { lessonSection, serial, type LessonSection } from './section.ts';
 
 export type PrivateAttempt = {
     readonly slotId: string;
@@ -62,7 +63,19 @@ function effectiveAttempts(attempts: readonly PrivateAttemptRecord[], helped: Re
     });
 }
 
-export function createPrivateSet(setId: string, save: SaveSink, saved?: PrivateSetSnapshot): PrivateSetRules {
+export function createPrivateSet(setId: string, save: SaveSink, initial?: PrivateSetSnapshot | LessonSection): PrivateSetRules {
+    const section = lessonSection(save, initial);
+    const key = `return:${setId}` as const;
+    const saved = section.read(key, initial);
+    const enqueue = serial();
+    for (const source of [initial, saved]) {
+        if (!source || 'version' in source) continue;
+        if (source.setId !== setId) throw new Error('saved return set ID mismatch');
+        const slots = source.attempts.map(a => a.slotId);
+        if (slots.length > 3 || new Set(slots).size !== slots.length) {
+            throw new Error('a saved return needs up to three distinct slots');
+        }
+    }
     const attempts = (saved?.attempts ?? []).map((attempt) => ({ ...attempt }));
     const helped = new Set(saved?.helpedChoiceIds ?? []);
     let pending = saved?.pending ? { ...saved.pending } : null;
@@ -90,7 +103,9 @@ export function createPrivateSet(setId: string, save: SaveSink, saved?: PrivateS
         pending = { ...attempt };
         const record = { ...attempt, helpedAtSave: helped.has(attempt.choiceId) };
         try {
-            await save(SAVE_SECTION, { kind: 'private-first-attempt', setId, attempt: record });
+            await section.write({ kind: 'private-first-attempt', setId, attempt: record }, key, {
+                ...snapshot(), attempts: [...attempts, record], pending: null,
+            });
         } catch {
             return { saved: false, retry: { ...attempt }, snapshot: snapshot() };
         }
@@ -103,9 +118,9 @@ export function createPrivateSet(setId: string, save: SaveSink, saved?: PrivateS
         const marked = [choiceId, ...taughtChoiceIds];
         const added = marked.filter((id) => !helped.has(id));
         if (added.length > 0) {
-            await save(SAVE_SECTION, {
+            await section.write({
                 kind: 'private-help', setId, choiceId, taughtChoiceIds: [...taughtChoiceIds],
-            });
+            }, key, { ...snapshot(), helpedChoiceIds: [...new Set([...helped, ...added])] });
             for (const id of added) helped.add(id);
         }
         return snapshot();
@@ -137,7 +152,11 @@ export function createPrivateSet(setId: string, save: SaveSink, saved?: PrivateS
         });
     }
 
-    return { recordFirst, markHelp, reveal, repairPlan, snapshot };
+    return {
+        recordFirst: attempt => enqueue(() => recordFirst(attempt)),
+        markHelp: (id, taught) => enqueue(() => markHelp(id, taught)),
+        reveal, repairPlan, snapshot,
+    };
 }
 
 export type DockAttempt = {
@@ -162,23 +181,17 @@ export function assessShortDock(attempts: readonly DockAttempt[]): Readonly<Reco
     const result: Record<string, DockOutcome> = {};
     const skills = [...new Set(attempts.map((attempt) => attempt.skill))].sort();
     for (const skill of skills) {
-        const own = attempts.filter((attempt) => attempt.skill === skill);
-        const original = own.find((attempt) => attempt.phase === 'original');
-        const followUp = own.find((attempt) => attempt.phase === 'fresh-follow-up');
+        const builds = attempts.filter((attempt) => attempt.skill === skill && attempt.kind === 'build' && attempt.first);
+        const original = builds.find((attempt) => attempt.phase === 'original');
+        const followUp = builds.find((attempt) => attempt.phase === 'fresh-follow-up');
         if (original && followUp && original.numbersKey === followUp.numbersKey) {
             throw new Error('the dock follow-up must use different numbers');
         }
-        const independent = (attempt: DockAttempt | undefined): boolean => attempt !== undefined
-            && attempt.kind === 'build' && attempt.first && attempt.correct && !attempt.helped;
-        if (independent(original) || independent(followUp)) {
-            result[skill] = { localPass: true, needsFreshFollowUp: false, finishTogether: false, flagForNextPlay: false };
-            continue;
-        }
-        const misses = [original, followUp].filter((attempt) => attempt !== undefined && !attempt.correct).length;
-        const needsFreshFollowUp = original !== undefined && !original.correct && followUp === undefined;
-        const finishTogether = misses >= 2 || followUp !== undefined;
+        const localPass = [original, followUp].some((build) => build?.correct && !build.helped);
+        const needsFreshFollowUp = !localPass && original !== undefined && followUp === undefined;
+        const finishTogether = !localPass && original !== undefined && followUp !== undefined;
         result[skill] = {
-            localPass: false,
+            localPass,
             needsFreshFollowUp,
             finishTogether,
             flagForNextPlay: finishTogether,

@@ -1,6 +1,6 @@
 # Slice asset list
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 2.0.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 3.0.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
 Hero assets get top Tripo quality; scenery can be lighter, procedural or reused (the user's answer: "Yes, hero vs scenery"). Counted objects are placed by code in exact numbers, and their countable parts are made in code, never baked into an AI-made mesh. Mission names in lists are separated by semicolons.
 
@@ -64,8 +64,9 @@ Hero assets get top Tripo quality; scenery can be lighter, procedural or reused 
 - the bead thread through town
 - three flat-belt stations and their collecting trays
 - three bridge racks (10 cups each) and three spans (10 leaves each)
+- an opaque cover at the second and third racks
 - Rafi's whistle
-- separate mill storage for returned misses
+- separate mill storage for misses and all extra rack output
 - a resettable test strip with up to nine reusable wooden sample beads
 - the glider
 
@@ -189,7 +190,7 @@ Each of these needs its inside built as well as its outside. Everything else, su
 
 ### Power returns, and the bridge (`bridge`)
 
-- beads for the ovens and bridge: 41 (10 from the first spool, 16 from the finite second spool and 15 from completed forward circuits)
+- beads kept in the ovens and bridge: 41 (10 from the first spool, 16 from the finite second spool and 15 from successful main runs)
 - oven beads: 11 in two batches (3, then 8)
 - arriving beads at the three racks: 7, 2 and 6
 - the three racks: 10 cups each, completed by belt orders of 3, 8 and 4

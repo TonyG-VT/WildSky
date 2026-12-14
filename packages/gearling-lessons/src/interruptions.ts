@@ -1,4 +1,5 @@
-import { SAVE_SECTION, type SaveSink } from './shape.ts';
+import type { SaveSink } from './shape.ts';
+import { lessonSection, serial, type LessonSection } from './section.ts';
 
 export type ResourceKind = 'seat' | 'bead' | 'repair' | 'chime' | 'reward';
 
@@ -35,7 +36,10 @@ export type InterruptionRules = {
 const emptyTotals = (): Record<ResourceKind, number> => ({ seat: 0, bead: 0, repair: 0, chime: 0, reward: 0 });
 const copyMove = (move: PendingMove): PendingMove => ({ ...move });
 
-export function createInterruptionRules(save: SaveSink, saved?: InterruptionSnapshot): InterruptionRules {
+export function createInterruptionRules(save: SaveSink, initial?: InterruptionSnapshot | LessonSection): InterruptionRules {
+    const section = lessonSection(save, initial);
+    const saved = section.read('moves', initial);
+    const enqueue = serial();
     const pending = new Map((saved?.pending ?? []).map((move) => [move.moveId, copyMove(move)]));
     const unsaved = new Map((saved?.unsaved ?? []).map((move) => [move.moveId, copyMove(move)]));
     const completed = new Map((saved?.completed ?? []).map((move) => [move.moveId, copyMove(move)]));
@@ -60,7 +64,9 @@ export function createInterruptionRules(save: SaveSink, saved?: InterruptionSnap
         }
         unsaved.set(move.moveId, copyMove(move));
         try {
-            await save(SAVE_SECTION, { kind: 'pending-move', move });
+            await section.write({ kind: 'pending-move', move }, 'moves', {
+                ...snapshot(), pending: [...pending.values(), move], unsaved: [],
+            });
         } catch {
             return { saved: false, snapshot: snapshot() };
         }
@@ -74,7 +80,12 @@ export function createInterruptionRules(save: SaveSink, saved?: InterruptionSnap
         const move = pending.get(moveId);
         if (!move) return 0;
         try {
-            await save(SAVE_SECTION, { kind: 'move-finished', move });
+            await section.write({ kind: 'move-finished', move }, 'moves', {
+                pending: [...pending.values()].filter(item => item.moveId !== moveId),
+                completed: [...completed.values(), move],
+                totals: { ...totals, [move.resource]: totals[move.resource] + move.amount },
+                unsaved: [],
+            });
         } catch {
             return 0;
         }
@@ -85,14 +96,14 @@ export function createInterruptionRules(save: SaveSink, saved?: InterruptionSnap
     }
 
     return {
-        begin,
-        finish,
-        async interrupt(kind) {
+        begin: move => enqueue(() => begin(copyMove(move))),
+        finish: id => enqueue(() => finish(id)),
+        interrupt: kind => enqueue(async () => {
             if (kind !== 'skip') return 0;
             let finished = 0;
             for (const moveId of [...pending.keys()]) finished += await finish(moveId);
             return finished;
-        },
+        }),
         snapshot,
     };
 }

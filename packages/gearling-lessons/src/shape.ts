@@ -1,3 +1,5 @@
+import { lessonSection, serial, type LessonSection } from './section.ts';
+
 export const SAVE_SECTION = 'gearlingLessons' as const;
 
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
@@ -70,6 +72,7 @@ export type AttemptResult = {
 };
 
 export type AttemptSnapshot = {
+    readonly history?: readonly BeforeRecord[];
     readonly savedBefore: BeforeRecord | null;
     readonly pending: BeforeRecord | null;
     readonly results: readonly AttemptResult[];
@@ -114,7 +117,7 @@ export type BeltRules = {
 export type BeltOptions = {
     readonly runId: string;
     readonly save: SaveSink;
-    readonly saved?: BeltSnapshot;
+    readonly saved?: BeltSnapshot | LessonSection;
 };
 
 export type ScoopTray = {
@@ -149,7 +152,7 @@ export type ScoopOptions = {
     readonly runId: string;
     readonly save: SaveSink;
     readonly priorTray: ScoopTray;
-    readonly saved?: ScoopSnapshot;
+    readonly saved?: ScoopSnapshot | LessonSection;
 };
 
 function cloneJson<T extends Json>(value: T): T {
@@ -175,25 +178,42 @@ function copyAttemptResult(record: AttemptResult): AttemptResult {
     return cloneJson(record);
 }
 
-export function createAttemptRules(save: SaveSink, saved?: AttemptSnapshot): AttemptRules {
+export function createAttemptRules(save: SaveSink, initial?: AttemptSnapshot | LessonSection): AttemptRules {
+    const section = lessonSection(save, initial);
+    const saved = section.read('attempts', initial);
+    const enqueue = serial();
     let savedBefore = saved?.savedBefore ? copyBefore(saved.savedBefore) : null;
     let pending = saved?.pending ? copyBefore(saved.pending) : null;
     let total = saved?.total ?? 0;
-    const results = new Map((saved?.results ?? []).map((record) => [record.attemptId, copyAttemptResult(record)]));
+    const history = new Map((saved?.history ?? []).map(record => [record.attemptId, copyBefore(record)]));
+    if (savedBefore) history.set(savedBefore.attemptId, savedBefore);
+    const results = new Map((saved?.results ?? []).map(record => [record.attemptId, copyAttemptResult(record)]));
+    const snapshot = (): AttemptSnapshot => ({
+        history: [...history.values()].map(copyBefore),
+        savedBefore: savedBefore ? copyBefore(savedBefore) : null,
+        pending: pending ? copyBefore(pending) : null,
+        results: [...results.values()].map(copyAttemptResult),
+        total,
+    });
 
     async function recordBefore(event: BeforeEvent): Promise<RecordBeforeResult> {
         const record: BeforeRecord = copyBefore({ ...event, kind: 'record-before' });
-        if (savedBefore) {
-            if (!sameJson(savedBefore, record)) throw new Error('the first deliberate build is already saved');
-            return { saved: true, record: copyBefore(savedBefore) };
+        const previous = history.get(record.attemptId);
+        if (previous) {
+            if (!sameJson(previous, record)) throw new Error('the first deliberate build is already saved');
+            return { saved: true, record: copyBefore(previous) };
         }
+        if (savedBefore && !results.has(savedBefore.attemptId)) throw new Error('finish the saved attempt first');
         if (pending && !sameJson(pending, record)) throw new Error('retry the pending choice before replacing it');
         pending = record;
         try {
-            await save(SAVE_SECTION, record);
+            await section.write(record, 'attempts', {
+                ...snapshot(), savedBefore: record, pending: null, history: [...history.values(), record],
+            });
         } catch {
             return { saved: false, record: copyBefore(record), retry: copyBefore(record) };
         }
+        history.set(record.attemptId, record);
         savedBefore = record;
         pending = null;
         return { saved: true, record: copyBefore(record) };
@@ -224,7 +244,9 @@ export function createAttemptRules(save: SaveSink, saved?: AttemptSnapshot): Att
             total: total + point,
         };
         try {
-            await save(SAVE_SECTION, record);
+            await section.write(record, 'attempts', {
+                ...snapshot(), results: [...results.values(), record], total: record.total,
+            });
         } catch {
             return { saved: false, point: 0, total, retry: attempt };
         }
@@ -234,16 +256,9 @@ export function createAttemptRules(save: SaveSink, saved?: AttemptSnapshot): Att
     }
 
     return {
-        recordBefore,
-        credit,
-        snapshot() {
-            return {
-                savedBefore: savedBefore ? copyBefore(savedBefore) : null,
-                pending: pending ? copyBefore(pending) : null,
-                results: [...results.values()].map(copyAttemptResult),
-                total,
-            };
-        },
+        recordBefore: event => enqueue(() => recordBefore(event)),
+        credit: attempt => enqueue(() => credit(attempt)),
+        snapshot,
     };
 }
 
@@ -257,8 +272,13 @@ function beltState(saved: BeltSnapshot | undefined, runId: string): BeltSnapshot
 }
 
 export function createBeltRules(options: BeltOptions): BeltRules {
-    let state = beltState(options.saved, options.runId);
-    const save = options.save;
+    const section = lessonSection(options.save, options.saved);
+    const key = `belt:${options.runId}` as const;
+    const enqueue = serial();
+    const local = options.saved && !('version' in options.saved) ? beltState(options.saved, options.runId) : undefined;
+    let state = beltState(section.read(key, options.saved), options.runId);
+    // Pause is a local control. It must not restore an older paid count with it.
+    if (local) state = { ...state, paused: local.paused };
     const snapshot = (): BeltSnapshot => ({ ...state });
 
     async function setOrder(n: number): Promise<BeltOrderResult> {
@@ -268,7 +288,7 @@ export function createBeltRules(options: BeltOptions): BeltRules {
             return { saved: true, snapshot: snapshot() };
         }
         try {
-            await save(SAVE_SECTION, { kind: 'belt-order', runId: state.runId, order });
+            await section.write({ kind: 'belt-order', runId: state.runId, order }, key, { ...state, order });
         } catch {
             return { saved: false, retry: order, snapshot: snapshot() };
         }
@@ -280,9 +300,9 @@ export function createBeltRules(options: BeltOptions): BeltRules {
         if (state.order === null || state.finished || state.paused || state.paid >= state.order) return 0;
         const paid = state.paid + 1;
         try {
-            await save(SAVE_SECTION, {
+            await section.write({
                 kind: 'belt-payment', runId: state.runId, cause: 'forward-seam', order: state.order, amount: 1, paid,
-            });
+            }, key, { ...state, paid });
         } catch {
             return 0;
         }
@@ -295,9 +315,9 @@ export function createBeltRules(options: BeltOptions): BeltRules {
         const amount = state.order - state.paid;
         const paid = state.order;
         try {
-            await save(SAVE_SECTION, {
+            await section.write({
                 kind: 'belt-finished', runId: state.runId, order: state.order, amount, paid,
-            });
+            }, key, { ...state, paid, finished: true });
         } catch {
             return 0;
         }
@@ -306,9 +326,9 @@ export function createBeltRules(options: BeltOptions): BeltRules {
     }
 
     return {
-        setOrder,
-        onForwardSeam,
-        onImmediateFinish,
+        setOrder: n => enqueue(() => setOrder(n)),
+        onForwardSeam: () => enqueue(onForwardSeam),
+        onImmediateFinish: () => enqueue(onImmediateFinish),
         pause() { state = { ...state, paused: true }; },
         resume() { state = { ...state, paused: false }; },
         snapshot,
@@ -340,8 +360,13 @@ function scoopState(saved: ScoopSnapshot | undefined, options: ScoopOptions): Sc
 }
 
 export function createScoopRules(options: ScoopOptions): ScoopRules {
-    let state = scoopState(options.saved, options);
-    const save = options.save;
+    const section = lessonSection(options.save, options.saved);
+    const key = `scoop:${options.runId}` as const;
+    const enqueue = serial();
+    const local = options.saved && !('version' in options.saved) ? scoopState(options.saved, options) : undefined;
+    let state = scoopState(section.read(key, options.saved), options);
+    // The presenter may have placed the delivery in the tray since the saved order.
+    if (local && local.order === state.order && !state.restored) state = { ...state, tray: local.tray };
     const priorTray = trayCopy(options.priorTray);
     const snapshot = (): ScoopSnapshot => ({ ...state, tray: trayCopy(state.tray) });
 
@@ -361,7 +386,7 @@ export function createScoopRules(options: ScoopOptions): ScoopRules {
             restored: false,
         };
         try {
-            await save(SAVE_SECTION, {
+            await section.write({
                 kind: 'scoop-order',
                 runId: state.runId,
                 order,
@@ -369,7 +394,7 @@ export function createScoopRules(options: ScoopOptions): ScoopRules {
                 refusalVisible: next.refusalVisible,
                 perched: next.perched,
                 priorTray: { seated: [...priorTray.seated], hidden: [...priorTray.hidden] },
-            });
+            }, key, next);
         } catch {
             return { saved: false, newDelivery: false, retry: order, snapshot: snapshot() };
         }
@@ -380,20 +405,25 @@ export function createScoopRules(options: ScoopOptions): ScoopRules {
     async function restoreMiss(): Promise<ScoopReceipt> {
         if (state.order === null) throw new Error('a miss needs a saved order');
         if (state.restored) return { saved: true, newDelivery: false, snapshot: snapshot() };
+        const next = { ...state, restored: true, tray: trayCopy(priorTray) };
         try {
-            await save(SAVE_SECTION, {
+            await section.write({
                 kind: 'scoop-miss-restored',
                 runId: state.runId,
                 order: state.order,
                 delivered: state.delivered,
                 tray: { seated: [...priorTray.seated], hidden: [...priorTray.hidden] },
-            });
+            }, key, next);
         } catch {
             return { saved: false, newDelivery: false, snapshot: snapshot() };
         }
-        state = { ...state, restored: true, tray: trayCopy(priorTray) };
+        state = next;
         return { saved: true, newDelivery: false, snapshot: snapshot() };
     }
 
-    return { setOrder, restoreMiss, snapshot };
+    return {
+        setOrder: n => enqueue(() => setOrder(n)),
+        restoreMiss: () => enqueue(restoreMiss),
+        snapshot,
+    };
 }

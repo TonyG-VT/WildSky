@@ -22,15 +22,15 @@ export type BlockRowReading = {
 
 export type BlockRowOutcome = {
     readonly independentCredit: boolean;
-    readonly next: 'recount' | 'rebuild-beside-repair' | 'ordinary-rules';
+    readonly next: 'recount' | 'restore-exact-row' | 'rebuild-beside-repair' | 'ordinary-rules';
 };
 
 export function assessBlockRow(reading: BlockRowReading): BlockRowOutcome {
-    if (reading.rowSound && reading.dialCount !== reading.spanCount) {
-        return { independentCredit: false, next: 'recount' };
+    if (reading.dialCount !== reading.spanCount) {
+        return { independentCredit: false, next: reading.rowSound ? 'recount' : 'restore-exact-row' };
     }
-    if (!reading.measured || reading.blockCount !== reading.spanCount) {
+    if (!reading.rowSound || !reading.measured || reading.blockCount !== reading.spanCount) {
         return { independentCredit: false, next: 'rebuild-beside-repair' };
     }
-    return { independentCredit: reading.rowSound && reading.dialCount === reading.spanCount, next: 'ordinary-rules' };
+    return { independentCredit: true, next: 'ordinary-rules' };
 }

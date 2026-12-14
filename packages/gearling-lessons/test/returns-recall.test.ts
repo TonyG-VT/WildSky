@@ -13,6 +13,7 @@ import {
     scoreMixedSet,
     type ClockEvidence,
     type DockAttempt,
+    type MixedPlanInput,
     type MixedSet,
     type RecallPrompt,
     type SkillId,
@@ -39,7 +40,7 @@ function prompts(skill: SkillId, prefix: string, start: number, action: RecallPr
     return [0, 1, 2].map((offset) => ({
         id: `${prefix}-${offset}`,
         skill,
-        fact: { addends: [start + offset, 1], total: start + offset + 2 },
+        fact: { addends: [start + offset, 1], total: start + offset + 1 },
         action,
         taught: false,
         lastShownMs: null,
@@ -244,7 +245,7 @@ test('a set with no legal triple or no two familiar fillers is deferred whole', 
     const base = {
         setId: 'defer', seed: 1, save: saveRecorder().save,
         clock: clock(T0 + 10 * DAY_MS, '2026-12-20', 'mixed'),
-        progress: [progress('addition')], familiarSkillIds: ['one-sided-equality'], exposedFactKeys: [],
+        progress: [progress('addition')], familiarSkillIds: ['one-sided-equality'] as const, exposedFactKeys: [],
     };
     assert.deepEqual(await planMixedSet({ ...base, candidates: prompts('addition', 'short', 1).slice(0, 2) }), {
         held: false, reason: 'no-legal-draw',
@@ -263,8 +264,11 @@ test('a failed whole-set save cannot be scored until its retry is held', async (
         familiarSkillIds: ['one-sided-equality'], exposedFactKeys: [],
     });
     assert.equal(planned.held, false);
-    if (planned.held || !planned.retry) return;
+    assert.equal(planned.reason, 'save-failed');
+    assert.ok(planned.retry);
     const unheld: MixedSet = planned.retry;
+    assert.equal(unheld.held, false);
+    assert.equal(unheld.items.length, 5);
     assert.throws(() => scoreMixedSet(unheld, [], [progress('addition')], clock(T0 + DAY_MS, '2026-12-02', 'mixed')), /before revealing results/);
 });
 
@@ -278,7 +282,9 @@ test('two independent right answers out of three award only the next check once;
     assert.equal(planned.held, true);
     if (!planned.held) return;
     const scored = planned.set.items.filter((item) => item.scored);
-    const answers = scored.map((item, index) => ({ promptId: item.prompt.id, correct: index < 2, first: true, helped: false }));
+    const answers = planned.set.items.map((item) => ({
+        promptId: item.prompt.id, correct: item.scored && item !== scored[2], first: true, helped: false,
+    }));
     const result = scoreMixedSet(planned.set, answers, [original], clock(T0 + DAY_MS, '2026-12-02', 'mixed'));
     assert.equal(result[0]?.independentCorrect, 2);
     assert.equal(result[0]?.awardedCheck, 1);
@@ -312,7 +318,7 @@ test('the next held set can award check two, never both checks in one return', a
     assert.equal(planned.held, true);
     if (!planned.held) return;
     assert.equal(planned.set.nextChecks['addition'], 2);
-    const answers = planned.set.items.filter((item) => item.scored).map((item) => ({
+    const answers = planned.set.items.map((item) => ({
         promptId: item.prompt.id, correct: true, first: true, helped: false,
     }));
     const scored = scoreMixedSet(planned.set, answers, [original], later);
@@ -321,10 +327,180 @@ test('the next held set can award check two, never both checks in one return', a
 });
 
 test('reading a stick is not a delayed laying-units check', async () => {
-    const planned = await planMixedSet({
+    const input: MixedPlanInput = {
         setId: 'stick', seed: 1, save: saveRecorder().save, clock: clock(T0 + 5 * DAY_MS, '2026-12-10', 'later'),
-        progress: [progress('laying-equal-units')], candidates: prompts('laying-equal-units', 'read', 1, 'read-stick'),
-        familiarSkillIds: [], exposedFactKeys: [],
+        progress: [progress('laying-equal-units')], candidates: [
+            ...prompts('laying-equal-units', 'read', 1, 'read-stick'),
+            ...prompts('addition', 'familiar', 4).slice(0, 2),
+        ],
+        familiarSkillIds: ['addition'], exposedFactKeys: [],
+    };
+    assert.deepEqual(await planMixedSet(input), { held: false, reason: 'no-legal-draw' });
+    assert.equal((await planMixedSet({
+        ...input, candidates: input.candidates.map((item) => ({ ...item, action: 'build' })),
+    })).held, true);
+});
+
+function mixedInput(overrides: Partial<MixedPlanInput> = {}): MixedPlanInput {
+    return {
+        setId: 'm1', seed: 2, save: saveRecorder().save, clock: clock(T0 + DAY_MS, '2026-12-02', 'mixed'),
+        progress: [progress('addition')],
+        candidates: [...prompts('addition', 'main', 1), ...prompts('one-sided-equality', 'familiar', 5).slice(0, 2)],
+        familiarSkillIds: ['one-sided-equality'], exposedFactKeys: [], ...overrides,
+    };
+}
+
+async function held(input: MixedPlanInput): Promise<MixedSet> {
+    const plan = await planMixedSet(input);
+    assert.equal(plan.held, true);
+    return plan.set;
+}
+
+function answersFor(set: MixedSet) {
+    return set.items.map(({ prompt }) => ({ promptId: prompt.id, correct: true, first: true, helped: false }));
+}
+
+test('a committed mixed set reopens from the saved record ready to score', async () => {
+    const { save, records } = saveRecorder();
+    const input = mixedInput({ save });
+    const set = await held(input);
+    const restored = JSON.parse(JSON.stringify(records[0]!.set)) as MixedSet;
+    assert.deepEqual(restored, set);
+    assert.equal(scoreMixedSet(restored, answersFor(restored), input.progress, input.clock)[0]!.awardedCheck, 1);
+});
+
+test('two held plans cannot award the same check twice or count duplicate passes as complete', async () => {
+    const input = mixedInput();
+    const first = await held(input);
+    const second = await held({ ...input, setId: 'm2' });
+    const result = scoreMixedSet(first, answersFor(first), input.progress, input.clock)[0]!;
+    const stale = scoreMixedSet(second, answersFor(second), [result.progress], input.clock)[0]!;
+    assert.equal(stale.awardedCheck, null);
+    assert.deepEqual(stale.progress, result.progress);
+    const pass = result.progress.delayedPasses[0]!;
+    const later = clock(T0 + WEEK_MS, '2026-12-08', 'later');
+    for (const delayedPasses of [[pass, pass], [pass, { ...pass, check: 2 as const }], [{ ...pass, check: 2 as const }]]) {
+        const eligibility = recallEligibility({ ...result.progress, delayedPasses }, later);
+        assert.equal(eligibility.due, false);
+        assert.notEqual(eligibility.reason, 'complete');
+    }
+});
+
+test('practice after the draw invalidates the held plan even if scoring happens another day', async () => {
+    const input = mixedInput();
+    const set = await held(input);
+    const practiced = recordSkillWork(input.progress[0]!, {
+        kind: 'practice', atMs: input.clock.nowMs, localDate: input.clock.localDate, sessionId: 'mixed',
     });
-    assert.deepEqual(planned, { held: false, reason: 'no-legal-draw' });
+    const later = clock(T0 + 2 * DAY_MS, '2026-12-03', 'later');
+    assert.equal(recallEligibility(practiced, later).due, true);
+    const result = scoreMixedSet(set, answersFor(set), [practiced], later)[0]!;
+    assert.equal(result.awardedCheck, null);
+    assert.deepEqual(result.progress, practiced);
+});
+
+test('invalid or backward completion evidence preserves the trusted break and retry', async () => {
+    const input = mixedInput();
+    const set = await held(input);
+    for (const completed of [
+        { ...input.clock, localDate: 'unknown', reliable: false },
+        { ...input.clock, localDate: '2026-11-30' },
+        { ...input.clock, nowMs: input.clock.nowMs - 1 },
+        { ...input.clock, localDate: '2027-02-29' },
+    ]) {
+        const deferred = scoreMixedSet(set, answersFor(set), input.progress, completed)[0]!;
+        assert.equal(deferred.awardedCheck, null);
+        assert.deepEqual(deferred.progress, input.progress[0]);
+        const retry = scoreMixedSet(set, answersFor(set), [deferred.progress], input.clock)[0]!;
+        assert.equal(retry.awardedCheck, 1);
+    }
+});
+
+test('calendar validation rejects impossible local days and accepts leap days', () => {
+    const original = progress('addition');
+    for (const day of ['2026-13-40', '2027-00-01', '2027-03-00', '2027-02-29', '2027-04-31', '2100-02-29']) {
+        assert.equal(recallEligibility(original, clock(T0 + DAY_MS, day, 'other')).reason, 'unreliable-date');
+    }
+    assert.equal(recallEligibility(original, clock(T0 + DAY_MS, '2028-02-29', 'other')).due, true);
+});
+
+test('every mixed item including both unscored fillers needs exactly one matching response', async () => {
+    const input = mixedInput();
+    const set = await held(input);
+    const answers = answersFor(set);
+    for (const partial of [
+        answers.filter((_, index) => set.items[index]!.scored),
+        [...answers, answers[0]!],
+        answers.map((answer, index) => index === 1 ? answers[0]! : answer),
+        answers.map((answer, index) => index === 1 ? { ...answer, promptId: 'stranger' } : answer),
+    ]) {
+        assert.throws(() => scoreMixedSet(set, partial, input.progress, input.clock), /answer|incomplete/);
+    }
+    const fillerOnly = answers.map((answer, index) => ({ ...answer, correct: !set.items[index]!.scored }));
+    assert.equal(scoreMixedSet(set, fillerOnly, input.progress, input.clock)[0]!.independentCorrect, 0);
+});
+
+test('one prompt ID cannot supply two scored jobs during planning or after reload', async () => {
+    const input = mixedInput();
+    const candidates = input.candidates.map((item, index) => index === 1 ? { ...item, id: input.candidates[0]!.id } : item);
+    assert.deepEqual(await planMixedSet({ ...input, candidates }), { held: false, reason: 'no-legal-draw' });
+    const set = await held(input);
+    const items = set.items.map((item, index) => index === 2 ? set.items[0]! : item);
+    assert.throws(() => scoreMixedSet({ ...set, items }, answersFor(set), input.progress, input.clock), /prompt|duplicate/);
+});
+
+test('the familiar pair also needs distinct facts even when one sum is reversed', async () => {
+    const input = mixedInput();
+    const candidates = input.candidates.map((item, index) => index === 4
+        ? { ...item, fact: { addends: [1, 5], total: 6 } } : item);
+    assert.deepEqual(await planMixedSet({ ...input, candidates }), { held: false, reason: 'no-legal-draw' });
+});
+
+test('a reversed pair early in the seeded draw cannot hide an available legal triple', async () => {
+    const input = mixedInput();
+    const alternative = { ...input.candidates[1]!, id: 'reversed', fact: { addends: [1, 2], total: 3 } };
+    const candidates = [...input.candidates, alternative];
+    for (let seed = 0; seed < 10; seed++) {
+        const set = await held({ ...input, candidates, seed });
+        assert.equal(new Set(set.items.map(({ prompt }) => factKey(prompt.fact))).size, 5);
+    }
+});
+
+test('a mixed draw reserves enough distinct facts for later skills', async () => {
+    const input = mixedInput();
+    const overlap = { ...input.candidates[0]!, id: 'overlap', fact: input.candidates[3]!.fact };
+    const other = prompts('one-sided-equality', 'other', 5);
+    const candidates = [...input.candidates.slice(0, 3), overlap, ...other];
+    const records = [...input.progress, progress('one-sided-equality')];
+    for (let seed = 0; seed < 10; seed++) {
+        const set = await held({ ...input, candidates, seed, progress: records });
+        assert.equal(new Set(set.items.map(({ prompt }) => factKey(prompt.fact))).size, 6);
+    }
+});
+
+test('a lone triple draws both familiar jobs from one other skill', async () => {
+    const input = mixedInput();
+    const candidates = input.candidates.map((item, index) => index === 4
+        ? { ...item, skill: 'two-sided-equality' as const } : item);
+    const familiarSkillIds = ['one-sided-equality', 'two-sided-equality'] as const;
+    assert.deepEqual(await planMixedSet({ ...input, candidates, familiarSkillIds }), { held: false, reason: 'no-legal-draw' });
+});
+
+test('a held set missing the familiar pair cannot reveal results on reload', async () => {
+    const input = mixedInput();
+    const set = await held(input);
+    const incomplete = { ...set, items: set.items.filter((item) => item.scored) };
+    assert.throws(() => scoreMixedSet(incomplete, answersFor(incomplete), input.progress, input.clock), /incomplete|items/);
+});
+
+test('an older practice record arriving after the draw still changes the saved eligibility evidence', async () => {
+    const input = mixedInput({ clock: clock(T0 + WEEK_MS, '2026-12-08', 'mixed') });
+    const set = await held(input);
+    const practiced = recordSkillWork(input.progress[0]!, {
+        kind: 'practice', atMs: T0 + DAY_MS, localDate: '2026-12-02', sessionId: 'previous',
+    });
+    assert.equal(recallEligibility(practiced, input.clock).due, true);
+    const result = scoreMixedSet(set, answersFor(set), [practiced], input.clock)[0]!;
+    assert.equal(result.awardedCheck, null);
+    assert.deepEqual(result.progress, practiced);
 });

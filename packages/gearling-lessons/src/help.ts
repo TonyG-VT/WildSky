@@ -1,5 +1,7 @@
 export type FirstJobOutcome = {
     readonly jobId: string;
+    /** Stable across replays, fresh for each repair of this job. */
+    readonly attemptId?: string;
     readonly correct: boolean;
     readonly slipKey?: string;
     readonly observedEvidence?: string;
@@ -7,6 +9,8 @@ export type FirstJobOutcome = {
 
 export type HelpSnapshot = {
     readonly seenJobIds: readonly string[];
+    readonly currentAttemptIds?: readonly string[];
+    readonly repairPending?: boolean;
     readonly consecutiveMissedJobs: number;
     readonly matchingSlipCount: number;
     readonly lastSlipKey: string | null;
@@ -29,6 +33,8 @@ export type HelpRules = {
 
 export function createHelpRules(saved?: HelpSnapshot): HelpRules {
     const seen = new Set(saved?.seenJobIds ?? []);
+    const attempts = new Set(saved?.currentAttemptIds ?? []);
+    let repairPending = saved?.repairPending ?? false;
     let consecutiveMissedJobs = saved?.consecutiveMissedJobs ?? 0;
     let matchingSlipCount = saved?.matchingSlipCount ?? 0;
     let lastSlipKey = saved?.lastSlipKey ?? null;
@@ -36,6 +42,8 @@ export function createHelpRules(saved?: HelpSnapshot): HelpRules {
 
     const snapshot = (): HelpSnapshot => ({
         seenJobIds: [...seen],
+        currentAttemptIds: [...attempts],
+        repairPending,
         consecutiveMissedJobs,
         matchingSlipCount,
         lastSlipKey,
@@ -44,28 +52,25 @@ export function createHelpRules(saved?: HelpSnapshot): HelpRules {
 
     return {
         recordFirstOutcome(outcome) {
-            if (seen.has(outcome.jobId)) {
+            const first = !seen.has(outcome.jobId);
+            const replay = outcome.attemptId !== undefined && attempts.has(outcome.attemptId);
+            if (!first && (!repairPending || outcome.jobId !== lastJobId || replay)) {
                 return { duplicate: true, specificHint: null, offerEasierView: false, snapshot: snapshot() };
             }
+            if (first) attempts.clear();
+            if (outcome.attemptId !== undefined) attempts.add(outcome.attemptId);
+            repairPending = false;
             seen.add(outcome.jobId);
             lastJobId = outcome.jobId;
-            let specificHint: string | null = null;
-            let offerEasierView = false;
-            if (outcome.correct) {
-                consecutiveMissedJobs = 0;
-                matchingSlipCount = 0;
-                lastSlipKey = null;
-            } else {
-                consecutiveMissedJobs++;
-                const observed = outcome.observedEvidence?.trim() ? outcome.slipKey ?? null : null;
-                matchingSlipCount = observed !== null && observed === lastSlipKey ? matchingSlipCount + 1 : 1;
-                lastSlipKey = observed;
-                if (observed !== null && matchingSlipCount >= 2) specificHint = observed;
-                if (consecutiveMissedJobs >= 2) {
-                    offerEasierView = true;
-                    consecutiveMissedJobs = 0;
-                }
-            }
+
+            // Corrections can reveal another slip but cannot change the first-try streak.
+            if (first) consecutiveMissedJobs = outcome.correct ? 0 : consecutiveMissedJobs + 1;
+            const offerEasierView = consecutiveMissedJobs >= 2;
+            if (offerEasierView) consecutiveMissedJobs = 0;
+            const observed = !outcome.correct && outcome.observedEvidence?.trim() ? outcome.slipKey ?? null : null;
+            matchingSlipCount = observed === null ? 0 : observed === lastSlipKey ? matchingSlipCount + 1 : 1;
+            lastSlipKey = observed;
+            const specificHint = matchingSlipCount >= 2 ? observed : null;
             return { duplicate: false, specificHint, offerEasierView, snapshot: snapshot() };
         },
         requestedHint() {
@@ -73,6 +78,7 @@ export function createHelpRules(saved?: HelpSnapshot): HelpRules {
         },
         repair() {
             if (!lastJobId) return null;
+            repairPending = true;
             return { jobId: lastJobId, restoreSameQuestion: true, earnsPoint: false };
         },
         snapshot,

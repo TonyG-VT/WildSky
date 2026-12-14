@@ -6,7 +6,7 @@
 # false. The check catches it.
 
 contract: aetherwild-slice
-version: 2.0.0
+version: 3.0.0
 date: 2026-12-13
 status: binding   # 0.9.0 was reviewed by Codex (GPT-6 Astra), Gemini 4 Argon High, Grok 4.7 and a fresh Claude critic; their findings are folded in
 
@@ -353,20 +353,23 @@ beads:
   - id: sources
     rule: >-
       Beads come only from sources, in known amounts. For Plum's ovens and the bridge's three racks, the
-      windmill's first spool holds 10 when the balanced rotor first turns; one finite second spool, wound
-      before sunset, holds 16 (10 for Plum and 6 held for the last stone); and the three flat belts supply
-      15, one per completed forward circuit. These are the only 41 for that work: 11 heat the ovens and 30
-      fill the racks. The Great Drift's separate beads remain where they fell (16 on the Windwell's floor,
+      windmill's first spool holds 10 when the balanced rotor first turns. One finite second spool, wound
+      before sunset, holds 16 (10 for Plum and 6 held for the last stone). When the wind drops, the feed
+      stops. Each completed forward belt circuit makes one bead. Only 15 belt beads stay on successful main
+      racks. The two spools and these 15 account for all 41 in use. Exactly 11 heat the ovens and 30 fill
+      the racks. The Great Drift's separate beads remain where they fell (16 on the Windwell's floor,
       and the 20 Mara sweeps into a bin at the windmill); neither stock is spent at the bridge. Wind-beads
       are the sky's own: the Windgate catches 10 per gust, and they go back to the sky after use.
   - id: conservation
     rule: >-
-      A source creates only its stated amount; after that, no move or interruption duplicates or destroys a
-      bead. Machines hold beads; beads a full machine can't take tangle, bunch or roll back where the child
-      can take them off; taking a bead out of a machine puts it in the child's hands; and beads in a finished
-      restoration stay put. After a missed bridge order, every new bead, seated or tangled, returns to
-      separate mill storage outside the child's supply. Extra racks use up to nine reusable wooden samples
-      on a resettable test strip; a sample never joins the real supply or a main rack.
+      Spools give only their stated amounts. Each belt run pays at most its saved order. No move or
+      interruption duplicates or destroys a bead. Beads a full machine can't take tangle, bunch or roll
+      back where the child can take them off. Taking a bead out of a machine puts it in the child's hands.
+      Beads in a finished restoration stay put. After a missed bridge order, every new bead, seated or
+      tangled, returns to separate mill storage outside the child's supply. Every extra rack, counted or
+      optional, uses up to nine reusable wooden samples on a resettable test strip. Its real belt output
+      stays separate and all of it returns to storage after inspection, even on success. Neither samples
+      nor stored beads can enter a main rack.
   - id: knots
     rule: >-
       Exactly ten beads tie into one knot, and only at a knotting post (the Windwell's, and the one Mara
@@ -871,16 +874,16 @@ missions:
       chooses how many go on to the bridge: 3 stay to heat the oven and 7 arrive at the first rack. One
       finite second spool of 16 is wound before sunset: 10 go to Plum, where 8 heat the ovens and 2 arrive
       at the second rack, and 6 are held for the last stone. Each rack holds 10 and opens one span, so the
-      arrivals are 7, 2 and 6 and the missing amounts are 3, 8 and 4. At each of three flat-belt stations
-      the child sets an order from 0 to 10 and whistles for the tractor. One full forward circuit makes one
-      bead in a collecting tray. The child can count along, pause or finish the run at once, then tip the
-      whole tray into the rack or place beads one at a time. In all, 11 heat the ovens and 30 fill the three
-      racks: 10 + 16 + 15 = 41.
+      arrivals are 7, 2 and 6 and the missing amounts are 3, 8 and 4. When the wind drops, the feed stops.
+      At each flat-belt station the child sets an order from 0 to 10 and blows the whistle to start the
+      tractor's run. One full forward circuit makes one bead in a collecting tray. The child can count
+      along, pause or finish the run at once, then tip the whole tray or place beads one at a time on the
+      open rack. In all, 11 heat the ovens and 30 fill the three racks (10 + 16 + 15 = 41).
     station:
       system: power
       verb: route and send
       math: the missing part of ten
-      needs_world: the arriving beads stay real and limited, each rack's empty cups show what's missing, and only the flat belt's completed forward circuits supply the new beads
+      needs_world: the first rack shows the gaps, the next two show only incoming groups until settlement, and only completed forward belt circuits supply new beads
     skills:
       - id: S6
         graded: when the child sets the belt to the whole missing amount and starts one run (a plan); placing beads one at a time is supported
@@ -897,7 +900,7 @@ missions:
         gearlings_at_roost: 10
       generator: none (the three racks open once)
     counted:
-      - "beads for the ovens and bridge: 41 (10 from the first spool, 16 from the finite second spool and 15 from completed forward circuits)"
+      - "beads kept in the ovens and bridge: 41 (10 from the first spool, 16 from the finite second spool and 15 from successful main runs)"
       - "oven beads: 11 in two batches (3, then 8)"
       - "arriving beads at the three racks: 7, 2 and 6"
       - "the three racks: 10 cups each, completed by belt orders of 3, 8 and 4"
@@ -906,25 +909,29 @@ missions:
     actions:
       - pull Plum's low lever
       - set the flat belt's order (0 to 10)
-      - toot Rafi's whistle to call the tractor
-      - start, pause or immediately finish the belt run
+      - blow Rafi's whistle to start the tractor's belt run
+      - pause or immediately finish the belt run
+      - replay the covered arrivals without adding beads
       - tip the whole collecting tray once
       - place beads individually on the open rack
       - inspect a rack after a miss and return its new beads to mill storage
       - cross a finished span
     machine_numbers: >-
       The belt's order dial shows 0 to 10. Each completed forward circuit adds one visible bead to the
-      collecting tray. Each rack has ten cups and reveals its count when the order settles; a full rack
-      lights its ten leaf numbers as the span locks.
+      collecting tray. The first rack shows seven arriving beads and all ten cups before ordering.
+      The second rack shows two arriving together. The third rack shows three then three. At both,
+      hide the cups, gaps, deck joints, far end, reflections and shadows under an opaque cover until the
+      order settles. Then the cover lifts so the child can inspect the result. Only a full rack with
+      no tangled extras locks the span. Its ten leaf numbers light as the span locks.
     world_response:
       too_few: the rack stops one leaf short per missing bead, and its empty cups show the gap
       exact: the rack fills, its deck and rails lock, and the last full span rings once
       too_many: every ordered circuit runs and the beads beyond the rack's need tangle without locking the span; after inspection, every new bead from that miss, seated or tangled, returns to separate mill storage and the original incoming beads are restored
     done_when: all three racks hold 10, no extra bead tangles a rack, and all three spans are locked
     help:
-      attention: Tassel flies to the rack's empty cups
+      attention: Tassel flies to the empty cups once the rack is open
       strategy: '"How could we find out how many are missing?"'
-      scaffold: each empty cup glows without saying the order
+      scaffold: each empty cup on the open rack glows without saying the order
       steps: '"How many beads arrived? How many more fill this rack?"'
       together: Tassel points to each empty cup while the child sets the order or places every bead
     errors: [OP-GIVEN, CNTON-GAP, PART-OFF1]
@@ -935,12 +942,13 @@ missions:
       pause and reverse save no payment, immediate finish saves only the unpaid remainder, and a reload or
       replay cannot pay again. Tipping the tray, its beads, the rack and the span are one transaction. A
       missed run saves the return of every new bead ID to separate mill storage and restores the original
-      incoming beads. Every bead's place (spool, oven, rack, tray, mill storage, thread or the child's
-      hands) is saved with each transaction.
+      incoming beads. Every extra rack saves the return of its whole output after inspection, even on
+      success. Every bead's place (spool, oven, rack, tray, mill storage, thread or the child's hands)
+      is saved with each transaction.
     sound_off: the order dial, moving belt, collecting tray and empty rack cups show each result, and Tassel mimes setting the order and tipping the tray
     camera: the camera eases out to the far view while each span opens, at most 8 seconds and skippable
     heard:
-      - "Plum: My ovens are stone cold! Could some of those beads warm them?"
+      - "Plum: My oven's stone cold! Could some of those beads warm it?"
       - "Mara: The bridge stops short. What would it take to reach the far side?"
     wonder: [bridge-impossible-distance, own-reasoning, characters-respond]
     reactions: >-
@@ -955,8 +963,9 @@ missions:
         - the bead thread through town
         - three flat-belt stations and their collecting trays
         - three bridge racks (10 cups each) and three spans (10 leaves each)
+        - an opaque cover at the second and third racks
         - Rafi's whistle
-        - separate mill storage for returned misses
+        - separate mill storage for misses and all extra rack output
         - a resettable test strip with up to nine reusable wooden sample beads
         - the glider
       scenery: [rooftops along the bead thread, the cloud sea]
@@ -965,10 +974,16 @@ missions:
       - id: bridge-supply
         kind: formal
         check: >-
-          The only supply is 10 from the first spool, 16 from the finite second spool and 15 from completed
-          forward circuits, totalling 41. Exactly 11 heat the ovens and 30 fill the racks; arrivals 7 + 2 +
-          6 and completions 3 + 8 + 4 each total 15. Neither Great Drift stock is spent and no third supply
-          appears.
+          When the wind drops, the feed stops. The 41 retained beads are 10 from the first spool, 16 from
+          the finite second spool and 15 from successful main runs. Exactly 11 heat the ovens and 30 fill
+          the racks. Arrivals 7 + 2 + 6 and completions 3 + 8 + 4 each total 15. Neither Great Drift stock
+          is spent and no third supply appears.
+      - id: bridge-cover
+        kind: formal
+        check: >-
+          The first rack shows seven arrivals and ten cups before ordering. The second shows two together
+          and the third shows three then three, with no gaps or other clues visible until the order
+          settles. Replay adds nothing. The whistle starts the saved run with no separate start action.
       - id: bridge-belt
         kind: formal
         check: >-
@@ -981,10 +996,16 @@ missions:
         check: whether an attempt counts as a plan depends only on the saved belt order when the run starts, never on timing
       - id: bridge-miss-return
         kind: formal
-        check: after every miss, every new bead, seated or tangled, returns to separate mill storage outside the child's supply, the original incoming beads are restored, and a reload or replay neither repeats nor loses the return
+        check: >-
+          After every miss, every new bead, seated or tangled, returns to separate mill storage outside
+          the child's supply. Restore the original incoming beads once across reload or replay. On the
+          first rack an order of 4 returns all four, then an order of 3 leaves just three new beads there.
       - id: bridge-test-strip
         kind: formal
-        check: every extra rack uses at most nine distinct reusable wooden samples as givens on the resettable test strip, and no sample or returned bead enters the real supply or a main rack
+        check: >-
+          Every extra rack, counted or optional, uses at most nine distinct reusable wooden samples as
+          givens on the resettable test strip. Return all real belt output to storage after inspection,
+          even on success. No sample or returned bead enters the real supply or a main rack.
 
   - id: crest
     name: Crossing, and the crest

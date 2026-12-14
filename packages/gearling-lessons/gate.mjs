@@ -70,8 +70,9 @@ try {
     ]);
     run('strict compile', [join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.strict.json']);
     const tests = existsSync(TEST) ? sourceFiles(TEST).filter((file) => file.endsWith('.test.ts')).sort() : [];
-    if (tests.length > 0) run('Node tests', ['--experimental-strip-types', '--test', ...tests]);
-    else console.log('gearling-lessons: no test directory yet');
+    if (!tests.length) throw new Error('gearling-lessons: no tests found');
+    run('strict test compile', [join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(HERE, 'tsconfig.test.json')]);
+    run('Node tests', ['--experimental-strip-types', '--test', ...tests]);
     console.log('gearling-lessons gate: all passed');
 } catch (error) {
     console.error(error instanceof Error ? error.message : error);

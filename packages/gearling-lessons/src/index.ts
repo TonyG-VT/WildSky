@@ -9,3 +9,4 @@ export * from './roost.ts';
 export * from './measurement.ts';
 export * from './bounds.ts';
 export * from './supply.ts';
+export { createLessonSave, readLessonSection, type LessonSection } from './section.ts';

@@ -1,4 +1,5 @@
-import { SAVE_SECTION, type SaveSink } from './shape.ts';
+import type { SaveSink, SaveRecord } from './shape.ts';
+import { lessonSection, serial, type LessonSection } from './section.ts';
 
 export type RoostFind = {
     readonly gearlingId: string;
@@ -33,6 +34,7 @@ export type RoostSaveResult = {
 };
 
 export type RoostRules = {
+    recordFind(find: RoostFind): Promise<RoostSaveResult>;
     acceptArrival(arrival: RoostArrival): Promise<RoostSaveResult>;
     failedTrial(trialId: string): Promise<RoostSaveResult>;
     walkAway(): RoostSnapshot;
@@ -49,73 +51,98 @@ function copyArrival(arrival: RoostArrival): RoostArrival {
     };
 }
 
-export function createRoostRules(save: SaveSink, saved?: RoostSnapshot): RoostRules {
-    const finds = new Map((saved?.finds ?? []).map((find) => [find.gearlingId, { ...find }]));
-    const seats = new Map((saved?.seats ?? []).map((seat) => [seat.gearlingId, { ...seat }]));
-    const reservations = new Map((saved?.reservations ?? []).map((seat) => [seat.gearlingId, { ...seat }]));
-    const transfers = new Set(saved?.acceptedTransferIds ?? []);
-    const arrivals = new Set(saved?.acceptedArrivalIds ?? []);
-    const trials = new Set(saved?.failedTrialIds ?? []);
-    let pendingArrival = saved?.pendingArrival ? copyArrival(saved.pendingArrival) : null;
+function copyRoost(state: RoostSnapshot): RoostSnapshot {
+    return {
+        finds: state.finds.map(find => ({ ...find })),
+        seats: state.seats.map(seat => ({ ...seat })),
+        reservations: state.reservations.map(seat => ({ ...seat })),
+        acceptedTransferIds: [...state.acceptedTransferIds],
+        acceptedArrivalIds: [...state.acceptedArrivalIds],
+        failedTrialIds: [...state.failedTrialIds],
+        pendingArrival: state.pendingArrival && copyArrival(state.pendingArrival),
+    };
+}
 
-    const snapshot = (): RoostSnapshot => ({
-        finds: [...finds.values()].map((find) => ({ ...find })),
-        seats: [...seats.values()].map((seat) => ({ ...seat })),
-        reservations: [...reservations.values()].map((seat) => ({ ...seat })),
-        acceptedTransferIds: [...transfers],
-        acceptedArrivalIds: [...arrivals],
-        failedTrialIds: [...trials],
-        pendingArrival: pendingArrival ? copyArrival(pendingArrival) : null,
+function withArrival(state: RoostSnapshot, arrival: RoostArrival): RoostSnapshot {
+    const seats = new Map(state.seats.map(seat => [seat.gearlingId, seat]));
+    const reservations = new Map(state.reservations.map(seat => [seat.gearlingId, seat]));
+    const occupants = new Map<string, string>();
+    const pads = new Map<string, string>();
+    // A reservation binds both the friend and its pad, including within this arrival.
+    for (const { gearlingId, padId } of [...state.seats, ...state.reservations, ...arrival.seats, ...arrival.reserve]) {
+        if ((occupants.has(padId) && occupants.get(padId) !== gearlingId)
+            || (pads.has(gearlingId) && pads.get(gearlingId) !== padId)) {
+            throw new Error('a roost pad and its reserved Gearling cannot be reassigned');
+        }
+        occupants.set(padId, gearlingId);
+        pads.set(gearlingId, padId);
+    }
+    for (const seat of arrival.reserve) reservations.set(seat.gearlingId, seat);
+    for (const seat of arrival.seats) seats.set(seat.gearlingId, seat);
+    const transfers = new Set([...state.acceptedTransferIds, ...arrival.acceptedTransferIds, ...reservations.keys()]);
+    for (const id of seats.keys()) {
+        reservations.delete(id);
+        transfers.delete(id);
+    }
+    return {
+        ...state, seats: [...seats.values()], reservations: [...reservations.values()],
+        acceptedTransferIds: [...transfers], acceptedArrivalIds: [...state.acceptedArrivalIds, arrival.arrivalId],
+        pendingArrival: null,
+    };
+}
+
+export function createRoostRules(save: SaveSink, initial?: RoostSnapshot | LessonSection): RoostRules {
+    const section = lessonSection(save, initial);
+    const enqueue = serial();
+    let state = copyRoost(section.read('roost', initial) ?? {
+        finds: [], seats: [], reservations: [], acceptedTransferIds: [], acceptedArrivalIds: [],
+        failedTrialIds: [], pendingArrival: null,
     });
+    const snapshot = () => copyRoost(state);
+    const unchanged = () => ({ saved: true, snapshot: snapshot() });
 
-    async function acceptArrival(arrival: RoostArrival): Promise<RoostSaveResult> {
-        if (arrivals.has(arrival.arrivalId)) return { saved: true, snapshot: snapshot() };
-        if (pendingArrival && JSON.stringify(pendingArrival) !== JSON.stringify(arrival)) {
-            throw new Error('retry the pending arrival before replacing it');
-        }
-        const newSeats = arrival.seats.filter((seat) => !seats.has(seat.gearlingId));
-        const usedPads = new Set([...seats.values()].map((seat) => seat.padId));
-        for (const seat of newSeats) {
-            if (usedPads.has(seat.padId)) throw new Error('a roost pad cannot hold two Gearlings');
-            usedPads.add(seat.padId);
-        }
-        pendingArrival = copyArrival(arrival);
+    async function commit(event: { kind: string } & SaveRecord, next: RoostSnapshot): Promise<RoostSaveResult> {
         try {
-            await save(SAVE_SECTION, { kind: 'roost-arrival', arrival });
+            await section.write(event, 'roost', next);
         } catch {
             return { saved: false, snapshot: snapshot() };
         }
-        for (const seat of newSeats) {
-            seats.set(seat.gearlingId, { ...seat });
-            reservations.delete(seat.gearlingId);
-        }
-        for (const seat of arrival.reserve) {
-            if (!seats.has(seat.gearlingId)) reservations.set(seat.gearlingId, { ...seat });
-        }
-        for (const id of arrival.acceptedTransferIds) transfers.add(id);
-        arrivals.add(arrival.arrivalId);
-        pendingArrival = null;
-        return { saved: true, snapshot: snapshot() };
+        state = next;
+        return unchanged();
     }
 
     return {
-        acceptArrival,
-        async failedTrial(trialId) {
-            if (!trials.has(trialId)) {
-                await save(SAVE_SECTION, { kind: 'roost-failed-trial', trialId });
-                trials.add(trialId);
+        recordFind: find => enqueue(async () => {
+            if (state.finds.some(f => f.gearlingId === find.gearlingId)) return unchanged();
+            return commit({ kind: 'roost-find', find }, { ...state, finds: [...state.finds, { ...find }] });
+        }),
+        acceptArrival: arrival => enqueue(async () => {
+            if (state.acceptedArrivalIds.includes(arrival.arrivalId)) return unchanged();
+            if (state.pendingArrival && JSON.stringify(state.pendingArrival) !== JSON.stringify(arrival)) {
+                throw new Error('retry the pending arrival before replacing it');
             }
-            return { saved: true, snapshot: snapshot() };
-        },
+            const pending = copyArrival(arrival);
+            const next = withArrival(state, pending);
+            state = { ...state, pendingArrival: pending };
+            return commit({ kind: 'roost-arrival', arrival: pending }, next);
+        }),
+        failedTrial: trialId => enqueue(async () => {
+            if (state.failedTrialIds.includes(trialId)) return unchanged();
+            return commit({ kind: 'roost-failed-trial', trialId }, {
+                ...state, failedTrialIds: [...state.failedTrialIds, trialId],
+            });
+        }),
         walkAway: snapshot,
-        async quit() {
-            const returned = [...finds.values()].filter((find) => !seats.has(find.gearlingId) && !transfers.has(find.gearlingId));
-            if (returned.length > 0) {
-                await save(SAVE_SECTION, { kind: 'roost-quit-return', returned });
-            }
-            for (const find of returned) finds.delete(find.gearlingId);
-            return { saved: true, returned, snapshot: snapshot() };
-        },
+        quit: () => enqueue(async () => {
+            const keep = new Set([...state.acceptedTransferIds,
+                ...state.seats.map(s => s.gearlingId), ...state.reservations.map(s => s.gearlingId)]);
+            const returned = state.finds.filter(f => !keep.has(f.gearlingId));
+            if (!returned.length) return { ...unchanged(), returned };
+            const result = await commit({ kind: 'roost-quit-return', returned }, {
+                ...state, finds: state.finds.filter(f => keep.has(f.gearlingId)),
+            });
+            return { ...result, returned: result.saved ? returned : [] };
+        }),
         snapshot,
     };
 }

@@ -9,6 +9,11 @@
     transition: opacity 140ms ease-out;
 }
 .aw-caption.mill-caption[data-big="true"] { max-width: min(85vw, 1060px); }
+body:has(.mill-work[data-view="split"]) .aw-caption.mill-caption {
+    top: auto;
+    bottom: 1.2vh;
+    max-width: 94vw;
+}
 .aw-caption.mill-caption[data-level="early"] .aw-caption-text {
     font-size: calc(clamp(21px, 2.05vw, 34px) * var(--aw-caption-scale));
 }

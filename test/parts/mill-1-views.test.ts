@@ -1,7 +1,7 @@
 import { AppBase, AppOptions, CameraComponentSystem, Entity, NullGraphicsDevice, Vec3 } from 'playcanvas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { alongside } from '../../src/parts/mill-1/travel.ts';
-import { crouch, views, type MillHost } from '../../src/game/morning/windmill-parts.ts';
+import { crouch, plantAndReach, views, type MillHost } from '../../src/game/morning/windmill-parts.ts';
 import type { Shell } from '../../src/game/shell.ts';
 import { newMill } from '../../src/parts/mill-1/lesson.ts';
 import { slot, STOP, Z } from '../../src/parts/mill-1/stage-geometry.ts';
@@ -121,4 +121,42 @@ it('caps the drop at 32 cm and folds the knees with both feet still on their mar
         expect(Math.abs(foot.getRotation().dot(rot))).toBeCloseTo(1,4);
         expect(shin.getPosition().x).toBeLessThan(thigh.getPosition().x-.15);
     }
+});
+
+it.each([
+    [90, .388, .587, .0935, .20],
+    [-90, -.378, .377, -.0935, .32],
+    [-70, -.189, .299, -.299, .32],
+    [-100, -.315, .9915, -.289, 0],
+])('brings the short arm to the grip at %i degrees without moving the soles', (yaw,x,y,z,depth) => {
+    // Local positions in metres from the beginning of Skywright's idle take.
+    const child=new Entity('child');
+    app.root.addChild(child);
+    child.setEulerAngles(0,yaw,0);
+    const joint=(parent:Entity, name:string, x:number, y:number, z:number)=>{
+        const node=new Entity(name);
+        parent.addChild(node);
+        node.setLocalPosition(x,y,z);
+        return node;
+    };
+    const hip=joint(child,'Hip',.036,.594,-.007);
+    const waist=joint(hip,'Waist',-.001,.051,-.002);
+    const arm=joint(waist,'R_Upperarm',-.087,.192,-.031);
+    const fore=joint(arm,'R_Forearm',-.073,-.121,-.013);
+    const palm=joint(fore,'R_PalmSocket',-.056,-.137,.048);
+    const feet=['L','R'].map((side,i)=>{
+        const leg=joint(hip,side+'_Thigh',i?-.09:.09,0,0);
+        const knee=joint(leg,side+'_Shin',0,-.25,.055);
+        const foot=joint(knee,side+'_Foot',0,-.26,-.055);
+        return {foot,old:foot.getPosition().clone()};
+    });
+    const original=arm.getPosition().clone();
+    const goal=new Vec3(x,y,z);
+    const length=arm.getPosition().distance(fore.getPosition())+fore.getPosition().distance(palm.getPosition());
+    expect(original.distance(goal)).toBeGreaterThan(length);
+    expect(plantAndReach(child,'R',goal,depth)).toBeLessThan(.001);
+    expect(palm.getPosition().distance(goal)).toBeLessThan(.001);
+    expect(original.y-arm.getPosition().y).toBeLessThanOrEqual(.32001);
+    for (const {foot,old} of feet) expect(foot.getPosition().distance(old)).toBeLessThan(.0001);
+    expect(arm.getPosition().distance(fore.getPosition())+fore.getPosition().distance(palm.getPosition())).toBeCloseTo(length,5);
 });

@@ -45,7 +45,8 @@ async function play(tier) {
         }
     }
     async function picture(name) {
-        if(!shots || pictures.has(name)) return;
+        const extra = offers && /^(6-(woodOffer|sumOffer)|6j-spare-9|6k-(load|result)-[56])$/.test(name);
+        if((!shots && !extra) || pictures.has(name)) return;
         pictures.add(name);
         await page.evaluate(()=>window.__game.waitFrames(2));
         await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:93});
@@ -94,16 +95,17 @@ async function play(tier) {
             const shot = {'6.02':'6a-sails','6.04':'6a-mara','6.16':'6b-aligned','6.62':'6g-slack','6.43':'6d-same-length',
                 '6.48':'6e-short','6.56':'6f-long','6.68':'6h-jam','6.69':'6h-net','6.83':'6k-seven',
                 '6.85':'6l-turn','6.87':'6l-clock','6.88':'6l-water','6.89a':'6l-branch','6.90':'6l-beads'}[line];
-            if(shot && m.talking && m.time>.4 && (line!=='6.90'||m.time>1.3)) await picture(shot);
+            if(shot && m.talking && m.time>.4 && (line!=='6.90'||m.time>1.3) && (line!=='6.87'||m.time>2)) await picture(shot);
             if (m.work && m.work.progress>0 && m.work.progress<1) {
                 const threshold={load:.57,unload:.28,swing:.44}[m.work.action];
                 if(m.work.progress>=threshold) await picture('6d-contact-'+m.work.action);
             }
-            if(p==='slide' && m.time>1.45) await picture('6c-slide');
+            if(p==='slide' && m.here[1]<16 && m.here[1]>14) await picture('6c-slide');
             if(p==='lift' && m.time>1.3) await picture('6d-lift');
             if(p==='scan' && s.passed===3) await picture('6k-pickup');
             if(p==='hoist' && m.time>1.8) await picture('6d-cargo');
-            if(p==='climb' && s.level===1 && m.time>1.75) await picture('6c-ladder');
+            if(p==='climb' && m.here[1]>16 && m.here[1]<17.4) await picture('6c-ladder');
+            if(p==='climb' && m.here[1]>13 && m.here[1]<14.4) await picture('6c-lower-ladder');
             if(p==='rope' && m.time>1.4) await picture('6b-rope');
             if(p==='workers' && m.time>2.1) await picture('6c-worker-'+s.workers);
             if(reload && ((!restored && p==='pinch' && s.job===2 && !m.busy) ||

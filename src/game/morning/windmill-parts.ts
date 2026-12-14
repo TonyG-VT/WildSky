@@ -463,7 +463,8 @@ export function views(shell: Shell, host: MillHost, find: Find) {
             case 'guess': case 'align': aim([-97.30,14.63,-48.44],[-97.29,12.72,-49.54],36*narrow); break;
             case 'rope': aim([-96.77,14.68,-45.29],[-95.65,13.33,-48.21],54); break;
             case 'apron': aim([-98.18,17.72,-40.5],[-94.72,13.42,-46.95],51); break;
-            case 'ladder': aim([-96.1,17.45,-41.35],[-92.44,16.62,-46.49],52); break;
+            case 'ladder': aim([-93.62,16.88,-43.21],[-92.55,16.95,-46.86],65); break;
+            case 'slide': aim([-101,16.7,-54.75],[-94.6,15.9,-50.25],56); break;
             case 'rack': aim([-97.23,13.01,-48.05],[-97.23,12.884,-49.70],38*zoom); break;
             case 'basket': aim([-95.34,13.86,-47.22],[-96.18,12.62,-49.15],47); break;
             case 'load': aim([-94.305,13.46,-49.562],[-95.36,12.402,-49.12],63); break;
@@ -475,7 +476,7 @@ export function views(shell: Shell, host: MillHost, find: Find) {
             case 'bars': aim([x+.59,19.54,z+2.08],[x+.54,18.55,z],43); break;
             case 'inspect': aim([x+.52,y+.42,z+1.86],[x+.52,y-.33,z],44*narrow); break;
             case 'fit': aim([-92.05,19.42,-45.73],[-91.90,18.72,-48.60],53); break;
-            case 'clock': aim([-82.6,22.7,20.5],[-84.75,22.1,8.75],25); break;
+            case 'clock': aim([-82.6,22.7,22.5],[-84.75,20.92,8.75],33); break;
             case 'tree': aim([-82.6,22.2,-74.8],[-86.25,23.3,-79.75],34); break;
             case 'wheel': case 'beads': {
                 const p = find(shot) ?? new Vec3(-85,16,-48);
@@ -545,14 +546,14 @@ export function reach(player: Entity, hand: 'L'|'R', target: Vec3) {
 
 // Lower the pelvis and bend each knee towards the child's toes. Keep both
 // ankle positions and orientations from the planted-foot pass of the walker.
-export function crouch(player: Entity, depth: number) {
+export function crouch(player: Entity, depth: number, shift = new Vec3()) {
     const hip=player.findByName('Hip');
-    if (!hip || depth<=0) return;
+    if (!hip || (depth<=0 && !shift.lengthSq())) return;
     const feet=['L_Foot','R_Foot'].map(key=>player.findByName(key));
     if (feet.some(foot=>!foot?.parent?.parent)) return;
     const fixed=feet.map(foot=>({foot:foot!,pos:foot!.getPosition().clone(),rot:foot!.getRotation().clone()}));
     const origin=hip.getPosition().clone();
-    hip.setPosition(origin.x,origin.y-Math.min(depth,.32),origin.z);
+    hip.setPosition(origin.x+shift.x,origin.y-Math.min(depth,.32),origin.z+shift.z);
     for (const {foot,pos,rot} of fixed) {
         const shin=foot.parent!, thigh=shin.parent!;
         const a=thigh.getPosition().distance(shin.getPosition());
@@ -572,6 +573,60 @@ export function crouch(player: Entity, depth: number) {
     }
 }
 
+// The live child's two arm segments reach about 29 cm. The reach drawings
+// include the body's weight shift. Find the smallest lean with both soles
+// planted before solving the elbow. Neither limb lengths nor clips change.
+export function plantAndReach(player: Entity, hand:'L'|'R', goal:Vec3, depth:number, weight=1) {
+    const waist=player.findByName('Waist'), shoulder=player.findByName(hand+'_Upperarm');
+    const elbow=player.findByName(hand+'_Forearm'), palm=player.findByName(hand+'_PalmSocket');
+    if (!waist || !shoulder || !elbow || !palm) return;
+    const legs=['L_Foot','R_Foot'].map(name=>{
+        const foot=player.findByName(name), shin=foot?.parent, thigh=shin?.parent;
+        if (!foot || !shin || !thigh) return;
+        const a=thigh.getPosition(), b=shin.getPosition(), c=foot.getPosition();
+        return {span:a.distance(b)+b.distance(c)-.001, offset:a.clone().sub(c)};
+    });
+    const arm=shoulder.getPosition().distance(elbow.getPosition())+elbow.getPosition().distance(palm.getPosition())-.004;
+    const original=shoulder.getPosition().clone();
+    const pivot=waist.getPosition().clone(), trunk=original.clone().sub(pivot);
+    const forward=goal.clone().sub(original);
+    forward.y=0;
+    forward.normalize();
+    const axis=new Vec3().cross(Vec3.UP,forward);
+    const shift=new Vec3(), rotation=new Quat(), to=new Vec3();
+    let best=Infinity, angle=0, drop=0;
+    const weightShift=new Vec3();
+    for (let degrees=0;degrees<=46;degrees+=2) {
+        rotation.setFromAxisAngle(axis,degrees);
+        const posed=rotation.transformVector(trunk,to).add(pivot);
+        const lower=original.y-posed.y;
+        const dx=goal.x-posed.x, dz=goal.z-posed.z;
+        const span=Math.max(.001,Math.hypot(dx,dz));
+        let down=Math.max(0,depth-lower);
+        for (let pass=0;pass<4;pass++) {
+            const y=goal.y-posed.y+down;
+            const along=Math.min(.195,Math.max(0,span-Math.sqrt(Math.max(0,arm*arm-y*y))));
+            shift.set(dx*along/span,0,dz*along/span);
+            for(const leg of legs) if(leg) {
+                const o=leg.offset;
+                const maxY=Math.sqrt(Math.max(0,leg.span**2-(o.x+shift.x)**2-(o.z+shift.z)**2));
+                down=Math.max(down,o.y-maxY);
+            }
+        }
+        if (down+lower>.32001 || down>.32) continue;
+        const error=Math.max(0,Math.hypot(dx-shift.x,goal.y-posed.y+down,dz-shift.z)-arm);
+        const score=error*100+shift.lengthSq()*7+down*.05+degrees**2*.00005;
+        if (score<best) {
+            angle=degrees; drop=down; weightShift.copy(shift); best=score;
+        }
+    }
+    crouch(player,drop*weight,weightShift.mulScalar(weight));
+    waist.setRotation(rotation.setFromAxisAngle(axis,angle*weight).mul(waist.getRotation()));
+    const point=weight===1 ? goal : new Vec3().lerp(palm.getPosition(),goal,weight);
+    const delta=reach(player,hand,point);
+    if (delta!==undefined) return palm.getPosition().distance(goal);
+}
+
 export function directCast(host: MillHost, find: Find) {
     const mara = host.mara;
     const hands = mara.find(n=>n.name==='hand');
@@ -580,7 +635,7 @@ export function directCast(host: MillHost, find: Find) {
     mara.setEulerAngles(0,-52,0);
     let gesture = 0;
     const bones = new Set<GraphNode>();
-    for (const name of ['Hip','L_Upperarm','R_Upperarm','L_Forearm','R_Forearm','L_Foot','R_Foot']) {
+    for (const name of ['Hip','Waist','L_Upperarm','R_Upperarm','L_Forearm','R_Forearm','L_Foot','R_Foot']) {
         const bone=host.player.findByName(name);
         if (!bone) continue;
         bones.add(bone);
@@ -617,7 +672,8 @@ export function directCast(host: MillHost, find: Find) {
         if ((walking && !underway) || !host.player.enabled) return;
         const loading=underway && work.action!=='swing';
         const swinging=s.phase==='swing' || (underway && work.action==='swing');
-        const mark = loading ? 'cargoGrip' : swinging ? 'tip' :
+        const meeting = loading && (work.action==='load'?work.progress>=.54:work.progress<=.46);
+        const mark = loading ? meeting?'cargoGrip':'sling' : swinging ? 'tip' :
             s.phase==='tie' ? 'tie' : s.phase==='basket' ? 'send' :
             s.phase==='hoist' ? 'lever' : s.phase==='raise'||s.phase==='lift' ? 'raise' :
             s.phase==='first' ? 'bolt1' : s.phase==='second' ? 'tip' :
@@ -630,16 +686,32 @@ export function directCast(host: MillHost, find: Find) {
             rot.copy(bone.getLocalRotation());
         }
         adjusted=true;
+        let depth=0, weight=1;
         if (loading) {
             const f=work.progress;
-            crouch(host.player,(work.action==='load'?.20:.32)*ease(f/.28)*ease((1-f)/.28));
-            if (work.action==='load'?f<.54:f>.46) return;
+            depth=work.action==='load'?.20:.32;
+            weight=ease(f/.28)*ease((1-f)/.28);
+            // Come to the sling just as the loading cradle reaches it.
+            weight*=work.action==='load' ? ease((f-.24)/.30) : ease((.76-f)/.30);
         } else if (swinging) {
             const lift=clamp((goal.y-18.53)/.29);
-            goal.y-=.0385*lift;
-            crouch(host.player,.32*(1-ease(lift))*(s.phase==='swing'?ease(time/.34):1));
+            // Grip the upper face just inboard of a low hanging shoe.
+            const first=find('bolt1');
+            if (first) {
+                const timber=goal.clone().sub(first).normalize();
+                const inset=Math.max(0,.29-(goal.y-18));
+                // Roll the grip onto the underside as the bar comes level,
+                // passing across the near face of the shoe.
+                const roll=Math.PI*ease(lift);
+                goal.add(new Vec3(-timber.y,timber.x,0).mulScalar(.0385*Math.cos(roll)));
+                goal.z+=.021+.005*Math.sin(roll);
+                goal.sub(timber.mulScalar(inset));
+            }
+            depth=.32*(1-ease(lift));
+            weight=s.phase==='swing'?ease(time/.34):1;
         }
         if (mark==='bolt1') goal.z+=.04;
-        return reach(host.player, ['grip','send','bolt1'].includes(mark)?'L':'R', goal);
+        const gap=plantAndReach(host.player, ['grip','send','bolt1','tie'].includes(mark)?'L':'R', goal,depth,weight);
+        return weight===1 && (!loading || meeting) ? gap : undefined;
     };
 }

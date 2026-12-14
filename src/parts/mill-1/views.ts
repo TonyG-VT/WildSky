@@ -18,7 +18,8 @@ export function shotFor(s: MillState, moving: boolean) {
     if (wood.includes(s.phase)) return 'rack';
     if (['stub','hook','stretch','pinch'].includes(s.phase)) return 'joint';
     if (['crawler','rope','tie'].includes(s.phase)) return 'rope';
-    if (['workers','lower','hoist','slide'].includes(s.phase)) return 'hoist';
+    if (s.phase==='slide') return 'slide';
+    if (['workers','lower','hoist'].includes(s.phase)) return 'hoist';
     if (['inspect','unfasten','second','insert'].includes(s.phase)) return s.bar ? 'bars' : 'inspect';
     if (s.phase === 'ladder' || s.phase === 'climb') return s.level ? 'ladder' : 'apron';
     if (s.phase === 'align') return 'align';

@@ -157,6 +157,7 @@ function cage(root: Entity, make: Shapes) {
         lever.setLocalEulerAngles(90,0,-28*Math.sin(Math.PI*rise/RISE));
         mark('tie',knot); mark('send',send.getPosition().clone().add(new Vec3(0,0,.022))); mark('lever',lever);
         mark('cargo',load.getWorldTransform().transformPoint(new Vec3(0,halfLength,0)));
+        mark('sling',load.getWorldTransform().transformPoint(new Vec3(-.0385,halfLength,0)));
     }};
 }
 

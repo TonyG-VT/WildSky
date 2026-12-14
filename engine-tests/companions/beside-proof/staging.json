@@ -1,0 +1,28 @@
+{
+  "about": "Where the staged proof puts the boy, the friend beside him, the stand-in post and the friend at the job, where its camera goes, and when the friends look at whom. Test staging in metres, degrees and seconds: not the game's layout, not a travel speed, not who the friends are (that comes from content/game/crew-roster.json through src/companions/one-beside.mjs). The boy faces +Z and +X is his left; yaw 0 faces +Z.",
+  "period": "after-roost",
+  "job": "mill",
+  "boy": { "at": [0, 0, 0], "yaw": 0 },
+  "beside": { "at": [0.85, 0, 0.1], "yaw": 0, "why": "on the boy's left, a little further than the follow settings' childClearance (0.7 m, src/companions/settings.mjs)" },
+  "road": { "centre": [0.4, 0, 0], "width": 2.0, "length": 400 },
+  "post": { "at": [-2.3, 0, -1.6], "yaw": 30, "height": 1.5 },
+  "job_friend": { "at": [-1.75, 0, -1.3] },
+  "looks": [
+    { "in": 0.4, "who": "road", "to": "boy" },
+    { "in": 1.0, "who": "job", "to": "boy" },
+    { "in": 5.2, "who": "road", "to": "job" },
+    { "in": 6.0, "who": "job", "to": "road" },
+    { "in": 9.4, "who": "road", "to": "boy" }
+  ],
+  "film": {
+    "seconds": 12,
+    "fov": 35,
+    "keys": [
+      { "at": 0, "target": [0.42, 0.42, 0.05], "yaw": 10, "pitch": 10, "distance": 3.0 },
+      { "at": 1.2, "target": [0.42, 0.42, 0.05], "yaw": 10, "pitch": 10, "distance": 3.0 },
+      { "at": 9.0, "target": [-0.55, 0.3, -0.6], "yaw": 12, "pitch": 13, "distance": 5.0 },
+      { "at": 12.0, "target": [-0.55, 0.3, -0.6], "yaw": 12, "pitch": 13, "distance": 5.0 }
+    ]
+  },
+  "picture": { "width": 2560, "height": 1440 }
+}

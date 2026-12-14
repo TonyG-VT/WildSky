@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readLessonSection, SAVE_SECTION } from '../../packages/gearling-lessons/src/index.ts';
 import { openKeeper, type SaveKeeper } from '../../src/core/keeper.ts';
 import { memoryStore, type SaveData, type SaveStore } from '../../src/core/save.ts';
+import { lessonSession } from '../../src/parts/part.ts';
 import { crew, groups, openLesson, type Lesson, type Site } from '../../src/parts/roost/lesson.ts';
 
 const sites: Site[] = ['roof', 'pier', 'grass'];
@@ -169,6 +170,35 @@ describe('count home', () => {
 });
 
 describe('interruptions', () => {
+    it('queues the runner’s Quit behind the lesson’s first find during a save retry', async () => {
+        const store = memoryStore();
+        let failOnce = true;
+        const keeper = await openKeeper({
+            ...store,
+            async write(data, expected) {
+                if (failOnce && readLessonSection(data.sections[SAVE_SECTION]).kind === 'roost-find') {
+                    failOnce = false;
+                    throw new Error('storage full');
+                }
+                return store.write(data, expected);
+            }
+        });
+        const lesson = await openLesson(keeper);
+        const blocked = new Promise<void>(resolve => {
+            const off = keeper.onHealth(state => { if (state.retry) { off(); resolve(); } });
+        });
+        const finding = lesson.find('crawler');
+        await blocked;
+        // The runner requests Quit through its session before the local listener runs.
+        const quitting = lessonSession(keeper).roost.quit();
+        expect(await keeper.retryWrite()).toBe(true);
+        await finding;
+        expect((await quitting).returned).toEqual([{ gearlingId: 'crawler', siteId: 'roof' }]);
+        expect(lesson.read().finds).toEqual([]);
+        expect(await lesson.quit()).toEqual([]);
+        expect((await reload(store)).read()).toMatchObject({ seats: 3, finds: [], yard: [] });
+    });
+
     it('keeps a reserved flyer through quit at four, sends other finds back and preserves the legacy section', async () => {
         const store = memoryStore();
         const keeper = await openKeeper(store);

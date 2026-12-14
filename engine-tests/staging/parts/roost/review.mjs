@@ -52,6 +52,24 @@ function matches(list) {
     return '(' + matches(list.slice(0, half)) + '+' + matches(list.slice(half)) + ')';
 }
 
+// A local caption key can now play a shared recording under another ID.
+// Check the actor and complete delivery, including number punctuation, in order.
+export function checkVoices(log, audio) {
+    const index = JSON.parse(readFileSync(new URL('../../../../content/voice/index.json', import.meta.url), 'utf8'));
+    assert.equal(index.standIn, false);
+    assert.equal(audio.length, log.length, 'Every line on this route has a recording');
+    for (const [i, {what}] of audio.entries()) {
+        const line = index.lines[what];
+        assert.ok(line, 'Missing recorded voice ' + what);
+        const {speaker, words} = log[i];
+        assert.equal(line.speaker === 'child' ? 'boy' : line.speaker, speaker, what);
+        const clips = line.levels.early.clips;
+        assert.equal(clips.length, 1, 'Expected one literal take for ' + what);
+        const delivery = index.clips[clips[0].f].w.map(w => w[0]).join(' ');
+        assert.equal(delivery, words, what);
+    }
+}
+
 export async function review(dir) {
     const movie = join(dir, 'roost.mp4');
     const out = join(dir, 'review');
@@ -64,12 +82,9 @@ export async function review(dir) {
     assert.equal(Number(streams[0].nb_frames), frame);
     for (const s of streams) assert.ok(Math.abs(Number(s.duration) - frame / fps) < 1 / fps);
     const audio = timeline.filter(c => c.bus === 'voice');
-    const voice = readFileSync(new URL('../../../../src/parts/roost/voices/index.json', import.meta.url), 'utf8');
-    const clips = JSON.parse(voice).lines;
-    const expected = log.filter(c => clips[c.key]);
-    assert.deepEqual(audio.map(c => c.what), expected.map(c => c.key));
-    const starts = expected.map((line, i) => ({
-        id: line.id, key: line.key, words: line.words, frame: Math.round((line.at - origin) * fps / 1000),
+    checkVoices(log, audio);
+    const starts = log.map((line, i) => ({
+        id: line.id, key: line.key, recording: audio[i].what, words: line.words, frame: Math.round((line.at - origin) * fps / 1000),
         soundFrame: Math.round((audio[i].at - origin / 1000) * fps),
         msAfterRequest: Math.round(audio[i].at * 1000 - line.at)
     }));

@@ -1,8 +1,10 @@
 // Slugs in fixed pad order from the 02-roost layout. All pad numbers below are one-based.
 import type { Json } from '../../core/json.ts';
 import type { SaveKeeper } from '../../core/keeper.ts';
+import { checkpoint } from '../../game/save.ts';
+import { lessonSession } from '../part.ts';
 import {
-    createAttemptRules, createHelpRules, createInterruptionRules, createLessonSave, createRoostRules,
+    createHelpRules,
     type HelpSnapshot, type RoostSeat
 } from '../../../packages/gearling-lessons/src/index.ts';
 
@@ -94,34 +96,13 @@ function trialFor(base: Trial['base'], choice: number, work: Work): Trial {
     return { ...trial, land, hollow, correct, cue };
 }
 
-// Keep the very same checkpoint in flight when the save notice offers Try again.
-// This also keeps the scene's awaited action (and thus all feedback) paused.
-function checkpoint(keeper: SaveKeeper, name: string, value: Json): Promise<void> {
-    return new Promise((resolve, reject) => {
-        async function write() {
-            try {
-                await keeper.setSection(name, value, { commitOnly: true, onRetry: write });
-                resolve();
-            } catch (error) {
-                if (!keeper.health().retry || keeper.health().state !== 'write-failed') reject(error);
-            }
-        }
-        void write();
-    });
-}
-
 function requireSave(result: { saved: boolean }) {
     if (!result.saved) throw new Error('Roost checkpoint did not commit');
 }
 
 export async function openLesson(keeper: SaveKeeper): Promise<Lesson> {
-    const save = createLessonSave({
-        section: keeper.section,
-        setSection: (name, value) => checkpoint(keeper, name, value)
-    });
-    const roost = createRoostRules(save);
-    const attempts = createAttemptRules(save);
-    const moves = createInterruptionRules(save);
+    // Share the writer with the runner so Quit follows any in-flight find.
+    const { roost, attempts, moves } = lessonSession(keeper);
     const stored = keeper.section(workSection) as Work | undefined;
     if (stored && stored.version !== 1) throw new Error('Unsupported roost count');
     let work: Work = stored ?? {
@@ -293,7 +274,9 @@ export async function openLesson(keeper: SaveKeeper): Promise<Lesson> {
         quit: () => queue(async () => {
             const result = await roost.quit();
             requireSave(result);
-            if (result.returned.length) await update({ yard: read().yard });
+            // The runner may already have returned them through this same session.
+            const yard = read().yard;
+            if (work.yard.length !== yard.length) await update({ yard });
             return result.returned.map(find => find.gearlingId as Gear);
         }),
         walkAway() { roost.walkAway(); }

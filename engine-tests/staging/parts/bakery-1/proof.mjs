@@ -210,7 +210,7 @@ async function runBotForTier(label, query, expectWebGPU) {
         await stepDirect(page, 600);
 
         await page.waitForFunction(
-            () => window.__game.run.state().current === 'mill-1' && window.__game.place() === 'mill-morning',
+            () => window.__game.run.state().current === 'mill-1' && window.__game.place() === 'part.island' && !!window.__game.mill?.read() && !!document.querySelector('.mill-work'),
             undefined,
             { timeout: 60_000 }
         );
@@ -372,7 +372,7 @@ async function runStills() {
         });
         await stepDirect(page, 600);
         await page.waitForFunction(
-            () => window.__game.run.state().current === 'mill-1' && window.__game.place() === 'mill-morning',
+            () => window.__game.run.state().current === 'mill-1' && window.__game.place() === 'part.island' && !!window.__game.mill?.read() && !!document.querySelector('.mill-work'),
             undefined,
             { timeout: 60_000 }
         );
@@ -714,7 +714,7 @@ async function runFilm() {
         ]);
         await stepFilm(600);
         await page.waitForFunction(
-            () => window.__game.run.state().current === 'mill-1' && window.__game.place() === 'mill-morning',
+            () => window.__game.run.state().current === 'mill-1' && window.__game.place() === 'part.island' && !!window.__game.mill?.read() && !!document.querySelector('.mill-work'),
             undefined,
             { timeout: 60_000 }
         );

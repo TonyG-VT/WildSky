@@ -32,6 +32,17 @@ interface BakeryHookState {
     } | null;
 }
 
+// Story parts 5 and 6 stay on the shared island. Wait for Mara's work view too.
+function millReady() {
+    const g = (window as unknown as { __game: {
+        run: { state(): { current: string | null } };
+        place(): string;
+        mill?: { read(): unknown };
+    } }).__game;
+    return g.run.state().current === 'mill-1' && g.place() === 'part.island'
+        && !!g.mill?.read() && !!document.querySelector('.mill-work');
+}
+
 let site: BuiltPage;
 
 beforeEach(async () => {
@@ -201,8 +212,7 @@ describe("Part 5 (bakery-1 — Plum's bakery) in Chromium", () => {
         await advance(page, 600);
 
         await page.waitForFunction(
-            () => (window as unknown as { __game: { run: { state(): { current: string | null } }; place(): string } }).__game.run.state().current === 'mill-1'
-                && (window as unknown as { __game: { place(): string } }).__game.place() === 'mill-morning',
+            millReady,
             undefined,
             { timeout: 60_000 }
         );
@@ -313,8 +323,7 @@ describe("Part 5 (bakery-1 — Plum's bakery) in Chromium", () => {
         await g('(g) => { const y = g.morning.ground(-95.2, -48.0)?.y ?? 11.9422; g.morning.place([-95.2, y, -48.0], 90); g.advance(300); }');
         await advance(page, 600);
         await page.waitForFunction(
-            () => (window as unknown as { __game: { run: { state(): { current: string | null } }; place(): string } }).__game.run.state().current === 'mill-1'
-                && (window as unknown as { __game: { place(): string } }).__game.place() === 'mill-morning',
+            millReady,
             undefined,
             { timeout: 60_000 }
         );

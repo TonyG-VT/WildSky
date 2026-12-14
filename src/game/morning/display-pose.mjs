@@ -37,11 +37,24 @@ export function displayPose(previous, current, fraction, world) {
         // interpolated eye. Never relax the lens sweep or cross a new wall.
         if (current.touchMoving) return null;
         const end = world.sweepSphere(current.camera.look, current.camera.pos, 0.18, mask);
-        if (!end.hit || end.id !== boom.id) return null;
+        const desktop = current.camera.eyeBehind !== undefined;
+        if (!end.hit) {
+            // When the aim is sliding off a corner, only its very first
+            // centimetres can still graze the old wall. Check both ends.
+            if (!desktop || boom.fraction * distance(look, eye) > 0.10) return null;
+            const start = world.sweepSphere(previous.camera.look, previous.camera.pos, 0.18, mask);
+            if (!start.hit || start.id !== boom.id) return null;
+        } else if (end.id !== boom.id) return null;
         const drawn = mix(previous.drawn, current.drawn, t);
         for (const height of [0.60, 0.95, 1.35]) {
             const point = [drawn[0], drawn[1] + height, drawn[2]];
-            if (world.sweepSphere(eye, point, 0.08, mask).hit) return null;
+            const edge = world.sweepSphere(eye, point, 0.08, mask);
+            if (!edge.hit) continue;
+            // A grazing post at the lens can clip the margin around every
+            // sight line. Keep the full moving lens and a clear 8 cm wide
+            // view of each body point, even at the edge of that same post.
+            if (!desktop || edge.id !== boom.id || edge.fraction * distance(eye, point) > 0.40 ||
+                world.sweepSphere(eye, point, 0.04, mask).hit) return null;
         }
     }
     return {

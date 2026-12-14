@@ -134,3 +134,34 @@ it('blocks the port gate even in a jump until docking, then walks onto the level
     expect(pier.drawn[1]).toBeCloseTo(0);
     expect(pier.child.grounded).toBe(true);
 });
+
+it('looks over the bow during the opening turn and when pushed against the rail', () => {
+    for (const atRail of [false, true]) {
+        const { walk } = deckWalk(ammo);
+        let previous = walk.step(0, idle).camera;
+        if (atRail) {
+            advance(walk, 48, { walk: 1 });
+            previous = advance(walk, 30).camera;
+        }
+        // The forward rail and horn obscured the child at these two points
+        // in the drawn ship, even when the walking world reported clear air.
+        const turn = atRail ? 57 : 74;
+        for (let i = 0; i < turn; i++) {
+            const { camera } = walk.step(tick, { ...idle, turn: 1 });
+            expect(camera.eyeBehind).toBe(true);
+            expect(Math.abs(camera.pos[1] - previous.pos[1])).toBeLessThan(0.07);
+            previous = camera;
+        }
+        expect(previous.pos[1]).toBeGreaterThan(atRail ? 3.7 : 3.0);
+    }
+});
+
+it('starts a mouse drag from the raised bow view without dropping to the deck', () => {
+    const { walk } = deckWalk(ammo);
+    walk.step(0, idle);
+    advance(walk, 80, { turn: 1, distanceIndex: 1 });
+    const raised = advance(walk, 30, { distanceIndex: 1 }).camera;
+    const drag = advance(walk, 1, { held: true, lookPitch: 1, distanceIndex: 1 }).camera;
+    expect(Math.abs(drag.pitch - raised.pitch)).toBeLessThan(2);
+    expect(Math.abs(drag.pos[1] - raised.pos[1])).toBeLessThan(0.07);
+});

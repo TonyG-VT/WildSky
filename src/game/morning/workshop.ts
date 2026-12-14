@@ -1143,6 +1143,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         if (tracing) trace[frameNumber % traceCapacity] = sample(movement, time, costMs);
         previous = dt > 0 && !tracing && movement === free ? last : null;
         last = movement;
+        if (movement.camera.eyeBehind !== undefined) movement.child.cameraBehind = movement.camera.eyeBehind;
         publishChildPose(movement.child);
         return movement.child;
     }

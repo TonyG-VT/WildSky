@@ -93,6 +93,39 @@ describe('ordinary display frames between physics ticks', () => {
         expect(displayPose(a, { ...b, touchMoving: true }, 0.5, world())).toBeNull();
     });
 
+    it('keeps a desktop blend when only the outer sight margin grazes the same near post', () => {
+        const a = frame(0, 0), b = frame(0.04, 0);
+        a.camera.eyeBehind = b.camera.eyeBehind = true;
+        const world = (edge = 7, fraction = 0.07, centre = false) => ({
+            depth: () => 0,
+            sweepSphere(from: Point3, to: Point3, r: number) {
+                if (to[2] === -3.5 && from[2] === -3.5) return cast(false);
+                if (r === 0.18) return { ...cast(true), id: 7, fraction: 0.88 };
+                return { ...cast(r > 0.04 || centre), id: edge, fraction };
+            },
+        });
+        expect(displayPose(a, b, 0.5, world())?.eye).toEqual([0.02, 3, -3.5]);
+        expect(displayPose(a, b, 0.5, world(8))).toBeNull();
+        expect(displayPose(a, b, 0.5, world(7, 0.6))).toBeNull();
+        expect(displayPose(a, b, 0.5, world(7, 0.07, true))).toBeNull();
+        expect(displayPose(a, { ...b, touchMoving: true }, 0.5, world())).toBeNull();
+    });
+
+    it('checks the previous wall on the last few centimetres of a desktop aim crossing', () => {
+        const a = frame(0, 0), b = frame(0.04, 0);
+        a.camera.eyeBehind = b.camera.eyeBehind = false;
+        const world = (id = 7, fraction = 0.012) => ({
+            depth: () => 0,
+            sweepSphere(from: Point3, to: Point3) {
+                if (from[2] === -3.5 || to[0] === b.camera.pos[0]) return cast(false);
+                return { ...cast(true), id: to[0] === a.camera.pos[0] ? id : 7, fraction };
+            },
+        });
+        expect(displayPose(a, b, 0.5, world())?.drawn).toEqual([0.02, 1, 0]);
+        expect(displayPose(a, b, 0.5, world(8))).toBeNull();
+        expect(displayPose(a, b, 0.5, world(7, 0.2))).toBeNull();
+    });
+
     it('stops the moving lens at a thin sign but lets a sign cross an otherwise clear boom', () => {
         const a = frame(0, 0), b = frame(0.03, 0);
         const masks: number[] = [];

@@ -21,6 +21,8 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
     const action = actionButton(jumpButton, events.signal, paused, canvas);
     let thumb: { id: number; x: number; y: number } | null = null;
     let view: { id: number; x: number; y: number; dragging: boolean } | null = null;
+    // A right-hand orbit can precede the first push on the stick.
+    let touchOrbit = false;
     let jumpPointer: number | null = null;
     let sx = 0, sy = 0, lookYaw = 0, lookPitch = 0;
     let distanceIndex = 0, pendingJump = false, resetMotion = false;
@@ -120,6 +122,7 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
         // Consume the tap tolerance once on glass. Preserve the mouse's original stroke.
         const fraction = touch && !view.dragging ? 1 - DRAG_THRESHOLD / distance : 1;
         view.dragging = true;
+        touchOrbit = touch;
         lookYaw += dx * fraction * (touch ? 0.30 : 0.22);
         lookPitch += dy * fraction * (touch ? 0.20 : 0.16);
         view.x = ev.clientX;
@@ -140,7 +143,9 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
             const key = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
             const turn = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft');
             const walk = key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown');
+            if (turn || walk) touchOrbit = false;
             const sample = {
+                ...(touchOrbit && { touchOrbit }),
                 turn, walk, run: walk > 0 && Boolean(key('ShiftLeft','ShiftRight')),
                 // A directional key takes control. Never add thumb and key axes.
                 ...(!turn && !walk && (sx || sy) ? { stick: { x: sx, y: sy } } : {}),

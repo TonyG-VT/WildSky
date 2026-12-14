@@ -14,6 +14,7 @@ import { barrel, yard } from '../../src/parts/roost/trail.ts';
 // The real game test clock drives the same awaited pauses as a rendered frame.
 const scene = vi.hoisted(() => ({
     choose: (_id: string) => {}, buttons: [] as string[], loaded: () => Promise.resolve(),
+    hopTime: null as number | null,
     stage: {
         show: vi.fn(), move: vi.fn(), jolt: vi.fn(), bell: vi.fn(), point: () => [0, 0, 0],
         friend() {}, mark() {}, whistle() {}, drawing() {}, gesture() {}, tick() {}, destroy: vi.fn()
@@ -33,7 +34,9 @@ vi.mock('../../src/parts/roost/controls.ts', () => ({
 vi.mock('../../src/parts/roost/stage.ts', () => ({ createStage: async () => { await scene.loaded(); return scene.stage; } }));
 vi.mock('../../src/parts/roost/stage-reach.ts', () => ({ stageReach: () => ({ tap() {}, tick() {}, destroy() {} }) }));
 vi.mock('../../src/parts/roost/hunt.ts', () => ({
-    createHunt: async () => ({ freed() {}, tick() {}, crossing: () => false, routeTime: () => 0, close() {} })
+    createHunt: async () => ({
+        freed() {}, tick() {}, crossing: () => scene.hopTime !== null, routeTime: () => scene.hopTime ?? 0, close() {}
+    })
 }));
 vi.mock('../../src/parts/roost/view.ts', () => ({ cameraViews: () => ({ tick() {}, settled: () => true }) }));
 vi.mock('../../src/parts/roost/sound.ts', () => ({ roostSound: () => ({ play() {}, landing() {}, close() {} }) }));
@@ -86,9 +89,11 @@ it('holds early grass and pier groups, then seats in order and carries the bank 
         hook: (_name: string, api: { read: typeof read }) => { read = api.read; }
     } as unknown as Shell;
     const lines = () => read().log.map(row => row.id);
+    const questionViews = new Set<string>();
     async function settle() {
         for (let i = 0; i < 100; i++) {
             clock.advance(i ? 500 : 16);
+            if (read().phase === 'first' && lines().at(-1) === '4.12') questionViews.add(read().shot);
             await flushMicrotasks();
             expect(onError).not.toHaveBeenCalled();
             if (!read().busy) return;
@@ -122,11 +127,18 @@ it('holds early grass and pier groups, then seats in order and carries the bank 
         expect(lines().filter(id => id === '4.06')).toHaveLength(3);
         await ring(3);
         expect(read().phase).toBe('searchReply');
+        expect([...questionViews]).toEqual(['wide']);
         await visit([0, .13, -19]); // Walk away silently.
         await tap('find.10', 'find.7', 'find.9', 'find.8');
         await visit(yard);
         await visit(barrel);
+        scene.hopTime = -.48;
         await tap('find.6');
+        expect(read().shot).toBe('pier');
+        scene.hopTime = .01;
+        clock.advance(10);
+        expect(read().shot).toBe('spring');
+        scene.hopTime = null;
         await visit(yard);
         expect(read().state).toMatchObject({ seats: 3, board: 3, yard: ['grass', 'pier'] });
         expect(lines().slice(-4)).toEqual(['4.21', 'wait', '4.20', 'wait']);
@@ -181,6 +193,7 @@ it('holds early grass and pier groups, then seats in order and carries the bank 
             phase: 'leave', whistle: true, workers: ['crawler', 'tractor', 'lift', 'grabber']
         });
     } finally {
+        scene.hopTime = null;
         await part.stop();
         publishChildPose(null);
         vi.unstubAllGlobals();

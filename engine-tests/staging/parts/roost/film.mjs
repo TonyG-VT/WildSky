@@ -1,6 +1,6 @@
 // After npm run build, through heavy-slot.zsh, use:
-// node --disable-warning=ExperimentalWarning engine-tests/staging/parts/roost/film.mjs OUT [--walk] [--720]
-// One frame for every 1/24 s on the game clock. The soundtrack replays the page's
+// node --disable-warning=ExperimentalWarning engine-tests/staging/parts/roost/film.mjs OUT [--walk] [--30] [--720]
+// Native 24 or 30 fps on the game clock. The soundtrack replays the page's
 // decoded Web Audio sources and mixer graph at their game times. This measures
 // staged movement and timing, not performance in a live browser.
 import assert from 'node:assert/strict';
@@ -12,8 +12,9 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { builtPage } from '../../../../test/browser/built-page.ts';
 import { play } from './play.mjs';
+import { review } from './review.mjs';
 
-const fps = 24;
+const fps = process.argv.includes('--30') ? 30 : 24;
 const rate = 48000;
 const ffmpeg = '/opt/homebrew/bin/ffmpeg';
 const flags = process.argv.slice(3);
@@ -169,19 +170,29 @@ async function record(page) {
               'Expected WebGPU high for this film');
     const devtools = await page.context().newCDPSession(page);
     const origin = await page.evaluate(() => window.__game.now());
-    const views = [];
+    const views = [], retries = [];
     let frame = 0, elapsed = 0, request = 0, report, view = 'wide';
     await encode([
         '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
         '-vf', 'scale=iw:ih:in_range=full:out_range=limited,format=yuv420p', '-color_range', 'tv',
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-threads', '3', picture
     ], async write => {
+        let last = '';
+        const capture = () => devtools.send('Page.captureScreenshot', {
+                format: 'jpeg', quality: 94, fromSurface: true, optimizeForSpeed: true
+        });
         async function grab() {
             if (views.at(-1)?.view !== view) views.push({ frame, view });
-            const { data } = await devtools.send('Page.captureScreenshot', {
-                format: 'jpeg', quality: 94, fromSurface: true, optimizeForSpeed: true
-            });
+            let { data } = await capture();
+            // A previous compositor surface can survive one WebGPU update.
+            // Keep the clock fixed and give it another chance to present.
+            if (data === last) {
+                await page.evaluate(() => window.__game.waitFrames(2));
+                data = (await capture()).data;
+                retries.push({ frame, changed: data !== last });
+            }
             await write(Buffer.from(data, 'base64'));
+            last = data;
             frame++;
             if (frame % (15 * fps) === 0) {
                 disk();
@@ -192,7 +203,7 @@ async function record(page) {
             const [now, shot] = await page.evaluate(async delta => {
                 const g = window.__game;
                 g.advance(delta);
-                await g.waitFrames(1);
+                await g.waitFrames(2);
                 return [g.now(), g.roost?.read()?.shot ?? 'bakery'];
             }, to - elapsed);
             view = shot || 'follow';
@@ -209,6 +220,7 @@ async function record(page) {
             }
             if (request - elapsed > 1e-6) await advance(request);
         }
+        await page.evaluate(() => window.__game.waitFrames(2));
         await grab();
         report = await play(page, step, async beat => console.log('Beat', beat, (elapsed / 1000).toFixed(2)), { walk });
     });
@@ -216,7 +228,7 @@ async function record(page) {
         device: window.__game.device(), sound: window.__game.sound(), errors: window.__game.errors
     }));
     assert.deepEqual(game.errors, []);
-    const data = { fps, viewport, frame, origin, walk, views, ...report, ...game };
+    const data = { fps, viewport, frame, origin, walk, views, retries, ...report, ...game };
     save('film.json', data);
     const moments = [...report.timings, ...report.cuts.map(({ atMs }) => ({ atMs, name: 'Travel cut' }))];
     const chapters = moments.sort((a, b) => a.atMs - b.atMs).map(({ name, atMs }) => {
@@ -258,7 +270,7 @@ async function record(page) {
     assert.deepEqual(skipped, [], 'The mixer missed these expected recorded lines');
 }
 
-function check() {
+async function check() {
     const probe = JSON.parse(execFileSync('/opt/homebrew/bin/ffprobe',
         ['-v', 'error', '-show_entries', 'stream=codec_name,nb_frames,duration', '-of', 'json', movie], { encoding: 'utf8' }));
     const levels = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-i', movie, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
@@ -271,21 +283,7 @@ function check() {
     if (result.error) throw result.error;
     writeFileSync(join(output, 'shake.json'), result.stdout);
     console.log(result.stdout);
-    // Review the movie itself, including frames before and after camera changes.
-    // These contact sheets have no effect on the measured or delivered movie.
-    const { views, frame } = JSON.parse(readFileSync(join(output, 'film.json'), 'utf8'));
-    const samples = new Set([0, frame - 1]);
-    for (let i = 0; i < frame; i += 5 * fps) samples.add(i);
-    for (const v of views) for (const offset of [-2, 0, 2, fps]) {
-        const i = v.frame + offset;
-        if (i >= 0 && i < frame) samples.add(i);
-    }
-    const indices = [...samples].sort((a, b) => a - b);
-    save('review-frames.json', indices);
-    const select = indices.map(i => 'eq(n,' + i + ')').join('+');
-    execFileSync(ffmpeg, ['-v', 'error', '-n', '-i', movie, '-an', '-vf',
-        "select='" + select + "',scale=320:180,tile=4x5", '-fps_mode', 'vfr',
-        '-q:v', '2', join(output, 'review-%02d.jpg')]);
+    await review(output);
     if (result.status !== 0) throw Error(result.stderr || 'The film needs a steadier camera.');
 }
 
@@ -302,5 +300,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     } finally {
         await site.close();
     }
-    check();
+    await check();
 }

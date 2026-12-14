@@ -334,9 +334,13 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
         stage.gesture('idle');
     }
     async function searchReply() {
+        // Rafi is already writing on the east slate. Keep her and the three
+        // marks in shot through the question, even when resuming after the pull.
+        requested = 'wide';
         await once('4.12');
         replyAt = [...here()];
         await save('searchReply');
+        requested = '';
     }
     async function submit(kind: 'hopper' | 'pull', choice: number) {
         // Leave the selected bell and chalk visible through any save retry.
@@ -631,7 +635,9 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: A
     function desiredView() {
         const pos = here();
         if (!home()) {
-            if (hunt.crossing() && pos[0] > 24 && hunt.routeTime() > 0) return 'spring';
+            // The barrel starts rolling 480 ms before the hopper moves.
+            // Hold the pier view until the tracking shot starts in that same pose.
+            if (hunt.crossing() && pos[0] > 24) return hunt.routeTime() > 0 ? 'spring' : 'pier';
             if (pos[1] > 3.3 && distance(pos,trellis)<3.2 && readChildPose()?.grounded) return 'roof';
             if (distance(pos,barrel) < 1.85 && !read().finds.includes('hopper')) return 'pier';
             if (distance(pos,[0,0,-19]) < 3.6 && !collected(read(),'grass')) return 'grass';

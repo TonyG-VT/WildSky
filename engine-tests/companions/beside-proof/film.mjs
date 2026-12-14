@@ -63,7 +63,7 @@ function parseArgs(argv) {
 // Sources: each friend the roster names, from models.json; the boy from the game's own file.
 
 function git(args, opts = {}) {
-    const r = spawnSync('git', ['-C', REPO, ...args], { maxBuffer: 1 << 28, ...opts });
+    const r = spawnSync('git', ['--no-optional-locks', '-C', REPO, ...args], { maxBuffer: 1 << 28, ...opts });
     if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${String(r.stderr).trim().slice(0, 300)}`);
     return r.stdout;
 }
@@ -288,21 +288,31 @@ async function main() {
         if (!s.state.device?.isWebGPU) fail(`the device is ${s.state.device?.type}, not WebGPU`);
         report.setup = await run(s.page, 'setup', { ...staging, caption: true });
         const want = [['beside', true], ['inside', true], ['at-the-job', true], ['one-already-beside', false], ['at-most-one-on-the-road', false], ['friends-yield', false]];
-        report.setup.asked.forEach((a, k) => {
-            if (!want[k] || a.answer.reason !== want[k][0] || a.answer.ok !== want[k][1]) fail(`the rule answered "${a.what}" with ${a.answer.ok ? 'yes' : 'no'} (${a.answer.reason}); the proof expects ${want[k] ? want[k][0] : 'no such question'}`);
-        });
+        const { asked } = report.setup;
+        if (!Array.isArray(asked) || asked.length !== want.length) {
+            fail(`expected ${want.length} rule answers, got ${asked?.length ?? 'no list'}`);
+        } else {
+            want.forEach(([reason, ok], k) => {
+                const answer = asked[k]?.answer;
+                if (answer?.reason !== reason || answer.ok !== ok) fail(`rule answer ${k + 1}: expected ${reason} (${ok}), got ${JSON.stringify(answer)}`);
+            });
+        }
         if (report.setup.standIn !== true) fail('the roster read through the rule does not say stand_in: true');
         report.looks = await run(s.page, 'script', staging.looks);
 
         const cam = orbit(staging.film.keys, staging.film.fov);
         const N = Math.round(staging.film.seconds * FPS);
+        const margins = { left: Infinity, right: Infinity, top: Infinity, aboveCaption: Infinity };
+        function checkFrame({ postMarginsPx }) {
+            for (const edge of Object.keys(margins)) margins[edge] = Math.min(margins[edge], postMarginsPx[edge]);
+        }
         const base = o.stills ? path.join(o.out, 'stills') : o.out;
         fs.mkdirSync(base, { recursive: true });
         if (o.stills) {
             const at = new Set(staging.film.keys.map((k) => Math.min(N - 1, Math.round(k.at * FPS))));
             report.stills = [];
             for (let k = 0; k < N; k++) {
-                await run(s.page, 'step', { camera: cam(k / FPS) });
+                checkFrame(await run(s.page, 'step', { camera: cam(k / FPS) }));
                 if (at.has(k)) {
                     const file = path.join(base, `still-${String(k).padStart(3, '0')}-${(k / FPS).toFixed(2)}s.png`);
                     fs.writeFileSync(file, await s.page.screenshot({ type: 'png' }));
@@ -312,7 +322,7 @@ async function main() {
         } else {
             const file = path.join(o.out, 'one-beside.mp4');
             const film = new Film(s.page, file);
-            for (let k = 0; k < N; k++) await film.frame(cam(k / FPS));
+            for (let k = 0; k < N; k++) checkFrame(await film.frame(cam(k / FPS)));
             await film.finish();
             report.film = { file, frames: film.n, seconds: r3(film.n / FPS), probe: probe(file) };
             fs.writeFileSync(path.join(o.out, 'one-beside-camera.json'), JSON.stringify(film.poses));
@@ -339,6 +349,11 @@ async function main() {
             report.picture = { file: picture, ...pngSize(picture), T: st.T, blink: st.blink, camera: st.camera, looks: st.given };
             if (report.picture.width < 1920) fail(`the picture is ${report.picture.width} wide, under 1920`);
             if (st.blink.road !== 0 || st.blink.job !== 0) fail('no frame with both pairs of eyes open was found for the picture');
+        }
+
+        report.minPostMarginsPx = margins;
+        for (const [edge, px] of Object.entries(margins)) {
+            if (!Number.isFinite(px) || px <= 0) fail(`stand-in post outside the clear frame at ${edge} (${r3(px)} px)`);
         }
 
         // the page's own error log, and what the browser said

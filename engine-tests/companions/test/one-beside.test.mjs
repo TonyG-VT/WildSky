@@ -22,13 +22,13 @@ const MODULE_FILE = fileURLToPath(new URL('../../../src/companions/one-beside.mj
 const shipped = () => JSON.parse(readFileSync(ROSTER_FILE, 'utf8'));
 
 // A roster with made-up ids, so the rule's own tests name no real friend. The shipped file is read as well.
-function sample({ standIn = true } = {}) {
+function sample({ standIn = true, mill = 'friend-b' } = {}) {
     return {
         schema: ROSTER_SCHEMA,
         stand_in: standIn,
         periods: {
             'before-roost': { road: '', jobs: {} },
-            'after-roost': { road: 'friend-a', jobs: { mill: 'friend-b' } },
+            'after-roost': { road: 'friend-a', jobs: { mill } },
             'week-later': { road: '', jobs: {} },
         },
     };
@@ -181,6 +181,96 @@ test('a second id is accepted only inside a named job, and it does not become a 
     assert.equal(r.reason, 'this-job-names-no-second-friend');
 });
 
+test('asking for the job first never leaves the same friend active twice when the road opens', () => {
+    const b = besideIn('after-roost', sample({ mill: 'friend-a' }));
+    assert.equal(b.enterJob('mill').ok, true);
+    assert.equal(b.requestJob('friend-a').ok, true);
+    assert.deepEqual(b.jobFriends(), ['friend-a']);
+    assert.deepEqual(b.roadFollowers(), []);
+    assert.equal(b.requestRoad('friend-a').ok, true);
+    assert.deepEqual(b.roadFollowers(), ['friend-a']);
+    assert.deepEqual(b.jobFriends(), []);
+    assert.equal(b.job(), 'mill');
+    assert.equal(b.leaveRoad().ok, true);
+    assert.equal(b.isActive('friend-a'), false, 'leaving the road does not silently reassign the friend');
+    assert.equal(b.requestJob('friend-a').ok, true);
+    assert.deepEqual(b.jobFriends(), ['friend-a']);
+
+    // A different job friend must stay at work when the road friend is requested.
+    const pair = besideIn('after-roost');
+    pair.enterJob('mill');
+    assert.equal(pair.requestJob('friend-b').ok, true);
+    assert.equal(pair.requestRoad('friend-a').ok, true);
+    assert.deepEqual(pair.roadFollowers(), ['friend-a']);
+    assert.deepEqual(pair.jobFriends(), ['friend-b']);
+});
+
+test('a friend already on the road can work at the job without becoming a second friend', () => {
+    const b = besideIn('after-roost', sample({ mill: 'friend-a' }));
+    assert.equal(b.requestRoad('friend-a').ok, true);
+    assert.equal(b.enterJob('mill').ok, true);
+    const answer = b.requestJob('friend-a');
+    assert.equal(answer.ok, true);
+    assert.equal(answer.reason, 'the-road-friend-works-here');
+    assert.deepEqual(b.jobFriends(), []);
+    assert.equal(b.leaveJob().ok, true);
+    assert.deepEqual(b.roadFollowers(), ['friend-a']);
+});
+
+test('a job named constructor has no friend unless the roster explicitly names one', () => {
+    for (const period of ['before-roost', 'after-roost', 'week-later']) {
+        const b = besideIn(period, shipped());
+        const entered = b.enterJob('constructor');
+        assert.equal(entered.ok, true);
+        assert.equal(entered.second, null);
+        assert.deepEqual(JSON.parse(JSON.stringify(entered)), entered);
+        const request = b.requestJob('friend-b');
+        assert.equal(request.ok, false);
+        assert.equal(request.reason, 'this-job-names-no-second-friend');
+        assert.deepEqual(b.jobFriends(), []);
+    }
+    const data = sample();
+    data.periods['after-roost'].jobs.constructor = 'friend-b';
+    const b = besideIn('after-roost', data);
+    assert.equal(b.enterJob('constructor').second, 'friend-b');
+    assert.equal(b.requestJob('friend-b').ok, true);
+    assert.deepEqual(b.jobFriends(), ['friend-b']);
+});
+
+test('invalid job names and friend ids are refused without changing the active job or friends', () => {
+    const b = besideIn('after-roost');
+    const bad = ['', 'Bad Job', 'bad--id', null, undefined, 1, ['mill']];
+    const refused = (answer, reason) => {
+        assert.equal(answer.ok, false);
+        assert.equal(answer.reason, reason);
+    };
+    for (const id of bad) {
+        refused(b.enterJob(id), 'not-a-job-name');
+        refused(b.requestRoad(id), 'not-an-id');
+        assert.equal(b.job(), null);
+        assert.deepEqual(b.roadFollowers(), []);
+    }
+    assert.equal(b.enterJob('mill').ok, true);
+    for (const id of bad) {
+        refused(b.requestJob(id), 'not-an-id');
+        assert.deepEqual(b.jobFriends(), []);
+        assert.equal(b.job(), 'mill');
+    }
+});
+
+test('only zero travellers are allowed in a period with an empty road id', () => {
+    assert.equal(travelCountProblem(1), null, 'one fits the general limit');
+    for (const period of ['before-roost', 'week-later']) {
+        const b = besideIn(period, shipped());
+        assert.equal(b.requestTravelCount(0).ok, true);
+        const answer = b.requestTravelCount(1);
+        assert.equal(answer.ok, false);
+        assert.equal(answer.reason, 'nobody-on-the-road-in-this-period');
+        assert.deepEqual(b.roadFollowers(), []);
+    }
+    assert.equal(besideIn('after-roost').requestTravelCount(1).ok, true);
+});
+
 test('counts 3, 4 and 10 are rejected as travel mode', () => {
     const b = besideIn('after-roost');
     b.requestRoad('friend-a');
@@ -330,6 +420,53 @@ test('the failed-route edges: 8 m is not more than 8 m, ahead is not behind, hei
     }
 });
 
+const outOfView = (t) => ({ t, friend: [0, 0, -9], boy: [0, 0, 0], boyYawDeg: 0, onScreen: false });
+
+test('leaving and rejoining the road starts a fresh off-screen interval for the same friend', () => {
+    const b = besideIn('after-roost');
+    assert.equal(b.requestRoad('friend-a').ok, true);
+    assert.equal(b.observeRoute(outOfView(0)).failed, false);
+    assert.equal(b.observeRoute(outOfView(0.75)).failed, false);
+    assert.equal(b.leaveRoad().ok, true);
+    assert.equal(b.requestRoad('friend-a').ok, true);
+    assert.equal(b.observeRoute(outOfView(2)).outOfViewS, 0);
+    assert.equal(b.observeRoute(outOfView(3)).failed, false);
+    assert.deepEqual(b.routeFailures(), []);
+    assert.equal(b.observeRoute(outOfView(3.125)).record.since, 2);
+});
+
+test('switching the watched friend restarts the interval and preserves earlier records', () => {
+    const w = new RouteWatch();
+    const observe = (id, t) => w.observe({ id, ...outOfView(t) });
+    assert.equal(observe('friend-a', 0).failed, false);
+    assert.equal(observe('friend-b', 1.5).outOfViewS, 0);
+    assert.equal(observe('friend-b', 2.5).failed, false);
+    assert.equal(observe('friend-b', 2.625).failed, true);
+    assert.equal(observe('friend-a', 3).failed, false);
+    assert.equal(observe('friend-a', 4.125).failed, true);
+    assert.deepEqual(w.failures().map(({ id, since }) => [id, since]), [['friend-b', 1.5], ['friend-a', 3]]);
+});
+
+test('the route watch refuses missing or invalid friend ids before changing its timer', () => {
+    const w = new RouteWatch();
+    w.observe({ id: 'friend-a', ...outOfView(0) });
+    for (const id of [undefined, null, '', 'Bad Id', 1]) {
+        assert.throws(() => w.observe({ id, ...outOfView(2) }), /id/);
+    }
+    assert.deepEqual(w.failures(), []);
+    const { record } = w.observe({ id: 'friend-a', ...outOfView(1.125) });
+    assert.equal(record.since, 0);
+    assert.equal(JSON.parse(JSON.stringify(record)).id, 'friend-a');
+});
+
+test('a route observation always needs a finite time, even without a road friend', () => {
+    const b = besideIn('before-roost');
+    for (const t of [NaN, Infinity, -Infinity, undefined, '0']) {
+        assert.throws(() => b.observeRoute({ t }), /t must be/);
+    }
+    assert.deepEqual(b.observeRoute({ t: 0 }), { t: 0, watched: false, failed: false });
+});
+
 test('property: no sequence of requests puts two friends on the road, puts a job friend on it, accepts an act on the boy or changes stand_in', () => {
     const ids = ['friend-a', 'friend-b', 'friend-c'];
     const step = fc.oneof(
@@ -354,13 +491,15 @@ test('property: no sequence of requests puts two friends on the road, puts a job
     };
     const runs = Number(process.env.FC_RUNS) || 400;
     fc.assert(fc.property(fc.constantFrom('before-roost', 'after-roost', 'week-later'), fc.array(step, { maxLength: 60 }), (period, steps) => {
-        const roster = readRoster(sample());
+        const data = sample();
+        data.periods['after-roost'].jobs.bridge = 'friend-a';
+        const roster = readRoster(data);
         const named = roster.periods[period];
         const b = createBeside(roster, { period });
         for (const s of steps) {
             const r = apply(b, s);
             if (s.kind === 'act' && ACTS_ON_THE_BOY.includes(s.act)) assert.equal(r.ok, false);
-            if (s.kind === 'travel' && s.count > ROAD_LIMIT) assert.equal(r.ok, false);
+            if (s.kind === 'travel') assert.equal(r.ok, s.count === 0 || (s.count === 1 && named.road !== ''));
             const road = b.roadFollowers();
             assert.ok(road.length <= ROAD_LIMIT);
             for (const id of road) assert.equal(id, named.road, 'only the roster\'s road friend walks the road');

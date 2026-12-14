@@ -254,6 +254,24 @@ function post(spec) {
     return holder;
 }
 
+// The post, board and footing are scaled unit boxes. Check their actual corners after the camera moves.
+function postMarginsPx() {
+    const bottom = document.getElementById('caption').getBoundingClientRect().top || innerHeight;
+    const margins = { left: Infinity, right: Infinity, top: Infinity, aboveCaption: Infinity };
+    const sides = [-0.5, 0.5];
+    for (const box of cast.post.children) {
+        const transform = box.getWorldTransform();
+        for (const x of sides) for (const y of sides) for (const z of sides) {
+            const point = camera.camera.worldToScreen(transform.transformPoint(new pc.Vec3(x, y, z)));
+            margins.left = Math.min(margins.left, point.x);
+            margins.right = Math.min(margins.right, innerWidth - point.x);
+            margins.top = Math.min(margins.top, point.y);
+            margins.aboveCaption = Math.min(margins.aboveCaption, bottom - point.y);
+        }
+    }
+    return margins;
+}
+
 async function setup(spec) {
     const json = await getJson('/content/game/crew-roster.json');
     const roster = readRoster(json);
@@ -378,7 +396,7 @@ async function step({ camera: v } = {}) {
     if (v) view = { ...v };
     stepGame();
     await draw();
-    return { T: r4(T, 5), pose: poseNow() };
+    return { T: r4(T, 5), pose: poseNow(), postMarginsPx: postMarginsPx() };
 }
 
 function state() {

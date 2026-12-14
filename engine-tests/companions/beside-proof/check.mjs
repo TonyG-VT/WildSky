@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // The one-beside lane's checks in one command. Run from the repo root with Node 22:
 //
-//   PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH" node engine-tests/companions/beside-proof/check.mjs [--json FILE] [--base REF]
+//   PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH" node engine-tests/companions/beside-proof/check.mjs [--json FILE] [--base REF] [--keep]
 //
 // 1. tests:   node --test engine-tests/companions/test/one-beside.test.mjs. Every test passes; none is skipped,
 //             cancelled or left to do.
-// 2. mutants: the tests can fail. A scratch copy of the rule, the roster and the tests (outside the repo, deleted
-//             afterwards) passes as it is, and each planted fault below makes the tests fail.
+// 2. mutants: the tests can fail. A scratch copy of the rule, the roster and the tests (outside the repo, kept
+//             with --keep) passes as it is, and each planted fault below makes the tests fail.
 // 3. roster:  content/game/crew-roster.json still says stand_in: true.
 // 4. paths:   against the merge base with join/demo-1212 (or --base REF), plus anything staged, unstaged or
 //             untracked, the branch changes only this lane's paths, and never the follow lane's four files or
@@ -40,7 +40,7 @@ const FORBIDDEN = [
     'engine-tests/companions/test/follow-path.test.mjs',
     'src/game/morning/companion-settings.ts',
 ];
-// Each planted fault: the file, the exact text it replaces (found exactly once) and what it puts there.
+// Each fault gives the file, exact text, replacement and expected number of matches (one unless specified).
 const MUTANTS = [
     ['two friends on the road', RULE, 'export const ROAD_LIMIT = 1;', 'export const ROAD_LIMIT = 2;'],
     ['a second road friend while one is beside', RULE, "if (this.#road !== null) return this.#answer(request, false, 'one-already-beside');", ''],
@@ -57,13 +57,16 @@ const MUTANTS = [
     ['the route numbers are copied, not read', RULE, 'behindM: GEARLING_SETTINGS.rejoinDistance,', 'behindM: 9,'],
     ['the rule names a friend', RULE, '/** At most this many friends are on the road with the boy. */', '/** At most this many friends are on the road with the boy (the crawler). */'],
     ['the rule reads the flock list', RULE, "import { dirOf, distanceH, dot, sub } from './math.mjs';", "import { dirOf, distanceH, dot, sub } from './math.mjs';\nimport { FOLLOWERS } from './footprints.mjs';"],
+    ['B5: enterJob accepts invalid names', RULE, "if (!isId(name)) return this.#answer(request, false, 'not-a-job-name');", ''],
+    ['B6: leaving and rejoining the road keeps the old route timer', RULE, 'this.#watch.reset();', '', 2],
+    ['B7: the road friend becomes a second friend at the job', RULE, "if (id === this.#road) return this.#answer(request, true, 'the-road-friend-works-here');", ''],
 ];
 
 const args = process.argv.slice(2);
 const option = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const jsonOut = option('--json');
 const git = (...a) => {
-    const r = spawnSync('git', a, { cwd: REPO, encoding: 'utf8' });
+    const r = spawnSync('git', ['--no-optional-locks', ...a], { cwd: REPO, encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr.trim()}`);
     return r.stdout;
 };
@@ -78,27 +81,29 @@ function runTests(root) {
 function mutants() {
     const scratch = mkdtempSync(join(tmpdir(), 'beside-mutants-'));
     try {
-        for (const file of [RULE, 'src/companions/settings.mjs', 'src/companions/math.mjs', ROSTER, TEST]) {
+        // Include the flock list so the forbidden-import fault reaches the test instead of failing to load.
+        for (const file of [RULE, 'src/companions/settings.mjs', 'src/companions/math.mjs', 'src/companions/footprints.mjs', ROSTER, TEST]) {
             mkdirSync(dirname(join(scratch, file)), { recursive: true });
             cpSync(join(REPO, file), join(scratch, file));
         }
         symlinkSync(join(REPO, 'node_modules'), join(scratch, 'node_modules'), 'dir');
         const clean = runTests(scratch);
         const results = [];
-        for (const [name, file, find, replace] of MUTANTS) {
+        for (const [name, file, find, replace, expected = 1] of MUTANTS) {
             const path = join(scratch, file);
             const original = readFileSync(path, 'utf8');
             const found = original.split(find).length - 1;
-            if (found !== 1) { results.push({ name, applied: false, found }); continue; }
-            writeFileSync(path, original.replace(find, replace));
+            if (found !== expected) { results.push({ name, applied: false, found, expected }); continue; }
+            writeFileSync(path, original.replaceAll(find, replace));
             const r = runTests(scratch);
             writeFileSync(path, original);
-            results.push({ name, applied: true, testsFailed: r.exit !== 0, fail: r.fail, exit: r.exit });
+            const testsFailed = r.exit === 1 && r.tests === clean.tests && r.fail > 0;
+            results.push({ name, applied: true, found, testsFailed, fail: r.fail, exit: r.exit });
         }
         const ok = clean.exit === 0 && results.every((m) => m.applied && m.testsFailed);
         return { ok, scratch, cleanExit: clean.exit, cleanPass: clean.pass, killed: results.filter((m) => m.testsFailed).length, of: MUTANTS.length, results };
     } finally {
-        rmSync(scratch, { recursive: true, force: true });
+        if (!args.includes('--keep')) rmSync(scratch, { recursive: true, force: true });
     }
 }
 
@@ -125,7 +130,7 @@ function library() {
 let report;
 try {
     const tests = runTests(REPO);
-    tests.ok = tests.exit === 0 && tests.fail === 0 && tests.cancelled === 0 && tests.skipped === 0 && tests.todo === 0 && tests.pass === tests.tests && tests.pass >= 12;
+    tests.ok = tests.exit === 0 && tests.fail === 0 && tests.cancelled === 0 && tests.skipped === 0 && tests.todo === 0 && tests.pass === tests.tests && tests.pass >= 21;
     const planted = mutants();
     const roster = JSON.parse(readFileSync(join(REPO, ROSTER), 'utf8'));
     const flag = { ok: roster.stand_in === true, stand_in: roster.stand_in };
@@ -140,7 +145,7 @@ try {
 const mark = (ok) => (ok ? 'PASS' : 'FAIL');
 console.log(`${mark(report.tests.ok)}  tests: ${report.tests.pass} of ${report.tests.tests} passed, ${report.tests.fail} failed, ${report.tests.skipped} skipped (${TEST}, Node ${report.node})`);
 console.log(`${mark(report.mutants.ok)}  mutants: the clean copy ${report.mutants.cleanExit === 0 ? 'passes' : 'FAILS'}; ${report.mutants.killed} of ${report.mutants.of} planted faults make the tests fail`);
-for (const m of report.mutants.results) if (!m.applied || !m.testsFailed) console.log(`        not caught: ${m.name}${m.applied ? '' : ` (its text was found ${m.found} times, not once)`}`);
+for (const m of report.mutants.results) if (!m.applied || !m.testsFailed) console.log(`        not caught: ${m.name}${m.applied ? '' : ` (found ${m.found} matches, expected ${m.expected})`}`);
 console.log(`${mark(report.roster.ok)}  roster: stand_in is ${JSON.stringify(report.roster.stand_in)} (${ROSTER})`);
 console.log(`${mark(report.paths.ok)}  paths: ${report.paths.changed.length} changed since ${report.paths.base.slice(0, 12)}; follow files or companion-settings.ts touched: ${report.paths.forbidden.length ? report.paths.forbidden.join(', ') : 'none'}; outside the lane: ${report.paths.outside.length ? report.paths.outside.join(', ') : 'none'}`);
 console.log(`${mark(report.library.ok)}  library: ${report.library.said.split('\n').at(-1)} (exit ${report.library.exit})`);

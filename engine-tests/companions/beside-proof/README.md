@@ -11,21 +11,23 @@ Node 22 for every command: `PATH="$HOME/.local/share/fnm/aliases/default/bin:$PA
 ## Checks (no browser)
 
 ```
-node engine-tests/companions/beside-proof/check.mjs [--json FILE]
+node engine-tests/companions/beside-proof/check.mjs [--json FILE] [--keep]
 ```
 
-1. **tests**: `node --test engine-tests/companions/test/one-beside.test.mjs`. All 12 pass; none skipped. (vitest
-   only runs `test/**/*.test.ts` and `tools/game/test/**/*.test.ts`, so these run under Node's own test runner.)
-2. **mutants**: a scratch copy outside the repo passes as it is, and each of 15 planted faults makes the tests fail
-   (two friends on the road, a carry accepted, a failed route that brings the friend back, the rule clearing
-   `stand_in`, and so on: the list is in `check.mjs`).
-3. **roster**: `stand_in` is still `true`.
-4. **paths**: the branch changes only this lane's paths, and never the follow lane's four files or
-   `src/game/morning/companion-settings.ts`.
-5. **library**: the two camera parts copied here from the studio library (`library/`, recorded in
-   `library.lock.json`) still match the library (`library check`).
+1. **Tests.** Run `node --test engine-tests/companions/test/one-beside.test.mjs` for the 21 tests alone.
+   The game's Vitest configuration skips this file.
+2. **Planted faults.** The runner tries a clean copy and 18 altered copies in a temporary directory. Each fault
+   must cause a test failure with the full test count. The last three remove job name validation, both road
+   timer resets, and the check for a road friend already working at a job. Use `--keep` to retain the scratch
+   directory under `TMPDIR`. The JSON report gives its path.
+3. **Roster.** The file still says `stand_in: true`.
+4. **Paths.** All changes stay inside the lane. The four follow files and `companion-settings.ts` stay untouched.
+5. **Library.** Both camera modules match their entries in `library.lock.json`.
 
-Exit 0 when all five pass.
+The runner exits 0 when all five checks pass. A period with an empty road id allows only zero travellers.
+If the roster assigns the same friend to a job and the road, either request order counts that friend once
+on the road. Leaving the road requires a new request to activate that friend again. Leaving, switching ids
+or rewinding the clock starts a fresh interval for the route watch and preserves recorded failures.
 
 ## Film and picture (headless Chromium, WebGPU)
 
@@ -46,7 +48,9 @@ node engine-tests/companions/beside-proof/film.mjs --out DIR [--stills] [--boy F
 
 It fails (exit 1) on any page or console error, any request to another address or for a missing file, a device
 that isn't WebGPU, an answer from the rule other than the six it expects, a roster without `stand_in: true`, a
-shake verdict other than PASS on either copy, or a picture under 1920 wide. Exit 2 when it couldn't start.
+shake verdict other than PASS on either copy, or a picture under 1920 wide. Each frame must also keep the
+post, board and footing inside the frame above the caption. `film.json` records their smallest margins in
+`minPostMarginsPx`. Exit 2 when it couldn't start.
 
 What the page does (`page/main.js`): it reads the roster through the rule for the period in `staging.json`
 (`after-roost`), asks the rule for the road friend, opens the named job (`mill`), asks for its second friend, and

@@ -18,8 +18,8 @@
     "seconds": 12,
     "fov": 35,
     "keys": [
-      { "at": 0, "target": [0.42, 0.42, 0.05], "yaw": 10, "pitch": 10, "distance": 3.0 },
-      { "at": 1.2, "target": [0.42, 0.42, 0.05], "yaw": 10, "pitch": 10, "distance": 3.0 },
+      { "at": 0, "target": [0.42, 0.42, 0.05], "yaw": 10, "pitch": 10, "distance": 3.5 },
+      { "at": 1.2, "target": [0.42, 0.42, 0.05], "yaw": 10, "pitch": 10, "distance": 3.5 },
       { "at": 9.0, "target": [-0.55, 0.3, -0.6], "yaw": 12, "pitch": 13, "distance": 5.0 },
       { "at": 12.0, "target": [-0.55, 0.3, -0.6], "yaw": 12, "pitch": 13, "distance": 5.0 }
     ]

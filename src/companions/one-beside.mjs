@@ -119,6 +119,7 @@ export function travelCountProblem(count) {
  * one failure. It returns no position and moves nothing.
  */
 export class RouteWatch {
+    #id = null;
     #outSince = null;
     #recorded = false;
     #lastT = null;
@@ -126,15 +127,17 @@ export class RouteWatch {
 
     /**
      * One observation at game time `t` (seconds): the friend's and the boy's positions ([x, y, z], metres, y up),
-     * the way the boy faces (`boyYawDeg`, 0 along +Z) and whether the friend is on screen. A time earlier than the
-     * last one (a rewind) starts the watch again.
+     * the way the boy faces (`boyYawDeg`, 0 along +Z) and whether the friend is on screen. A different friend
+     * or a time earlier than the last one (a rewind) starts the watch again.
      */
     observe({ t, id, friend, boy, boyYawDeg, onScreen }) {
         if (!Number.isFinite(t)) throw new Error('RouteWatch.observe: t must be a number of seconds');
+        if (!isId(id)) throw new Error('RouteWatch.observe: id must be a friend id');
         if (!isPoint(friend) || !isPoint(boy)) throw new Error('RouteWatch.observe: friend and boy must be [x, y, z]');
         if (!Number.isFinite(boyYawDeg)) throw new Error('RouteWatch.observe: boyYawDeg must be a number of degrees');
         if (typeof onScreen !== 'boolean') throw new Error('RouteWatch.observe: onScreen must be true or false');
-        if (this.#lastT !== null && t < this.#lastT) this.reset();
+        if (id !== this.#id || (this.#lastT !== null && t < this.#lastT)) this.reset();
+        this.#id = id;
         this.#lastT = t;
         const distanceM = distanceH(friend, boy);
         const behind = dot(sub(friend, boy), dirOf(boyYawDeg)) < 0;
@@ -162,6 +165,7 @@ export class RouteWatch {
 
     /** Forgets the open episode (not the failures already recorded). */
     reset() {
+        this.#id = null;
         this.#outSince = null;
         this.#recorded = false;
         this.#lastT = null;
@@ -250,6 +254,8 @@ export class Beside {
         if (this.#road !== null) return this.#answer(request, false, 'one-already-beside');
         if (this.roadId === '') return this.#answer(request, false, 'nobody-on-the-road-in-this-period');
         if (id !== this.roadId) return this.#answer(request, false, 'not-the-road-friend');
+        // A job may have activated this same friend first. Count it only on the road now.
+        if (this.#second === id) this.#second = null;
         this.#road = id;
         this.#watch.reset();
         return this.#answer(request, true, 'beside');
@@ -264,6 +270,11 @@ export class Beside {
         return this.#answer(request, true, 'left-the-road');
     }
 
+    #jobFriend(name) {
+        const jobs = this.#roster.periods[this.#period].jobs;
+        return Object.hasOwn(jobs, name) ? jobs[name] : null;
+    }
+
     /** The boy enters a named job. The roster says whether a second friend is active there. */
     enterJob(name) {
         const request = { kind: 'enter-job', job: name };
@@ -271,7 +282,7 @@ export class Beside {
         if (this.#job === name) return this.#answer(request, true, 'already-inside');
         if (this.#job !== null) return this.#answer(request, false, 'inside-another-job');
         this.#job = name;
-        return this.#answer(request, true, 'inside', { second: this.#roster.periods[this.#period].jobs[name] ?? null });
+        return this.#answer(request, true, 'inside', { second: this.#jobFriend(name) });
     }
 
     /** The boy leaves the job. Its second friend is no longer active, and it does not join the road. */
@@ -288,8 +299,8 @@ export class Beside {
         const request = { kind: 'job', id, job: this.#job };
         if (!isId(id)) return this.#answer(request, false, 'not-an-id');
         if (this.#job === null) return this.#answer(request, false, 'not-inside-a-named-job');
-        const named = this.#roster.periods[this.#period].jobs[this.#job];
-        if (named === undefined) return this.#answer(request, false, 'this-job-names-no-second-friend');
+        const named = this.#jobFriend(this.#job);
+        if (named === null) return this.#answer(request, false, 'this-job-names-no-second-friend');
         if (id !== named) return this.#answer(request, false, 'not-this-jobs-friend');
         // The roster may name the road friend for the job too. Then nobody new is active: no second identity.
         if (id === this.#road) return this.#answer(request, true, 'the-road-friend-works-here');
@@ -297,11 +308,12 @@ export class Beside {
         return this.#answer(request, true, 'at-the-job');
     }
 
-    /** Asks for a travel mode of `count` friends on the road. Only 0 or 1 fits the rule. Changes nobody's place. */
+    /** Zero always fits. One requires a road id in this period. Changes nobody's place. */
     requestTravelCount(count) {
         const request = { kind: 'travel-count', count };
         const problem = travelCountProblem(count);
         if (problem) return this.#answer(request, false, problem);
+        if (count === 1 && this.roadId === '') return this.#answer(request, false, 'nobody-on-the-road-in-this-period');
         return this.#answer(request, true, count === 0 ? 'nobody-on-the-road' : 'one-on-the-road');
     }
 
@@ -318,7 +330,10 @@ export class Beside {
      * route to watch. A failed route is recorded and returned. The friend stays where it is and stays beside him.
      */
     observeRoute({ t, friend, boy, boyYawDeg, onScreen }) {
-        if (this.#road === null) return Object.freeze({ t, watched: false, failed: false });
+        if (this.#road === null) {
+            if (!Number.isFinite(t)) throw new Error('Beside.observeRoute: t must be a number of seconds');
+            return Object.freeze({ t, watched: false, failed: false });
+        }
         return Object.freeze({ watched: true, ...this.#watch.observe({ t, id: this.#road, friend, boy, boyYawDeg, onScreen }) });
     }
 

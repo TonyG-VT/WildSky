@@ -1,0 +1,135 @@
+/* Cream paper and a brass edge like the shell's menu. The speaker owns the
+   caption while the bottom corners stay free for a thumb and Jump. */
+.aw-caption.ferry-caption {
+    left: var(--ferry-x, 50vw);
+    top: var(--ferry-y, 12vh);
+    bottom: auto;
+    max-width: min(39em, 60vw);
+    transform: translateX(-50%);
+    transition: opacity 120ms ease;
+    font-size: clamp(17px, 1.55vw, 28px);
+    filter: drop-shadow(0 5px 8px #18243530);
+}
+.aw-caption.ferry-caption[data-big="true"] { max-width: min(48em, 68vw); }
+.aw-caption.ferry-caption .aw-caption-text {
+    font-size: calc(1em * var(--aw-caption-scale));
+    word-spacing: normal;
+}
+.ferry-caption .aw-caption-body { padding: 0.52em 0.86em; }
+.ferry-caption .aw-caption-rim { border-radius: 0.9em; }
+.ferry-caption.ferry-anchored::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    bottom: -7px;
+    left: var(--ferry-tail, 50%);
+    background: var(--aw-cream-shade);
+    border: solid var(--aw-brass-mid);
+    border-width: 0 3px 3px 0;
+    transform: translateX(-50%) rotate(45deg);
+}
+.ferry-caption[data-speaker="gale"] .aw-caption-text:not(:has(.aw-caption-who))::before {
+    content: "Gale  ";
+    color: #805220;
+    font-weight: 800;
+    white-space: pre;
+}
+.ferry-caption.ferry-named[data-speaker="tassel"] .aw-caption-text:not(:has(.aw-caption-who))::before {
+    content: "Tassel  ";
+    color: #24616d;
+    font-weight: 800;
+    white-space: pre;
+}
+.ferry-caption:not(.ferry-named)[data-speaker="tassel"] .aw-caption-who { display: none; }
+.ferry-choices, .ferry-controls, .ferry-ask {
+    position: fixed;
+    z-index: 26;
+    font-family: system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.ferry-choices[hidden], .ferry-controls[hidden], .ferry-ask[hidden] { display: none; }
+.ferry-choices {
+    left: 50%;
+    bottom: max(5vh, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(2cm, 1fr));
+    gap: clamp(8px, 1.2vw, 18px);
+    width: min(56vw, 820px);
+}
+.ferry-choices[data-kind="name"] { width: min(50vw, 550px); }
+.ferry-choices:has(:only-child.ferry-card) { width: auto; grid-template-columns: 9em; }
+.ferry-card, .ferry-ask {
+    touch-action: manipulation;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border: 3px solid #bf914d;
+    background: linear-gradient(#fffbeb, #f2e2be);
+    box-shadow: inset 0 0 0 2px #fff6d9, 0 4px 0 #865227, 0 9px 18px #301c124f;
+    color: #352619;
+    font-size: clamp(18px, 1.5vw, 26px);
+    font-weight: 720;
+    font-family: inherit;
+    text-align: center;
+    line-height: 1.16;
+    text-wrap: balance;
+    border-radius: 18px;
+    min-height: 2cm;
+    padding: 0.55em;
+}
+.ferry-card { flex-direction: column; gap: 5px; }
+.ferry-card:hover, .ferry-ask:hover { background: #fff8dd; }
+.ferry-card:focus-visible, .ferry-ask:focus-visible { outline: 4px solid #6acdea; outline-offset: 5px; }
+.ferry-card[data-armed], .ferry-ask[data-armed] {
+    background: linear-gradient(#fff4b4, #ffd36d);
+    border-color: #845328;
+    outline: 3px solid #ffec9d;
+    outline-offset: 3px;
+}
+.ferry-card:disabled { cursor: default; opacity: 1; }
+.ferry-reply-picture { width: 1.7em; height: 1.7em; }
+.ferry-controls {
+    text-align: center;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(5vh, env(safe-area-inset-bottom));
+    width: min(52vw, 650px);
+    box-sizing: border-box;
+    padding: 0.55em 1.2em;
+    border-radius: 16px;
+    border: 1px solid #ffedc87a;
+    background: #15293edb;
+    color: #fff7da;
+    pointer-events: none;
+    font-size: clamp(15px, 1.12vw, 20px);
+    font-weight: 560;
+    line-height: 1.35;
+    text-wrap: balance;
+}
+.ferry-controls p { margin: 0; }
+.ferry-controls p + p { margin-top: 0.25em; }
+.ferry-choices:not([hidden]) + .ferry-controls { display: none; }
+.ferry-ask {
+    top: max(18px, env(safe-area-inset-top));
+    left: max(18px, env(safe-area-inset-left));
+    flex-direction: column;
+    font: 750 15px/1.2 system-ui, -apple-system, sans-serif;
+    padding: 6px 9px 8px;
+    background: radial-gradient(circle at 42% 40%, #3b8290, #142d3e);
+    color: #fff5da;
+    border-color: #f4d58a;
+    box-shadow: 0 0 26px #fff29cac, inset 0 0 0 2px #665231;
+}
+.ferry-ask:hover, .ferry-ask[data-armed] { background: #2d626b; }
+.ferry-knot { width: 3.5em; height: 3.5em; }
+@media (max-width: 750px) {
+    .ferry-choices { width: 65vw; bottom: 22vh; }
+    .ferry-choices[data-kind="name"] { width: 73vw; }
+    .ferry-controls { bottom: 23vh; width: 72vw; }
+    .ferry-card { font-size: 16px; }
+}

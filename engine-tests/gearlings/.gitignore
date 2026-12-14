@@ -1,0 +1,7 @@
+# The library copies are big binaries: setup.sh copies them again with library use (the lock records them).
+library/
+# Results, pictures and films of each run.
+out/
+# The digger's plain copy with clips (9.8 MB) is rebuilt by tools/art/gearling-crew/digger.py and write_clips.mjs
+# (README.md there); the page's --copy plain reads it locally. The web and lite copies are the game files.
+models/digger/digger.plain.glb

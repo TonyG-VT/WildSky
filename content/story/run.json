@@ -73,8 +73,8 @@
       "heading": "Part 7. Plum's bakery again: the beads come down",
       "ready": false,
       "spot": {
-        "name": "bakery.oven-front",
-        "pos": [-26.8, 0.15, 2.6],
+        "name": "bakery.shop-front",
+        "pos": [-18.2, 0.03, 3.95],
         "yaw": -90,
         "radius": 3
       }

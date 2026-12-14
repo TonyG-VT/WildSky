@@ -1,8 +1,8 @@
 /**
  * Story run in headless Chromium (WebGPU):
  * - Opens with ?standins=1 from the title screen, clicks Start, and plays every part in
- *   content/story/run.json order through stand-ins, both real morning places (mill-1 -> mill-morning,
- *   bea-1 -> bea-weights), and both time-passage cards ("The next day", "A week later") with captions,
+ *   content/story/run.json order through the installed scenes, remaining stand-ins, and
+ *   both time-passage cards ("The next day", "A week later") with captions,
  *   to the ending and back to the title.
  * - Quits to the title in the middle (at roost), reloads the page, clicks Keep playing, and verifies
  *   roost reopens with resumed=true.
@@ -11,6 +11,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import type { Page } from 'playwright';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseRunManifest, type RunState } from '../../src/core/story-run.ts';
 import { builtPage, game, type BuiltPage } from './built-page.ts';
@@ -29,6 +30,65 @@ afterEach(async () => {
     await site?.close();
 });
 
+// The runner publishes the new id before the island and its controls have loaded.
+async function waitForPart(page: Page, id: string) {
+    await page.waitForFunction(expected => {
+        const state = (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state();
+        return state.current === expected && !state.busy;
+    }, id, { timeout: 60_000 });
+}
+
+async function expectFerry(page: Page) {
+    await waitForPart(page, 'ferry');
+    expect(await game(page, 'g => g.place()')).toBe('part.ferry');
+    if (await game(page, 'g => !!g.ferry')) {
+        expect(await game(page, 'g => g.ferry.read()')).toBeTruthy();
+        await page.locator('.ferry-ui').waitFor({ state: 'attached' });
+    } else {
+        await page.locator('.aw-standin[data-part="ferry"]').waitFor();
+    }
+}
+
+async function expectResumedRoost(page: Page) {
+    expect(await game(page, 'g => g.run.state().resumed')).toBe(true);
+    if (await game(page, 'g => !!g.roost')) {
+        expect(await game(page, 'g => g.place()')).toBe('part.island');
+        expect(await game(page, 'g => g.roost.read()')).toBeTruthy();
+        await page.locator('.rs-controls').waitFor({ state: 'attached' });
+    } else {
+        expect(await page.locator('.aw-standin[data-part="roost"][data-resumed="true"]').isVisible()).toBe(true);
+    }
+}
+
+async function expectMill(page: Page) {
+    if (await game(page, 'g => !!g.mill')) {
+        expect(await game(page, 'g => g.place()')).toBe('part.island');
+        // The close work view hides the map.
+        await page.locator('.mill-work[data-phase="guess"]').waitFor({ state: 'attached' });
+        expect(await game(page, 'g => g.mill.read().state.phase')).toBe('guess');
+    } else {
+        expect(await game(page, 'g => g.place()')).toBe('mill-morning');
+        await page.locator('.aw-small-map').waitFor({ timeout: 30_000 });
+        expect(await page.locator('.morning-ui[data-round="rack-show"]').isVisible()).toBe(true);
+    }
+}
+
+async function answerRafi(page: Page) {
+    // The accelerated game clock plays Rafi's five lines before offering the replies.
+    const reply = page.locator('.aw-wayin-reply[data-choice="help"]');
+    await reply.waitFor({ timeout: 60_000 });
+    expect(await page.locator('.aw-wayin-reply').count()).toBe(3);
+    expect(await game(page, 'g => g.wayIn.state().repliesOpen')).toBe(true);
+    await reply.click();
+    expect(await reply.getAttribute('data-armed')).toBe('true');
+    expect(await game(page, 'g => g.wayIn.state().save.bankReply')).toEqual({ status: 'open', choice: null });
+    await reply.click();
+    await waitForPart(page, 'town');
+    expect(await game(page, "async g => (await g.save.stored()).sections['way-in']")).toMatchObject({
+        bankReply: { status: 'answered', choice: 'help' }, heardRafiAnswer: true, rafiFinished: true
+    });
+}
+
 describe('the story run in Chromium', () => {
     it('plays from the title through all 18 parts in order (including Quit + reload + Keep playing, mill-1, bea-1, and both cards) and returns to the title', async () => {
         const page = await site.open('?standins=1&speed=8');
@@ -39,22 +99,22 @@ describe('the story run in Chromium', () => {
         const device = await g<{ isWebGPU: boolean }>('(g) => g.device()');
         expect(device.isWebGPU).toBe(true);
         expect(await g('(g) => g.place()')).toBe('start');
-        expect(await g('(g) => g.start.state().mode')).toBe('new');
+        expect(await g('(g) => g.start.state().mode')).toBe('start');
         expect(await page.textContent('.aw-start-go .aw-start-word')).toBe('Start');
         expect(await page.isVisible('.aw-start-new')).toBe(false);
 
         // Start a new game from the title screen.
         await page.click('.aw-start-go');
 
-        const visited: string[] = [];
+        await expectFerry(page);
+        expect(await g('g => g.save.read().look')).toBe('look-1');
+        expect(await page.locator('.aw-standin[data-part="pick"]').count()).toBe(0);
+        const visited = await g<string[]>('g => g.run.state().done');
+        expect(visited).toEqual(['pick']);
         let testedQuitAndReload = false;
 
-        for (const spec of manifest.parts) {
-            await page.waitForFunction(
-                (expectedId) => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === expectedId,
-                spec.id,
-                { timeout: 30_000 }
-            );
+        for (const spec of manifest.parts.slice(1)) {
+            await waitForPart(page, spec.id);
             visited.push(spec.id);
 
             if (spec.id === 'roost' && !testedQuitAndReload) {
@@ -65,7 +125,10 @@ describe('the story run in Chromium', () => {
                 await page.keyboard.press('Escape');
                 await page.click('.aw-menu-quit');
                 await page.waitForFunction(
-                    () => (window as unknown as { __game: { place(): string } }).__game.place() === 'start',
+                    () => {
+                        const g = (window as any).__game;
+                        return g.place() === 'start' && !g.run.state().busy && g.run.state().current === null;
+                    },
                     undefined,
                     { timeout: 15_000 }
                 );
@@ -83,19 +146,23 @@ describe('the story run in Chromium', () => {
                 expect(await g('(g) => g.start.state().mode')).toBe('continue');
                 expect(await page.textContent('.aw-start-go .aw-start-word')).toBe('Keep playing');
                 await page.click('.aw-start-go');
-                await page.waitForFunction(
-                    () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'roost',
-                    undefined,
-                    { timeout: 15_000 }
-                );
-                expect(await g<boolean>('(g) => g.run.state().resumed')).toBe(true);
-                expect(await page.getAttribute('.aw-standin[data-part="roost"]', 'data-resumed')).toBe('true');
+                await waitForPart(page, 'roost');
+                await expectResumedRoost(page);
+                if (await g('g => !!g.roost')) {
+                    // The spine bot plays the full hunt. Check that the first choice is available here.
+                    await page.locator('.rs-controls [data-roost="pad.1"]').waitFor({ timeout: 60_000 });
+                    expect(await g('g => g.roost.read().phase')).toBe('count');
+                    await g('g => g.run.finish()');
+                    continue;
+                }
             }
 
-            if (spec.id === 'way-in' || spec.id === 'town') {
+            if (spec.id === 'ferry' && await g('g => !!g.ferry')) {
+                // A joined deck can replace the test card. expectFerry has checked the live controls.
+                await g('g => g.run.finish()');
+            } else if (spec.id === 'way-in' || spec.id === 'town') {
                 // The separate spine bot drives both full walks. Here we check the two arrivals
                 // and ensure the entire longer script remains available for the other lanes.
-                await page.waitForFunction(() => !(window as any).__game.run.state().busy);
                 const next = await g<{ id: string; pos: number[] }>('g => g.morning.read().nextPlace');
                 expect(next.id).toBe(spec.id === 'way-in' ? 'town' : 'roost');
                 await page.evaluate((pos) => {
@@ -103,14 +170,30 @@ describe('the story run in Chromium', () => {
                     g.morning.place(pos, -90);
                     g.advance(200);
                 }, next.pos);
-                if (spec.id === 'way-in') await page.click('.aw-standin[data-part="way-in"] .aw-standin-next');
+                if (spec.id === 'way-in') {
+                    if (await g('g => !!g.wayIn')) await answerRafi(page);
+                    else await page.click('.aw-standin[data-part="way-in"] .aw-standin-next');
+                }
+            } else if (spec.id === 'bakery-1' && await g('g => !!g.bakery1')) {
+                expect(await g('g => g.place()')).toBe('part.island');
+                const shop = await g<{ id: string; pos: number[] }>('g => g.morning.read().nextPlace');
+                expect(shop.id).toBe('bakery-1');
+                await page.evaluate(pos => (window as any).__game.morning.place(pos, -90), shop.pos);
+                // Use the same arrival checks as the full walk, without driving the long hill here.
+                await page.waitForFunction(() => {
+                    const g = (window as any).__game, b = g.bakery1.state();
+                    return b.heard.includes('plum.after.01') && !b.speaking && g.morning.read().nextPlace?.id === 'mill-1';
+                });
+                await g('g => g.morning.place([-75, g.morning.ground(-75, -32.7).y, -32.7], -128)');
+                await page.waitForFunction(() => {
+                    const b = (window as any).__game.bakery1.state();
+                    return b.sailPinned && b.heard.includes('mara.after.01') && !b.speaking;
+                });
+                await g('g => g.morning.place([-95.2, g.morning.ground(-95.2, -48).y, -48], 90)');
+                await waitForPart(page, 'mill-1');
+                expect(await g("g => g.save.read().sections['bakery-1'].stage")).toBe('done');
             } else if (spec.id === 'mill-1') {
-                await page.waitForFunction(
-                    () => (window as unknown as { __game: { place(): string } }).__game.place() === 'mill-morning',
-                    undefined,
-                    { timeout: 60_000 }
-                );
-                await page.locator('.aw-small-map').waitFor({ timeout: 30_000 });
+                await expectMill(page);
                 await g('(g) => g.waitFrames(3)');
                 await g('(g) => g.run.finish()');
             } else if (spec.id === 'bea-1') {
@@ -160,11 +243,9 @@ describe('the story run in Chromium', () => {
         const page = await site.open('?save=memory&part=mill-1');
         const g = <T>(fn: string): Promise<T> => game<T>(page, fn);
 
-        expect(await g('(g) => g.place()')).toBe('mill-morning');
+        await expectMill(page);
         expect(await g<string | null>('(g) => g.run.state().current')).toBe('mill-1');
         expect(await g<boolean>('(g) => g.run.state().standins')).toBe(false);
-        await page.locator('.aw-small-map').waitFor({ timeout: 30_000 });
-
         await g("(g) => g.run.jump('bea-1')");
         expect(await g('(g) => g.place()')).toBe('bea-weights');
         expect(await g<string | null>('(g) => g.run.state().current')).toBe('bea-1');
@@ -177,7 +258,7 @@ describe('the story run in Chromium', () => {
         await page.close();
     }, 120_000);
 
-    it('resumes town, the roost card and Mara on reload, and asks before a new game', async () => {
+    it('resumes town, the roost and Mara on reload, and asks before a new game', async () => {
         const page = await site.open('?seed=41');
         const g = <T>(fn: string) => game<T>(page, fn);
         const player = await g<string>('g => g.save.read().player');
@@ -192,11 +273,11 @@ describe('the story run in Chromium', () => {
             if (id === 'town') {
                 expect(await g('g => g.morning.read().nextPlace.id')).toBe('roost');
                 expect(await g("g => g.save.read().sections['mill-morning']")).toBeUndefined();
+                expect(await g("g => g.save.read().sections['mill-1']")).toBeUndefined();
             } else if (id === 'roost') {
-                expect(await page.locator('.aw-standin[data-part="roost"][data-resumed="true"]').isVisible()).toBe(true);
+                await expectResumedRoost(page);
             } else {
-                expect(await g('g => g.place()')).toBe('mill-morning');
-                expect(await page.locator('.morning-ui[data-round="rack-show"]').isVisible()).toBe(true);
+                await expectMill(page);
             }
             expect(await g('g => g.errors')).toEqual([]);
         }
@@ -208,9 +289,9 @@ describe('the story run in Chromium', () => {
         expect(await g('g => g.run.state().saved')).toBe('mill-1');
         await page.click('.aw-start-new');
         await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
-        await page.locator('.aw-standin[data-part="pick"]').waitFor();
+        await expectFerry(page);
         expect(await g('g => g.save.read().player')).not.toBe(player);
-        expect(await g('g => g.run.state().done')).toEqual([]);
+        expect(await g('g => g.run.state().done')).toEqual(['pick']);
         // Starting over from the end resets the run before the old screen leaves.
         // Its previous completion must never carry into the new player's save.
         await g("g => g.run.jump('mill-1')");
@@ -220,11 +301,12 @@ describe('the story run in Chromium', () => {
         expect(await g('async g => (await g.save.stored()).ended')).toBe(true);
         await page.locator('.aw-ending').getByText('Start over').click();
         await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
-        await page.locator('.aw-standin[data-part="pick"]').waitFor();
+        await expectFerry(page);
         await g('g => g.save.settled()');
         expect(await g('async g => g.save.stored()')).toMatchObject({
-            look: 'look-1', ended: false, docked: false, sections: { run: { current: 'pick', done: [] } }
+            look: 'look-1', ended: false, docked: false, sections: { run: { current: 'ferry', done: ['pick'] } }
         });
+        expect(await g("async g => (await g.save.stored()).sections['mill-1']")).toBeUndefined();
         expect(await g('g => g.errors')).toEqual([]);
         expect([...site.pageErrors, ...site.missing, ...site.outside]).toEqual([]);
     });
@@ -243,30 +325,27 @@ describe('the story run in Chromium', () => {
         let reloads = 0;
         page.on('load', () => { reloads++; });
 
-        // 1. Failed save on a stand-in part -> notice shows Try again, survives unrelated write, Try again advances without reload.
+        // 1. Failed ferry handoff -> notice shows Try again, survives unrelated write, Try again advances without reload.
         await page.click('.aw-start-go');
-        await page.waitForFunction(
-            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'pick',
-            undefined,
-            { timeout: 15_000 }
-        );
+        await expectFerry(page);
         await g('(g) => g.save.settled()');
         await page.evaluate('window.__failPuts = 1');
-        await page.click('.aw-standin[data-part="pick"] .aw-standin-next');
+        if (await g('g => !!g.ferry')) await g('g => g.run.finish()');
+        else await page.click('.aw-standin[data-part="ferry"] .aw-standin-next');
         await page.waitForSelector('.aw-save-notice', { state: 'visible', timeout: 10_000 });
         expect(await page.isVisible('.aw-save-notice-again')).toBe(true);
-        expect(await g<string | null>('(g) => g.run.state().current')).toBe('pick');
+        expect(await g<string | null>('(g) => g.run.state().current')).toBe('ferry');
 
         // An unrelated section write must NOT clear the notice or advance the story.
         await g('(g) => g.save.write({ sections: { practice: { n: 1 } } })');
         expect(await page.isVisible('.aw-save-notice')).toBe(true);
         expect(await page.isVisible('.aw-save-notice-again')).toBe(true);
-        expect(await g<string | null>('(g) => g.run.state().current')).toBe('pick');
+        expect(await g<string | null>('(g) => g.run.state().current')).toBe('ferry');
 
-        // Clicking Try again moves once to ferry without reloading the page and hides the notice.
+        // Clicking Try again moves once to way-in without reloading the page and hides the notice.
         await page.click('.aw-save-notice-again');
         await page.waitForFunction(
-            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'ferry',
+            () => (window as unknown as { __game: { run: { state(): RunState } } }).__game.run.state().current === 'way-in',
             undefined,
             { timeout: 15_000 }
         );

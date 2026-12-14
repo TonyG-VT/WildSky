@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { existsSync, readFileSync, createReadStream } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
@@ -71,6 +72,10 @@ displays('map-room', 'aw-haven-map-room', 2048);
 sidecar('aw-haven-square-v16', 'square-v38-walk.json');
 displays('bakery', 'aw-haven-bakery-v6');
 displays('wayIn', 'aw-haven-way-in');
+// These two models are already web-ready. Stage.initDecoders handles both
+// meshopt and KTX2 with the local static Basis worker.
+assets.set('roost.glb', () => resolve(grey, '../../art/3d/roost/roost-high.glb'));
+assets.set('roost-low.glb', () => resolve(grey, '../../art/3d/roost/roost-low.glb'));
 sidecar(houses, 'path-lamp-v37.bin', 'path-lamp-v37.glb');
 sidecar(houses, 'path-lamp-seats.json');
 for (const entry of lock.entries[plants].files) {
@@ -106,6 +111,10 @@ function grassData() {
     };
     return JSON.stringify({ colours: read('grass-colours.json'), porches: read('porches-v19.json') });
 }
+// A web host sends model files as they are, so the build packs them; the page unpacks them (src/stage/download.ts).
+// The two characters' files stay plain: packing saves little there, and checks open them straight from dist/.
+const plain = ['child.glb', 'tassel.glb'];
+const packed = (bytes) => promisify(gzip)(bytes, { level: 9 });
 export function morningAssets() {
     // Each bake has its own Bullet heap. Share the result between visits
     // on a dev server, and regenerate both tiers on every production build.
@@ -151,7 +160,7 @@ export function morningAssets() {
                 }
             });
         },
-        async generateBundle() {
+        async generateBundle(_, bundle) {
             // A standalone loading page has no movement world to query.
             if ([...this.getModuleIds()].some(id => id.endsWith('/game/morning/movement-world.ts'))) {
                 await Promise.all(['high', 'low'].map(async tier => {
@@ -160,8 +169,12 @@ export function morningAssets() {
                 }));
             }
             this.emitFile({ type: 'asset', fileName: 'morning-assets/grass.json', source: grassData() });
-            for (const [name, file] of assets)
-                this.emitFile({ type: 'asset', fileName: 'morning-assets/' + name, source: readFileSync(await file()) });
+            await Promise.all([...assets].map(async ([name, file]) => {
+                const bytes = readFileSync(await file());
+                this.emitFile({ type: 'asset', fileName: 'morning-assets/' + name, source: name.endsWith('.glb') && !plain.includes(name) ? await packed(bytes) : bytes });
+            }));
+            for (const file of Object.values(bundle))
+                if (/haven-collision.*\.bin$/.test(file.fileName)) file.source = await packed(file.source);
         },
     };
 }

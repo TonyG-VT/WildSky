@@ -1,0 +1,136 @@
+import { beforeAll, expect, it } from 'vitest';
+import { BOARD_MARKS, FERRY_SPOTS } from '../../engine-tests/greybox/src/ferry.mjs';
+import { G } from '../../engine-tests/movement/src/ammo-world.mjs';
+import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
+import { stickAxes } from '../../src/game/morning/walk-input.ts';
+import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
+
+type Walker = ReturnType<typeof deckWalk>['walk'];
+type Sample = Parameters<Walker['step']>[1];
+const idle: Sample = { walk: 0, turn: 0, run: false, jump: false, held: false,
+    lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
+const tick = 1 / 60;
+let ammo: unknown;
+beforeAll(async () => { ammo = await loadAmmo(); });
+
+function advance(walk: Walker, steps: number, keys: Partial<Sample> = {}) {
+    let frame;
+    for (let i = 0; i < steps; i++) frame = walk.step(tick, { ...idle, ...keys });
+    return frame!;
+}
+
+it('walks from the starting mark to the brass grip and back, then through the arch both ways', () => {
+    const { walk, world } = deckWalk(ammo);
+    const start = walk.step(0, idle);
+    expect(start.drawn[0]).toBe(FERRY_SPOTS['ferry.start'].pos[0]);
+    advance(walk, 80, { turn: 1 });
+    expect(advance(walk, 18).child.facing).toBeCloseTo(-70);
+    advance(walk, 156, { walk: 1 });
+    const { drawn: grip } = advance(walk, 21);
+    const [x, , z] = BOARD_MARKS['horn.pull'];
+    expect(Math.hypot(grip[0] - x, grip[2] - z)).toBeLessThan(0.34);
+    advance(walk, 156, { walk: -1 });
+    advance(walk, 21);
+    advance(walk, 80, { turn: -1 });
+    expect(advance(walk, 18).child.facing).toBeCloseTo(90);
+
+    for (const direction of [-1, 1]) {
+        for (let i = 0; i < 312; i++) {
+            const { camera, child } = walk.step(tick, { ...idle, walk: direction });
+            expect(child.grounded).toBe(true);
+            const mask = G.STATIC | G.FERRY | G.CAMERA_ONLY;
+            expect(world.sweepSphere(camera.look, camera.pos, 0.15, mask).hit).toBe(false);
+        }
+        const { drawn, child } = advance(walk, 21);
+        expect(child.mode).toBe('ground');
+        expect(drawn[0]).toBeCloseTo(direction === -1 ? -4.138 : start.drawn[0]);
+        expect(drawn[2]).toBeCloseTo(start.drawn[2]);
+    }
+});
+
+it('changes view distance, holds a drag on release and follows again on keyboard motion', () => {
+    const { walk } = deckWalk(ammo);
+    for (const distanceIndex of [0, 1, 2]) {
+        const { camera } = advance(walk, 60, { distanceIndex });
+        expect(camera.distance).toBe([3.5, 4.25, 5][distanceIndex]);
+    }
+    advance(walk, 1, { held: true, lookYaw: 30, lookPitch: 50 });
+    const look = advance(walk, 60);
+    expect(look.camera.lookYaw).toBeCloseTo(30);
+    expect(look.camera.pitch).toBeCloseTo(-60);
+    advance(walk, 10, { walk: 1 });
+    const follow = advance(walk, 60);
+    expect(follow.camera.lookYaw).toBeCloseTo(0);
+    expect(follow.camera.yaw).toBeCloseTo(follow.child.facing);
+});
+
+it('reaches the brass grip with one continuous touch stroke', () => {
+    const { walk } = deckWalk(ammo);
+    walk.step(0, idle); // Initialise the touch camera at the bow, as the ride does.
+    advance(walk, 80, { stick: stickAxes(20, 50) });
+    const { drawn: grip } = advance(walk, 21);
+    const [x, , z] = BOARD_MARKS['horn.pull'];
+    expect(Math.hypot(grip[0] - x, grip[2] - z)).toBeLessThan(0.5);
+});
+
+it('runs towards a tablet camera without spinning it and keeps a drag during the two-second hold', () => {
+    const { walk } = deckWalk(ammo);
+    const start = walk.step(0, idle);
+    const run = advance(walk, 56, { stick: { x: 0, y: -1 } });
+    expect(run.child.velocity[0]).toBeCloseTo(-3.5);
+    expect(run.camera.yaw).toBeCloseTo(start.camera.yaw);
+    advance(walk, 20);
+    const look = advance(walk, 1, { held: true, lookYaw: 15 });
+    const side = advance(walk, 60, { stick: { x: 0.23, y: 0 } });
+    expect(side.camera.lookYaw).toBeCloseTo(look.camera.lookYaw);
+    expect(side.camera.behind).toBeCloseTo(look.camera.behind);
+});
+
+it('stays grounded on the stairs up and down the three clear paths at both speeds', () => {
+    const { walk } = deckWalk(ammo);
+    for (const run of [false, true]) for (const up of [true, false]) for (const z of [1.58, 1.69, 1.80]) {
+        walk.place(up ? [1.2, 0, z] : [-3.2, 2.1, z], up ? -90 : 90);
+        let previous = walk.step(0, idle);
+        const treads = new Set<number>();
+        for (let i = 0; i < 180; i++) {
+            const frame = walk.step(tick, { ...idle, walk: 1, run });
+            expect(frame.child.grounded).toBe(true);
+            expect(frame.capsuleDepth).toBeLessThan(0.01);
+            expect(Math.abs(frame.drawn[1] - previous.drawn[1])).toBeLessThan(run ? 0.07 : 0.04);
+            if (frame.child.tread) treads.add(Math.round(frame.child.tread.index));
+            previous = frame;
+            if (up ? frame.drawn[0] < -3 : frame.drawn[0] > 1.2) break;
+        }
+        for (let i = 0; i <= 9; i++) expect(treads.has(i)).toBe(true);
+        expect(previous.drawn[1]).toBeCloseTo(up ? 2.1 : 0, 1);
+        expect(previous.child.onStairs).toBe(false);
+    }
+});
+
+it('offers the port crate, requires a press and contains a running jump from the top', () => {
+    const { walk } = deckWalk(ammo);
+    walk.place([1.247, 0, -0.79], 180);
+    advance(walk, 30, { walk: 1 });
+    expect(walk.child.availableAction()).toBe('mantle');
+    expect(advance(walk, 1, { action: true }).child.mode).toBe('mantle');
+    const crate = advance(walk, 110);
+    expect(crate.drawn[1]).toBeCloseTo(0.605);
+    expect(advance(walk, 1, { jump: true }).child.jumping).toBe(true);
+    const land = advance(walk, 90, { run: true, walk: 1 });
+    expect(land.child.grounded).toBe(true);
+    expect(land.drawn[2]).toBeGreaterThan(-2.12);
+});
+
+it('blocks the port gate even in a jump until docking, then walks onto the level pier', () => {
+    const { walk, openGate } = deckWalk(ammo);
+    walk.place([2.6, 0, -1.8], 180);
+    expect(advance(walk, 1, { jump: true }).child.mode).toBe('air');
+    const gate = advance(walk, 90, { walk: 1, run: true });
+    expect(gate.drawn[2]).toBeGreaterThan(-2.12);
+    expect(gate.child.grounded).toBe(true);
+    openGate();
+    const pier = advance(walk, 48, { walk: 1 });
+    expect(pier.drawn[2]).toBeCloseTo(-3.45, 1);
+    expect(pier.drawn[1]).toBeCloseTo(0);
+    expect(pier.child.grounded).toBe(true);
+});

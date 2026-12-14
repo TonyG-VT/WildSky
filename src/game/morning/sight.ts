@@ -3,7 +3,15 @@
 import { Ray, Tri, Vec3, type Entity, type MeshInstance, type RenderComponent } from 'playcanvas';
 import { meshPositions } from './mesh-positions.ts';
 import { BUNTING_ABOVE, BUNTING_MESHES } from './bunting.ts';
-export function sightGeometry(roots: Entity[], mill: boolean) {
+import { finish } from '../../core/slices.ts';
+
+export type Sight = (from: Vec3, to: Vec3, all?: Set<MeshInstance>, accept?: (point: Vec3) => boolean) => number;
+export function sightGeometry(roots: Entity[], mill: boolean): Sight {
+    return finish(sightSteps(roots, mill));
+}
+
+/** The same work, yielding at each mesh and every thousand triangles, so the game can do it in slices. */
+export function* sightSteps(roots: Entity[], mill: boolean): Generator<void, Sight> {
     const cells = new Map<string, { tri: Tri; mesh: MeshInstance }[]>(),
         size = 3;
     for (const root of roots)
@@ -18,6 +26,7 @@ export function sightGeometry(roots: Entity[], mill: boolean) {
                     b.center.x + b.halfExtents.x < (mill ? -101 : -70)
                 )
                     continue;
+                yield;
                 const coords = meshPositions(mesh.mesh),
                     indices: number[] = [];
                 mesh.mesh.getIndices(indices);
@@ -26,6 +35,7 @@ export function sightGeometry(roots: Entity[], mill: boolean) {
                 for (let i = 0; i < coords.length; i += 3)
                     points.push(matrix.transformPoint(new Vec3(coords[i], coords[i + 1], coords[i + 2])));
                 for (let i = 0; i < indices.length; i += 3) {
+                    if (i % 3000 === 0) yield;
                     const a = points[indices[i]],
                         b = points[indices[i + 1]],
                         c = points[indices[i + 2]];
@@ -54,7 +64,7 @@ export function sightGeometry(roots: Entity[], mill: boolean) {
         }
     const ray = new Ray(),
         hit = new Vec3();
-    return (from: Vec3, to: Vec3, all?: Set<MeshInstance>, accept?: (point: Vec3) => boolean) => {
+    return (from, to, all, accept) => {
         ray.origin.copy(from);
         ray.direction.sub2(to, from);
         const length = ray.direction.length();

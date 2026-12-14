@@ -4,6 +4,8 @@ import type { RunPartSpec } from '../core/story-run.ts';
 import type { Shell } from '../game/shell.ts';
 import { el, setShown } from '../ui/dom.ts';
 import type { Part, PartRun } from './part.ts';
+import { sayFirstGroup, type SayFirstGroup } from '../ui/say-first.ts';
+import { matchingTake } from '../ui/story-voices.ts';
 import './parts.css';
 
 export function createStandInPart(spec: RunPartSpec, order: number, total: number): Part {
@@ -16,10 +18,12 @@ export function manualCard(spec: RunPartSpec, content: { step: string } | { summ
     let shell: Shell;
     let screen: HTMLElement;
     let button: HTMLButtonElement;
+    let reader: SayFirstGroup;
     let active: PartRun | null = null;
 
     function hide(): void {
         if (active && overWalk) shell.clock.resume(placeId);
+        reader.disarm();
         active = null;
         setShown(screen, false);
         screen.hidden = true;
@@ -29,6 +33,7 @@ export function manualCard(spec: RunPartSpec, content: { step: string } | { summ
         id: spec.id,
         setUp(host) {
             shell = host;
+            reader = sayFirstGroup({ reading: () => shell.settings.current().readAloud, tap: () => shell.sound.tap() });
             screen = el('section', 'aw-standin');
             screen.dataset.part = spec.id;
             screen.setAttribute('aria-labelledby', placeId);
@@ -44,13 +49,18 @@ export function manualCard(spec: RunPartSpec, content: { step: string } | { summ
             button = el('button', 'aw-standin-next', 'Continue');
             button.type = 'button';
             button.dataset.part = spec.id;
-            button.addEventListener('click', async (event) => {
-                event.stopPropagation();
-                const run = active;
-                if (!run || button.disabled) return;
-                button.disabled = true;
-                shell.sound.tap();
-                if (await run.finished() === false && active === run) button.disabled = false;
+            reader.add(button, {
+                say() {
+                    const text = button.textContent!;
+                    const take = matchingTake({ id: 'ui.continue-card.01', speaker: 'voice', text });
+                    if (take) shell.sound.sayWord(take, text);
+                },
+                async act() {
+                    const run = active;
+                    if (!run || button.disabled) return;
+                    button.disabled = true;
+                    if (await run.finished() === false && active === run) button.disabled = false;
+                }
             });
             card.append(button);
             screen.append(card);

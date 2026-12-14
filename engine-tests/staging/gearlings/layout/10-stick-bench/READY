@@ -1,0 +1,13 @@
+READY — 10-stick-bench
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- Broad wooden bank bench (240 cm wide by 60 cm deep by 68 cm tall) seated cleanly on the flat green spring meadow at (-86.25, 19.22, -63.10), west of the upper flume hollow so all four bench legs and the boy's walk path sit solidly on grass.
+- Bare two-metre wooden stick blank (200 by 6.5 by 3 cm) along the front edge — NO printed numbers, NO notches before the pull, and NOT the old 1.48 m sliding-collar stave (aw-mara-measuring-stick 1.0.0).
+- Room for ten 20 cm upright folded faces side to side in a straight 200 cm run, faces outward, clasps down, in any order (Picture 11 example order staged in frame 1), with NO numbered positions and NO painted order.
+- Identical fallback layout (frame 2) staged with ten plain 20 cm workshop blocks and ten end notches (bare zero start) in case the final ten-body fold check fails.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags)
+- frames/01-ten-folded-stick.jpg, frames/02-plain-blocks-fallback.jpg (clean 1920x1080, no survey marks)

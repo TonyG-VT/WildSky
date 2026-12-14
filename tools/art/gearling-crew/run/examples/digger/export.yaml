@@ -1,0 +1,43 @@
+# The digger through tools/art/export_web.mjs: the web copy and the light copy, each with its clips. It is the
+# pattern for another body's WORK/web/export.yaml: change the names, expect_markers and expect_nodes. Run by:
+#   zsh tools/art/gearling-crew/run/build.zsh SLUG WORK
+schema: aetherwild-web-export/1
+note: The digger, Look C body 2 (job gearling-digger); waits for the user's pass before it is final.
+
+out_dir: ./out
+plain_dir: plain
+manifest: manifest.json
+evidence_dir: ./evidence
+
+render: { capture_height_px: 1800, fov_deg: 45 }
+
+model_defaults:
+  geometry: { meshopt: true, position_bits: 16, position_grid: file, texcoord_bits: 16, color_bits: 12, weight_bits: 8 }
+
+presets:
+  gearling:
+    note: The stand-in export's gearling preset (engine-tests/gearlings/tools/export-standin.yaml), as it is.
+    seen_from_m: 1.5
+    detail_views: [eye.L]
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+
+models:
+  - id: digger
+    source: ../build/digger.clips.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp, bucket-tip, scoop]
+    expect_nodes: [gearling.02, chassis, frame, gear, house, deck, cowl, "track.{L,R}", "sprocket.{L,R}", "idler.{L,R}", "eye-mount.{L,R}", "eye.{L,R}", "eyelid.{L,R}", "eyelid.low.{L,R}", "clasp.{L,R}", "hook.{L,R}", boom.base, boom, stick, bucket, digger-body, digger-shell, digger.collision, digger-glass]
+  - id: digger.lite
+    source: ../build/digger.lite.clips.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp, bucket-tip, scoop]
+    expect_nodes: [gearling.02, chassis, frame, gear, house, deck, cowl, "track.{L,R}", "sprocket.{L,R}", "idler.{L,R}", "eye-mount.{L,R}", "eye.{L,R}", "eyelid.{L,R}", "eyelid.low.{L,R}", "clasp.{L,R}", "hook.{L,R}", boom.base, boom, stick, bucket, digger-body, digger-shell, digger.collision, digger-glass]

@@ -1,0 +1,20 @@
+/* Keep the shared two-row card and word highlights. Let its centre follow the
+   speaker and keep enough of the board visible to work underneath it. */
+.aw-caption.mill-caption {
+    top: var(--mill-top, 24px);
+    left: var(--mill-left, 50%);
+    bottom: auto;
+    max-width: min(76vw, 860px);
+    z-index: 32;
+    transition: opacity 140ms ease-out;
+}
+.aw-caption.mill-caption[data-big="true"] { max-width: min(85vw, 1060px); }
+body:has(.mill-work[data-view="split"]) .aw-caption.mill-caption {
+    top: auto;
+    left: 50%;
+    bottom: 1.2vh;
+    max-width: 94vw;
+}
+.aw-caption.mill-caption[data-level="early"] .aw-caption-text {
+    font-size: calc(clamp(21px, 2.05vw, 34px) * var(--aw-caption-scale));
+}

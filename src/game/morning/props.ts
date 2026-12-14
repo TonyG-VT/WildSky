@@ -1,3 +1,4 @@
+import { breathe } from '../../stage/slices.ts';
 import {
     Asset,
     Color,
@@ -8,9 +9,13 @@ import {
     type ContainerResource,
     type RenderComponent,
 } from 'playcanvas';
+import { transcoderHere } from '../../stage/decoders.ts';
+import { download } from '../../stage/download.ts';
+import { fetchAhead, fetchedAhead } from '../../stage/fetch-ahead.ts';
 import { applyWorldAnisotropy } from '../../world/texture-filtering.ts';
 import type { TierId } from '../../core/params.ts';
 import { meshPositions } from './mesh-positions.ts';
+import type { CastMember, Machine } from './story.ts';
 
 export function group(parent: Entity, name: string, x = 0, y = 0, z = 0) {
     const e = new Entity(name);
@@ -68,7 +73,6 @@ export function actor(parent: Entity, make: Shapes, name: string, coat: string, 
     make(body, 'belt', 'box', '#654330', 0, 0.62, 0.012, 0.41, 0.07, 0.29);
     make(body, 'collar', 'sphere', cream, 0, 1.02, 0, 0.29, 0.1, 0.23);
     make(body, 'head', 'sphere', skin, 0, 1.22, 0.01, 0.38, 0.42, 0.34);
-    make(body, 'hair', 'sphere', '#624235', 0, 1.36, -0.032, 0.4, 0.23, 0.34);
     for (const sign of [-1, 1]) {
         const sleeve = make(body, 'sleeve', 'capsule', coat, sign * 0.244, 0.841, 0.058, 0.14, 0.35, 0.15);
         sleeve.setLocalEulerAngles(-24, 0, sign * 8);
@@ -110,40 +114,158 @@ export function weight(parent: Entity, make: Shapes, amount: number, name: strin
     }
     return e;
 }
-export function gearling(parent: Entity, make: Shapes) {
+export function gearling(parent: Entity, make: Shapes, id?: Machine) {
     const e = group(parent, 'Gearling');
-    make(e, 'folded chassis', 'box', sea, 0, 0.14, 0, 0.24, 0.22, 0.2);
+    const colour = id === 'lift' ? cream : id === 'lamp' ? '#e5ad29' : id === 'crawler' ? '#609445' : id === 'hopper' ? '#324a83' : sea;
+    make(e, 'folded chassis', 'box', colour, 0, 0.14, 0, 0.24, 0.22, 0.2);
     for (const x of [-0.1, 0.1]) {
         make(e, 'wheel', 'sphere', iron, x, 0.073, 0, 0.1, 0.12, 0.16);
         make(e, 'lens', 'sphere', cream, x * 0.65, 0.17, 0.1, 0.046, 0.05, 0.03);
     }
-    make(e, 'winding key', 'box', brass, 0, 0.29, -0.02, 0.14, 0.05, 0.04);
+    if (id === 'crawler') {
+        make(e, 'hook arm', 'box', iron, 0, 0.2, -0.14, 0.04, 0.16, 0.04);
+        make(e, 'hook', 'box', brass, 0, 0.28, -0.17, 0.04, 0.04, 0.09);
+    } else if (id === 'lamp') {
+        make(e, 'lamp neck', 'cylinder', iron, 0, 0.32, 0, 0.04, 0.15, 0.04);
+        make(e, 'globe', 'sphere', cream, 0, 0.42, 0, 0.15, 0.15, 0.15);
+        make(e, 'shade', 'cone', brass, 0, 0.49, 0, 0.2, 0.09, 0.2);
+    } else if (id === 'lift') {
+        make(e, 'lift ram', 'cylinder', iron, 0, 0.32, 0, 0.1, 0.17, 0.1);
+        make(e, 'platform', 'box', brass, 0, 0.42, 0, 0.28, 0.04, 0.24);
+    } else if (id === 'hopper') {
+        for (const sign of [-1, 1]) {
+            make(e, 'leg', 'capsule', iron, sign * 0.15, 0.14, -0.07, 0.055, 0.24, 0.055).setLocalEulerAngles(-35, 0, 0);
+            make(e, 'foot', 'box', brass, sign * 0.15, 0.035, 0, 0.06, 0.06, 0.17);
+        }
+    }
     return e;
 }
 
+interface Gltf {
+    bufferViews: object[];
+    images?: { bufferView: number }[];
+}
+
+const cast = {
+    gale: ['Gale', '#315780', 1.18], rafi: ['Rafi', '#b74129', 0.95], mara: ['Mara', '#357477', 1.15],
+    orin: ['Orin', '#725680', 1.18], bea: ['Bea', '#af5841', 1.15], plum: ['Plum', '#754461', 1.12],
+} as const;
+
+export function castStandIn(parent: Entity, name: CastMember, make = shapes()): Entity {
+    const [label, coat, stature] = cast[name];
+    return actor(parent, make, label, coat, stature).root;
+}
+
+/** Temporary open barrel with a hollow mouth and floor marker for the hopper. */
+export function barrelStandIn(parent: Entity, make = shapes()): Entity {
+    const root = group(parent, 'barrel');
+    const sides = 14;
+    for (let i = 0; i < sides; i++) {
+        const angle = i * 2 * Math.PI / sides;
+        const stave = group(root, 'stave', Math.sin(angle) * 0.395, 0, Math.cos(angle) * 0.395);
+        stave.setLocalEulerAngles(0, i * 360 / sides, 0);
+        make(stave, 'oak', 'box', i % 2 ? wood : '#b46937', 0, 0.475, 0, 0.178, 0.95, 0.055);
+        for (const y of [0.12, 0.81]) make(stave, 'hoop', 'box', iron, 0, y, 0.03, 0.2, 0.067, 0.025);
+    }
+    make(root, 'inside floor', 'cylinder', wood, 0, 0.24, 0, 0.77, 0.48, 0.77);
+    group(root, 'spot.inside', 0, 0.48, 0);
+    return root;
+}
+
+/** Local deck at y=0, bow toward +Z. The ferry lane owns sailing, surfaces and input. */
+export function ferryStandIn(parent: Entity, make = shapes()): Entity {
+    const root = group(parent, 'ferry');
+    make(root, 'hull', 'sphere', sea, 0, -0.75, 0, 5.4, 1.4, 11.6);
+    make(root, 'deck', 'box', '#cc8c52', 0, -0.11, 0, 4.6, 0.22, 10);
+    make(root, 'balloon', 'sphere', '#e3af65', 0, 6.8, 0, 6.4, 5.2, 12);
+    for (const side of [-1, 1]) {
+        make(root, 'rail', 'box', wood, side * 2.24, 0.8, 0, 0.12, 0.14, 10);
+        for (const z of [-4.9, -3, 0, 3, 4.9]) {
+            make(root, 'post', 'box', wood, side * 2.24, 0.4, z, 0.11, 0.8, 0.11);
+            if (Math.abs(z) === 3) make(root, 'rigging', 'cylinder', iron, side * 2.24, 3.35, z, 0.045, 5.5, 0.045);
+        }
+    }
+    const wheel = group(root, 'wheel', 0, 1.04, -3);
+    for (let i = 0; i < 4; i++) make(wheel, 'spoke', 'box', wood, 0, 0, 0, 0.055, 0.93, 0.045).setLocalEulerAngles(0, 0, i * 45);
+    make(wheel, 'hub', 'sphere', brass, 0, 0, 0, 0.17, 0.17, 0.17);
+    make(root, 'helm stand', 'cylinder', iron, 0, 0.51, -2.93, 0.12, 1.02, 0.12);
+    make(root, 'horn post', 'cylinder', brass, 1.47, 0.95, 3.6, 0.14, 1.9, 0.14);
+    make(root, 'horn cord', 'cylinder', cream, 1.29, 1.48, 3.6, 0.03, 0.78, 0.03);
+    make(root, 'horn.pull', 'sphere', brass, 1.29, 1.09, 3.6, 0.13, 0.15, 0.13);
+    group(root, 'gale.stand', 0, 0, -3.55);
+    group(root, 'bow.stand', 0, 0, 4.25);
+    return root;
+}
+
 const caches = new WeakMap<AppBase, Map<string, Promise<ContainerResource>>>();
+let opened: Promise<unknown> = Promise.resolve();
 export function containerFor(app: AppBase, url: string): Promise<ContainerResource> {
     const cache = caches.get(app) ?? new Map<string, Promise<ContainerResource>>();
     caches.set(app, cache);
     let loaded = cache.get(url);
     if (!loaded) {
-        loaded = new Promise<ContainerResource>((ok, bad) => {
-            const asset = new Asset(url, 'container', { url });
+        // Several files may be opened at once: their pictures are unpacked as they come, but all the rest of them, and with it
+        // their shapes and materials, in the order they were asked for. What is seen where two things lie equally deep goes by it.
+        const before = opened;
+        let known!: (pictures: Set<object>) => void;
+        const pictures = new Promise<Set<object>>((ok) => (known = ok));
+        const inTurn = {
+            global: { preprocess: ({ bufferViews, images = [] }: Gltf) => known(new Set(images.map((i) => bufferViews[i.bufferView]))) },
+            bufferView: {
+                async processAsync(view: object, _: unknown, go: (error: null, bytes: null) => void) {
+                    if (!(await pictures).has(view)) await before;
+                    go(null, null);
+                },
+            },
+        };
+        const bytes = fetchedAhead(url).then((ahead) => ahead ?? download(url));
+        loaded = Promise.all([bytes, transcoderHere()]).then(([contents]) => new Promise<ContainerResource>((ok, bad) => {
+            const file: { url: string; contents?: ArrayBuffer } = { url, contents };
+            const asset = new Asset(url, 'container', file, {}, inTurn as object);
             app.assets.add(asset);
-            asset.once('load', () => ok(asset.resource as ContainerResource));
+            asset.once('load', () => {
+                // Unpacked: the asset would keep the whole file otherwise.
+                (asset.file as typeof file).contents = undefined;
+                ok(asset.resource as ContainerResource);
+            });
             asset.once('error', (reason: unknown) => {
-                cache.delete(url);
                 app.assets.remove(asset);
                 bad(reason);
             });
             app.assets.load(asset);
-        });
+        }));
+        // Start the next file in a new task, after the current file's callers
+        // have had a chance to attach it. Keep the original material order.
+        opened = loaded.then(breathe, () => cache.delete(url));
         cache.set(url, loaded);
     }
     return loaded;
 }
+/** So many files may be on their way or being opened at once. */
+const AT_ONCE = 3;
+/**
+ * Opens these files before they are asked for, in this order, and then fetches the `later` ones without opening them.
+ * What it gives back ends that.
+ */
+export function containersAhead(app: AppBase, urls: readonly string[], later: readonly string[]): () => void {
+    let end = (): void => { ended = true; }, ended = false;
+    void (async () => {
+        const opening = new Set<Promise<unknown>>();
+        for (const url of urls) {
+            while (opening.size >= AT_ONCE) await Promise.race(opening);
+            if (ended) return;
+            const one: Promise<unknown> = containerFor(app, url).catch(() => undefined).then(() => opening.delete(one));
+            opening.add(one);
+        }
+        await Promise.all(opening); // The later ones must not share a slow line with the town's own.
+        if (ended) return;
+        end = fetchAhead(later, (url) => !caches.get(app)?.has(url));
+    })();
+    return () => end();
+}
 export async function loadModel(app: AppBase, url: string, tier: TierId): Promise<Entity> {
     const container = await containerFor(app, url);
+    await breathe();
     applyWorldAnisotropy(container, tier, app.graphicsDevice.maxAnisotropy);
     const root = container.instantiateRenderEntity();
     for (const c of root.findComponents('render') as RenderComponent[]) {
@@ -153,7 +275,8 @@ export async function loadModel(app: AppBase, url: string, tier: TierId): Promis
 }
 
 // Whole-island terrain height for placing scenery and feet. Capsule support comes from swept collision.
-export function floorOf(island: Entity) {
+// It yields at each mesh and every thousand triangles, so the game can do it in slices.
+export function* floorSteps(island: Entity): Generator<void, (x: number, z: number) => number> {
     const p: number[] = [],
         indices: number[] = [];
     const v = new Vec3();
@@ -161,6 +284,7 @@ export function floorOf(island: Entity) {
         const surface = island.findByName(name) as Entity;
         for (const instance of surface.render!.meshInstances) {
             if (!instance.mesh) continue;
+            yield;
             const positions = meshPositions(instance.mesh),
                 triangles: number[] = [];
             instance.mesh.getIndices(triangles);
@@ -176,6 +300,7 @@ export function floorOf(island: Entity) {
     }
     const cells = new Map<string, number[]>();
     for (let i = 0; i < indices.length; i += 3) {
+        if (i % 3000 === 0) yield;
         const a = indices[i] * 3,
             b = indices[i + 1] * 3,
             c = indices[i + 2] * 3;

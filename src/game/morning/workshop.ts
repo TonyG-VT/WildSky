@@ -1,3 +1,4 @@
+import { offerWorkshop, walkSample, type MillHost } from '../../parts/mill-1/host.ts';
 import { publishChildPose, type Point3 } from '../../core/child-pose.ts';
 import type { UseTarget } from './action-button.ts';
 import { bakeryDoor } from './bakery-door.ts';
@@ -33,6 +34,7 @@ import {
     type AnimTrack,
     type RenderComponent,
 } from 'playcanvas';
+import { inSlices } from '../../stage/slices.ts';
 import type { Shell } from '../shell.ts';
 import {
     actor,
@@ -41,7 +43,7 @@ import {
     brass,
     containerFor,
     cream,
-    floorOf,
+    floorSteps,
     group,
     iron,
     sea,
@@ -50,7 +52,7 @@ import {
     wood,
 } from './props.ts';
 import { stock, type Morning } from './play.ts';
-import { sightGeometry } from './sight.ts';
+import { sightSteps } from './sight.ts';
 import type { Haven } from './haven.ts';
 import { stops, weightPlaces, type Stop } from './route.ts';
 import type { VisitId } from './adapter.ts';
@@ -64,8 +66,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     const base = import.meta.env.BASE_URL + 'morning-assets/';
     const companionSettings = morningCompanionSettings(window.location.search);
     const createFriend = await prepareFriends(app, shell.params.tier, companionSettings.gearlingCount);
-    const floor = floorOf(installed[0]);
-    const sight = sightGeometry(installed.slice(1), mill);
+    const floor = await inSlices(floorSteps(installed[0]));
+    const sight = await inSlices(sightSteps(installed.slice(1), mill));
     if (mill) {
         // Give the open underside of the spring trail a recessed soil surface. All treads
         // and collision heights still come from the authored island.
@@ -343,7 +345,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     // The windmill turns once it is mended, and stays turning: in Mara's visit from the fix on, and in Bea's visit when
     // the save holds Mara's visit finished (it swayed there as if broken). Its sounds follow it (src/audio/ambience.ts).
     const millMended = exploring || !mill && (shell.save.section('mill-morning') as { hands?: { phase?: string } } | undefined)?.hands?.phase === 'done';
-    const sailsTurn = (): boolean => finishing || millMended;
+    const sailsTurn = (): boolean => host.running || finishing || millMended;
     const beam = root.findByName('SQ_scale_beam') as Entity | null;
     const pans = ['west', 'east'].map((k) => root.findByName('SQ_scale_pan_' + k) as Entity | null);
     const catchArm = group(root, 'Scale catch', -63.1, 1.13, 3.93);
@@ -441,6 +443,41 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         walk.place(position, yaw);
         gait.reset();
         soles.reset();
+    }
+    const oldFixtures = [racks, rail, gauge, slate, ...root.children.filter(e =>
+        ['Deck board', 'Deck upright', 'Brake rung', 'Brake ladder side', 'Mara’s cutting bench'].includes(e.name))];
+    const oldPeople = [...gearlings.map(g => g.entity)];
+    const initialGuide = guide.root.getPosition().clone();
+    const host: MillHost = {
+        root, player: player.root, mara: guide.root, tassel: tassel.entity, world,
+        restoreWalk: (position, yaw) => walk.place(position, yaw), running: false,
+        activate(active) {
+            oldFixtures.forEach(e => { e.enabled = !active; });
+            oldPeople.forEach(e => { e.enabled = !active; });
+            world.bodies.forEach((b, i) => {
+                if (['Deck board', 'Deck upright', 'Brake ladder', 'Brake ladder side', 'bench dial', 'cutting fence'].includes(b?.info?.part ?? ''))
+                    world.setEnabled(i, !active);
+            });
+            if (!active) {
+                guide.root.setPosition(initialGuide);
+                player.root.enabled = true;
+                tassel.entity.enabled = true;
+                slate.enabled = false;
+            }
+            input?.reset();
+        }
+    };
+    const releaseWorkshop = offerWorkshop(shell, host);
+    // Rebuild the finished work on Keep playing, including after a reload.
+    // Reuse the final pose without replaying any delivery or clock events.
+    const completed = exploring ? shell.save.section('mill-1') as
+        import('../../parts/mill-1/lesson.ts').MillState | undefined : undefined;
+    const installedMill = completed?.phase === 'done' && completed.version === 1
+        ? await (await import('./windmill-parts.ts')).createMillStage(shell, root, sky)
+        : undefined;
+    if (installedMill) {
+        host.activate(true);
+        host.running = true;
     }
     const node = (key: string, e: Entity) => {
         anchors.set(key, e);
@@ -871,6 +908,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function pose(dt: number, frame: WalkFrame) {
         frameTime += dt;
         const ch = frame.child;
+        host.clearPose?.();
         skeleton?.restore();
         soles.restore();
         player.root.setPosition(...frame.drawn);
@@ -968,9 +1006,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         catchArm.setLocalEulerAngles(0, 0, released ? -46 * Math.min(1, showTime * 3) : 0);
         if (beam) beam.setLocalEulerAngles(0, 0, tilt);
         pans.forEach((e) => e?.setLocalEulerAngles(0, 0, -tilt));
-        if (sails)
+        if (sails && !host.step && !installedMill)
             sails.setLocalEulerAngles(0, 0, sailsTurn() ? -45 - time * 28 : -45 + Math.sin(time * 2.3) * 1.6);
-        if (wheel) wheel.setLocalEulerAngles(sailsTurn() ? time * haven.wheelDegreesPerSecond : Math.sin(time * 2.3) * 2, 0, 0);
+        if (wheel) wheel.setLocalEulerAngles(host.step || sailsTurn() ? time * haven.wheelDegreesPerSecond : Math.sin(time * 2.3) * 2, 0, 0);
         if (!mill) {
             const t = finishing ? Math.min(1, showTime / 1.3) : 0;
             sold.setPosition(-62.66 - 0.64 * t, 1.14 + 0.26 * Math.sin(t * Math.PI), 3.97 + 0.17 * t);
@@ -1078,11 +1116,14 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         const start = tracing ? performance.now() : 0;
         world.syncPeople();
         if (last) door.step(dt, last.child.position);
-        const movement = walk.step(dt, input.read(), game.hands().hand);
+        const {moving,sample:controls} = walkSample(host,input.read());
+        const free = walk.step(dt, controls, game.hands().hand);
+        const movement = host.step?.(dt, free, moving) ?? free;
         move = walk.child.findAction();
         const controllerMs = tracing ? performance.now() - start : 0;
         pose(dt, movement);
         frame(dt, time, game, movement);
+        if (installedMill && completed) installedMill.update(completed, dt, 1, player.root);
         const companionStart = tracing ? performance.now() : 0;
         companions.update(dt, movement.child, {
             physics: world, floor, time, help: helplevel,
@@ -1100,7 +1141,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         const costMs = tracing ? controllerMs + performance.now() - companionStart : 0;
         if (dt > 0) frameNumber++;
         if (tracing) trace[frameNumber % traceCapacity] = sample(movement, time, costMs);
-        previous = dt > 0 && !tracing ? last : null;
+        previous = dt > 0 && !tracing && movement === free ? last : null;
         last = movement;
         if (movement.camera.eyeBehind !== undefined) movement.child.cameraBehind = movement.camera.eyeBehind;
         publishChildPose(movement.child);
@@ -1131,6 +1172,10 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     // Reproject against the displayed camera, including interpolated frames. The
     // controller that chose a reachable rung or ledge also supplies its location.
     function presentActions(targets: UseTarget[]) {
+        if (host.step && last && last.child.position[0] < -89 && last.child.position[2] < -42) {
+            input.updateAction([]);
+            return;
+        }
         if (move?.kind === 'mantle') {
             targets.push({ id: move.kind, label: words.actions.mantle, point: project(new Vec3(...move.point)) });
         } else if (move?.kind === 'climb') {
@@ -1195,6 +1240,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         };
     }
     function close() {
+        installedMill?.destroy();
+        releaseWorkshop();
         offPause();
         input?.close();
         publishChildPose(null);
@@ -1211,7 +1258,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     }
     return { draw, startMovement, place, step, renderBetween, presentActions, testGearlings, movementLog, surfaceAt, groundBody, footfalls,
         /** True once the visit is mended (the mill turns, the scale is level): the place's sounds follow it. */
-        finishing: () => finishing,
+        finishing: () => host.running || finishing,
         /** True while the windmill's sails turn: its own visit once mended, or a later visit after it was mended. */
         millTurning: () => sailsTurn(),
         /** The walkable top under (x, z) in the movement world, decks included, cast down from fromY; null if none. */

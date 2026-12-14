@@ -1,0 +1,10 @@
+{
+  "what": "The hopper in its design picture (Look C, '5 · Jumps', the kept 900 x 800 crop cut 1 to 1 from big/look-C.png at crop=900:800:2940:394): the top-face centres of its four round footpads (A its own right rear, at the picture's left; B right front, nearest; C left front, at the picture's right; D left rear, behind the body) and how wide each pad draws. The scale is the top panel's, 1.040 mm per pixel at the body's middle, from the digger as built against '2 · Digs' in the same panel.",
+  "width": 900,
+  "height": 800,
+  "pads_px": [[222.4, 572.0], [400.8, 637.6], [651.8, 580.1], [473.7, 524.1]],
+  "pad_widths_px": [64.2, 69.0, 63.0, 56.7],
+  "pad_top_m": 0.008,
+  "scale_m_per_px": 0.00104,
+  "middle_m": [0.0, 0.0, 0.2]
+}

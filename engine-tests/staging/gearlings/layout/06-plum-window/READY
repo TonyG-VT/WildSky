@@ -1,0 +1,11 @@
+READY — 06-plum-window
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- Exterior bread window (yard y 0.03 m): counter (62 by 80 by 130 cm, clear of yard flour sacks), ten-hollow bead tray (two rows of five, 24 by 58 cm) showing six seated beads and four empty hollows, 0 to 10 counter dial facing east within lean reach (42.7 cm), and pink twin-rotor flyer hovering outside with its open 32 cm scoop holding three beads over the empty hollows. Hidden dip stock stays completely out of view.
+- Interior 7 by 8 m bakery room (floor y 0.15 m): NO hopper, NO flyer, NO oven seat, NO bakery loan. Low oven lever at 87 cm above floor (29.7 cm easy arm grip), adjacent 0 to 10 onward dial facing east, undivided ten-bead upper rail shifted north clear of the open cast-iron door so all ten beads show cleanly, three cold brass cups plus spare saucer on the plate, and reserved second-batch shelves for three and five cups on the south side.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags)
+- frames/01-bread-window-flyer.jpg, frames/02-interior-oven-lever.jpg (clean 1920x1080, no survey marks)

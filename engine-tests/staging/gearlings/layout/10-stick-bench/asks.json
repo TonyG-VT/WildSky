@@ -1,0 +1,286 @@
+{
+  "spot": "10-stick-bench",
+  "title": "10 · Stick Bench (Bare 2.00 m Blank on Wide Bank · 10 Folded Friends / Plain Fallback)",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-ten-folded-stick",
+      "title": "Making the stick · Ten upright folded friends touching side to side by bare 2.00 m blank (Picture 11)",
+      "beat": "On the wide spring bank beside the flume after the water wheel starts. Broad wooden bench (2.40 x 0.60 m) holds a bare 2.00 m blank (no numerals, no notches before pull). All ten folded friends sit upright side to side (2.00 m total, faces looking outward, clasps down, touching sides, Pic 11 example order: boat, crawler, lift, Rusty, hopper, Sunny, flyer, rover, grabber, tractor). Boy sets the last block at the right end. Any order works; no numbered positions.",
+      "frame": "frames/01-ten-folded-stick.jpg",
+      "caption": "Line all ten folded friends side to side in any order along the bare stick before notching.",
+      "camera": {
+        "eye": [
+          -85.97,
+          20.75,
+          -60.65
+        ],
+        "aim": [
+          -86.03,
+          19.95,
+          -63.15
+        ],
+        "vfov": 40
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -84.87,
+          19.22,
+          -62.92
+        ],
+        "yaw": -115,
+        "pose": "reach-left"
+      },
+      "friends": [
+        {
+          "id": "stick.friend.1.paddleboat",
+          "slug": "paddleboat",
+          "pos": [
+            -87.15,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "stick.friend.2.crawler",
+          "slug": "crawler",
+          "pos": [
+            -86.95,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "stick.friend.3.lift",
+          "slug": "lift",
+          "pos": [
+            -86.75,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "stick.friend.4.digger",
+          "slug": "digger",
+          "pos": [
+            -86.55000000000001,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "stick.friend.5.hopper",
+          "slug": "hopper",
+          "pos": [
+            -86.35000000000001,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "stick.friend.6.lamp",
+          "slug": "lamp",
+          "pos": [
+            -86.15,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "stick.friend.7.flyer",
+          "slug": "flyer",
+          "pos": [
+            -85.95,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "stick.friend.8.rover",
+          "slug": "rover",
+          "pos": [
+            -85.75,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "stick.friend.9.grabber",
+          "slug": "grabber",
+          "pos": [
+            -85.55000000000001,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        },
+        {
+          "id": "stick.friend.10.tractor",
+          "slug": "tractor",
+          "pos": [
+            -85.35000000000001,
+            19.9,
+            -63.120000000000005
+          ],
+          "yaw": 0,
+          "folded": true
+        }
+      ],
+      "reaches": [
+        {
+          "id": "stick.row.10",
+          "label": "All ten upright 20 cm folded friends (2.00 m straight run)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -85.35,
+            20,
+            -63.02
+          ],
+          "dist3d": 0.474,
+          "distHoriz": 0.468,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "stick.blank.2m",
+          "label": "Bare 2.00 m blank (no numerals, no notches before pull)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -85.3,
+            19.92,
+            -62.93
+          ],
+          "dist3d": 0.421,
+          "distHoriz": 0.393,
+          "kind": "grip",
+          "status": "fits (lean)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "stick.blank.2m",
+          "overlapPx": [
+            313,
+            41
+          ],
+          "boyDepth": 1.935,
+          "targetDepth": 2.373
+        },
+        {
+          "id": "stick.bench.top",
+          "overlapPx": [
+            460,
+            167
+          ],
+          "boyDepth": 1.935,
+          "targetDepth": 2.285
+        }
+      ]
+    },
+    {
+      "id": "02-plain-blocks-fallback",
+      "title": "Fallback · Same bench and bare 2.00 m blank measured with ten plain 20 cm workshop blocks",
+      "beat": "PLAN.md fallback if the final ten-body fold measurement fails: same broad bank bench and bare 2.00 m blank using ten plain 20 cm workshop blocks (2.00 m total, ten end notches cut after verifying straight contacts, bare zero start, no numerals).",
+      "frame": "frames/02-plain-blocks-fallback.jpg",
+      "caption": "Verify all ten plain 20 cm blocks sit straight and flush, then cut the ten end notches.",
+      "camera": {
+        "eye": [
+          -85.97,
+          20.75,
+          -60.65
+        ],
+        "aim": [
+          -86.03,
+          19.95,
+          -63.15
+        ],
+        "vfov": 40
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -84.87,
+          19.22,
+          -62.92
+        ],
+        "yaw": -115,
+        "pose": "reach-left"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "plain.row.10",
+          "label": "Ten plain 20 cm workshop blocks (2.00 m fallback)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -85.35,
+            20,
+            -63.02
+          ],
+          "dist3d": 0.474,
+          "distHoriz": 0.468,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "stick.blank.2m",
+          "label": "Notched 2.00 m blank (10 end marks, bare zero, no numerals)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -85.3,
+            19.92,
+            -62.93
+          ],
+          "dist3d": 0.421,
+          "distHoriz": 0.393,
+          "kind": "grip",
+          "status": "fits (lean)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "stick.blank.2m",
+          "overlapPx": [
+            314,
+            44
+          ],
+          "boyDepth": 1.935,
+          "targetDepth": 2.37
+        }
+      ]
+    }
+  ]
+}

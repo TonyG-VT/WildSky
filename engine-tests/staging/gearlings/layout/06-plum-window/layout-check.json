@@ -1,0 +1,88 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "frames": [
+    {
+      "name": "01-bread-window-flyer",
+      "picture": "frames/01-bread-window-flyer.jpg",
+      "things": {
+        "window.dial": {
+          "x": 799.7,
+          "y": 658.4,
+          "rx": 42.1,
+          "ry": 42.2
+        },
+        "window.tray": {
+          "x": 1021.1,
+          "y": 676.6,
+          "rx": 138.8,
+          "ry": 29.8
+        },
+        "flyer.with.scoop": {
+          "x": 1021.3,
+          "y": 395.3,
+          "rx": 191.6,
+          "ry": 186.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "02-interior-oven-lever",
+      "picture": "frames/02-interior-oven-lever.jpg",
+      "things": {
+        "oven.lever.handle": {
+          "x": 1287.1,
+          "y": 587.1,
+          "rx": 28.9,
+          "ry": 25
+        },
+        "oven.dial": {
+          "x": 1136.2,
+          "y": 631.2,
+          "rx": 42.5,
+          "ry": 42.9
+        },
+        "oven.cups.3": {
+          "x": 906.8,
+          "y": 544.3,
+          "rx": 130.6,
+          "ry": 44.4
+        },
+        "oven.bead.rail": {
+          "x": 883.5,
+          "y": 407.5,
+          "rx": 250.7,
+          "ry": 19
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    }
+  ]
+}

@@ -39,6 +39,10 @@
     z-index: 3;
     pointer-events: none;
 }
+/* Under the picture that lies over a visit while it opens (index.ts). */
+.visit-opening > :is(.morning-ui, .aw-small-map) {
+    visibility: hidden;
+}
 .morning-ui button {
     pointer-events: auto;
 }

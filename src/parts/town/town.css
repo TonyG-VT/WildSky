@@ -1,0 +1,72 @@
+/* Single-tap reply control for Bea's scale exchange (3.10: "Who, me?").
+   Matches WildSky's cream-and-brass caption palette, positioned cleanly above the caption card
+   and clear of the top-right small map and bottom-right touch jump/action controls. */
+.aw-town-reply-wrap {
+    position: fixed;
+    left: 50%;
+    bottom: calc(3.2vh + 116px);
+    transform: translateX(-50%);
+    z-index: 32;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms ease-out, transform 180ms ease-out;
+}
+
+.aw-town-reply-wrap[data-shown='true'] {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+}
+
+.aw-town-reply-wrap[hidden] {
+    display: none;
+}
+
+.aw-town-reply {
+    appearance: none;
+    cursor: pointer;
+    min-height: 58px;
+    min-width: 176px;
+    padding: 0.55em 1.35em;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    font-family: var(--aw-font, system-ui, sans-serif);
+    font-size: clamp(20px, 2.2vw, 30px);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--aw-ink, #2a2019);
+    background:
+        linear-gradient(180deg, #fff9ea, #f2e4c2) padding-box,
+        linear-gradient(135deg, #e5c683, #8c6a35 48%, #e5c683 72%, #ad8547) border-box;
+    box-shadow:
+        0 8px 22px rgba(28, 20, 12, 0.34),
+        0 0 0 2px rgba(255, 241, 202, 0.55);
+    transition: transform 100ms ease-out, box-shadow 120ms ease-out;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.aw-town-reply:hover {
+    transform: translateY(-2px);
+    box-shadow:
+        0 10px 26px rgba(28, 20, 12, 0.38),
+        0 0 0 3px rgba(255, 224, 144, 0.85);
+}
+
+.aw-town-reply:active {
+    transform: translateY(1px) scale(0.98);
+}
+
+.aw-town-reply:focus-visible {
+    outline: 3px solid #ffd479;
+    outline-offset: 4px;
+}
+
+@media (any-pointer: coarse) {
+    .aw-town-reply-wrap {
+        bottom: calc(max(24px, env(safe-area-inset-bottom)) + 148px);
+    }
+    .aw-town-reply {
+        min-height: 68px;
+        padding: 0.65em 1.55em;
+    }
+}

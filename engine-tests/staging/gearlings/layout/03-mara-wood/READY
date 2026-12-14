@@ -1,0 +1,6 @@
+03-mara-wood • First-visit layout ready • 2026-12-13 8:18 PM EST
+
+44 headless 1920 × 1080 views. All-pairs checker passed with zero flags.
+104 of 104 approaches pass. Maximum grip 0.428709 m. Maximum tap 0.360477 m.
+Use asks.json for placement, reach-table.md for the individual feet and crouches, and layout.md for the assembly order. Run verify-wood.mjs for the cage sweep, loaded grip and swing.
+The world build needs the level apron, west guard gate, threshold and loose-prop clearance in layout.md. The later cutting lesson and passenger ride are deferred.

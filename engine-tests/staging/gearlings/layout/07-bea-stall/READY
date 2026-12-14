@@ -1,0 +1,14 @@
+READY — 07-bea-stall
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- Bea's built market stall (cobbles y 0.03 m, counter top y 0.80 m): ground-level under-counter muddy catch directly beside the east stall leg (not 4.08 m away), self-supporting counterbalanced drawer (60 by 35 cm clear shelf) sliding out at 62 cm height, and balance scale on the counter with 44 cm outer rims and 40 cm level suspended inserts.
+- Thirty-two new marked weights inside the drawer (three each of 1, 2, 3 and 4 plus twenty ones, 4 cm diameter discs on 4.5 cm centres in an 8 by 4 grid of 35.5 by 17.5 cm, equally lit, no loose 5). The old unnumbered library weights (aw-bea-weight-large and aw-bea-weight-small 1.0.0) are left in the library and not used for this drawer.
+- First market: Rusty pries the muddy under-counter latch at ground level while the boy pulls the drawer, then Rusty clears before the first weighing. No rover and no lift at the pans.
+- Morning at Bea's: stiff brass hoop (23 by 18.5 cm outer holding a 22 by 17.5 cm open burlap sack) beside a fixed 2 opposite 9 inside the 40 cm pan insert, plus a neutral sealed mystery sack aside on the counter. The claw is out of the scene and no Gearling touches any pan.
+- All cameras stay north of z 3.25 so the square's standalone scale post at z 3.74 stays behind the camera.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags)
+- frames/01-drawer-rusty-pull.jpg, frames/02-weighing-closeup.jpg, frames/03-morning-stiff-hoop.jpg (clean 1920x1080, no survey marks)

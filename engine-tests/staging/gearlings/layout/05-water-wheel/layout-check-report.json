@@ -1,0 +1,21 @@
+{
+ "frames": [
+  {
+   "frame": "01-wind-basket-and-flour-wheel",
+   "picture": "frames/01-wind-basket-and-flour-wheel.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "02-private-string-choices",
+   "picture": "frames/02-private-string-choices.jpg",
+   "things": 5,
+   "flags": []
+  }
+ ],
+ "counts": {},
+ "picture": [
+  1920,
+  1080
+ ]
+}

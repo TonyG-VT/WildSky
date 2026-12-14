@@ -1,0 +1,106 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "frames": [
+    {
+      "name": "01-wind-basket-and-flour-wheel",
+      "picture": "frames/01-wind-basket-and-flour-wheel.jpg",
+      "things": {
+        "wind.basket.floor": {
+          "x": 1169.5,
+          "y": 561.8,
+          "rx": 81,
+          "ry": 37.7
+        },
+        "wheel.lock.lever": {
+          "x": 937.4,
+          "y": 463.1,
+          "rx": 12.3,
+          "ry": 19.9
+        },
+        "measure.bench.base": {
+          "x": 821.6,
+          "y": 637.1,
+          "rx": 127.9,
+          "ry": 71.3
+        },
+        "choice.rack.base": {
+          "x": 1018.3,
+          "y": 727.5,
+          "rx": 124.6,
+          "ry": 77.3
+        },
+        "private.hold.lid": {
+          "x": 1267.9,
+          "y": 707.8,
+          "rx": 120.8,
+          "ry": 57.2
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "02-private-string-choices",
+      "picture": "frames/02-private-string-choices.jpg",
+      "things": {
+        "bay.1.string": {
+          "x": 776.9,
+          "y": 438.3,
+          "rx": 93.5,
+          "ry": 28.1
+        },
+        "bay.2.string.a": {
+          "x": 634.4,
+          "y": 483.6,
+          "rx": 67.4,
+          "ry": 27.2
+        },
+        "bay.3.cloth": {
+          "x": 693.3,
+          "y": 574.5,
+          "rx": 62.4,
+          "ry": 38.1
+        },
+        "choice.rack.6bars": {
+          "x": 1102.5,
+          "y": 618.8,
+          "rx": 196.6,
+          "ry": 112
+        },
+        "private.hold.lid": {
+          "x": 1496.5,
+          "y": 540.6,
+          "rx": 204.8,
+          "ry": 82.1
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    }
+  ]
+}

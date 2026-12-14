@@ -37,6 +37,29 @@ function board(saved: string | null = null, controls: readonly string[] = []) {
 }
 
 describe('Ferry ride', () => {
+    it('keeps each island view in reserve while its voice is loading', () => {
+        const action: Action = { bow: true, cabin: false, moving: false, ready: true, pull: false };
+        const starts = new Map<string, () => void>();
+        const targets = ['1.34', '1.36', '1.37'];
+        const ride = new Ride({
+            say(id, done, start) {
+                if (targets.includes(id)) starts.set(id, () => { start(); done(); });
+                else done();
+            },
+            choices(ids, accept) { accept(ids[0]); },
+            names(_, accept) { accept('sam'); },
+            clearChoices() {}, cue() {}, saveName() {}, help() {}, finish() {},
+        }, null);
+        for (const [id, field] of [['1.34', 'fourth'], ['1.36', 'haven'], ['1.37', 'mill']] as const) {
+            for (let i = 0; i < 600 && !starts.has(id); i++) ride.step(0.05, action);
+            expect(ride.line).toBe(id);
+            ride.step(5, action);
+            expect(ride[field]).toBe(-1);
+            starts.get(id)!();
+            expect(ride[field]).toBe(0);
+        }
+    });
+
     it.each([['0.09', '0.10'], ['0.11']])('reads prompts starting with %s before the greeting', (...ids) => {
         const { wait, ride } = board(null, ids);
         wait('sleep');

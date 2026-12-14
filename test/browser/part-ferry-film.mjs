@@ -1,9 +1,10 @@
 // Headless, game-clock film (studio build-checks, films and frames §4).
 // Use the exact buffers the page starts. Keep the time of the first sample
 // on the game clock, even when encoding a picture takes longer than a frame.
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { builtPage } from './built-page.ts';
@@ -201,4 +202,15 @@ try {
 } finally {
     if (ff && !ff.stdin.writableEnded) ff.stdin.end();
     await site.close();
+}
+
+// Measure the final encode in the same heavy slot, after releasing the GPU.
+const shake = join(homedir(), '.claude/skills/build-checks/scripts/shake.py');
+if (existsSync(shake)) {
+    const python = join(homedir(), '.local/opt/coacd-1.0.14/bin/python');
+    const result = spawnSync(python, ['-I', shake, file('ferry.mp4'), '--json'], { encoding: 'utf8' });
+    if (result.error) throw result.error;
+    writeFileSync(file('shake.json'), result.stdout);
+    console.log(result.stdout);
+    assert.equal(result.status, 0, result.stderr || 'The film needs a steadier camera');
 }

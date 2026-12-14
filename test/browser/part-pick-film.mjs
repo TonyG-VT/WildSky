@@ -1,7 +1,7 @@
 // Run after building. Pass the movie path and a scratch directory for the real mixer tracks.
 // CDP and Web Audio both use the browser's wall clock. No clock stepping or dubbed lines.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -77,6 +77,7 @@ try {
     const mark = async name => { marks[name] = await page.evaluate(() => performance.timeOrigin + performance.now()); };
     await page.goto(url);
     await page.waitForSelector('#aw-loading .aw-dawn', { state: 'attached' });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await mark('loading');
     await page.waitForFunction(() => window.__game?.ready, undefined, { timeout: 120000 });
     await mark('ready');
@@ -138,3 +139,16 @@ for (let i = 0; i < 30 * length; i++) {
 encoder.stdin.end();
 assert.equal((await done)[0], 0);
 writeFileSync(join(scratch, 'pick-times.json'), JSON.stringify(times, null, 2) + '\n');
+
+// Review the actual encoded film around each interaction, including the crossfades.
+const points = new Set([0, Math.floor(length * 30) - 1]);
+for (const at of Object.values(times)) {
+    for (const frames of [-2, 3, 13]) {
+        const frame = Math.round(at * 30) + frames;
+        if (frame >= 0 && frame < length * 30) points.add(frame);
+    }
+}
+const selected = [...points].sort((a, b) => a - b).map(frame => 'eq(n,' + frame + ')').join('+');
+const sheet = "select='" + selected + "',scale=432:244,tile=4x" + Math.ceil(points.size / 4);
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', movie, '-vf', sheet, '-frames:v', '1', '-q:v', '2', join(scratch, 'frames.jpg')]);
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', movie, '-vn', '-ac', '1', '-ar', '24000', '-b:a', '80k', join(scratch, 'listen.mp3')]);

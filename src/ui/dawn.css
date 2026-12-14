@@ -16,6 +16,12 @@
         linear-gradient(#6792c9, #99b9e6 23%, #dcbfc4 43%, #f0c08f 54%, #ffddae 68%, #a898ab);
 }
 
+/* The title is already painted underneath. Remove the loading words in one
+   frame so that they never overlap the equally placed Start button. */
+#aw-loading:has(.aw-dawn) { transition: none; }
+.aw-start[data-shown="false"] .aw-start-actions { visibility: hidden; }
+.aw-start[data-pressed="true"] .aw-start-actions { pointer-events: none; }
+
 .aw-dawn, .aw-dawn-clouds, .aw-dawn::after {
     position: absolute;
     inset: 0;

@@ -55,6 +55,14 @@ export function roster(ids: readonly FollowerId[]): Machine[] {
     return result;
 }
 
+// A short mechanical contact as each drive engages. Use the shipped catches,
+// switches and taps while the individual machine recordings await release.
+export const driveCue: Record<Machine, string> = {
+    crawler: 'notch-tap', digger: 'bench-lever', tractor: 'bolt-tighten', lamp: 'gauge-lamp-set',
+    hopper: 'scale-catch-lift', grabber: 'scale-catch-set', rover: 'notch-tap',
+    paddleboat: 'brace-tap', flyer: 'gauge-lamp-set', lift: 'scale-catch-lift'
+};
+
 export function savedStrikes(value: unknown): number {
     return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 7 ? value : 0;
 }

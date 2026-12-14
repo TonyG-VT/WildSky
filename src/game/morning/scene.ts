@@ -1,5 +1,5 @@
 import type { Entity } from 'playcanvas';
-import { followerTrail, machine, roster, savedStrikes, type HavenStage, type Machine, type MorningEntry, type StoryMode, type Follower } from './story.ts';
+import { driveCue, followerTrail, machine, roster, savedStrikes, type HavenStage, type Machine, type MorningEntry, type StoryMode, type Follower } from './story.ts';
 import { castStandIn, gearling, shapes } from './props.ts';
 import { Gearling, loadContainer, type Rig } from '../../actors/gearlings/gearling.js';
 import { animate } from '../../actors/gearlings/motion.ts';
@@ -86,7 +86,21 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
         sky.addWorldMaterials(entity);
         const tick = player ? animate(player) : undefined;
         let previous: Parameters<ReturnType<typeof animate>>[0] | undefined;
+        let moving = false;
         function draw(friend: Follower, time: number, dt: number) {
+            // Don't stack ten transients when the whole group starts at once.
+            if (dt > 0 && !moving && friend.speed >= 0.45 && time >= nextContact) {
+                const [x, y, z] = friend.position;
+                const [px, py, pz] = standing().position;
+                const distance = Math.hypot(x - px, y - py, z - pz);
+                if (distance < 6) {
+                    nextContact = time + 0.32;
+                    const scale = 0.23 * (1 - distance / 6);
+                    void shell.cues.play(driveCue[id], { scale });
+                }
+            }
+            if (friend.speed >= 0.45) moving = true;
+            else if (friend.speed < 0.05) moving = false;
             const pose = { yaw: friend.facing, wheelSpeed: friend.speed, carried: false, teleported: false, clip: 'drive' };
             tick?.(pose, previous, time, dt);
             previous = pose;
@@ -100,7 +114,7 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
         return { entity, draw, destroy: () => { if (player) player.destroy(); else entity.destroy(); } };
     }
     const crew = new Map<Machine, ReturnType<typeof create>>();
-    let time = 0;
+    let time = 0, nextContact = 0;
     function draw(dt: number) {
         for (const friend of trail.read()) crew.get(friend.id)!.draw(friend, time, dt);
     }

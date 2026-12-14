@@ -136,14 +136,19 @@ export function mountStart(deps: StartDeps): StartView {
     group.add(fresh, { say: () => deps.say?.('title.new', words('title.new')), act: () => { void pressNew(); } });
     fresh.addEventListener('pointerdown', (e) => e.stopPropagation());
 
-    group.add(settings, { say: () => deps.say?.('title.settings', words('title.settings')), act: deps.onSettings });
+    group.add(settings, { say: () => deps.say?.('title.settings', words('title.settings')), act: () => { if (!pressed) deps.onSettings(); } });
     settings.addEventListener('pointerdown', e => e.stopPropagation());
 
     function update(): void {
-        if (screen.dataset['mode'] !== currentMode()) group.disarm();
-        syncButtons();
         const here = deps.places.current() === START_PLACE && deps.places.going() === null;
-        if (here && screen.dataset['shown'] !== 'true') {
+        const opening = here && screen.dataset['shown'] !== 'true';
+        // Pick creates a continuation before this title has faded. Leave the
+        // selected label alone until the child actually returns to the title.
+        if (opening || (here && !pressed)) {
+            if (screen.dataset['mode'] !== currentMode()) group.disarm();
+            syncButtons();
+        }
+        if (opening) {
             pressed = false;
             screen.dataset['pressed'] = 'false';
             setShown(screen, true);

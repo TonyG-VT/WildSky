@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CREW, followerTrail, roster, savedStrikes, type MorningEntry } from '../../../src/game/morning/story.ts';
+import { FILES } from '../../../src/audio/cues.ts';
+import { CREW, driveCue, followerTrail, roster, savedStrikes, type MorningEntry } from '../../../src/game/morning/story.ts';
 import type { ChildPose, Point3 } from '../../../src/core/child-pose.ts';
 
 const entry: MorningEntry = { position: [0, 0, 0], facing: 0 };
@@ -8,6 +9,10 @@ function child(position: Point3, mode = 'ground'): ChildPose {
 }
 
 describe('story companions', () => {
+    it('uses a shipped mechanical sound for every travel identity', () => {
+        for (const id of CREW) expect(FILES[driveCue[id]]?.length, id).toBeGreaterThan(0);
+    });
+
     it('keeps the requested identities, including no dock followers and the four mill workers', () => {
         expect(roster([])).toEqual([]);
         expect(roster(['crawler', 'tractor', 'lift', 'grabber'])).toEqual(['crawler', 'tractor', 'lift', 'grabber']);

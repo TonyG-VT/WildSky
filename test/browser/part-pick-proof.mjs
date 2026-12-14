@@ -75,6 +75,7 @@ async function test(tier) {
             return save.player;
         };
         await ferry();
+        assert.equal(await page.locator('.aw-start-go').textContent(), 'Start', 'the departing title must not switch to Keep playing');
         await shot('0.06-handoff');
         assert.deepEqual(await read(() => window.__game.errors), []);
         await page.close();

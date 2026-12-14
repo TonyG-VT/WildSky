@@ -116,6 +116,9 @@ export async function mountStoryRun(shell: Shell, sky: Sky, island: StoryIsland)
             await shell.events.emit('new-player');
         }
         await run.startNew();
+        // Pick schedules its immediate ferry handoff behind startNew. Keep
+        // Start held until that handoff settles, including a failed save.
+        await run.settled();
     }
 
     const ending = mountEnding(shell, island.explore, newGame);

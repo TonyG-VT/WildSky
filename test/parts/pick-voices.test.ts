@@ -6,9 +6,11 @@ import { createSound } from '../../src/audio/sound.ts';
 import { checkVoiceIndex, numberClip, pickClip, type VoiceIndex } from '../../src/audio/voice-index.ts';
 import { createReadingSpeaker, type SaidLine } from '../../src/captions/speaker.ts';
 import { createEvents } from '../../src/core/events.ts';
+import { memoryStore } from '../../src/core/save.ts';
+import { openPlayerSave } from '../../src/game/save.ts';
 import { createSettings } from '../../src/core/settings.ts';
 import type { Shell } from '../../src/game/shell.ts';
-import { nameCards, nameChoices, replyChoices, sayStory, tasselButton } from '../../src/ui/story-controls.ts';
+import { bindStoryNames, nameCards, nameChoices, replyChoices, sayStory, tasselButton } from '../../src/ui/story-controls.ts';
 import { bindStoryCaptions, combineVoices, screenClipUrls, storyVoices, storyVoiceSource, voiceLookup } from '../../src/ui/story-voices.ts';
 import opening from '../../content/voice/index.json';
 import screen from '../../content/voice/screen/index.json';
@@ -156,6 +158,27 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('script words and button rules', () => {
+    it('keeps names across scenes and labels only the current approved child name', async () => {
+        const { shell, element } = harness();
+        const save = await openPlayerSave(memoryStore(), shell.onError);
+        const install = vi.fn();
+        shell.captions.setNames = install;
+        const off = bindStoryNames(shell.captions, save);
+        shell.captions.setNames({ gale: 'Captain Gale' });
+        shell.captions.setNames({ rafi: 'Rafi' });
+        expect(install).toHaveBeenCalledOnce();
+        expect(install.mock.calls[0][0]).toEqual({ gale: 'Captain Gale', rafi: 'Rafi' });
+        await save.write(s => ({ ...s, name: 'sam' }));
+        expect(element.style.setProperty).toHaveBeenLastCalledWith('--aw-child-label', '"Sam: "');
+        await save.write(s => ({ ...s, name: 'unknown-name' }));
+        expect(element.style.removeProperty).toHaveBeenLastCalledWith('--aw-child-label');
+        await save.write(s => ({ ...s, name: 'name-9' }));
+        expect(element.style.setProperty).toHaveBeenLastCalledWith('--aw-child-label', '"Ivy: "');
+        await save.startOver();
+        expect(element.style.removeProperty).toHaveBeenCalledTimes(3);
+        off();
+    });
+
     it('finds literal captions registered by a part and forgets superseded or non-story bindings', async () => {
         const { shell, clock, heard } = harness();
         const id = 'visit.bea.0', text = 'Oh! Now the sack side’s too heavy.';

@@ -1,6 +1,14 @@
 /* Keep the middle free for hands and pegs and the right rail free for map and movement.
    The card and its lit words still belong to the shell's caption speaker. */
 .aw-caption[data-story="false"][data-shown="false"] { transition: none; }
+/* The caption library reserves the child's name for a separate callback.
+   Include the saved choice in layout before the card measures word rows. */
+.aw-caption[data-speaker="child"] .aw-caption-text:not(:has(.aw-caption-who))::before {
+    content: var(--aw-child-label, none);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
 .aw-caption[data-story="true"] {
     --story-width: min(56vw, 780px);
     --story-right: 108px;

@@ -113,6 +113,25 @@ export function nameCards(saved: string | null) {
     return chosen ? [chosen] : cards;
 }
 
+/** All scenes register against one speaker table. Keep the card mounted
+ * when a later scene adds names, including while someone is speaking. */
+export function bindStoryNames(captions: Shell['captions'], save: Shell['save']) {
+    const names: Record<string, string> = Object.create(null);
+    captions.setNames(names);
+    captions.setNames = more => { Object.assign(names, more); };
+    const { element } = captions.card;
+    let last: string | null | undefined;
+    const update = ({ name }: { name: string | null }) => {
+        if (name === last) return;
+        last = name;
+        const choices = nameCards(name);
+        if (choices.length === 1) element.style.setProperty('--aw-child-label', JSON.stringify(choices[0].text + ': '));
+        else element.style.removeProperty('--aw-child-label');
+    };
+    update(save.current());
+    return save.onChange(update);
+}
+
 /** The ferry writes the selected ID and can await the save before Tassel repeats it. */
 export function nameChoices(shell: Shell, onChoose: (nameId: string) => void, options: Options = {}) {
     const row = choices(shell, 'names', () => shell.settings.current().readAloud, options.signal);

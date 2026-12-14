@@ -37,6 +37,9 @@ describe('player checkpoints', () => {
 
     it('reopens at the dock before the roost and uses saved island footing from the roost onward', () => {
         const saved = { place: 'part.island', x: 7, y: 2, z: -4, yaw: 22 };
+        const atBea = { resumePose: { position: [-64, 0, 6.2], facing: 180 } };
+        expect(resumedWalk('town', saved, atBea)).toBeUndefined();
+        expect(resumedWalk('town', saved, { resumePose: null })?.position).toEqual(storyPart('way-in').spot!.pos);
         for (const part of ['way-in', 'town']) {
             const entry = resumedWalk(part, saved)!;
             expect(entry.position).toEqual(storyPart('way-in').spot!.pos);

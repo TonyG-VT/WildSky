@@ -1,0 +1,25 @@
+.rs-controls { position: fixed; inset: 0; pointer-events: none; z-index: 15; font-family: system-ui, sans-serif; }
+.rs-row { position: absolute; left: 50%; bottom: 4.2%; transform: translateX(-50%); width: max-content; max-width: 78vw; display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(7px, 1vw, 17px); }
+.rs-action { pointer-events: auto; display: inline-flex; align-items: center; justify-content:center; gap: .5em;
+    cursor: pointer; touch-action: manipulation; font: 700 clamp(16px, 1.4vw, 25px)/1.2 system-ui,sans-serif;
+    color: #fff5d6; background: linear-gradient(#24535c,#153640); border: 2px solid #f3cb79; outline: 2px solid #47291e80;
+    border-radius: 1.6em; padding: .66em .96em; min-height: 45px; box-shadow: 0 3px 6px #20170f75; }
+.rs-action[hidden] { display: none; }
+.rs-action:disabled { cursor: default; pointer-events: none; }
+.rs-action.ask, .rs-action.decline { position: absolute; left: 20px; top: 22px; font-size: clamp(14px,1.23vw,21px); }
+.rs-action.decline { top: 98px; border-radius: 50%; padding: 7px; }
+.rs-action.ask.guide { box-shadow: 0 0 0 6px #ffd97678,0 0 34px #ffb33c; }
+.rs-action.armed, .rs-action:focus-visible { background: #ffe6ae; color: #452917; outline: 3px solid #fff7c8; }
+.rs-action:not(.rs-object):hover { border-color: white; }
+.rs-object { position: absolute; top: 0; left: 0; padding: 0; min-height: 0; border-radius: 50%; border: 2px solid #ffecaeaa; background: transparent; color: white; box-shadow: 0 0 6px #eec15c77, inset 0 0 5px #ffdc6266; outline: none; }
+.rs-object.plain { border-color: transparent; box-shadow: none; }
+.rs-object:not(:disabled):hover, .rs-object.guide, .rs-object.armed, .rs-object:focus-visible { background: #ffdc7914; border: 3px solid #fff6cc; box-shadow: 0 0 15px #ffc448, inset 0 0 10px #ffc448; }
+.rs-object.armed { outline: 2px solid #e6973e; }
+.rs-object.handle, .rs-object.guide::before { color: #fff8d9; background: #20545ae8; border-color: #ffe79e; }
+.rs-object.guide::before { content:''; position:absolute; top:-24px; border:11px solid transparent; border-top-color: #ffe69a; background:transparent; filter:drop-shadow(0 2px 2px #402404); }
+.rs-detail .aw-small-map { visibility:hidden; }
+@media (max-width: 860px) {
+    .rs-row { max-width: 88vw; bottom: 3%; }
+    .rs-action.ask { left: 12px; top: 10px; }
+    .rs-action:not(.rs-object) { padding: .5em .69em; }
+}

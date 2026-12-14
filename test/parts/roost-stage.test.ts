@@ -1,0 +1,194 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+    AppBase, AppOptions, ASPECT_MANUAL, Asset, CameraComponentSystem, ContainerHandler, Entity, NullGraphicsDevice,
+    RenderComponentSystem, meshoptInitialize
+} from 'playcanvas';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { expect, it, vi } from 'vitest';
+import type { Shell } from '../../src/game/shell.ts';
+import { createStage } from '../../src/parts/roost/stage.ts';
+
+meshoptInitialize({ decoder: MeshoptDecoder });
+const local = (url: string) => resolve(url.split('?')[0].replace(/^\//, ''));
+
+// Keep the shipping geometry, skeleton and clips. Only image decoding is unavailable
+// on the CPU device, just as in test/movement/sole-contact.test.ts.
+function loadAssets(app: AppBase) {
+    vi.stubGlobal('fetch', async (url: string) => ({
+        ok: true, json: async () => JSON.parse(readFileSync(local(url), 'utf8'))
+    }));
+    vi.spyOn(app.assets, 'loadFromUrlAndFilename').mockImplementation((url, name, type, done) => {
+        const bytes = readFileSync(local(url)), length = bytes.readUInt32LE(12);
+        const json = JSON.parse(bytes.toString('utf8', 20, 20 + length));
+        delete json.images;
+        delete json.textures;
+        delete json.materials;
+        for (const mesh of json.meshes) for (const p of mesh.primitives) delete p.material;
+        bytes.fill(32, 20, 20 + length);
+        bytes.write(JSON.stringify(json), 20, length);
+        const contents = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length);
+        const asset = new Asset(name, type, { url: name, contents });
+        app.assets.add(asset);
+        asset.ready(() => done(null, asset));
+        asset.once('error', done);
+        app.assets.load(asset);
+    });
+}
+
+it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout (%s)', async tier => {
+    const device = new NullGraphicsDevice(), app = new AppBase(device.canvas);
+    const options = new AppOptions();
+    options.graphicsDevice = device;
+    options.componentSystems = [RenderComponentSystem, CameraComponentSystem];
+    options.resourceHandlers = [ContainerHandler];
+    app.init(options);
+    loadAssets(app);
+    try {
+        const haven = new Entity('Morning in Highwind Haven'), old = new Entity('Gearling digger');
+        app.root.addChild(haven);
+        haven.addChild(old);
+        const camera = new Entity('camera');
+        app.root.addChild(camera);
+        camera.addComponent('camera');
+        camera.setPosition(0, 3.75, 9);
+        camera.lookAt(0, 1.03, .2);
+        camera.camera!.fov = 38;
+        camera.camera!.aspectRatioMode = ASPECT_MANUAL;
+        camera.camera!.aspectRatio = 16 / 9;
+        Object.assign(device.canvas, {getBoundingClientRect: () => ({left: 0, top: 0, width: 1920, height: 1080})});
+        const stage = await createStage({ stage: {app, camera, device}, params: {tier} } as unknown as Shell);
+        const at = (name: string) => app.root.findByName(name)!;
+        const pos = (slug: string) => {
+            const {x, y, z} = (at('roost.' + slug) ?? at('waiting.' + slug)).getPosition();
+            return [x, y, z].map(v => +v.toFixed(5));
+        };
+        const wait = (frames: number) => { for (let i = 0; i < frames; i++) stage.tick(1 / 30); };
+        const seat = (n: number) => { stage.move(n, 'seat', 2); wait(61); };
+        expect(old.enabled).toBe(false);
+        expect(at('chalk.blank').enabled).toBe(true);
+        for (let i = 1; i <= 10; ++i) {
+            const suffix = String(i).padStart(2, '0');
+            expect(at('pad.' + suffix)).toBeTruthy();
+            expect(at('bell.' + suffix)).toBeTruthy();
+            expect(stage.project(stage.point(`bell.${i}`)).visible).toBe(true);
+        }
+        for (let i = 4; i <= 10; ++i) stage.friend(i, i < 9 ? 'line' : 'fence');
+        stage.tick(0);
+        stage.show(3, false);
+        stage.move(4, 'seat', 3);
+        wait(56);
+        expect(pos('crawler')).toEqual([.956, .875, .045]);
+        wait(35);
+        stage.show(4, false);
+        expect(at('chalk.4').enabled).toBe(true);
+        expect(pos('crawler')).toEqual([.64, 1.2, -.274]);
+        expect(pos('flyer')).toEqual([2.52, 1.44, .35]);
+        stage.move(5, 'seat', 2);
+        wait(31);
+        expect(pos('flyer')).toEqual([2.52, 1.44, .35]);
+        wait(30);
+        expect(pos('flyer')).toEqual([1.28, 1.2, -.274]);
+        stage.show(5, false);
+        for (const miss of ['bump', 'skip', 'no-pad'] as const) {
+            stage.move(6, 'line', 2, miss);
+            wait(61);
+            expect(pos('hopper')).toEqual([-1.28, .116, .705]);
+        }
+        seat(6);
+        stage.show(6, true);
+        expect(at('cover.dropped').enabled).toBe(true);
+        expect(at('chalk.5').enabled).toBe(true);
+        stage.mark([0, 6], true);
+        wait(1);
+        expect(at('covered.tick').enabled).toBe(true);
+        expect(at('tick.6').enabled).toBe(true);
+        seat(7);
+        expect(pos('digger')).toEqual([-.64, .4, -.274]);
+        expect(pos('tractor')).toEqual([.866, .06, 2.11]);
+        stage.move(7, 'line', 1);
+        wait(31);
+        expect(pos('digger')).toEqual([-.02, .06, 2.11]);
+        seat(7);
+        seat(8);
+        stage.show(8, true);
+        expect(at('chalk.8').enabled).toBe(true);
+        expect(pos('grabber')).toEqual([2.821, .06, -1.155]);
+        stage.move(9, 'line', 1);
+        stage.move(10, 'line', 1);
+        wait(31);
+        seat(9);
+        expect(pos('paddleboat')).toEqual([1.72, .06, 2.11]);
+        seat(10);
+        stage.show(10, false);
+        stage.bell(0);
+        stage.gesture('draw');
+        stage.drawing(true);
+        wait(121);
+        expect(at('chalk.10').enabled).toBe(true);
+        expect(at('cover.open').enabled).toBe(true);
+        expect(at('Rafi.drawing').enabled).toBe(true);
+        stage.whistle(false);
+        expect(at('whistle').enabled).toBe(false);
+        stage.destroy();
+        stage.destroy();
+        expect(old.enabled).toBe(true);
+        expect(at('The roost lesson')).toBeFalsy();
+    } finally {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        app.destroy();
+    }
+});
+
+import { stageReach, workingStand } from '../../src/parts/roost/stage-reach.ts';
+import type { Stage } from '../../src/parts/roost/stage.ts';
+
+it('meets the 57 surveyed contacts without editing the walking child or showing two children', () => {
+    const layout = JSON.parse(readFileSync('engine-tests/staging/gearlings/layout/02-roost/asks.json', 'utf8'));
+    const device = new NullGraphicsDevice(), app = new AppBase(device.canvas);
+    const options = new AppOptions();
+    options.graphicsDevice = device;
+    options.componentSystems = [RenderComponentSystem];
+    app.init(options);
+    try {
+        const child = new Entity('Skywright');
+        app.root.addChild(child);
+        child.addComponent('render', { type: 'box' });
+        const proxy = stageReach({stage: {app}} as unknown as Shell, {} as Stage);
+        const aliases: Record<string, string> = {
+            'pier.barrel.push': 'barrel', 'waiting.hopper': 'hopper', 'slate.face': 'board',
+            'roof.crawler.snag': 'roof.4', 'roof.flyer.snag': 'roof.5', 'whistle.prop': 'whistle'
+        };
+        let count = 0;
+        for (const ask of layout.asks) for (const row of ask.reaches) {
+            const key = aliases[row.id] ?? row.id.split('.').slice(0, 2).join('.');
+            const start = [...row.stand.pos] as [number, number, number];
+            const pushed = ask.id === '13-barrel-aside';
+            if (pushed) start[0]--;
+            child.setPosition(...start);
+            expect(workingStand(key)?.drop).toBe(Math.min(.32, row.stand.drop));
+            proxy.tick(proxy.tap(key) + (pushed ? 1.1 : 0));
+            expect(child.render!.enabled).toBe(false);
+            const stand = app.root.findByName('Skywright at a work spot')!;
+            expect(stand.enabled).toBe(true);
+            const palm = stand.findByName(row.side === 'L' ? 'left glove' : 'right glove')!.getPosition();
+            const error = Math.hypot(palm.x - row.point[0], palm.y - row.point[1], palm.z - row.point[2]);
+            expect(error, ask.id + ' / ' + row.id).toBeLessThan(.00001);
+            expect(child.getPosition().x).toBeCloseTo(start[0]);
+            proxy.cancel();
+            expect(child.render!.enabled).toBe(true);
+            expect(stand.enabled).toBe(false);
+            count++;
+        }
+        expect(count).toBe(57);
+        proxy.tap('board');
+        child.translate(0, 0, .25);
+        proxy.tick(.05);
+        expect(proxy.active()).toBe(false);
+        proxy.destroy();
+        expect(app.root.findByName('Skywright at a work spot')).toBeNull();
+    } finally {
+        app.destroy();
+    }
+});

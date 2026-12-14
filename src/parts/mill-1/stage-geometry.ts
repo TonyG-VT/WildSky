@@ -1,4 +1,5 @@
 import type { MillState } from './lesson.ts';
+import type { WorkPose } from './travel.ts';
 
 // World metres, Y up. The interaction points follow the same pivots as the models.
 
@@ -35,8 +36,32 @@ export function travel(s: MillState, fraction: number) {
         : lowering ? 1 - fraction : s.phase === 'hoist' ? fraction : Number(up);
     const rise = RISE * ease(f / .78);
     const gate = ease((f - .78) / .12);
-    const shift = ease((f - .90) / .10);
+    const shift = worker ? ease((f - .90) / .10) : 0;
     return { rise, gate, shift, worker, moving };
+}
+
+// The wood shoes move only at an open upper gate. Progress outside the
+// handle stroke is time to take and release the grip. The two upper trips
+// mirror one another, so a missed piece leaves by the same clear route.
+export function transferPose(s: MillState, work: WorkPose | undefined) {
+    const upper = ['raise','insert','return'].includes(s.phase) && !s.slip;
+    const load = work?.action==='load' && s.phase==='basket';
+    const p = work?.progress ?? 0;
+    const shift = !upper ? 0 : work?.action==='pullCarrier' ? ease((p-.2)/.6)
+        : work?.action==='unload' ? 1 : work?.action==='parkCarrier' ? 1-ease((p-.2)/.6) : 0;
+    const reverse = s.phase==='return';
+    const taking = upper && work?.action==='unload';
+    const lift = ease((p-.40)/.20);
+    const raised = load || (taking && reverse) ? 1-lift : taking ? lift : 0;
+    // The child transfers the weight to the sled after lifting clear of
+    // the two lips. On a return the sled brings the piece back first.
+    let away = load ? 1-clamp(p/.39) : 0;
+    if (upper) {
+        if (work?.action==='pullCarrier') away=Number(reverse);
+        else if (taking) away=reverse ? 1-clamp(p/.39) : clamp((p-.61)/.39);
+        else away=Number(!reverse);
+    }
+    return {shift, raised:.08*raised, away};
 }
 
 // The four inner braces are a quarter turn apart. A second, staggered

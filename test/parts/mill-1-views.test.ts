@@ -185,3 +185,113 @@ it.each([
     for (const {foot,old} of feet) expect(foot.getPosition().distance(old)).toBeLessThan(.0001);
     expect(arm.getPosition().distance(fore.getPosition())+fore.getPosition().distance(palm.getPosition())).toBeCloseTo(length,5);
 });
+
+// Read the same skeleton the morning scene uses. Keep the original scale,
+// ancestor rotations and left/right asymmetry of the idle take. No GPU or
+// built dist/ is needed to measure the glove against the actual work points.
+async function idleChild() {
+    const { NodeIO } = await import('@gltf-transform/core');
+    const { existsSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const { homedir } = await import('node:os');
+    const lock = await import('../../engine-tests/walkin-device/library.lock.json');
+    const entry = lock.default.entries['aw-skywright'].files[0];
+    const registry = process.env.AW_STUDIO_LIBRARY ?? resolve(homedir(),'Code/nerdy-games/library');
+    const file = [
+        resolve('engine-tests/greybox',entry.path),
+        resolve('node_modules/.cache/morning',entry.path),
+        resolve(registry,'..',entry.from.slice('studio:'.length)),
+    ].find(existsSync);
+    if (!file) throw Error('Restore the locked Skywright game file');
+    const root = (await new NodeIO().read(file)).getRoot();
+    const player = new Entity('Skywright'), body = new Entity('body');
+    app.root.addChild(player);
+    player.addChild(body);
+    body.setLocalEulerAngles(0,-90,0);
+    const nodes = root.listNodes();
+    const bones = new Map(nodes.map(n=>[n,new Entity(n.getName())]));
+    for (const [node,bone] of bones) {
+        const parent = node.getParentNode();
+        (parent ? bones.get(parent)! : body).addChild(bone);
+        bone.setLocalPosition(...node.getTranslation());
+        bone.setLocalRotation(...node.getRotation());
+        bone.setLocalScale(...node.getScale());
+    }
+    const idle = root.listAnimations().find(a=>a.getName()==='idle')!.listChannels();
+    function sample(frame: number) {
+        for (const c of idle) {
+            const bone = bones.get(c.getTargetNode()!)!;
+            const keys = c.getSampler()!.getOutput()!;
+            const v = keys.getElement(Math.min(frame,keys.getCount()-1),[] as number[]);
+            if (c.getTargetPath()==='rotation') bone.setLocalRotation(v[0],v[1],v[2],v[3]);
+            if (c.getTargetPath()==='translation') {
+                if (bone.name==='Hip') {
+                    const origin = keys.getElement(0,[]);
+                    v[0]-=origin[0]; v[2]-=origin[2];
+                }
+                bone.setLocalPosition(v[0],v[1],v[2]);
+            }
+            if (c.getTargetPath()==='scale') bone.setLocalScale(v[0],v[1],v[2]);
+        }
+    }
+    return { player, sample };
+}
+
+it('keeps each glove on the carrier or wood through the FIX3 stops and both return strokes', async () => {
+    const { directCast } = await import('../../src/game/morning/windmill-parts.ts');
+    const { player,sample } = await idleChild();
+    const host = { player,mara:new Entity('Mara') } as MillHost;
+    app.root.addChild(host.mara);
+    const marks = new Map<string,Vec3>();
+    const cast = directCast(host,name=>marks.get(name)?.clone());
+    const s = newMill(41);
+    s.lines=[];
+    const position = (name:string)=>player.findByName(name)!.getPosition().clone();
+    for (const phase of ['basket','raise','insert','return'] as const) {
+        s.phase=phase;
+        const loading = phase==='basket';
+        const actions = loading ? ['load'] as const : ['pullCarrier','unload','parkCarrier'] as const;
+        for (const action of actions) {
+            const handle = action==='pullCarrier' || action==='parkCarrier';
+            const hand = handle ? 'L' : 'R';
+            const opening = handle ? .20 : .39;
+            const closing = handle ? .80 : .61;
+            player.setPosition(loading?-95.583:-94.187,loading?12.1:18,loading?-49.2135:handle?-48.7835:-49.0265);
+            player.setEulerAngles(0,loading?90:-90,0);
+            for (let i=-1;i<=21;i++) {
+                const progress=i<0?.1:i>20?.9:opening+(closing-opening)*i/20;
+                const t=handle ? Math.max(0,Math.min(1,i/20)) : Math.max(0,Math.min(1,(progress-.40)/.20));
+                const stroke=t*t*(3-2*t);
+                const shift=action==='parkCarrier'?1-stroke:stroke;
+                const lift=phase==='raise' || phase==='insert'?stroke:1-stroke;
+                const goal=handle ? new Vec3(-94.496,18.440+.630*shift,-48.69)
+                    : new Vec3(loading?-95.195:-94.565,(loading?12.687:18.377)+.08*lift,-49.12);
+                marks.clear();
+                marks.set(handle?'carrierGrip':phase==='insert'?'sling':'cargoGrip',goal);
+                host.clearPose?.();
+                sample((i+1)*3);
+                const label=phase+' '+action+' '+progress;
+                const left=position('L_Foot'), right=position('R_Foot');
+                const arm=()=>position(hand+'_Upperarm'), elbow=()=>position(hand+'_Forearm');
+                const palm=()=>position(hand+'_PalmSocket');
+                const length=()=>arm().distance(elbow())+elbow().distance(palm());
+                const oldLength=length(), height=arm().y, resting=palm();
+                const gap=cast(s,1/30,true,{action,progress});
+                if (i>=0 && i<=20) {
+                    expect(gap,label).toBeLessThan(.001);
+                    expect(palm().distance(goal),label).toBeLessThan(.001);
+                } else {
+                    expect(gap,label).toBeUndefined();
+                    expect(palm().distance(goal),label).toBeGreaterThan(.01);
+                    expect(palm().distance(goal),label).toBeLessThan(resting.distance(goal));
+                }
+                expect(height-arm().y,label).toBeLessThanOrEqual(.3201);
+                expect(position('L_Foot').distance(left),label).toBeLessThan(.0001);
+                expect(position('R_Foot').distance(right),label).toBeLessThan(.0001);
+                expect(length(),label).toBeCloseTo(oldLength,4);
+                host.clearPose?.();
+                expect(palm().distance(resting),label).toBeLessThan(.0001);
+            }
+        }
+    }
+});

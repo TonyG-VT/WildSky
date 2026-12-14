@@ -84,8 +84,11 @@ async function play(tier) {
                 '6.85':'6l-turn','6.87':'6l-clock','6.88':'6l-water','6.89a':'6l-branch','6.90':'6l-beads'}[line];
             if(shot && m.talking && m.time>.4 && (line!=='6.90'||m.time>1.3) && (line!=='6.87'||m.time>2)) await picture(shot);
             if (m.work && m.work.progress>0 && m.work.progress<1) {
-                const threshold={load:.57,unload:.28,swing:.44}[m.work.action];
-                if(m.work.progress>=threshold) await picture('6d-contact-'+m.work.action);
+                const threshold={load:.48,unload:.45,swing:.44,pullCarrier:.40,parkCarrier:.40}[m.work.action];
+                if(m.work.progress>=threshold) {
+                    const prefix=p==='return'?'6d-return-':'6d-contact-';
+                    await picture(prefix+m.work.action);
+                }
             }
             if(p==='slide' && m.here[1]<16 && m.here[1]>14) await picture('6c-slide');
             if(p==='lift' && m.time>1.3) await picture('6d-lift');
@@ -143,6 +146,11 @@ async function play(tier) {
         assert.equal(final.mill.braces,3);
         assert.equal(final.mill.bars,3);
         assert.ok(final.mill.sums.length>=5 && final.mill.wood.length>=5);
+        for(const action of ['load','pullCarrier','unload','parkCarrier','swing']) {
+            const samples=contacts.filter(c=>c.work?.action===action);
+            assert.ok(samples.length, 'Missing hand contact at '+action);
+            assert.ok(samples.every(c=>c.distance<.001), 'Grip missed by 1 mm at '+action);
+        }
         if(reload)assert.equal(restored,3);
         if(offers) {
             assert.ok(log.some(e=>e.job===8));

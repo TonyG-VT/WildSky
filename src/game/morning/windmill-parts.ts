@@ -61,10 +61,8 @@ export async function createMillStage(shell: Shell, root: Entity, sky: Sky) {
         phase=s.phase;
         anchors.clear();
         let motion=elapsed;
-        if (work?.action==='load' && s.phase==='basket') motion=.62*clamp(work.progress/.54);
-        if (work?.action==='unload' && ['raise','insert'].includes(s.phase)) motion=.65*clamp((work.progress-.46)/.54);
         if (work?.action==='swing' && s.phase==='second') motion=.66*work.progress;
-        const d:Draw={s,dt,t,elapsed:motion,fraction:clamp(fraction),mark,player};
+        const d:Draw={s,dt,t,elapsed:motion,fraction:clamp(fraction),mark,player,work};
         kit.hoist.update(d);
         crew.update(d);
         stock(d);
@@ -442,7 +440,9 @@ export function views(shell: Shell, host: MillHost, find: Find) {
         host.tassel.enabled = true;
     }
     function draw(s: MillState, moving: boolean, free: boolean, work?:WorkPose) {
-        const transfer = work && work.progress>0 && work.progress<1 ? work.action : null;
+        // Keep the handoff in view during the short sidesteps between grips.
+        const transfer = work && work.progress>0 && (work.progress<1 ||
+            work.action==='pullCarrier' || work.action==='unload') ? work.action : null;
         const next = free ? 'free' : transfer==='swing' ? 'fit' : transfer ?? shotFor(s,moving);
         if (next !== shot) reset();
         shot = next;
@@ -468,6 +468,8 @@ export function views(shell: Shell, host: MillHost, find: Find) {
             case 'rack': aim([-97.23,13.01,-48.05],[-97.23,12.884,-49.70],38*zoom); break;
             case 'basket': aim([-95.34,13.86,-47.22],[-96.18,12.62,-49.15],47); break;
             case 'load': aim([-94.305,13.46,-49.562],[-95.36,12.402,-49.12],63); break;
+            case 'pullCarrier': case 'parkCarrier':
+                aim([-95.97,19.23,-49.33],[-94.71,18.47,-49.03],60); break;
             case 'unload': aim([-95.455,19.36,-49.562],[-94.40,18.302,-49.12],63); break;
             case 'down': aim([-91.6,20.6,-46.24],[-93.35,18.72,-49.5],48); break;
             case 'hoist': aim([-105.21,17.62,-44.23],[-94.68,15.75,-49.12],52); break;
@@ -670,16 +672,20 @@ export function directCast(host: MillHost, find: Find) {
         }
         const underway=work && work.progress>0 && work.progress<1;
         if ((walking && !underway) || !host.player.enabled) return;
-        const loading=underway && work.action!=='swing';
+        const carrier=underway && (work.action==='pullCarrier' || work.action==='parkCarrier');
+        const loading=underway && (work.action==='load' || work.action==='unload');
         const swinging=s.phase==='swing' || (underway && work.action==='swing');
-        const meeting = loading && (work.action==='load'?work.progress>=.54:work.progress<=.46);
-        const mark = loading ? meeting?'cargoGrip':'sling' : swinging ? 'tip' :
+        // A rejected piece goes back into the east shoes. Reverse the pickup
+        // so the palm stays on the wood until the full 8 cm stroke is over.
+        const seating=loading && (work.action==='load' || s.phase==='return');
+        const meeting=loading && (seating ? work.progress>=.39 : work.progress<=.61);
+        const mark = carrier ? 'carrierGrip' : loading ? meeting?'cargoGrip':'sling' : swinging ? 'tip' :
             s.phase==='tie' ? 'tie' : s.phase==='basket' ? 'send' :
             s.phase==='hoist' ? 'lever' : s.phase==='raise'||s.phase==='lift' ? 'raise' :
             s.phase==='first' ? 'bolt1' : s.phase==='second' ? 'tip' :
             s.phase==='crank'||s.phase==='rotate' ? 'crank' : s.phase==='brake' ? 'knob' :
             ['scan','result','recount','release'].includes(s.phase) ? 'grip' : '';
-        const goal = mark && find(mark);
+        const goal = mark && (find(mark) ?? (loading ? find(meeting?'sling':'cargoGrip') : undefined));
         if (!goal) return;
         for (const {bone,pos,rot} of poses) {
             pos.copy(bone.getLocalPosition());
@@ -687,12 +693,17 @@ export function directCast(host: MillHost, find: Find) {
         }
         adjusted=true;
         let depth=0, weight=1;
-        if (loading) {
+        if (carrier) {
+            // Follow the actual handle, so pulling the loaded carrier and
+            // parking the empty one use the same pose at each stop.
+            const shift=clamp((goal.y-18.44)/.63);
+            depth=.32*(1-shift);
+            weight=ease(work.progress/.20)*ease((1-work.progress)/.20);
+        } else if (loading) {
             const f=work.progress;
             depth=work.action==='load'?.20:.32;
-            weight=ease(f/.28)*ease((1-f)/.28);
-            // Come to the sling just as the loading cradle reaches it.
-            weight*=work.action==='load' ? ease((f-.24)/.30) : ease((.76-f)/.30);
+            // The sling and timber grip coincide from .39 through .61.
+            weight=seating ? ease(f/.39)*ease((1-f)/.28) : ease(f/.28)*ease((1-f)/.39);
         } else if (swinging) {
             const lift=clamp((goal.y-18.53)/.29);
             // Grip the upper face just inboard of a low hanging shoe.
@@ -711,7 +722,7 @@ export function directCast(host: MillHost, find: Find) {
             weight=s.phase==='swing'?ease(time/.34):1;
         }
         if (mark==='bolt1') goal.z+=.04;
-        const gap=plantAndReach(host.player, ['grip','send','bolt1','tie'].includes(mark)?'L':'R', goal,depth,weight);
+        const gap=plantAndReach(host.player, carrier || ['grip','send','bolt1','tie'].includes(mark)?'L':'R', goal,depth,weight);
         return weight===1 && (!loading || meeting) ? gap : undefined;
     };
 }

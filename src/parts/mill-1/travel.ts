@@ -17,8 +17,10 @@ const top: Stand = [-92.6,18,-47.13,180];
 const dial: Stand = [-91.395,18,-46.34,0];
 const handle: Stand = [-93.38,18,-46.35,0];
 const load: Stand = [-95.583,12.10,-49.2135,90];
+const carrierHandle: Stand = [-94.187,18,-48.7835,-90];
 const unload: Stand = [-94.187,18,-49.0265,-90];
-export type WorkPose = { action: 'load'|'unload'|'swing'; progress: number };
+export type WorkPose = { action: 'load'|'pullCarrier'|'unload'|'parkCarrier'|'swing'; progress: number };
+type WorkStop = { at: Stand; work: Exclude<WorkPose['action'], 'swing'>; sidestep?: boolean };
 
 // The free end swings around the first stud. Step out alongside that arc.
 export function alongside(s: MillState, fraction: number): Stand {
@@ -55,7 +57,7 @@ export function station(s: MillState): Stand {
     }
 }
 
-type Leg = { start: Stand; end: Stand; duration: number; climb: boolean; work?:WorkPose['action']; swing?:MillState };
+type Leg = { start: Stand; end: Stand; duration: number; climb: boolean; sidestep?: boolean; work?:WorkPose['action']; swing?:MillState };
 export function route(from: Stand, to: Stand): Stand[] {
     const [x,y,z] = from;
     const [tx,ty,tz] = to;
@@ -86,23 +88,28 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
     let roaming = false;
     let work: WorkPose | undefined;
     let completed: (() => void) | undefined;
-    function travel(points: Stand[], then?: () => void) {
+    function travel(points: (Stand | WorkStop)[], then?: () => void) {
         roaming = false;
         let start = here;
         elapsed = 0;
         legs = [];
         work = undefined;
-        for (const end of points) {
+        for (const point of points) {
+            const end = Array.isArray(point) ? point : point.at;
             const distance = Math.hypot(end[0]-start[0],end[1]-start[1],end[2]-start[2]);
             const climb = Math.abs(end[1]-start[1]) > .6;
             if (distance > .015) {
                 const speed = climb ? (end[1] < start[1] && distance > 4 ? 2.35 : .91) : 1.47;
-                legs.push({ start, end, duration: Math.max(.22, distance/speed), climb });
+                const sidestep = !Array.isArray(point) && !!point.sidestep;
+                legs.push({ start, end, duration: Math.max(.22, distance/speed), climb, sidestep });
             }
-            if (end===load || end===unload) {
-                const action = end===load ? 'load' : 'unload';
-                work = {action,progress:0};
-                legs.push({start:end,end,duration:2.15,climb:false,work:action});
+            if (!Array.isArray(point)) {
+                const action = point.work;
+                const duration = action === 'pullCarrier' || action === 'parkCarrier' ? 2.45 : 2.15;
+                // Approach with the first mechanism at rest. Each subsequent
+                // step keeps the previous mechanism at its stop until contact.
+                work ??= { action, progress: 0 };
+                legs.push({ start:end, end, duration, climb:false, work:action });
             }
             start = end;
         }
@@ -123,10 +130,16 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
         } else if (s.phase === 'down' || s.phase === 'hatch') {
             // Leave the comparison in sight until the child chooses to leave.
         } else if (action?.type === 'send') {
-            travel([[-96,12.1,-49.33,90],load,send]);
-        } else if ((s.phase==='raise' || s.phase==='insert') && s.cargo && !s.slip) {
-            travel([[-93.53,18,-47.42,-90],[-93.53,18,-49.0265,-90],unload,
-                [-93.53,18,-49.0265,90],station(s)]);
+            travel([[-96,12.1,-49.33,90],{at:load,work:'load'},send]);
+        } else if ((s.phase==='raise' || s.phase==='insert' || s.phase==='return') && s.cargo && !s.slip) {
+            // 03 views 45–52. Stay on the landing, facing west. Use the left
+            // hand for both handle strokes and the right for the timber. On
+            // a return the same grips put the timber back on the carrier.
+            travel([[-93.53,18,-47.42,-90],[-93.53,18,carrierHandle[2],-90],
+                {at:carrierHandle,work:'pullCarrier'},
+                {at:unload,work:'unload',sidestep:true},
+                {at:carrierHandle,work:'parkCarrier',sidestep:true},
+                [-93.53,18,carrierHandle[2],90],station(s)]);
         } else if (s.phase==='second' && before?.phase==='swing') {
             travel([]);
             work={action:'swing',progress:0};
@@ -152,7 +165,9 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
         const velocity: Point3 = [0,0,0];
         if (leg) {
             elapsed += dt;
-            const u = Math.min(1,elapsed/leg.duration);
+            // The 147th fixed tick of a handle stroke can be a few floating
+            // point units short of 2.45 seconds.
+            const u = leg.work && elapsed >= leg.duration - 1e-10 ? 1 : Math.min(1,elapsed/leg.duration);
             const t = u*u*(3-2*u);
             const {start:a,end:b} = leg;
             const xyz: Point3 = [0,0,0];
@@ -160,7 +175,7 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
                 xyz[i] = a[i] + (b[i]-a[i])*t;
                 velocity[i] = (b[i]-a[i])*6*u*(1-u)/leg.duration;
             }
-            const yaw = leg.climb ? b[3] : Math.atan2(b[0]-a[0],b[2]-a[2])*180/Math.PI;
+            const yaw = leg.climb || leg.sidestep ? b[3] : Math.atan2(b[0]-a[0],b[2]-a[2])*180/Math.PI;
             const turn = (v: number, w: number, f: number) => v + ((w-v+540)%360-180)*Math.min(1,Math.max(0,f));
             if (leg.work) work={action:leg.work,progress:u};
             here = leg.swing ? alongside(leg.swing,u) : leg.work ? b : [...xyz,turn(turn(a[3],yaw,u*4),b[3],u*4-3)];

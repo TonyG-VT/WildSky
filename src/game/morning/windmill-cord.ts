@@ -4,17 +4,18 @@ import { Entity, Mesh, Quat, TorusGeometry, Vec3 } from 'playcanvas';
 import { brass, cream, group, iron, sea, wood, type Shapes } from './props.ts';
 import { Gearling, loadContainer, type Rig } from '../../actors/gearlings/gearling.js';
 import bounds from '../../actors/gearlings/shell-bounds.json';
+import type { WorkPose } from '../../parts/mill-1/travel.ts';
 import type { Shell } from '../shell.ts';
 import { POST_CM, type MillState } from '../../parts/mill-1/lesson.ts';
 import {
-    ASH, brakeTime, CAGE, ease, mix, OAK, RED, RISE, slot, STOP, travel, YARN, Z, type Point
+    ASH, brakeTime, CAGE, ease, mix, OAK, RED, RISE, slot, STOP, transferPose, travel, YARN, Z, type Point
 } from '../../parts/mill-1/stage-geometry.ts';
 
 export const point = (p: Point) => new Vec3(...p);
 export type Mark = (id: string, pos: Vec3 | Point | Entity) => void;
 export type Draw = {
     s: MillState; dt: number; t: number; elapsed: number; fraction: number;
-    mark: Mark; player?: Entity;
+    mark: Mark; player?: Entity; work?: WorkPose;
 };
 
 export function between(rod: Entity, a: Vec3, b: Vec3, width: number, depth = width) {
@@ -75,11 +76,40 @@ function apron(world: Entity, make: Shapes) {
     make(platform,'plank','box','#c68c56',-96.95,12.33,-46.8,1.11,.04,2.75);
 }
 
-// FIX2 routes the rope over the west edge of the lip. The crawler's hook
+// The hoist routes the rope over the west edge of the lip. The crawler's hook
 // bears on the south side, clear of the line after dropping its loose end.
 const westLip = new Vec3(-95.661,14.501,-48.310);
 const lowWheel = new Vec3(-94.955,14.501,-48.310);
 const supportHeight = .30;
+
+// Movable stand-in for the removable carrier in 03, drawing 051a7aa.
+// The fixed rails stay on the floor. The shoes follow the same stroke as
+// the handle, with the timber centred between the four small brass lips.
+function carrier(box: Entity, make: Shapes) {
+    const insert=group(box,'cargo.insert');
+    const truck=group(insert,'cargo.shoes');
+    for (const [i,z] of [-.23,.23].entries()) {
+        make(insert,'cargo.track.'+i,'box',iron,0,.127,z,.736,.254,.053);
+        for (const sign of [-1,1]) {
+            make(insert,'cargo.stop.'+i+'.'+sign,'box',brass,.37*sign,.27,z,.018,.039,.06);
+            make(truck,'cargo.lip.'+i+'.'+sign,'box',brass,.028*sign,.323,z,.010,.046,.060);
+        }
+        make(truck,'cargo.shoe.'+i,'box',sea,0,.277,z,.086,.046,.060);
+    }
+    make(truck,'cargo.tie','box',iron,0,.261,0,.026,.022,.401);
+    const grip=group(insert,'cargo.handle');
+    pin(grip,make,'handle.knob',0,0,0,.047,brass,.094);
+    make(grip,'cargo.arm','box',sea,0,0,.132,.03,.032,.191);
+    make(insert,'cargo.track.y','box',iron,.384,.755,.653,.028,.71,.026);
+    const rollers=[[-.315,.064],[.315,.064],[.315,.694],[.384,.064]].map(([x,y],i)=>
+        pin(insert,make,'cargo.roller.'+i,x,y,.652,.036,brass,.024));
+    return {grip, update(enabled:boolean,shift:number) {
+        insert.enabled=enabled;
+        truck.setLocalPosition(-.315+shift,0,0);
+        grip.setLocalPosition(.384,.44+shift,.43);
+        rollers.forEach((roller,i)=>roller.setLocalEulerAngles(90,0,(i===1?1:-1)*shift*180/(.018*Math.PI)));
+    }};
+}
 
 function cage(root: Entity, make: Shapes) {
     const x=CAGE, z=-49.12;
@@ -107,8 +137,7 @@ function cage(root: Entity, make: Shapes) {
     }
     make(box,'cargo.cage.yoke','box',OAK,0,1.52,0,.075,.055,1.43);
     pin(box,make,'cargo.cage.eye',-.035,1.565,0,.095,brass,.08);
-    const supports = [-.23,.23].map((dz,i)=>make(box,'cargo.cradle.'+i,
-        'box',sea,0,supportHeight/2,dz,.72,supportHeight,.06));
+    const insert = carrier(box,make);
     const load = group(box,'cargo.mount');
     const tread=group(root,'basket.tread',-95.99,12.19,-49.94);
     make(tread,'rollers','box',iron,0,0,0,1.1,.18,.58);
@@ -126,25 +155,23 @@ function cage(root: Entity, make: Shapes) {
         return line;
     });
     let wind=0, unloaded=0, loaded=false;
-    return {load, update({s,mark,fraction,dt,elapsed}:Draw) {
+    return {load, update({s,mark,fraction,dt,work}:Draw) {
         // After fitting, the tractor returns the empty basket to the apron.
         // A rejected piece already has a reverse trip in the saved lesson.
         if (loaded && !s.cargo) unloaded=1;
         loaded=s.cargo && s.phase!=='lower';
         unloaded=s.running || s.cargo ? 0 : Math.max(0,unloaded-dt/3.48);
-        const {rise,gate:open,shift}=unloaded>0
+        const {rise,gate:open}=unloaded>0
             ? travel({...s,phase:'hoist'},unloaded) : travel(s, fraction);
         wind=s.running ? wind+dt : 0;
         const height = s.running ? RISE * (.5-.5*Math.cos(wind*.9)) : rise;
         box.setLocalPosition(x,12.31+height,z);
-        // Bring both cross supports with the floor, never with the sliding
-        // timber. Leave the floor bare on the two folded-worker trips.
-        const transferring = ['raise','insert'].includes(s.phase) && !s.slip && elapsed<.65;
-        const supported = s.cargo && (transferring ||
-            ['basket','hoist','ladder','climb','frame','return','lower'].includes(s.phase));
-        for (const support of supports) support.enabled=supported;
+        const {shift,raised}=transferPose(s,work);
+        const stroke=height===RISE && open===1 ? .63*shift : 0;
+        insert.update(s.cargo || unloaded>0,stroke);
+        mark('carrierGrip',insert.grip);
         const halfLength=(s.rack[s.choice]??100)/200;
-        load.setLocalPosition(-.315+.63*shift,supportHeight+.0385,-halfLength);
+        load.setLocalPosition(-.315+stroke,supportHeight+.0385+raised,-halfLength);
         load.setLocalEulerAngles(90,0,-90);
         gate.setLocalPosition(-93.975,18.54+1.45*open,z);
         path[5].y=13.90+height;
@@ -439,12 +466,11 @@ export function stockStage(world: Entity, make: Shapes, kit: ReturnType<typeof m
                 if (s.lucky&&!s.cargo&&s.bar&&s.job<=5) e.enabled=false;
             }
             if(selected){
-                const loading = p==='basket' && elapsed<.62;
-                const taking = (p==='raise'||p==='insert') && !s.slip && elapsed<.65;
-                const returning = p==='return' && elapsed<.68;
+                const loading = p==='basket';
+                const taking = (p==='raise'||p==='insert') && !s.slip;
+                const returning = p==='return';
+                const {away} = transferPose(s,d.work);
                 if (loading || taking || returning) {
-                    const f = elapsed/(loading?.62:taking?.65:.68);
-                    const away = taking ? f : 1-f;
                     const carried = ease((away-.25)/.75);
                     const mid = new Vec3(0,len/2,0);
                     const destination = loading ? new Vec3(xx+len/2,baseY,Z+.032)
@@ -465,9 +491,6 @@ export function stockStage(world: Entity, make: Shapes, kit: ReturnType<typeof m
                     for (const [k,fork] of forks.entries())fork.setLocalPosition(.053,(k?1:-1)*len*.36,0);
                     beam.setLocalPosition(.078,0,0);
                     beam.setLocalScale(.042,len*.86,.078);
-                } else if(p==='return'){
-                    e.setPosition(kit.hoist.load.getPosition());
-                    e.setRotation(kit.hoist.load.getRotation());
                 }
                 mark('wood',e);
                 mark('tip',e.getWorldTransform().transformPoint(new Vec3(0,len,0)));

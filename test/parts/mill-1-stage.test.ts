@@ -125,7 +125,7 @@ describe('Mara’s work positions', () => {
         expect(bottom.distance(eye.getPosition())).toBeLessThan(eye.getLocalScale().x/2);
     });
 
-    it.each([65,125])('slides %s cm stock on both supports without obstructing the top grip', cm => {
+    it.each([65,125])('moves %s cm stock with the carrier shoes and handle, then parks west', cm => {
         const world = app.root;
         const kit = mountKit(world,make);
         const stock = stockStage(world,make,kit);
@@ -134,13 +134,24 @@ describe('Mara’s work positions', () => {
         const d=draw(s);
         const anchors=new Map<string,Vec3>();
         d.mark=(key,v)=>anchors.set(key,Array.isArray(v)?new Vec3(...v):v instanceof Entity?v.getPosition().clone():v);
-        const supports=[0,1].map(i=>world.findByName('cargo.cradle.'+i)!);
+        const insert=world.findByName('cargo.insert')!;
+        const supports=[0,1].map(i=>world.findByName('cargo.shoe.'+i)!);
         const floor=world.findByName('cargo.cage.floor')!;
         const tick=()=>{ kit.hoist.update(d); stock(d); };
         tick();
-        expect(supports.every(n=>!n.enabled)).toBe(true);
+        expect(insert.enabled).toBe(false);
         expect(anchors.get('send')!.z).toBeCloseTo(-48.836,5);
-        s.phase='hoist'; s.rack=[cm]; s.choice=0; s.cargo=true;
+        s.phase='basket'; s.rack=[cm]; s.choice=0; s.cargo=true;
+        for (const progress of [.39,.40,.50,.60,1]) {
+            d.work={action:'load',progress};
+            tick();
+            const grip=anchors.get('cargoGrip')!;
+            expect(grip.y).toBeCloseTo(12.687+(progress<=.4?.08:progress>=.6?0:.04),5);
+            expect(grip.x).toBeCloseTo(-95.195,5);
+            expect(grip.z).toBeCloseTo(-49.12,5);
+        }
+        d.work=undefined;
+        s.phase='hoist';
         for (const f of [0,.25,.50,.78,.88,.90,.95,1]) {
             d.fraction=f;
             tick();
@@ -158,16 +169,46 @@ describe('Mara’s work positions', () => {
                 expect(Math.abs(centre.z-grip.z)+scale.z/2).toBeLessThan(cm/200);
                 expect(Math.abs(centre.x-grip.x)+.0209).toBeLessThan(scale.x/2);
             }
-            if(f===0) expect(grip.distance(new Vec3(-95.195,12.687,-49.12))).toBeLessThan(.00001);
-            if(f===1) expect(grip.distance(new Vec3(-94.565,18.377,-49.12))).toBeLessThan(.00001);
+            expect(grip.x).toBeCloseTo(-95.195,5);
         }
-        s.phase='raise';
-        d.elapsed=0;
-        tick();
-        expect(anchors.get('cargoGrip')!.distance(new Vec3(-94.565,18.377,-49.12))).toBeLessThan(.00001);
-        d.elapsed=.70;
-        tick();
-        expect(supports.every(n=>!n.enabled)).toBe(true);
+        for (const phase of ['raise','return'] as const) {
+            s.phase=phase;
+            for (const action of ['pullCarrier','unload','parkCarrier'] as const) {
+                for (const progress of [0,.2,.39,.4,.5,.6,.61,.8,1]) {
+                    d.work={action,progress};
+                    tick();
+                    const handle=anchors.get('carrierGrip')!, mid=anchors.get('cargo')!;
+                    const stroke=handle.y-18.44;
+                    expect(handle.x).toBeCloseTo(-94.496,4);
+                    expect(handle.z).toBeCloseTo(-48.69,4);
+                    expect(stroke).toBeGreaterThan(-.00001);
+                    expect(stroke).toBeLessThan(.63001);
+                    expect(mid.x).toBeCloseTo(-95.195+stroke,4);
+                    for(const n of supports) expect(n.getPosition().x).toBeCloseTo(mid.x,4);
+                    if(action==='unload') {
+                        expect(stroke).toBeCloseTo(.630,4);
+                        if (progress<.39 || progress>.61) continue;
+                        const u=phase==='return' ? 1-progress : progress;
+                        const raised=u<=.4 ? 0 : u>=.6 ? .08 : .04;
+                        const current=anchors.get('cargoGrip')!;
+                        expect(current.x).toBeCloseTo(-94.565,4);
+                        expect(current.y).toBeCloseTo(18.377+raised,4);
+                        expect(current.z).toBeCloseTo(-49.12,4);
+                    } else if ((phase==='raise')===(action==='pullCarrier')) {
+                        const current=anchors.get('cargoGrip')!;
+                        expect(current.x).toBeCloseTo(mid.x,4);
+                        expect(current.y).toBeCloseTo(18.377,4);
+                    }
+                }
+            }
+        }
+        s.phase='lower';
+        d.work=undefined;
+        for(const fraction of [0,.05,.25,.90,1]) {
+            d.fraction=fraction;
+            tick();
+            expect(anchors.get('cargoGrip')!.x).toBeCloseTo(-95.195,4);
+        }
     });
 
     it.each([false,true])('retains the exact excess down to the rack for post = %s', post => {

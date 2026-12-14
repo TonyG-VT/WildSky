@@ -13,12 +13,14 @@ type Node = ReturnType<typeof group>;
 type Gesture = 'wave' | 'board' | 'point' | 'idle' | 'draw' | 'lend';
 type Target = number | 'board' | 'rafi' | 'whistle' | 'rope' | 'drawing' | 'cover' | 'chime' | `bell.${number}` | `pad.${number}`;
 
-// World release 2, checks/03c/lift.json. Rise in mm, travel toward the
-// player in mm, pitch in degrees. Keep straight segments between the tested
-// poses so the ring goes over the hook without cutting through the tip.
+// Release 1 has a 24 mm shaft. Slide the ring to the bend before lifting,
+// then keep the pipe tipped out until the ring is above the large end cap.
+// Each pose is rise (mm), travel toward the player (mm), pitch (degrees).
 const whistlePath = [
-    [0, 0, 0], [7, 0, 0], [8, 6, -12], [12, 13.5, -32], [18, 19, -48],
-    [28, 21, -53], [36, 27, -46], [42, 42, -26], [42, 56, 0]
+    [0, 0, 0], [0, 5, -4], [.2, 9, -13], [.85, 12, -24], [3.25, 16, -40],
+    [6.8, 20, -56], [12, 23, -69], [19, 25, -76], [26, 25, -76],
+    [34, 26, -78], [40, 29, -77], [46, 34, -72], [48, 40, -62],
+    [48, 48, -47], [46, 54, -31], [44, 56, -16], [42, 56, 0]
 ];
 
 // Remove the visit's extra followers while this scene supplies its own. The old

@@ -168,9 +168,9 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         const home = pipe.getPosition().clone(), fixed = hook.getPosition().clone();
         const grip = home.clone().set(0, -.06, .0215);
         reach.tick(reach.tap('whistle') + whistleSeconds * .5);
-        expect(pipe.getEulerAngles().x).toBeCloseTo(-48, 3);
-        expect(pipe.getPosition().y).toBeCloseTo(.978, 6);
-        expect(pipe.getPosition().z).toBeCloseTo(.039, 6);
+        expect(pipe.getEulerAngles().x).toBeCloseTo(-76, 3);
+        expect(pipe.getPosition().y).toBeCloseTo(.986, 6);
+        expect(pipe.getPosition().z).toBeCloseTo(.045, 6);
         expect(reach.lifted()).toBe(false);
         child.translate(0, 0, .25);
         reach.tick(.016);
@@ -179,10 +179,13 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         expect(pipe.getEulerAngles().x).toBeCloseTo(0);
         child.setPosition(...workingStand('whistle')!.feet);
         reach.tick(reach.tap('whistle'));
+        // Frame 23 in the fixed reach table, left shoulder and grip limit.
+        const shoulder = home.clone().set(1.9647, .9684, .2927);
         for (let i = 0; i <= 480; i++) {
             if (i) reach.tick(whistleSeconds / 480);
             const palm = at('left glove').getPosition();
             expect(pipe.getWorldTransform().transformPoint(grip).distance(palm)).toBeLessThan(.00001);
+            expect(shoulder.distance(palm)).toBeLessThan(.44);
             expect(hook.getPosition().equals(fixed)).toBe(true);
         }
         expect(reach.lifted()).toBe(true);

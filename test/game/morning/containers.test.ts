@@ -47,8 +47,9 @@ it('unpacks pictures as the files come, and shapes in the order the files were a
     await bring('b');
     expect(seen).toEqual(['c pictures']);
     await bring('a');
-    expect(seen.slice(1)).toEqual(['a pictures', 'a shapes', 'b shapes', 'c shapes']);
+    // Each file now gives the page a turn before the next file opens.
     expect(await Promise.all(open)).toEqual(['a', 'b', 'c']);
+    expect(seen.slice(1)).toEqual(['a pictures', 'a shapes', 'b shapes', 'c shapes']);
     // Opened once, whoever asks again.
     expect(await containerFor(app, 'a')).toBe('a');
     expect(asked).toHaveLength(3);

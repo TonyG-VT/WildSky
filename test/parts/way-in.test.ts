@@ -336,6 +336,7 @@ describe('way-in part lifecycle and reload recovery', () => {
         } as unknown as Shell;
 
         const island: StoryIsland = {
+            stage: () => null,
             async walk(entry) {
                 walks.push(entry);
             },

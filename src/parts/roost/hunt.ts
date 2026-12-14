@@ -3,7 +3,8 @@ import { brass, group, loadModel, shapes } from '../../game/morning/props.ts';
 import type { Shell } from '../../game/shell.ts';
 import type { Stage } from './stage.ts';
 import { crew, type LessonState } from './lesson.ts';
-import { atHome, barrel, distance, duration, followers, gripAt, hopperAt, snag, spots } from './trail.ts';
+import { trellisGuide } from './trellis.ts';
+import { atHome, barrel, collected, distance, duration, followers, gripAt, hopperAt, snag, spots } from './trail.ts';
 import type { Effects } from './sound.ts';
 import barrelUrl from '../../../engine-tests/greybox/library/aw-barrel/barrel.glb?url';
 
@@ -14,6 +15,7 @@ export async function createHunt(shell: Shell, stage: Stage, s: LessonState, eff
     const cask = await loadModel(shell.stage.app, barrelUrl, shell.params.tier);
     const root = group(shell.stage.app.root, 'Roost search');
     const make = shapes();
+    const guide = trellisGuide(root, make);
     root.addChild(cask);
     cask.setEulerAngles(0, -90, 0);
     cask.setPosition(...barrel);
@@ -76,7 +78,8 @@ export async function createHunt(shell: Shell, stage: Stage, s: LessonState, eff
     for (let n = 4; n <= 10; n++) {
         if (!s.finds.includes(crew[n-1])) stage.friend(n, spots[n], n < 6 ? 90 : 0);
     }
-    function tick(dt: number, here: Point3, state: LessonState, departing: boolean) {
+    function tick(dt: number, here: Point3, state: LessonState, departing: boolean, toRoof: boolean) {
+        guide(here, collected(state, 'roof'), toRoof);
         seconds += dt;
         ties.forEach((node, i) => { node.enabled = !state.finds.includes(crew[3+i]); });
         clumps.forEach((node, i) => {

@@ -196,6 +196,11 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
         assert.equal(view.controls.filter(id => /^bell\.\d+$/.test(id)).length, 10);
         await tap('bell.' + n, 2400);
         await tap('bell.' + n, 900);
+        if (n === 3) {
+            const clear = await offered('pull');
+            assert.equal(clear.controls.filter(id => id.startsWith('bell.')).length, 10);
+            await picture('02-bells-set');
+        }
         await tap('pull', 1100);
     }
     async function collectEvidence() {
@@ -229,7 +234,18 @@ export async function play(page, step, shot = async () => {}, { reload = false, 
     await until('first view', v => v.phase === 'intro' || v.phase === 'count');
     await advance(950);
     await picture('00-arrival');
+    const centers = () => page.evaluate(() => [1,2,3].map(n => {
+        const button = document.querySelector('button[data-roost="pad.' + n + '"]');
+        const rect = button?.getBoundingClientRect();
+        return rect && !button.disabled ? [rect.x + rect.width / 2, rect.y + rect.height / 2] : null;
+    }));
+    await until('invitation to count', v => v.line === '4.05');
+    await advance(125);
+    const invited = await centers();
+    assert.ok(invited.every(Boolean), 'All three friends accept taps during the invitation');
+    await picture('01-ask');
     await idle('count');
+    assert.deepEqual(await centers(), invited, 'The first count stays where Rafi pointed');
     await picture('01-count');
     for (const pad of [2, 1, 3]) await tap('pad.' + pad, 1350);
     await offered('bell.3');

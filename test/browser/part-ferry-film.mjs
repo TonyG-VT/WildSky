@@ -1,0 +1,167 @@
+// Headless, game-clock film (studio build-checks, films and frames §4).
+// Use the exact buffers the page starts. Keep the time of the first sample
+// on the game clock, even when encoding a picture takes longer than a frame.
+import { spawn, execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+import { builtPage } from './built-page.ts';
+
+function record() {
+    const sources = [];
+    const targets = new WeakMap(), gains = new WeakMap();
+    const connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (node, ...args) {
+        targets.set(this, node);
+        return connect.call(this, node, ...args);
+    };
+    const ramp = AudioParam.prototype.linearRampToValueAtTime;
+    AudioParam.prototype.linearRampToValueAtTime = function (value, time) {
+        gains.set(this, value);
+        return ramp.call(this, value, time);
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (at, offset, ...args) {
+        const t = window.__game.now() / 1000 + Math.max(0, at - this.context.currentTime);
+        let node = targets.get(this), volume = 1, pan = 0, voice = false;
+        let first = true;
+        while (node && !(node instanceof DynamicsCompressorNode)) {
+            if (node instanceof GainNode) {
+                const level = first ? gains.get(node.gain) ?? node.gain.value : node.gain.value;
+                volume *= level;
+                if (!first && level === 1.6) voice = true;
+                first = false;
+            }
+            if (node instanceof StereoPannerNode) pan = node.pan.value;
+            node = targets.get(node);
+        }
+        sources.push({ buffer: this.buffer, rate: this.playbackRate.value, at: t, offset, loop: this.loop, volume, pan, voice });
+        return start.call(this, at, offset, ...args);
+    };
+    window.finishFerrySound = async seconds => {
+        AudioBufferSourceNode.prototype.start = start;
+        AudioNode.prototype.connect = connect;
+        AudioParam.prototype.linearRampToValueAtTime = ramp;
+        const rate = 48000;
+        const ctx = new OfflineAudioContext(2, Math.round(seconds * rate), rate);
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -3;
+        limiter.knee.value = 3;
+        limiter.ratio.value = 16;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.2;
+        const master = ctx.createGain();
+        master.gain.value = 10 ** (-2 / 20);
+        limiter.connect(master).connect(ctx.destination);
+        for (const take of sources) {
+            const src = ctx.createBufferSource();
+            src.buffer = take.buffer;
+            src.loop = take.loop;
+            src.playbackRate.value = take.rate;
+            const gain = ctx.createGain(), pan = ctx.createStereoPanner();
+            pan.pan.value = take.pan;
+            gain.gain.setValueAtTime(0, take.at);
+            gain.gain.linearRampToValueAtTime(take.volume, take.at + 0.012);
+            if (take.loop) {
+                gain.gain.setValueAtTime(take.volume, seconds - 1);
+                gain.gain.linearRampToValueAtTime(0, seconds);
+            }
+            src.connect(gain).connect(pan).connect(limiter);
+            src.start(take.at, take.offset);
+        }
+        const mix = await ctx.startRendering();
+        const pcm = new Int16Array(mix.length * 2);
+        for (let c = 0; c < 2; c++) {
+            const samples = mix.getChannelData(c);
+            for (let i = 0; i < samples.length; i++) pcm[i*2+c] = Math.max(-32767, Math.min(32767, samples[i] * 32767));
+        }
+        const bytes = new Uint8Array(pcm.buffer);
+        for (let i = 0; i < bytes.length; i += 32768 * 12) {
+            let chunk = '';
+            for (let j = i; j < Math.min(i + 32768 * 12, bytes.length); j += 32768)
+                chunk += String.fromCharCode(...bytes.subarray(j, j + 32768));
+            await window.ferryAudio(btoa(chunk));
+        }
+        return sources.map(({buffer, ...data}) => ({ ...data, seconds: buffer.duration }));
+    };
+}
+
+const out = process.argv[2];
+if (!out) throw Error('Pass a fresh output directory');
+mkdirSync(out, { recursive: true });
+const file = key => join(out, key);
+const fps = 24;
+const site = await builtPage({ viewport: { width: 1280, height: 720 } });
+const frames = [], clips = [], warnings = [];
+let ff;
+try {
+    const page = await site.open('?still=1&fresh=1&seed=41&tier=high', { init: '(' + record + ')()' });
+    await page.exposeFunction('ferryAudio', data => clips.push(Buffer.from(data, 'base64')));
+    page.on('console', msg => { if (['warning','error'].includes(msg.type()) && warnings.length < 6) warnings.push(msg.text().slice(0,240)); });
+    await page.getByRole('button', {name:'Start', exact:true}).click();
+    const pick = page.locator('.aw-standin[data-part="pick"] button');
+    await page.waitForFunction(() => !!window.__game.ferry.read() || !!document.querySelector('.aw-standin[data-part="pick"]:not([hidden])'));
+    if (await pick.isVisible()) await pick.click();
+    await page.waitForFunction(() => !!window.__game.ferry.read(), null, { timeout: 90000 });
+    await page.evaluate(() => window.__game.waitFrames(6));
+    ff = spawn('ffmpeg', ['-v','error','-n','-f','image2pipe','-framerate',String(fps),'-vcodec','mjpeg','-i','-',
+        '-threads','3','-c:v','libx264','-crf','15','-preset','veryfast','-pix_fmt','yuv420p',file('picture.mp4')], { stdio:['pipe','ignore','inherit'] });
+    let phase = '', last = '', since = 0;
+    const click = async sel => page.locator(sel).click({timeout:5000});
+    for (let i = 0; i < fps*300; i++) {
+        const state = await page.evaluate(async step => {
+            const g = window.__game;
+            if (step) g.advance(step);
+            await g.waitFrames(1);
+            if (g.errors.length) throw Error(g.errors.join(', '));
+            const s = g.ferry.read();
+            if (!s) return null;
+            return [s.task, s.shot, s.ui.line, s.near, s.dock, s.time, s.ui.preview];
+        }, i ? 1000/fps : 0);
+        if (!state) break;
+        const [task, shot, line, near, dock, time] = state;
+        const desc = [task, shot, line].join(' ');
+        if (desc !== last) {
+            console.log(i, time.toFixed(2), desc);
+            frames.push({ frame:i, time, task, shot, line });
+            last = desc;
+        }
+        if (task !== phase) { phase = task; since = i; }
+        const n = i - since;
+        if ((task === 'sleep' || task === 'bump') && (n === 68 || n === 151))
+            await click('[data-ferry-reply="' + (task === 'sleep' ? '1.04' : '1.18') + '"]');
+        if (task === 'name' && n === 147) await click('[data-ferry-name="sam"]');
+        if (task === 'horn') {
+            if (n === 54) await click('[data-ferry-help]');
+            if (n === 86) await page.keyboard.down('d');
+            if (n === 118) await page.keyboard.up('d');
+            if (n === 130) await page.keyboard.down('w');
+            if (n === 192) await page.keyboard.up('w');
+            if (n === 222) { assert.ok(near); await page.keyboard.press('e'); }
+        }
+        const image = await page.screenshot({ type:'jpeg', quality:93 });
+        if (!ff.stdin.write(image)) await once(ff.stdin,'drain');
+        if (dock > 10.91) {
+            const seconds = (i + 1) / fps;
+            ff.stdin.end();
+            const closed = once(ff,'close');
+            const audio = await page.evaluate(seconds => window.finishFerrySound(seconds), seconds);
+            const played = await page.evaluate(() => window.__game.sound().mixer?.started);
+            writeFileSync(file('sound.pcm'), Buffer.concat(clips));
+            writeFileSync(file('events.json'), JSON.stringify({ seconds, fps, frames, audio, played, warnings }, null, 2));
+            assert.equal((await closed)[0], 0);
+            assert.ok(audio.filter(a => a.voice).length >= 20, 'captured story voices');
+            execFileSync('ffmpeg', ['-v','error','-n','-i',file('picture.mp4'),'-f','s16le','-ar','48000','-ac','2','-i',file('sound.pcm'),
+                '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart',file('ferry.mp4')]);
+            console.log('FILM', seconds, audio.length, warnings);
+            break;
+        }
+        if (n > 1000 && task !== 'play') throw Error('Held on ' + task);
+    }
+    assert.ok(clips.length);
+    assert.deepEqual([...site.missing, ...site.outside, ...site.pageErrors], []);
+} finally {
+    if (ff && !ff.stdin.writableEnded) ff.stdin.end();
+    await site.close();
+}

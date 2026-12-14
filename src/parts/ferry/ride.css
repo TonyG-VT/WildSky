@@ -1,0 +1,27 @@
+.ferry-ui { pointer-events: none; }
+.ferry-skip {
+    position: fixed;
+    top: 18px;
+    right: 100px;
+    z-index: 24;
+    padding: 11px 21px;
+    font: 650 18px/1.15 system-ui, sans-serif;
+    color: #fff6dd;
+    background: #243742d9;
+    border: 1px solid #f4daad;
+    border-radius: 24px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+.ferry-skip[data-armed], .ferry-skip:focus-visible { outline: 3px solid #ffd479; }
+.ferry-direction {
+    position: fixed;
+    z-index: 5;
+    top: 48%;
+    left: 2.4%;
+    width: 32px;
+    height: 44px;
+    background: #ffe499;
+    clip-path: polygon(0 50%, 100% 0%, 72% 50%, 100% 100%);
+}
+.ferry-direction.right { left: auto; right: 2.4%; transform: scaleX(-1); }

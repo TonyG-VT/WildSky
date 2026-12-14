@@ -1,0 +1,96 @@
+import { Vec3, type Entity } from 'playcanvas';
+import type { Shell } from '../../game/shell.ts';
+import { lerp, lerp3, smoother, type V3 } from '../../core/sky/vec.ts';
+import { GLIDE_TIME, type Ride } from './story.ts';
+import type { FerryFrame } from './walk.ts';
+
+export function rideCamera(shell: Shell, ship: Entity) {
+    const camera = shell.stage.camera;
+    const lens = camera.camera!;
+    const saved = { fov: lens.fov, near: lens.nearClip };
+    lens.nearClip = 0.045;
+    const world = (p: V3) => ship.getWorldTransform().transformPoint(new Vec3(...p));
+    const project = (p: Vec3) => {
+        if (camera.forward.dot(new Vec3().sub2(p, camera.getPosition())) <= 0) return null;
+        const { x, y } = lens.worldToScreen(p);
+        return x >= 0 && x <= window.innerWidth && y >= 0 && y <= window.innerHeight ? { x, y } : null;
+    };
+    let shot = '';
+    let elapsed = 0;
+    let last = '';
+    let skipped = '';
+    function update(dt: number, ride: Ride, walk: FerryFrame, skip: boolean) {
+        const { time, line, dock, reveal, haven } = ride;
+        // The island look spans the waterfall at the end of Gale's first
+        // line and the windmill at the start of her next. The lines play out.
+        const view = time < GLIDE_TIME ? 'glide'
+            : line === '1.23' ? 'point'
+            : line === '1.24' || line === '1.25' ? 'loom'
+            : reveal >= 0 && haven < 0 ? 'count'
+            : haven >= 3.4 && haven < 9.25 ? 'haven'
+            : line === '1.40' ? 'bakery'
+            : dock >= 0 ? 'dock'
+            : 'follow';
+        if (last !== view) {
+            elapsed = 0;
+            last = view;
+            skipped = '';
+        }
+        elapsed += dt;
+        if (skip || (walk.skip && view !== 'count')) skipped = view;
+        shot = skipped === view ? 'follow' : view;
+        let eye = world(walk.eye), aim = world(walk.aim), fov = walk.frame.camera.fov;
+        switch (shot) {
+            case 'glide': {
+                const t = smoother(time / GLIDE_TIME);
+                // Pass Gale on her right and clear the helm before descending.
+                const x = lerp(-6.35, walk.eye[0], t);
+                const y = lerp(4.16, walk.eye[1], smoother((t - 0.24) / 0.76));
+                eye = world([x, y, lerp(1.04, walk.eye[2], smoother((t - 0.25) / 0.75))]);
+                aim = world(lerp3([-2.5, 3.13, 0.24], walk.aim, smoother(time / 5)));
+                fov = lerp(51, fov, t);
+                break;
+            }
+            case 'point':
+                eye = world([-0.65, 3.76, 1.84]);
+                aim = world([-3.42, 3.44 + 0.28 * smoother(elapsed / 2), 0.08]);
+                fov = 46;
+                break;
+            case 'loom':
+                // Look up under the real slack strand between Haven and far.1.
+                eye.set(-73 - elapsed * 1.4, -85, -201);
+                aim.set(-143, -49, -250 - elapsed * 2.3);
+                fov = 52;
+                break;
+            case 'count':
+                eye = world([3, 1.9, -0.4]);
+                aim = world([50, 4.8, 0]);
+                fov = 49;
+                break;
+            case 'haven': {
+                const t = smoother((haven - 3.4) / 5.85);
+                eye.set(...lerp3([18, 12, -137], [-49, 32, -112], t));
+                aim.set(...lerp3([-38, -14, -69], [-85, 24, -52], t));
+                fov = lerp(53, 36, t);
+                break;
+            }
+            case 'bakery':
+                eye.set(-8 - elapsed * 0.36, 13, 15);
+                aim.set(-25, 5.6, 3.4);
+                fov = 40;
+                break;
+            case 'dock': {
+                const t = smoother(dock / 10);
+                eye.set(...lerp3([42, 8, 30], [26, 4, 20], t));
+                aim = world([0.7, lerp(4, 1.8, t), -0.4]);
+                fov = 49;
+                break;
+            }
+        }
+        camera.setPosition(eye);
+        camera.lookAt(aim);
+        lens.fov = fov;
+        return shot;
+    }
+    return { project, world, update, restore() { lens.fov = saved.fov; lens.nearClip = saved.near; } };
+}

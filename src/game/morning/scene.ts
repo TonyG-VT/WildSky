@@ -87,7 +87,7 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
         const tick = player ? animate(player) : undefined;
         let previous: Parameters<ReturnType<typeof animate>>[0] | undefined;
         let moving = false;
-        function draw(friend: Follower, time: number, dt: number) {
+        function draw(friend: Follower, time: number, dt: number, paint: boolean) {
             // Don't stack ten transients when the whole group starts at once.
             if (dt > 0 && !moving && friend.speed >= 0.45 && time >= nextContact) {
                 const [x, y, z] = friend.position;
@@ -106,6 +106,9 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
             previous = pose;
             entity.setPosition(...friend.position);
             entity.setEulerAngles(0, pose.yaw, 0);
+            // Keep contact sounds, clip changes and interaction anchors at fixed
+            // steps. Joint poses are sampled by time, once for the displayed frame.
+            if (!paint) return;
             if (player) player.update(time);
             else for (const child of entity.children) {
                 if (child.name === 'wheel') child.setLocalEulerAngles(friend.travel / 0.065 * 180 / Math.PI, 0, 0);
@@ -115,8 +118,8 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
     }
     const crew = new Map<Machine, ReturnType<typeof create>>();
     let time = 0, nextContact = 0;
-    function draw(dt: number) {
-        for (const friend of trail.read()) crew.get(friend.id)!.draw(friend, time, dt);
+    function draw(dt: number, paint: boolean) {
+        for (const friend of trail.read()) crew.get(friend.id)!.draw(friend, time, dt, paint);
     }
     const stage: HavenStage = {
         root, screen: view.screen,
@@ -153,7 +156,7 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
                 crew.delete(id);
             }
             trail.set(next, standing(), starts);
-            draw(0);
+            draw(0, true);
         },
         followers: () => trail.read().map(f => ({ ...f, position: [...f.position], destination: [...f.destination] })),
         follower: id => crew.get(machine(id))?.entity ?? null,
@@ -161,10 +164,10 @@ function storyStage(shell: Shell, sky: Sky, root: Entity, view: Awaited<ReturnTy
     return {
         stage,
         targets: () => Array.from(providers).flatMap(get => get()),
-        step(dt: number, child: Parameters<typeof trail.step>[1]) {
+        step(dt: number, child: Parameters<typeof trail.step>[1], paint: boolean) {
             time += dt;
             trail.step(dt, child);
-            draw(dt);
+            draw(dt, paint);
         },
         close() {
             revision++;
@@ -738,7 +741,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         if (Math.abs(z + 61.35) > 0.85 || Math.abs(y - 18.45) > 0.22) return null;
         return [-82.6, -78.75].find(cx => Math.abs(x - cx) < 0.59) ?? null;
     }
-    function tick(dt: number) {
+    function tick(dt: number, paint: boolean) {
         if (!active || dt <= 0) return;
         seconds += dt;
         idle += dt;
@@ -751,7 +754,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         const previousYaw = yaw, wasGrounded = grounded;
         const prevX = x, prevY = y, prevZ = z;
         const pose = view.step(dt, seconds, game);
-        road?.step(dt, pose);
+        road?.step(dt, pose, paint);
         [x, y, z] = pose.position;
         // A respawn, or any other single step of more than 2 m, starts arrival fresh. A running step does not.
         if (mapStepCuts(Math.hypot(x - prevX, y - prevY, z - prevZ), view.tookRespawn())) freshAim();
@@ -835,7 +838,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
         while (remainder + 1e-10 >= fixedStep) {
             const prevX = x, prevY = y, prevZ = z;
             remainder -= fixedStep;
-            tick(fixedStep);
+            tick(fixedStep, remainder + 1e-10 < fixedStep);
             // A respawn snaps, including a drop that barely moves sideways. A long frame of running does not.
             if (mapStepCuts(Math.hypot(x - prevX, y - prevY, z - prevZ), view.tookRespawn())) jumped = true;
         }

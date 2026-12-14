@@ -10,6 +10,8 @@ const pictures = process.argv[2];
 if (pictures) mkdirSync(pictures, { recursive: true });
 const order = ['pick', 'ferry', 'way-in', 'town', 'roost', 'bakery-1', 'mill-1'];
 const wide = { width: 1920, height: 1080 };
+const stepLimit = 60_000;
+const overruns = [];
 
 async function play(tier) {
     const site = await builtPage({ touch: true, viewport: wide });
@@ -31,20 +33,33 @@ async function play(tier) {
     }
     async function step(name, action) {
         const start = performance.now();
-        let timeout;
+        let timeout, diagnostic;
         try {
             await Promise.race([
                 (async () => { await action(); await check(); })(),
                 new Promise((_, reject) => {
-                    timeout = setTimeout(() => reject(Error('dead end or step over 60 seconds')), 60_000);
+                    const stop = () => reject(Error('dead end or step over 60 seconds'));
+                    timeout = setTimeout(() => {
+                        if (name !== 'mound' && name !== 'flume') return stop();
+                        // These trips include measuring, returning to the rack, choosing a
+                        // spare and fitting it. Fail at the same limit, but allow one more
+                        // minute to collect evidence about the ending and the other tier.
+                        console.error(tier, name, 'over 60 seconds, continuing for diagnostics');
+                        diagnostic = setTimeout(stop, stepLimit);
+                        void read(() => {
+                            const { hand, measured, heldUp, phase } = window.__game.save.read().sections['mill-morning'].hands;
+                            return { hand, measured, heldUp, phase, position: window.__game.morning.read().position };
+                        }).then(state => console.error(tier, name, state), () => {});
+                    }, stepLimit);
                 }),
             ]);
             const ms = performance.now() - start;
-            assert.ok(ms <= 60_000, 'step over 60 seconds');
-            console.log(tier, name, (ms / 1000).toFixed(2) + 's');
+            const timing = `${tier} ${name} ${(ms / 1000).toFixed(2)}s`;
+            if (diagnostic || ms > stepLimit) overruns.push(timing);
+            console.log(timing);
         } catch (error) {
             throw Error(`${tier} ${name}: ${error.message}`, { cause: error });
-        } finally { clearTimeout(timeout); }
+        } finally { clearTimeout(timeout); clearTimeout(diagnostic); }
     }
     async function here(id) {
         await page.waitForFunction(expected => {
@@ -229,4 +244,5 @@ async function play(tier) {
 }
 
 for (const tier of ['high', 'low']) await play(tier);
+assert.deepEqual(overruns, [], 'Steps over 60 seconds');
 console.log('PASS WebGPU high and low. No warnings, errors, dead ends or steps over 60 seconds.');

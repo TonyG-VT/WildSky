@@ -174,13 +174,24 @@ describe('the story run in Chromium', () => {
                     if (await g('g => !!g.wayIn')) await answerRafi(page);
                     else await page.click('.aw-standin[data-part="way-in"] .aw-standin-next');
                 }
-            } else if (spec.id === 'bakery-1' && await g("g => g.place() === 'part.island'")) {
+            } else if (spec.id === 'bakery-1' && await g('g => !!g.bakery1')) {
+                expect(await g('g => g.place()')).toBe('part.island');
                 const shop = await g<{ id: string; pos: number[] }>('g => g.morning.read().nextPlace');
                 expect(shop.id).toBe('bakery-1');
                 await page.evaluate(pos => (window as any).__game.morning.place(pos, -90), shop.pos);
-                // Plum sends the child uphill once the bakery greeting finishes.
-                await page.waitForFunction(() => (window as any).__game.morning.read().nextPlace?.id === 'mill-1');
-                await g('g => g.run.finish()');
+                // Use the same arrival checks as the full walk, without driving the long hill here.
+                await page.waitForFunction(() => {
+                    const g = (window as any).__game, b = g.bakery1.state();
+                    return b.heard.includes('plum.after.01') && !b.speaking && g.morning.read().nextPlace?.id === 'mill-1';
+                });
+                await g('g => g.morning.place([-75, g.morning.ground(-75, -32.7).y, -32.7], -128)');
+                await page.waitForFunction(() => {
+                    const b = (window as any).__game.bakery1.state();
+                    return b.sailPinned && b.heard.includes('mara.after.01') && !b.speaking;
+                });
+                await g('g => g.morning.place([-95.2, g.morning.ground(-95.2, -48).y, -48], 90)');
+                await waitForPart(page, 'mill-1');
+                expect(await g("g => g.save.read().sections['bakery-1'].stage")).toBe('done');
             } else if (spec.id === 'mill-1') {
                 await expectMill(page);
                 await g('(g) => g.waitFrames(3)');

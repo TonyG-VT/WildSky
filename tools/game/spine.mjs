@@ -204,23 +204,58 @@ async function play(tier) {
         console.log(tier, 'Roost', (report.elapsedMs / 60000).toFixed(2), 'game minutes');
     }
     async function bakery(bot) {
-        await step('Plum and the cold oven', async () => {
+        // Use the yard gate and the bakery lane's verified interior and hill
+        // route. Leave time for both speakers, including the longer recordings.
+        async function walk(points) {
+            for (const [x, z] of points) await bot.walk(x, z);
+        }
+        await step('Plum at the bread window', async () => {
             assert.equal(await read(() => window.__game.place()), 'part.island');
-            await bot.walk(-17.5, 3.95);
-            await until('Plum directing the boy uphill', () => window.__game.morning.read().nextPlace?.id === 'mill-1');
+            if (await read(() => window.__game.morning.read().position[0] > -7)) await bot.walk(-7.1, 3.4);
+            await walk([[-13.2, 0.7], [-17.2, 0], [-18.2, 3.95]]);
+            await until('Plum at the window', () => window.__game.bakery1.state().heard.includes('plum.after.01'));
+            assert.equal(await read(() => window.__game.morning.read().nextPlace?.id), 'mill-1');
             await shot('bakery-1');
+            await until('Plum finishing', () => !window.__game.bakery1.state().speaking);
+        });
+        await step('Visit the cold oven', async () => {
+            await walk([[-20.35, 0.35], [-22.84, 0.35], [-26.8, 2.6]]);
+            assert.ok(await read(() => window.__game.bakery1.state().ovenSeen));
+            await walk([[-22.84, 0.35], [-20.35, 0.35], [-17.2, 0]]);
         });
         await step('Bakery yard and village lane', async () => {
-            for (const [x,z] of [[-17.2,0],[-14.2,-5.8],[-22,-8.5],[-28,-11.5],[-34.4,-14.2],[-56,-14.2]]) {
+            await walk([[-14.2, 0.3], [-14.2, -5.8], [-22, -8.5], [-28, -11.5], [-34.4, -14.2], [-56, -14.2]]);
+        });
+        await step('Mara pins the sail', async () => {
+            for (const [x, z] of [[-66.8, -22.2], [-69.7, -24.6], [-72, -29], [-75, -32.7], [-82.8, -37.4]]) {
                 await bot.walk(x, z);
+                await until('Mara finishing', () => !window.__game.bakery1.state().speaking);
             }
+            const state = await read(() => window.__game.bakery1.state());
+            assert.ok(state.heard.includes('mara.after.01') && state.sailPinned);
         });
         await step('Hill to the scaffold', async () => {
-            for (const [x,z] of [[-66.8,-22.2],[-69.7,-24.6],[-72,-29],[-75,-32.7],[-82.8,-37.4],[-88.5,-40.7],[-92.8,-45.8]]) {
-                if (await read(() => window.__game.run.state().current !== 'bakery-1')) break;
-                await bot.walk(x, z);
+            await walk([[-88.5, -40.7], [-93, -42.5]]);
+            // The apron hands over mid-stride, before the centre of the target.
+            const keys = page.keyboard;
+            await keys.down('w');
+            try {
+                for (let i = 0; i < 60; i++) {
+                    const turn = await read(() => {
+                        const g = window.__game;
+                        if (g.run.state().current !== 'bakery-1' || g.bakery1.state().stage === 'done') return null;
+                        const { position: [x, , z], facing } = g.morning.read().movement.child;
+                        const bearing = Math.atan2(-95.2 - x, -48 - z) * 180 / Math.PI;
+                        return (bearing - facing + 540) % 360 - 180;
+                    });
+                    if (turn === null) break;
+                    if (turn > 12) await keys.down('a'); else await keys.up('a');
+                    if (turn < -12) await keys.down('d'); else await keys.up('d');
+                    await advance(160);
+                }
+            } finally {
+                for (const key of ['w', 'a', 'd']) await keys.up(key);
             }
-            await until('Mara at the scaffold', () => window.__game.run.state().current === 'mill-1');
             await here('mill-1');
             assert.equal(await read(() => window.__game.save.read().sections['bakery-1'].stage), 'done');
         });

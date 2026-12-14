@@ -167,6 +167,12 @@ export class ViewCamera {
         this.feetHigh = null;
         this.shoulderTime = 0;
         this.clearTime = 0;
+        this.travelDelay = 0;
+        this.travelFollow = false;
+        this.releaseHold = 0;
+        this.gradeY = l[1];
+        this.passing = 0;
+        this.panRate = null;
         this.hy = l[1];
         this.hv = 0;
         this.dist = Math.hypot(this.o.distance, this.o.height - this.o.look);
@@ -1352,6 +1358,20 @@ export class ViewCamera {
                 if (!this.w.sweepSphere(look, higher, this.o.radius, CAM_MASK).hit) goal = higher;
             }
         }
+        // Filter the change in ground height, leaving the shoulder, steering
+        // and boom springs independent. Retain the solved eye in tight spaces.
+        this.gradeY = this.travelFollow ? this.gradeY + (feet[1] - this.gradeY) * (1 - Math.exp(-13 * dt)) : feet[1];
+        if (this.travelFollow && flat > 2.5 && !this.fallLedge) {
+            const lag = clamp(this.gradeY - feet[1], -0.09, 0.09) * clamp((flat - 2.5) / 0.8, 0, 1);
+            if (Math.abs(lag) > 1e-6) {
+                // A wall slide may carry the last eye forward for many ticks.
+                // Apply lag once, relative to the full-height target.
+                const rest = feet[1] + this.o.height;
+                const shift = clamp(rest + lag - goal[1], Math.min(0, lag), Math.max(0, lag));
+                const eased = add(goal, [0, shift, 0]);
+                if (!this.w.sweepSphere(look, eased, this.o.radius, CAM_MASK).hit) goal = eased;
+            }
+        }
         const wanted = sub(goal, from);
         const handoff = this.shoulderTime > 0 && !target.fallSpeed && !manual;
         const gain = handoff ? 1 - Math.exp(-25 * dt) : 1;
@@ -1466,13 +1486,25 @@ export class ViewCamera {
         const cosPan = (Math.cos(allowed * DEG * dt) - Math.sin(oldPitch) * Math.sin(nextPitch))
             / Math.max(1e-8, Math.cos(oldPitch) * Math.cos(nextPitch));
         const limit = Math.acos(clamp(cosPan, -1, 1)) / DEG;
-        if (Math.abs(pan) <= limit && nextPitch === pitch) return aim;
-        const direction = dirOf(yaw + clamp(pan, -limit, limit));
+        let step = pan;
+        if (this.travelFollow && !this.fallLedge && !this.pitHold && flat > 1.5) {
+            // Feed steering straight through. Only a correction made by the
+            // collision solver trails the requested bearing. Brake the lens
+            // before it reaches that bearing so it doesn't snap to a stop.
+            const error = pan - this.headingStep;
+            const request = this.headingStep + error * (1 - Math.exp(-16 * dt));
+            const prior = this.panRate === null ? this.headingStep : this.panRate * dt;
+            const change = 1050 * dt * dt;
+            step = clamp(request, prior - change, prior + change);
+            this.panRate = clamp(step, -limit, limit) / dt;
+        } else this.panRate = null;
+        if (Math.abs(step - pan) < 1e-8 && Math.abs(pan) <= limit && nextPitch === pitch) return aim;
+        const direction = dirOf(yaw + clamp(step, -limit, limit));
         return [pos[0] + flat * direction[0], pos[1] + flat * Math.tan(nextPitch), pos[2] + flat * direction[2]];
     }
 
-    /** One drawn frame. target: { pos (drawn feet, world), yaw (world), moving, turning, frame, framePose };
-     * input: { lookYaw, lookPitch } in degrees since the last frame, held (a mouse button is down on the picture). */
+    /** One fixed tick. target: { pos (drawn feet, world), yaw (world), moving, turning, frame, framePose };
+     * input: { lookYaw, lookPitch } in degrees since the last tick, held (a mouse button is down on the picture). */
     update(dt, target, input = {}) {
         const o = this.o;
         const F = target.frame;
@@ -1582,6 +1614,16 @@ export class ViewCamera {
         const pitch0 = base + this.tilt;
         const full = Math.hypot(o.distance, o.height - o.look);
         const first = !this.pose;
+        // Reserve the existing orbit for touch, free look, moving platforms
+        // and the landing transition. All timers here run on simulation time.
+        this.travelDelay = target.jumping || target.fallSpeed || target.climbing ? 0.35 :
+            Math.max(0, this.travelDelay - dt);
+        this.travelFollow = target.sharedHeight && !target.touchFollow && fid === 'world' &&
+            !first && dt > 0 && !this.travelDelay && !this.pitHold && !held && !this.settling &&
+            !this.lookYaw && !this.tilt && (target.moving || this.travelFollow);
+        const passing = this.travelFollow && !target.turning ? 1 : 0;
+        this.passing = this.travelFollow ? this.passing + clamp(passing - this.passing, -5 * dt, 5 * dt) : 0;
+        if (!this.travelFollow) this.panRate = null;
         this.frames = (this.frames ?? 0) + Number(dt > 0);
         this.raisedCover = false;
         const lookW = toWorld(lv, lookL);
@@ -1627,7 +1669,14 @@ export class ViewCamera {
         // Raise the available distance slowly, and cap actual radial speed both
         // ways. These quantities are per second, independent of drawing rate.
         const outSpeed = roomy ? 3.3 : 1.65;
-        this.releaseLimit = Math.min(preferred, this.releaseLimit + outSpeed * dt);
+        // Don't start extending into each small gap between posts. A new
+        // obstruction still tightens the limit immediately.
+        if (!this.travelFollow || resting) this.releaseHold = 0;
+        else if (preferred < this.releaseLimit - 0.01) this.releaseHold = 0.16;
+        else this.releaseHold = Math.max(0, this.releaseHold - dt);
+        if (!this.releaseHold || preferred < this.releaseLimit) {
+            this.releaseLimit = Math.min(preferred, this.releaseLimit + outSpeed * dt);
+        }
         const error = this.releaseLimit - this.dist;
         const pullSpeed = this.fallLedge ? 9 : PULL_SPEED;
         const wantedSpeed = clamp(error * 10, -pullSpeed, outSpeed);
@@ -1927,7 +1976,8 @@ export class ViewCamera {
         const reach = eyeDistance > 2.8 ? (this.openReach || 0) : 0;
         const panLimit = baseLimit + (openLimit - baseLimit) * reach;
         const flank = freeShoulder ? this.flank : 0;
-        const desiredPan = sightPan * (1 - Math.abs(flank)) + panLimit * flank;
+        const shoulderPan = sightPan * (1 - Math.abs(flank)) + panLimit * flank;
+        const desiredPan = (1 - this.passing * 0.75) * shoulderPan;
         const frameWall = Math.abs(flank) > 0.001;
         const turnStep = this.pose ? Math.abs(wrapDeg(heading - this.pose.yaw)) * DEG : 0;
         const panStep = 1.08 * dt + Math.min(1.4, eyeDistance) * turnStep;

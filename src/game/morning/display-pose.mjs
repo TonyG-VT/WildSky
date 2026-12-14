@@ -27,9 +27,23 @@ export function displayPose(previous, current, fraction, world) {
     const eye = mix(previous.camera.pos, current.camera.pos, t);
     // At a corner the straight chord between two solved poses may cut a wall. In that case
     // the caller draws the current physics result for the rest of this interval.
+    const mask = CAM_MASK | G.CAMERA_ONLY;
     if (world.depth(center, radius, DEFAULTS.height, CHAR_MASK) > 0.01 ||
-        (t * eyeTravel > 1e-7 && world.sweepSphere(previous.camera.pos, eye, 0.18, CAM_MASK | G.THIN | G.CAMERA_ONLY).hit) ||
-        world.sweepSphere(look, eye, 0.18, CAM_MASK | G.CAMERA_ONLY).hit) return null;
+        (t * eyeTravel > 1e-7 && world.sweepSphere(previous.camera.pos, eye, 0.18, mask | G.THIN).hit)) return null;
+    const boom = world.sweepSphere(look, eye, 0.18, mask);
+    if (boom.hit) {
+        // The composed aim may lie off the child, even across a post. If the
+        // solved view already does that, check the actual child from the
+        // interpolated eye. Never relax the lens sweep or cross a new wall.
+        if (current.touchMoving) return null;
+        const end = world.sweepSphere(current.camera.look, current.camera.pos, 0.18, mask);
+        if (!end.hit || end.id !== boom.id) return null;
+        const drawn = mix(previous.drawn, current.drawn, t);
+        for (const height of [0.60, 0.95, 1.35]) {
+            const point = [drawn[0], drawn[1] + height, drawn[2]];
+            if (world.sweepSphere(eye, point, 0.08, mask).hit) return null;
+        }
+    }
     return {
         drawn: mix(previous.drawn, current.drawn, t),
         facing: wrapDeg(previous.child.facing + t * angleBetween(previous.child.facing, current.child.facing)),

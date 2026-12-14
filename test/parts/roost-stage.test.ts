@@ -178,6 +178,12 @@ it.each(['high', 'low'])('holds the line and seats the crew on the fixed layout 
         expect(solids.every(node => !node.enabled)).toBe(true);
         expect(old.enabled).toBe(true);
         expect(at('The roost lesson')).toBeFalsy();
+        // The shell's Quit path unloads Haven before the run stops its part.
+        const next = await createStage({ stage: {app, camera, device}, params: {tier} } as unknown as Shell);
+        next.bell(0);
+        haven.destroy();
+        expect(() => next.destroy()).not.toThrow();
+        expect(at('The roost lesson')).toBeFalsy();
     } finally {
         vi.unstubAllGlobals();
         vi.restoreAllMocks();

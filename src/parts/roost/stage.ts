@@ -121,7 +121,7 @@ function outlines(parent: Node, make: Shapes) {
     });
 }
 
-export async function createStage(shell: Shell) {
+export async function createStage(shell: Shell, loading?: AbortSignal) {
     const {app, camera, device} = shell.stage;
     const haven = app.root.findByName('Morning in Highwind Haven') as Node ?? app.root;
     const released = haven.findByName('Rafi.roost') as Node | null;
@@ -132,6 +132,11 @@ export async function createStage(shell: Shell) {
         root.destroy();
         throw error;
     });
+    if (loading?.aborted) {
+        for (const friend of cast.friends) friend.dispose();
+        root.destroy();
+        throw loading.reason;
+    }
     const restore = retire(haven, !released);
     const frame = released ?? temporaryRoost(root, make);
     const rafi = createRafi(root, make);
@@ -260,13 +265,15 @@ export async function createStage(shell: Shell) {
             if (closed) return;
             closed = true;
             for (const friend of cast.friends) friend.dispose();
-            if (released) {
+            // A normal transition keeps Haven. Quit can already have destroyed
+            // it, in which case its chalk, cover and clapper no longer exist.
+            if (released?.parent) {
                 showRoostState(frame, 'open', 'blank');
                 whistle.enabled = true;
                 setRoostChime(frame, false);
                 for (const item of bells) item.bell.setLocalRotation(item.home);
             }
-            restore();
+            if (haven.parent || haven === app.root) restore();
             root.destroy();
         },
     };

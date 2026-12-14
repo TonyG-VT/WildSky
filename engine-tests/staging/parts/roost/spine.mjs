@@ -10,6 +10,24 @@ const previous = "await step('Roost', async () => { await card('roost'); await h
 const body = readFileSync(source, 'utf8');
 assert.equal(body.split(previous).length, 2, 'Refresh this proof against the joined runner');
 const replacement = `await here('roost');
+        if (tier === 'high') {
+            const player = await read(() => window.__game.save.read().player);
+            await page.keyboard.press('Escape');
+            await page.click('.aw-menu-quit', {timeout: 10000});
+            await page.waitForFunction(() => {
+                const g = window.__game;
+                return g.place() === 'start' && !g.run.state().busy && g.run.state().current === null;
+            });
+            assert.equal(await read(() => window.__game.roost.read()), null);
+            assert.equal(await page.locator('.rs-controls').count(), 0);
+            assert.equal(await read(() => window.__game.run.state().saved), 'roost');
+            await page.getByRole('button', {name:'Keep playing', exact:true}).click();
+            await here('roost');
+            assert.equal(await read(() => window.__game.run.state().resumed), true);
+            assert.equal(await read(() => window.__game.save.read().player), player);
+            await check();
+            console.log(tier, 'Roost Quit and Keep playing passed');
+        }
         const stepRoost = async ms => {
             await advance(ms);
             await page.evaluate(() => window.__game.save.settled());

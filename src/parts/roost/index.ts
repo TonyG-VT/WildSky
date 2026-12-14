@@ -26,7 +26,7 @@ const names = { roof: "Plum’s bakery", pier: 'the pier', grass: 'the long gras
 const actors = { plum: [-20, 2.15, -1], orin: [-62, 2, -7], bea: [-64, 2, 5.45] } as const;
 const reply = (n: number) => '4.' + n;
 
-async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
+async function visit(shell: Shell, island: StoryIsland, run: PartRun, loading: AbortSignal) {
     const from = shell.save.safeSpot();
     const previous = shell.save.section('roostStory') as Story | undefined;
     const bank = shell.save.section('wayIn') as { reply?: string; metRafi?: boolean } | undefined;
@@ -35,6 +35,7 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
         workers: [], bank: bank?.reply ?? '', roofCleared: false, bell: false
     };
     const lesson = await openLesson(shell.save);
+    if (loading.aborted) return;
     // The package returns deep snapshots. Share one within a synchronous render,
     // never across an awaited save.
     let frame: ReturnType<typeof lesson.read> | undefined;
@@ -42,10 +43,17 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
     const resume = run.resumed && previous && from?.place === 'part.island';
     const entry: Point3 = resume ? [from.x, from.y, from.z] : [...start];
     await island.walk({ position: entry, facing: resume ? from.yaw : 180 });
-    const stage = await createStage(shell);
+    if (loading.aborted) return;
+    const stage = await createStage(shell,loading);
+    if (loading.aborted) { stage.destroy(); return; }
     const effects = roostSound(shell);
     const reach = stageReach(shell,stage);
-    const hunt = await createHunt(shell, stage, read(), effects);
+    function releaseStage() { reach.destroy(); effects.close(); stage.destroy(); }
+    const hunt = await createHunt(shell, stage, read(), effects).catch(error => {
+        releaseStage();
+        throw error;
+    });
+    if (loading.aborted) { hunt.close(); releaseStage(); return; }
     const view = cameraViews(shell);
     const lifetime = new AbortController();
     const signal = lifetime.signal;
@@ -770,8 +778,8 @@ async function visit(shell: Shell, island: StoryIsland, run: PartRun) {
         close() {
             if (signal.aborted) return;
             lifetime.abort();
-            off(); offQuit(); dialogue.stop(); effects.close(); ui.close();
-            hunt.close(); reach.destroy(); stage.destroy(); setNextPlace(null);
+            off(); offQuit(); dialogue.stop(); ui.close();
+            hunt.close(); releaseStage(); setNextPlace(null);
         }
     };
 }
@@ -787,6 +795,16 @@ export const part: Part = {
         registerDialogue(shell);
         shell.hook('roost', { read: () => active?.inspect() ?? null });
     },
-    async start(run) { active = await visit(shell,island,run); },
+    async start(run) {
+        // The shell can return to the title while the crew is still loading.
+        // Release the run queue immediately and discard any late model arrivals.
+        const loading = new AbortController();
+        const quit = new Promise<undefined>(resolve => {
+            loading.signal.addEventListener('abort', () => resolve(undefined), {once:true});
+        });
+        const off = shell.events.on('quit', () => loading.abort());
+        try { active = await Promise.race([visit(shell,island,run,loading.signal), quit]); }
+        finally { off(); }
+    },
     async stop() { active?.close(); active = undefined; }
 };

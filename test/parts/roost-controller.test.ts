@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { createTestClock, flushMicrotasks } from '../../library/rh-game-clock/index.ts';
 import { publishChildPose, type Point3 } from '../../src/core/child-pose.ts';
 import { openKeeper } from '../../src/core/keeper.ts';
+import { createEvents } from '../../src/core/events.ts';
 import { memoryStore } from '../../src/core/save.ts';
 import type { Shell } from '../../src/game/shell.ts';
 import type { StoryIsland } from '../../src/game/morning/story.ts';
@@ -12,10 +13,10 @@ import { barrel, yard } from '../../src/parts/roost/trail.ts';
 // Exercise the public part lifecycle and only choose controls offered by the scene.
 // The real game test clock drives the same awaited pauses as a rendered frame.
 const scene = vi.hoisted(() => ({
-    choose: (_id: string) => {}, buttons: [] as string[],
+    choose: (_id: string) => {}, buttons: [] as string[], loaded: () => Promise.resolve(),
     stage: {
         show: vi.fn(), move: vi.fn(), jolt: vi.fn(), bell: vi.fn(), point: () => [0, 0, 0],
-        friend() {}, mark() {}, whistle() {}, drawing() {}, gesture() {}, tick() {}, destroy() {}
+        friend() {}, mark() {}, whistle() {}, drawing() {}, gesture() {}, tick() {}, destroy: vi.fn()
     }
 }));
 vi.mock('../../src/parts/roost/controls.ts', () => ({
@@ -29,10 +30,10 @@ vi.mock('../../src/parts/roost/controls.ts', () => ({
         };
     }
 }));
-vi.mock('../../src/parts/roost/stage.ts', () => ({ createStage: () => scene.stage }));
+vi.mock('../../src/parts/roost/stage.ts', () => ({ createStage: async () => { await scene.loaded(); return scene.stage; } }));
 vi.mock('../../src/parts/roost/stage-reach.ts', () => ({ stageReach: () => ({ tap() {}, tick() {}, destroy() {} }) }));
 vi.mock('../../src/parts/roost/hunt.ts', () => ({
-    createHunt: () => ({ freed() {}, tick() {}, crossing: () => false, routeTime: () => 0, close() {} })
+    createHunt: async () => ({ freed() {}, tick() {}, crossing: () => false, routeTime: () => 0, close() {} })
 }));
 vi.mock('../../src/parts/roost/view.ts', () => ({ cameraViews: () => ({ tick() {}, settled: () => true }) }));
 vi.mock('../../src/parts/roost/sound.ts', () => ({ roostSound: () => ({ play() {}, landing() {}, close() {} }) }));
@@ -40,6 +41,37 @@ vi.mock('../../src/parts/roost/lines.ts', async original => ({
     ...await original<typeof import('../../src/parts/roost/lines.ts')>(),
     registerDialogue() {}, createDialogue: () => ({ say() {}, stop() {} })
 }));
+
+it('quits while the crew is loading without reopening the lesson on the title', async () => {
+    const save = await openKeeper(memoryStore());
+    const events = createEvents();
+    const finished = vi.fn();
+    let read!: () => unknown;
+    const shell = { save, events, hook(_id: string, api: {read: typeof read}) { read = api.read; } } as unknown as Shell;
+    let began!: () => void, release!: () => void;
+    const loading = new Promise<void>(resolve => { began = resolve; });
+    const ready = new Promise<void>(resolve => { release = resolve; });
+    const previous = scene.loaded;
+    scene.stage.destroy.mockClear();
+    scene.loaded = () => { began(); return ready; };
+    try {
+        await part.setUp(shell, {} as Parameters<typeof part.setUp>[1], { walk() {} } as unknown as StoryIsland);
+        const opened = part.start({ resumed: false, finished });
+        await loading;
+        await events.emit('quit');
+        await opened;
+        await part.stop();
+        expect(read()).toBeNull();
+        release();
+        await flushMicrotasks();
+        expect(scene.stage.destroy).toHaveBeenCalledOnce();
+        expect(read()).toBeNull();
+        expect(finished).not.toHaveBeenCalled();
+    } finally {
+        scene.loaded = previous;
+        release();
+    }
+});
 
 it('holds early grass and pier groups, then seats in order and carries the bank reply through to the loan', async () => {
     const clock = createTestClock();

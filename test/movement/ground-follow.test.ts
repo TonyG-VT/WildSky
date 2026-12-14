@@ -46,3 +46,22 @@ it('holds the release between nearby obstructions and immediately respects a clo
     for (let i = 0; i < 70; i++) advance();
     expect(advance()).toBeCloseTo(full, 5);
 });
+
+it('keeps a clear short shoulder when backing up beside a guide', async () => {
+    const world = new AmmoWorld(await loadAmmo());
+    const guide = world.add(world.capsuleShape(0.39, 1.75), {
+        pos: [0.8, 0.875, -0.7], tag: 'person', kinematic: true,
+    });
+    const feet = [0, 0, 0], look = [0, 0.85, 0], shoulder = [0, 1.15, -1.2];
+    const camera = new ViewCamera(world);
+    const target = { pos: feet, yaw: 0, moving: true, turning: false, sharedHeight: true };
+    camera.update(0, target);
+    camera.update(dt, target);
+    const fit = () => camera.roomToTurn(shoulder, look, feet, dt);
+    expect(fit()).toEqual(shoulder);
+    world.setEnabled(guide, false);
+    expect(camera.bodyFlat(fit(), look)).toBeCloseTo(1.92, 6);
+    world.setEnabled(guide, true);
+    camera.update(dt, { ...target, touchFollow: true });
+    expect(camera.bodyFlat(fit(), look)).toBeCloseTo(1.92, 6);
+});

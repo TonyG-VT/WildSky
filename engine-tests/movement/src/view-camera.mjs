@@ -1274,8 +1274,15 @@ export class ViewCamera {
     // on the rear line. Take the closest reachable arc from the LAST
     // clear bearing, and let the usual follow reclaim it on the way out.
     roomToTurn(goal, look, feet, dt) {
-        const distance = 1.92;
-        if (this.bodyFlat(goal, look) >= distance) return goal;
+        const reach = this.bodyFlat(goal, look);
+        if (reach >= 1.92) return goal;
+        // A wide replacement arc can put a guide between the child and
+        // the eye as the player backs up. Keep the shorter swept shoulder
+        // available while a person is within reach of that arc.
+        const nearPerson = this.travelFollow && this.w.bodies?.some(body =>
+            body.tag === 'person' && !body.off && len(sub(body.pos, look)) < 2.6);
+        const distance = nearPerson ? 1 : 1.92;
+        if (reach >= distance) return goal;
         // Under a beam the low view is deliberate. Override it only for a
         // drawn obstruction. In an open alley use the clear shoulder first.
         if (this.lowMix > 0.05 && this.bodyFlat(this.pose.pos, feet) < 1.2 && !this.w.contactsOf(

@@ -1,0 +1,485 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.02",
+  "slug": "digger",
+  "skill": "digs",
+  "colour": "burnt orange",
+  "note": "Look C body 2, the mini digger (digs), burnt orange. Built on the shared Gearling parts (tools/art/gearling-crew/crew_parts.py): the cover is the 20 cm block's own skin warped; its front slot is the front face's seam opened.",
+  "root": "gearling.02",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.5688,
+  "block_edge_m": 0.2,
+  "size_working_m": {
+    "width": 0.35,
+    "height": 0.5688,
+    "depth": 0.7068
+  },
+  "meshes": {
+    "body": "digger-body",
+    "shell": "digger-shell",
+    "glass": "digger-glass"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "digger-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "mount": "eye-mount.L",
+      "forward": [
+        -0.0,
+        0.052336,
+        0.99863
+      ],
+      "up": [
+        0.0,
+        0.99863,
+        -0.052336
+      ],
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "upper_shut_deg": 48.233,
+      "lower_shut_deg": -20.671,
+      "radius_m": 0.038,
+      "lid_in_m": 0.038079999999999996,
+      "lid_out_m": 0.039779999999999996,
+      "opening_m": 0.0275,
+      "lip_m": 0.028882,
+      "mount_forward": [
+        0.0,
+        0.139173,
+        0.990268
+      ],
+      "mount_up": [
+        0.0,
+        0.990268,
+        -0.139173
+      ],
+      "upper_open_deg": 28.904,
+      "lower_open_deg": -39.3,
+      "seam_deg": -18.979,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0335,
+      "gaze_up_deg": -5.0,
+      "iris_deg": 26.6,
+      "pupil_deg": 13.2,
+      "iris_gap_deg": 7.304,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
+    },
+    "R": {
+      "joint": "eye.R",
+      "mount": "eye-mount.R",
+      "forward": [
+        -0.0,
+        0.052336,
+        0.99863
+      ],
+      "up": [
+        0.0,
+        0.99863,
+        -0.052336
+      ],
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "upper_shut_deg": 48.233,
+      "lower_shut_deg": -20.671,
+      "radius_m": 0.038,
+      "lid_in_m": 0.038079999999999996,
+      "lid_out_m": 0.039779999999999996,
+      "opening_m": 0.0275,
+      "lip_m": 0.028882,
+      "mount_forward": [
+        0.0,
+        0.139173,
+        0.990268
+      ],
+      "mount_up": [
+        0.0,
+        0.990268,
+        -0.139173
+      ],
+      "upper_open_deg": 28.904,
+      "lower_open_deg": -39.3,
+      "seam_deg": -18.979,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0335,
+      "gaze_up_deg": -5.0,
+      "iris_deg": 26.6,
+      "pupil_deg": 13.2,
+      "iris_gap_deg": 7.304,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 6.0,
+      "loop": true,
+      "what": "stands working: looks round slowly, the arm breathing"
+    },
+    "drive": {
+      "length": 3.8333333333333335,
+      "loop": true,
+      "ground_speed_mps": 0.25039,
+      "what": "drives forward in place: shoes, wheels and the gear turn; play it faster to go faster"
+    },
+    "turn.left": {
+      "length": 5.333333333333333,
+      "loop": true,
+      "track_speed_mps": 0.17997,
+      "turn_deg_per_s": 78.71,
+      "what": "turns on the spot to its left: the tracks run opposite ways, the house leads"
+    },
+    "turn.right": {
+      "length": 5.333333333333333,
+      "loop": true,
+      "track_speed_mps": 0.17997,
+      "turn_deg_per_s": 78.71,
+      "what": "turns on the spot to its right"
+    },
+    "follow": {
+      "length": 2.7333333333333334,
+      "loop": true,
+      "ground_speed_mps": 0.35116,
+      "what": "follows the child: a keen drive, leaning in, the arm carried high"
+    },
+    "hold": {
+      "length": 1.0,
+      "loop": true,
+      "what": "stops and holds perfectly still to be counted"
+    },
+    "fold": {
+      "length": 3.4,
+      "loop": false,
+      "ends_in": "block",
+      "what": "packs down into its 20 cm block"
+    },
+    "unfold": {
+      "length": 3.0,
+      "loop": false,
+      "starts_in": "block",
+      "what": "opens out of the block"
+    },
+    "clasp": {
+      "length": 1.2,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block",
+      "what": "the block swings its hooks out to link with its neighbours"
+    },
+    "unclasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block",
+      "what": "the hooks fold back down"
+    },
+    "lap": {
+      "length": 2.7333333333333334,
+      "loop": true,
+      "ground_speed_mps": 0.35116,
+      "what": "runs laps in the bead wheel: a determined fast drive, arm tucked"
+    },
+    "happy": {
+      "length": 2.4,
+      "loop": false,
+      "what": "a happy reaction: arm up waving its bucket, a bounce, a little dance on its tracks, smiling eyes"
+    },
+    "dig": {
+      "length": 5.0,
+      "loop": true,
+      "what": "its skill: digs a scoop of earth in front, swings and tips it out to its right, swings back"
+    },
+    "blink": {
+      "length": 0.5333333333333333,
+      "loop": false,
+      "what": "both eyes blink (the game also blinks them itself)"
+    }
+  },
+  "markers": [
+    "carry-spot",
+    "chirp",
+    "bucket-tip",
+    "scoop"
+  ],
+  "collision": "digger.collision",
+  "expect_nodes": [
+    "gearling.02",
+    "chassis",
+    "track.L",
+    "sprocket.L",
+    "idler.L",
+    "roller.L.1",
+    "roller.L.2",
+    "roller.L.3",
+    "roller.L.4",
+    "return-wheel.L.1",
+    "return-wheel.L.2",
+    "shoe.L.01",
+    "shoe.L.02",
+    "shoe.L.03",
+    "shoe.L.04",
+    "shoe.L.05",
+    "shoe.L.06",
+    "shoe.L.07",
+    "shoe.L.08",
+    "shoe.L.09",
+    "shoe.L.10",
+    "shoe.L.11",
+    "shoe.L.12",
+    "shoe.L.13",
+    "shoe.L.14",
+    "shoe.L.15",
+    "shoe.L.16",
+    "shoe.L.17",
+    "shoe.L.18",
+    "shoe.L.19",
+    "shoe.L.20",
+    "shoe.L.21",
+    "shoe.L.22",
+    "shoe.L.23",
+    "shoe.L.24",
+    "shoe.L.25",
+    "shoe.L.26",
+    "shoe.L.27",
+    "shoe.L.28",
+    "shoe.L.29",
+    "shoe.L.30",
+    "track.R",
+    "sprocket.R",
+    "idler.R",
+    "roller.R.1",
+    "roller.R.2",
+    "roller.R.3",
+    "roller.R.4",
+    "return-wheel.R.1",
+    "return-wheel.R.2",
+    "shoe.R.01",
+    "shoe.R.02",
+    "shoe.R.03",
+    "shoe.R.04",
+    "shoe.R.05",
+    "shoe.R.06",
+    "shoe.R.07",
+    "shoe.R.08",
+    "shoe.R.09",
+    "shoe.R.10",
+    "shoe.R.11",
+    "shoe.R.12",
+    "shoe.R.13",
+    "shoe.R.14",
+    "shoe.R.15",
+    "shoe.R.16",
+    "shoe.R.17",
+    "shoe.R.18",
+    "shoe.R.19",
+    "shoe.R.20",
+    "shoe.R.21",
+    "shoe.R.22",
+    "shoe.R.23",
+    "shoe.R.24",
+    "shoe.R.25",
+    "shoe.R.26",
+    "shoe.R.27",
+    "shoe.R.28",
+    "shoe.R.29",
+    "shoe.R.30",
+    "frame",
+    "gear",
+    "house",
+    "deck",
+    "cowl",
+    "boom.base",
+    "boom",
+    "stick",
+    "bucket",
+    "cyl.boom.barrel",
+    "cyl.boom.rod",
+    "cyl.stick.barrel",
+    "cyl.stick.rod",
+    "cyl.bucket.barrel",
+    "cyl.bucket.rod",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "clasp.L",
+    "hook.L",
+    "clasp.R",
+    "hook.R",
+    "digger-body",
+    "digger-shell",
+    "digger-glass"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": null
+  },
+  "clasp": {
+    "hooks": {
+      "L": "hook.L",
+      "R": "hook.R"
+    },
+    "mounts": {
+      "L": "clasp.L",
+      "R": "clasp.R"
+    },
+    "hook_axis": {
+      "L": [
+        -0.000217,
+        6e-06,
+        -1.0
+      ],
+      "R": [
+        -0.000217,
+        -6e-06,
+        1.0
+      ]
+    },
+    "open_deg": -100.0,
+    "gap_m": 0.03,
+    "pitch_m": 0.23,
+    "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
+  },
+  "fold": {
+    "mounts": {
+      "eye-mount.L": {
+        "translation": [
+          0.05,
+          -0.1375,
+          0.137518
+        ],
+        "rotation": [
+          0.0697565,
+          0.0,
+          -0.0,
+          0.9975641
+        ]
+      },
+      "eye-mount.R": {
+        "translation": [
+          -0.05,
+          -0.1375,
+          0.137518
+        ],
+        "rotation": [
+          0.0697565,
+          0.0,
+          -0.0,
+          0.9975641
+        ]
+      },
+      "clasp.L": {
+        "translation": [
+          0.098,
+          -0.1375,
+          0.065
+        ],
+        "rotation": [
+          -1.62e-05,
+          -0.0001072,
+          -0.123764,
+          0.9923117
+        ]
+      },
+      "clasp.R": {
+        "translation": [
+          -0.098,
+          -0.1375,
+          0.065
+        ],
+        "rotation": [
+          -1.62e-05,
+          0.0001072,
+          0.123764,
+          0.9923117
+        ]
+      }
+    },
+    "block_box_m": {
+      "note": "the folded block as drawn: the cube to its caps, the bezel eyes 11.8 mm proud of the front (the engine checks measure it)",
+      "min": [
+        -0.1,
+        0.0,
+        -0.1
+      ],
+      "max": [
+        0.1,
+        0.2,
+        0.1118
+      ]
+    },
+    "sockets": {
+      "top": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "bottom": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "track": {
+    "shoes": 30,
+    "pitch_m": 0.031995,
+    "loop_m": 0.959841,
+    "radius_m": 0.063,
+    "centres_m": 0.282,
+    "axle_y_m": 0.07050000000000001,
+    "x_m": 0.131,
+    "roller_radius_m": 0.022,
+    "sprocket_turns_a_loop": 3,
+    "roller_turns_a_loop": 7,
+    "return_rollers": 2,
+    "return_turns_a_loop": 10,
+    "note": "shoe.<side>.NN rests at loop_s = (NN - 0.5) * pitch; s runs forward along the top"
+  },
+  "cylinders": [
+    {
+      "barrel": "cyl.boom.barrel",
+      "rod": "cyl.boom.rod"
+    },
+    {
+      "barrel": "cyl.stick.barrel",
+      "rod": "cyl.stick.rod"
+    },
+    {
+      "barrel": "cyl.bucket.barrel",
+      "rod": "cyl.bucket.rod"
+    }
+  ]
+}

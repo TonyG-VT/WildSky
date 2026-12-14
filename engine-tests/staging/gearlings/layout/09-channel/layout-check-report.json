@@ -1,0 +1,21 @@
+{
+ "frames": [
+  {
+   "frame": "01-site4-bent-row",
+   "picture": "frames/01-site4-bent-row.jpg",
+   "things": 4,
+   "flags": []
+  },
+  {
+   "frame": "02-site6-beam-and-bolt",
+   "picture": "frames/02-site6-beam-and-bolt.jpg",
+   "things": 3,
+   "flags": []
+  }
+ ],
+ "counts": {},
+ "picture": [
+  1920,
+  1080
+ ]
+}

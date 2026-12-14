@@ -1,0 +1,21 @@
+{
+ "frames": [
+  {
+   "frame": "01-ten-folded-stick",
+   "picture": "frames/01-ten-folded-stick.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "02-plain-blocks-fallback",
+   "picture": "frames/02-plain-blocks-fallback.jpg",
+   "things": 2,
+   "flags": []
+  }
+ ],
+ "counts": {},
+ "picture": [
+  1920,
+  1080
+ ]
+}

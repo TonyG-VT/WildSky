@@ -1,0 +1,196 @@
+{
+  "spot": "06-plum-window",
+  "title": "06 · Plum's Window & Interior Oven Lever",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-bread-window-flyer",
+      "title": "Bread window · 6 beads in 10 hollows, setting 3, flyer opens scoop with 3 beads (Picture 09)",
+      "beat": "Outside at Plum's bread window. Six beads seated in ten hollows (2x5), setting reads 3. Pink twin-rotor flyer hovers outside with open scoop holding 3 beads over the 4 empty hollows. Dip stays out of view. No printed 4.",
+      "frame": "frames/01-bread-window-flyer.jpg",
+      "caption": "Six hollows are full. Set how many more to fetch and send the flyer.",
+      "camera": {
+        "eye": [
+          -17.45,
+          1.56,
+          3.55
+        ],
+        "aim": [
+          -20.52,
+          1.16,
+          3.85
+        ],
+        "vfov": 42
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -19.95,
+          0.03,
+          4.42
+        ],
+        "yaw": -48,
+        "pose": "reach-right"
+      },
+      "friends": [
+        {
+          "id": "flyer.outside",
+          "slug": "flyer",
+          "pos": [
+            -20.53,
+            1.44,
+            3.71
+          ],
+          "yaw": 82,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "window.dial",
+          "label": "0-10 Counter dial (set 3)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -20.41,
+            0.91,
+            4.19
+          ],
+          "dist3d": 0.427,
+          "distHoriz": 0.426,
+          "kind": "tap",
+          "status": "fits (lean)"
+        },
+        {
+          "id": "window.tray",
+          "label": "Ten-hollow tray (6 seated, 4 empty)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -20.53,
+            0.88,
+            3.71
+          ],
+          "dist3d": 0.826,
+          "distHoriz": 0.826,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "window.dial",
+          "overlapPx": [
+            76,
+            76
+          ],
+          "boyDepth": 2.239,
+          "targetDepth": 3.034
+        },
+        {
+          "id": "window.tray",
+          "overlapPx": [
+            15,
+            52
+          ],
+          "boyDepth": 2.239,
+          "targetDepth": 2.996
+        },
+        {
+          "id": "flyer.with.scoop",
+          "overlapPx": [
+            68,
+            77
+          ],
+          "boyDepth": 2.239,
+          "targetDepth": 2.737
+        }
+      ]
+    },
+    {
+      "id": "02-interior-oven-lever",
+      "title": "Inside bakery · Low oven lever and 0–10 onward dial (no hopper, no flyer in room)",
+      "beat": "Inside Plum's 7x8 m bakery room. Boy pulls the low oven lever himself (y=0.87 m) after setting the onward 0-10 dial. Unsplit ten beads above, three cold oven cups below. No hopper and no flyer in the room. No oven seat.",
+      "frame": "frames/02-interior-oven-lever.jpg",
+      "caption": "Set how many beads go on to the bridge, then pull the low oven lever yourself.",
+      "camera": {
+        "eye": [
+          -24.45,
+          1.43,
+          3.78
+        ],
+        "aim": [
+          -27.4,
+          1.0899999999999999,
+          3.3
+        ],
+        "vfov": 44
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -26.74,
+          0.15,
+          2.48
+        ],
+        "yaw": -115,
+        "pose": "reach-right"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "oven.lever.handle",
+          "label": "Low oven lever (y=0.87 m, boy pulls)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -27.05,
+            1.02,
+            2.67
+          ],
+          "dist3d": 0.297,
+          "distHoriz": 0.297,
+          "kind": "grip",
+          "status": "fits (arm)"
+        },
+        {
+          "id": "oven.dial",
+          "label": "0-10 Onward dial (y=0.91 m)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -27.19,
+            0.91,
+            2.95
+          ],
+          "dist3d": 0.574,
+          "distHoriz": 0.566,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "oven.dial",
+          "overlapPx": [
+            13,
+            78
+          ],
+          "boyDepth": 2.041,
+          "targetDepth": 2.842
+        }
+      ]
+    }
+  ]
+}

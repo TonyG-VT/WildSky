@@ -1,0 +1,27 @@
+{
+ "frames": [
+  {
+   "frame": "01-arrival-jump",
+   "picture": "frames/01-arrival-jump.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "02-week-later-stick",
+   "picture": "frames/02-week-later-stick.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "03-week-later-planks",
+   "picture": "frames/03-week-later-planks.jpg",
+   "things": 4,
+   "flags": []
+  }
+ ],
+ "counts": {},
+ "picture": [
+  1920,
+  1080
+ ]
+}

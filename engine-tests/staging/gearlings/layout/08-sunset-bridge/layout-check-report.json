@@ -1,0 +1,27 @@
+{
+ "frames": [
+  {
+   "frame": "01-station1-tractor-tangle",
+   "picture": "frames/01-station1-tractor-tangle.jpg",
+   "things": 6,
+   "flags": []
+  },
+  {
+   "frame": "02-station2-sunny-dusk",
+   "picture": "frames/02-station2-sunny-dusk.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "03-station3-test-strip",
+   "picture": "frames/03-station3-test-strip.jpg",
+   "things": 3,
+   "flags": []
+  }
+ ],
+ "counts": {},
+ "picture": [
+  1920,
+  1080
+ ]
+}

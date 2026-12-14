@@ -1,0 +1,138 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "frames": [
+    {
+      "name": "01-drawer-rusty-pull",
+      "picture": "frames/01-drawer-rusty-pull.jpg",
+      "things": {
+        "scale.locked.weight": {
+          "x": 530.5,
+          "y": 265.4,
+          "rx": 39,
+          "ry": 33.2
+        },
+        "scale.pan.east.insert": {
+          "x": 941.8,
+          "y": 292.6,
+          "rx": 94.8,
+          "ry": 28.6
+        },
+        "drawer.shelf": {
+          "x": 670.9,
+          "y": 557.6,
+          "rx": 172.3,
+          "ry": 51.6
+        },
+        "under.catch.mud": {
+          "x": 1320.2,
+          "y": 704.6,
+          "rx": 61.3,
+          "ry": 43.3
+        },
+        "rusty.latch": {
+          "x": 1586.1,
+          "y": 657.4,
+          "rx": 222.6,
+          "ry": 149.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "02-weighing-closeup",
+      "picture": "frames/02-weighing-closeup.jpg",
+      "things": {
+        "scale.locked.weight": {
+          "x": 747.4,
+          "y": 259.1,
+          "rx": 45,
+          "ry": 41.5
+        },
+        "scale.pan.east.insert": {
+          "x": 1264.5,
+          "y": 331.7,
+          "rx": 134.1,
+          "ry": 45.8
+        },
+        "drawer.shelf": {
+          "x": 865.6,
+          "y": 655.1,
+          "rx": 229,
+          "ry": 90.5
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "03-morning-stiff-hoop",
+      "picture": "frames/03-morning-stiff-hoop.jpg",
+      "things": {
+        "scale.locked.weight": {
+          "x": 547.4,
+          "y": 335,
+          "rx": 50.8,
+          "ry": 51.8
+        },
+        "morning.stiff.hoop": {
+          "x": 1065.4,
+          "y": 309.3,
+          "rx": 78.1,
+          "ry": 68.1
+        },
+        "drawer.shelf": {
+          "x": 792.5,
+          "y": 719.1,
+          "rx": 221.2,
+          "ry": 78.8
+        },
+        "morning.mystery.sack": {
+          "x": 1325.3,
+          "y": 461.6,
+          "rx": 66.4,
+          "ry": 67.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    }
+  ]
+}

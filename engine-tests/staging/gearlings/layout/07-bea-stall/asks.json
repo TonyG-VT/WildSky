@@ -1,0 +1,284 @@
+{
+  "spot": "07-bea-stall",
+  "title": "07 · Bea's Stall (Under-Counter Catch, 32 Marked Weights & Morning Stiff Hoop)",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-drawer-rusty-pull",
+      "title": "First market · Rusty pries under-counter latch while boy pulls drawer of 32 weights (Picture 12)",
+      "beat": "At Bea's striped stall. Rusty levers the muddy under-counter catch at ground level beside the east stall leg while the boy pulls the counterbalanced 60x35 cm drawer revealing all 32 marked weights (3x{1,2,3,4} + 20 ones, 4 cm discs on 4.5 cm centres). Bea's locked pan holds 5; right pan empty. NO rover, NO lift.",
+      "frame": "frames/01-drawer-rusty-pull.jpg",
+      "caption": "Pull the drawer together while Rusty frees the muddy catch below.",
+      "camera": {
+        "eye": [
+          -63.48,
+          1.78,
+          3.22
+        ],
+        "aim": [
+          -63.48,
+          0.56,
+          0.78
+        ],
+        "vfov": 49
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -64.62,
+          0.03,
+          1.24
+        ],
+        "yaw": 142,
+        "pose": "pull-drawer"
+      },
+      "friends": [
+        {
+          "id": "rusty.latch",
+          "slug": "digger",
+          "pos": [
+            -62.08,
+            0.03,
+            0.88
+          ],
+          "yaw": -118,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "drawer.shelf",
+          "label": "Counterbalanced drawer (32 marked weights, 60x35 cm)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -64.08,
+            0.655,
+            1.15
+          ],
+          "dist3d": 0.525,
+          "distHoriz": 0.474,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "under.catch.mud",
+          "label": "Under-counter muddy catch (Rusty only)",
+          "owner": "digger",
+          "side": "R",
+          "point": [
+            -62.6,
+            0.09,
+            0.7
+          ],
+          "dist3d": 2.17,
+          "distHoriz": 2.021,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "scale.locked.weight",
+          "overlapPx": [
+            70,
+            58
+          ],
+          "boyDepth": 1.673,
+          "targetDepth": 2.691
+        },
+        {
+          "id": "drawer.shelf",
+          "overlapPx": [
+            277,
+            95
+          ],
+          "boyDepth": 1.673,
+          "targetDepth": 2.384
+        }
+      ]
+    },
+    {
+      "id": "02-weighing-closeup",
+      "title": "Weighing · Boy picks marked discs by hand from open drawer onto free pan (Rusty clear)",
+      "beat": "Rusty has moved clear before the first weighing. Boy stands directly in front of the open 60x35 cm drawer choosing marked 4 cm discs by hand for the free pan against Bea's 5. All 32 weights equally lit, no highlighted choice, no rover, no lift.",
+      "frame": "frames/02-weighing-closeup.jpg",
+      "caption": "Pick weights from the drawer by hand until both pans balance.",
+      "camera": {
+        "eye": [
+          -63.35,
+          1.72,
+          2.98
+        ],
+        "aim": [
+          -63.98,
+          0.74,
+          0.78
+        ],
+        "vfov": 40
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -64.48,
+          0.03,
+          1.32
+        ],
+        "yaw": 158,
+        "pose": "reach-right"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "scale.pan.east.insert",
+          "label": "Free right pan (40 cm insert)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -63.52,
+            1.08,
+            0.48
+          ],
+          "dist3d": 1.244,
+          "distHoriz": 1.228,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "drawer.shelf",
+          "label": "Open drawer of 32 marked 4 cm discs",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -64.08,
+            0.66,
+            0.94
+          ],
+          "dist3d": 0.558,
+          "distHoriz": 0.511,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "scale.locked.weight",
+          "overlapPx": [
+            82,
+            75
+          ],
+          "boyDepth": 1.496,
+          "targetDepth": 2.666
+        },
+        {
+          "id": "drawer.shelf",
+          "overlapPx": [
+            355,
+            173
+          ],
+          "boyDepth": 1.496,
+          "targetDepth": 2.167
+        }
+      ]
+    },
+    {
+      "id": "03-morning-stiff-hoop",
+      "title": "Morning at Bea's · Stiff hoop open sack beside fixed 2 opposite 9 (claw out of scene)",
+      "beat": "Next morning at Bea's stall. No Gearling on any pan and claw completely out of the scene. Left pan holds 9; right pan holds stiff brass hoop (23x18.5 cm) keeping the 22x17.5 cm sack mouth open beside fixed 2 (all fitting inside the 40 cm insert). Boy adds ones by hand. Neutral mystery sack waits aside.",
+      "frame": "frames/03-morning-stiff-hoop.jpg",
+      "caption": "Add ones into the open sack by hand until the pans level.",
+      "camera": {
+        "eye": [
+          -64.08,
+          1.66,
+          3.05
+        ],
+        "aim": [
+          -63.78,
+          0.8,
+          0.7
+        ],
+        "vfov": 41
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -63.05,
+          0.03,
+          1.24
+        ],
+        "yaw": -148,
+        "pose": "reach-left"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "morning.stiff.hoop",
+          "label": "Stiff hoop open sack (23x18.5 cm) + fixed 2",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -63.56,
+            1.22,
+            0.48
+          ],
+          "dist3d": 0.968,
+          "distHoriz": 0.907,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "drawer.shelf",
+          "label": "Drawer of marked weights (ones added by hand)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -64.08,
+            0.66,
+            0.94
+          ],
+          "dist3d": 1.031,
+          "distHoriz": 1.006,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "morning.stiff.hoop",
+          "overlapPx": [
+            110,
+            114
+          ],
+          "boyDepth": 1.571,
+          "targetDepth": 2.513
+        },
+        {
+          "id": "morning.mystery.sack",
+          "overlapPx": [
+            125,
+            128
+          ],
+          "boyDepth": 1.571,
+          "targetDepth": 2.527
+        }
+      ]
+    }
+  ]
+}

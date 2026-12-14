@@ -1,4 +1,4 @@
-import { offerWorkshop, type MillHost } from '../../parts/mill-1/host.ts';
+import { offerWorkshop, walkSample, type MillHost } from '../../parts/mill-1/host.ts';
 import { publishChildPose, type Point3 } from '../../core/child-pose.ts';
 import type { UseTarget } from './action-button.ts';
 import { bakeryDoor } from './bakery-door.ts';
@@ -1115,9 +1115,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         const start = tracing ? performance.now() : 0;
         world.syncPeople();
         if (last) door.step(dt, last.child.position);
-        const controls = input.read();
+        const {moving,sample:controls} = walkSample(host,input.read());
         const free = walk.step(dt, controls, game.hands().hand);
-        const movement = host.step?.(dt, free, Boolean(controls.walk || controls.turn || controls.stick || controls.jump || controls.held)) ?? free;
+        const movement = host.step?.(dt, free, moving) ?? free;
         move = walk.child.findAction();
         const controllerMs = tracing ? performance.now() - start : 0;
         pose(dt, movement);

@@ -63,6 +63,25 @@ describe.each([[1920,1080],[960,540],[1440,1080]])('mill camera at %i x %i', (w,
         expect(player.enabled).toBe(true);
     });
 
+    it('shows the child from behind at each invitation to move', () => {
+        const { player, view, check } = mount(w,h);
+        const s = newMill(41);
+        player.setPosition(-97.52,12.1,-49.105);
+        for(const line of ['6.09','6.25','6.26','6.33','6.34','6.46','6.70','6.71']) {
+            s.lines=[line];
+            for(const facing of [-90,0,94,180]) {
+                view.draw(s,false,false,undefined,facing);
+                expect(view.current()).toBe('behind');
+                expect(player.enabled).toBe(true);
+                const [x,,z]=view.eye();
+                const yaw=facing*Math.PI/180;
+                expect(-Math.sin(yaw)*(x+97.52)-Math.cos(yaw)*(z+49.105)).toBeCloseTo(2.32,4);
+                check(view.project([-97.52,12.95,-49.105]));
+            }
+        }
+        view.close();
+    });
+
     it('shows the upper climb from inside the bay with the child facing the rungs', () => {
         const { camera, view, check, player } = mount(w,h);
         const s = newMill(41);

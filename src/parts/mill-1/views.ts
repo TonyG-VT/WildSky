@@ -4,6 +4,8 @@ const wood = ['rack','block','groove','lay','send'];
 const control = ['brake','scan','recount','result','sumOffer','release'];
 export function shotFor(s: MillState, moving: boolean) {
     const line = s.lines[0] ?? '';
+    // Let the child see the direction of travel before Mara invites a move.
+    if (['6.09','6.25','6.26','6.33','6.34','6.46','6.70','6.71'].includes(line)) return 'behind';
     if (line === '6.01' || line === '6.02' || line === '6.03' || line === '6.84' || line === '6.85') return 'sails';
     if (/^6\.0[4-9]$/.test(line)) return 'welcome';
     if (/^6\.(1\d|2[0-2])$/.test(line)) return s.stone ? 'guess' : 'align';

@@ -32,3 +32,13 @@ export function fitApron(world: MorningWorld) {
     for (const z of [-49.84, -48.40]) box('Landing jamb', [-93.92, 18.54, z], [.09, 1.08, .09]);
     return () => { for (const id of solids) world.setEnabled(id, false); };
 }
+
+// A drag out of a lesson close-up first returns to the child. Subsequent
+// samples belong to the usual orbit controller. Keep jump and walking live.
+export function walkSample<T extends { walk:number; turn:number; stick?:unknown; jump:boolean;
+    held:boolean; lookYaw:number; lookPitch:number }>(host: MillHost, controls:T) {
+    const moving = Boolean(controls.walk || controls.turn || controls.stick || controls.jump ||
+        controls.held || controls.lookYaw || controls.lookPitch);
+    const reclaim = moving && host.takeControl?.();
+    return { moving, sample:reclaim ? {...controls,lookYaw:0,lookPitch:0,held:false} : controls };
+}

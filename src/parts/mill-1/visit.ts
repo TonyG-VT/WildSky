@@ -60,6 +60,7 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
     let contact: number | undefined;
     const cueLog: {at:number;command:string}[] = [];
     const path = movement(host,start,()=>{ preview = null; });
+    host.takeControl = path.takeControl;
     host.step = path.step;
     const ui = controls(shell,camera,submit,next=>{preview=next; draw(0);},back);
     const cue = (command: string, scale = 1) => {
@@ -145,7 +146,7 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
         const fraction = delay(s) ? Math.min(1,time/delay(s)) : 0;
         const work=path.work();
         stage.update(preview??s,dt,fraction,host.player,work);
-        camera.draw(s,walking,free,work);
+        camera.draw(s,walking,free,work,path.here()[3]);
         contact = cast(s,dt,walking||free,work,time);
         speech.update();
         const settle = (s.phase==='second' && time<.74) || (s.phase==='swing' && time<.4) || (s.phase==='inspect' && time<1.45)
@@ -180,7 +181,7 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
     draw(0);
     return {
         start() { if (s.phase==='done') finish(); },
-        read:()=>({state:s,busy:busy||talking||path.busy(), talking, time, frame, contact, work:path.work(), here:path.here(),
+        read:()=>({state:s,busy:busy||talking||path.busy(), talking, time, frame, contact, work:path.work(), here:path.here(), eye:camera.eye(),
             ...ui.read(), cues:cueLog, now:shell.clock.now}),
         stop() {
             if (!live) return;
@@ -193,6 +194,7 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
             stage.destroy();
             host.clearPose?.();
             host.clearPose=undefined;
+            host.takeControl=undefined;
             host.step=undefined;
             host.activate(false);
             releaseFloor();

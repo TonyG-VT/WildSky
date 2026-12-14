@@ -79,6 +79,13 @@ async function play(tier) {
         if(movie) film=await createFilm(page,join(out,'mill-1'),fps);
         async function observe(m) {
             const s=m.state, line=s.lines[0], p=s.phase;
+            if(m.talking && ['6.09','6.25','6.26','6.33','6.34','6.46','6.70','6.71'].includes(line)) {
+                const [x,,z,yaw]=m.here;
+                const dx=x-m.eye[0], dz=z-m.eye[2], r=yaw*Math.PI/180;
+                const behind=(dx*Math.sin(r)+dz*Math.cos(r))/Math.hypot(dx,dz);
+                assert.ok(behind>.985,'Movement invitation before the camera returned at '+line);
+                if(m.time>.42) await picture('6-prompt-'+line.slice(2));
+            }
             const shot = {'6.02':'6a-sails','6.04':'6a-mara','6.16':'6b-aligned','6.62':'6g-slack','6.43':'6d-same-length',
                 '6.48':'6e-short','6.56':'6f-long','6.68':'6h-jam','6.69':'6h-net','6.83':'6k-seven',
                 '6.85':'6l-turn','6.87':'6l-clock','6.88':'6l-water','6.89a':'6l-branch','6.90':'6l-beads'}[line];

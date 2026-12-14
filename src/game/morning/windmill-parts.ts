@@ -29,6 +29,7 @@ export interface MillHost {
     restoreWalk(position: Point3, yaw: number): void;
     activate(on: boolean): void;
     clearPose?: () => void;
+    takeControl?: () => boolean;
     step?: (dt: number, frame: WalkFrame, walking: boolean) => WalkFrame;
     running: boolean;
 }
@@ -439,14 +440,15 @@ export function views(shell: Shell, host: MillHost, find: Find) {
         host.player.enabled = true;
         host.tassel.enabled = true;
     }
-    function draw(s: MillState, moving: boolean, free: boolean, work?:WorkPose) {
+    function draw(s: MillState, moving: boolean, free: boolean, work?:WorkPose, facing=0) {
         // Keep the handoff in view during the short sidesteps between grips.
         const transfer = work && work.progress>0 && (work.progress<1 ||
             work.action==='pullCarrier' || work.action==='unload') ? work.action : null;
-        const next = free ? 'free' : transfer==='swing' ? 'fit' : transfer ?? shotFor(s,moving);
+        const story = shotFor(s,moving);
+        const next = free ? story==='behind' ? 'behind' : 'free' : transfer==='swing' ? 'fit' : transfer ?? story;
         if (next !== shot) reset();
         shot = next;
-        if (free) return;
+        if (shot==='free') return;
         const close = ['rack','joint','guess','align','inspect','bars'].includes(shot);
         host.player.enabled = !close;
         host.tassel.enabled = !close && shot !== 'split';
@@ -457,6 +459,17 @@ export function views(shell: Shell, host: MillHost, find: Find) {
         const narrow = Math.max(1,1.61*innerHeight/innerWidth);
         const zoom = (s.easier ? .92 : 1)*narrow;
         switch (shot) {
+            case 'behind': {
+                const feet = host.player.getPosition();
+                const yaw = facing * Math.PI/180;
+                const chest: Point = [feet.x,feet.y+.85,feet.z];
+                const want: Point = [feet.x-2.32*Math.sin(yaw), feet.y+1.64, feet.z-2.32*Math.cos(yaw)];
+                const obstruction = host.world?.sweepSphere(chest,want,.105);
+                const scale = obstruction?.hit ? Math.max(.29,obstruction.fraction-.035) : 1;
+                aim([chest[0]+(want[0]-chest[0])*scale,chest[1]+.79*scale,
+                    chest[2]+(want[2]-chest[2])*scale],chest,54);
+                break;
+            }
             case 'split': split(s); break;
             case 'sails': aim([-86,26.6,-23.3],[-85.42,25.19,-44.6],50); break;
             case 'welcome': aim([-95.48,13.70,-46.55],[-97.12,12.98,-49.22],43); break;
@@ -512,7 +525,11 @@ export function views(shell: Shell, host: MillHost, find: Find) {
         const p = project(anchor);
         return p && p.x>0 && p.x<innerWidth && p.y>0 && p.y<innerHeight ? p : null;
     }
-    return { draw, project: (p: Point) => project(new Vec3(...p)), point, speaker, current: () => shot, close() { reset(); upper.destroy(); } };
+    function eye(): Point {
+        const v=main.getPosition();
+        return [v.x,v.y,v.z];
+    }
+    return { draw, eye, project: (p: Point) => project(new Vec3(...p)), point, speaker, current: () => shot, close() { reset(); upper.destroy(); } };
 }
 
 // Reach from the animated pose.

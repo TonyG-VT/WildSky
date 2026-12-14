@@ -150,13 +150,20 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
             travel([[-92.84,18.93,-48.18,180],[-92.84,18,-48.04,180],station(s)]);
         } else if (s.phase !== before?.phase || roaming) travel(route(here,station(s)));
     }
+    // Put the island controller at the visible feet before sampling the
+    // first input. Otherwise an interrupted approach jumps to its origin.
+    function takeControl() {
+        if (roaming || legs.some(l => l.climb || l.work)) return false;
+        legs = [];
+        completed = undefined;
+        work = undefined;
+        roaming = true;
+        host.restoreWalk([here[0],here[1],here[2]],here[3]);
+        leave();
+        return true;
+    }
     function step(dt: number, frame: WalkFrame, walking: boolean): WalkFrame {
-        if (walking && !roaming && !legs.some(l => l.climb || l.work)) {
-            legs = [];
-            completed = undefined;
-            roaming = true;
-            leave();
-        }
+        if (walking && !roaming) takeControl();
         if (roaming) {
             here = [...frame.child.position,frame.child.facing];
             return frame;
@@ -198,6 +205,6 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
             velocity, grounded: !climb, jumping: false, onStairs: false, carried: null
         }};
     }
-    return { step, follow, here: () => here, work: () => work, roaming: () => roaming, busy: () => legs.length > 0,
+    return { step, follow, takeControl, here: () => here, work: () => work, roaming: () => roaming, busy: () => legs.length > 0,
         approach: (dest: Stand, done?: () => void) => travel(route(here,dest),done) };
 }

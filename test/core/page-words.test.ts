@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { build } from 'vite';
+import { build, type Plugin } from 'vite';
 import { STAND_IN_WORDS, wordsFor } from '../../src/core/words.ts';
+import settings from '../../vite.config.ts';
 
 const html = readFileSync(fileURLToPath(new URL('../../index.html', import.meta.url)), 'utf8');
 
@@ -49,7 +50,10 @@ describe('the joined story-room screen words', () => {
             ] }));
             writeFileSync(join(root, 'index.html'), html.replace('src="/src/main.ts"', 'src="./main.js"'));
             writeFileSync(join(root, 'main.js'), '');
-            const output = await build({ root, configFile: fileURLToPath(new URL('../../vite.config.ts', import.meta.url)), logLevel: 'silent', build: { write: false } });
+            // The loading-page fixture needs the real HTML transform, but has no island assets to package.
+            const plugins = (settings.plugins as Plugin[]).filter(({ name }) => name === 'authored-loading-words');
+            expect(plugins).toHaveLength(1);
+            const output = await build({ root, configFile: false, base: settings.base!, plugins, logLevel: 'silent', build: { write: false } });
             const built = (Array.isArray(output) ? output[0] : output);
             if (!built || !('output' in built)) throw new Error('Vite produced no bundle');
             const page = built.output.find((item) => item.type === 'asset' && item.fileName === 'index.html');

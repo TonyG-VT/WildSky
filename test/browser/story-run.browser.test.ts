@@ -211,6 +211,20 @@ describe('the story run in Chromium', () => {
         await page.locator('.aw-standin[data-part="pick"]').waitFor();
         expect(await g('g => g.save.read().player')).not.toBe(player);
         expect(await g('g => g.run.state().done')).toEqual([]);
+        // Starting over from the end resets the run before the old screen leaves.
+        // Its previous completion must never carry into the new player's save.
+        await g("g => g.run.jump('mill-1')");
+        await g('g => g.run.finish()');
+        await page.locator('.aw-ending').waitFor();
+        await g('g => g.save.settled()');
+        expect(await g('async g => (await g.save.stored()).ended')).toBe(true);
+        await page.locator('.aw-ending').getByText('Start over').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
+        await page.locator('.aw-standin[data-part="pick"]').waitFor();
+        await g('g => g.save.settled()');
+        expect(await g('async g => g.save.stored()')).toMatchObject({
+            look: 'look-1', ended: false, docked: false, sections: { run: { current: 'pick', done: [] } }
+        });
         expect(await g('g => g.errors')).toEqual([]);
         expect([...site.pageErrors, ...site.missing, ...site.outside]).toEqual([]);
     });

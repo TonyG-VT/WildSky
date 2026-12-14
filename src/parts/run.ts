@@ -136,7 +136,9 @@ export async function mountStoryRun(shell: Shell, sky: Sky, island: StoryIsland)
         const saved = shell.save.current();
         const look = current === 'pick' && saved.look === null ? 'look-1' : saved.look;
         const docked = saved.docked || done.includes('ferry');
-        const ended = saved.ended || shell.places.current() === 'demo-end';
+        // A reset clears the run while the previous ending is still on screen.
+        // Only this player's completed story can set the flag.
+        const ended = saved.ended || (!shell.params.standins && current === null && done.at(-1) === ending.after);
         if (saved.look !== look || saved.docked !== docked || saved.ended !== ended) {
             void shell.save.write(s => ({ ...s, look, docked, ended })).catch(() => undefined);
         }

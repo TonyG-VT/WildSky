@@ -10,6 +10,7 @@ import { Threads } from '../../world/sky/parts.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import type { Shell } from '../shell.ts';
 import type { MillState } from '../../parts/mill-1/lesson.ts';
+import type { WorkPose } from '../../parts/mill-1/travel.ts';
 import type { Point3 } from '../../core/child-pose.ts';
 import type { WalkFrame } from './island-walk.mjs';
 import type { MorningWorld } from './island-world.mjs';
@@ -27,6 +28,7 @@ export interface MillHost {
     world: MorningWorld;
     restoreWalk(position: Point3, yaw: number): void;
     activate(on: boolean): void;
+    clearPose?: () => void;
     step?: (dt: number, frame: WalkFrame, walking: boolean) => WalkFrame;
     running: boolean;
 }
@@ -52,13 +54,17 @@ export async function createMillStage(shell: Shell, root: Entity, sky: Sky) {
     const anchors=new Map<string,Vec3>();
     const mark: Mark = (id,pos)=>anchors.set(id,Array.isArray(pos)?point(pos):pos instanceof Entity?pos.getPosition().clone():pos.clone());
     let t=0, elapsed=0, phase='', destroyed=false;
-    function update(s:MillState, dt:number, fraction=0, player?:Entity) {
+    function update(s:MillState, dt:number, fraction=0, player?:Entity, work?:WorkPose) {
         if(destroyed)return;
         t+=dt;
         elapsed=s.phase===phase?elapsed+dt:0;
         phase=s.phase;
         anchors.clear();
-        const d:Draw={s,dt,t,elapsed,fraction:clamp(fraction),mark,player};
+        let motion=elapsed;
+        if (work?.action==='load' && s.phase==='basket') motion=.62*clamp(work.progress/.54);
+        if (work?.action==='unload' && ['raise','insert'].includes(s.phase)) motion=.65*clamp((work.progress-.46)/.54);
+        if (work?.action==='swing' && s.phase==='second') motion=.66*work.progress;
+        const d:Draw={s,dt,t,elapsed:motion,fraction:clamp(fraction),mark,player};
         kit.hoist.update(d);
         crew.update(d);
         stock(d);
@@ -432,8 +438,9 @@ export function views(shell: Shell, host: MillHost, find: Find) {
         host.player.enabled = true;
         host.tassel.enabled = true;
     }
-    function draw(s: MillState, moving: boolean, free: boolean) {
-        const next = free ? 'free' : shotFor(s,moving);
+    function draw(s: MillState, moving: boolean, free: boolean, work?:WorkPose) {
+        const transfer = work && work.progress>0 && work.progress<1 ? work.action : null;
+        const next = free ? 'free' : transfer==='swing' ? 'fit' : transfer ?? shotFor(s,moving);
         if (next !== shot) reset();
         shot = next;
         if (free) return;
@@ -456,6 +463,8 @@ export function views(shell: Shell, host: MillHost, find: Find) {
             case 'ladder': aim([-96.1,17.45,-41.35],[-92.44,16.62,-46.49],52); break;
             case 'rack': aim([-97.23,13.01,-48.05],[-97.23,12.884,-49.70],38*zoom); break;
             case 'basket': aim([-95.34,13.86,-47.22],[-96.18,12.62,-49.15],47); break;
+            case 'load': aim([-94.305,13.46,-49.562],[-95.36,12.402,-49.12],63); break;
+            case 'unload': aim([-95.455,19.36,-49.562],[-94.40,18.302,-49.12],63); break;
             case 'down': aim([-91.6,20.6,-46.24],[-93.35,18.72,-49.5],48); break;
             case 'hoist': aim([-105.21,17.62,-44.23],[-94.68,15.75,-49.12],52); break;
             case 'deck': aim([-92.04,22.7,-44.63],[-92.04,18.13,-47.99],56); break;
@@ -531,6 +540,35 @@ export function reach(player: Entity, hand: 'L'|'R', target: Vec3) {
     return palm.getPosition().distance(target);
 }
 
+// Lower the pelvis and bend each knee towards the child's toes. Keep both
+// ankle positions and orientations from the planted-foot pass of the walker.
+export function crouch(player: Entity, depth: number) {
+    const hip=player.findByName('Hip');
+    if (!hip || depth<=0) return;
+    const feet=['L_Foot','R_Foot'].map(key=>player.findByName(key));
+    if (feet.some(foot=>!foot?.parent?.parent)) return;
+    const fixed=feet.map(foot=>({foot:foot!,pos:foot!.getPosition().clone(),rot:foot!.getRotation().clone()}));
+    const origin=hip.getPosition().clone();
+    hip.setPosition(origin.x,origin.y-Math.min(depth,.32),origin.z);
+    for (const {foot,pos,rot} of fixed) {
+        const shin=foot.parent!, thigh=shin.parent!;
+        const a=thigh.getPosition().distance(shin.getPosition());
+        const b=shin.getPosition().distance(foot.getPosition());
+        const base=thigh.getPosition().clone();
+        const axis=pos.clone().sub(base);
+        const length=axis.length();
+        if (length<=Math.abs(a-b) || length>=a+b) continue;
+        axis.normalize();
+        const along=(a*a+length*length-b*b)/(2*length);
+        const pole=player.forward.clone().mulScalar(-1);
+        pole.sub(axis.clone().mulScalar(pole.dot(axis))).normalize();
+        const knee=base.add(axis.mulScalar(along)).add(pole.mulScalar(Math.sqrt(Math.max(0,a*a-along*along))));
+        pointBone(thigh,shin,knee);
+        pointBone(shin,foot,pos);
+        foot.setRotation(rot);
+    }
+}
+
 export function directCast(host: MillHost, find: Find) {
     const mara = host.mara;
     const hands = mara.find(n=>n.name==='hand');
@@ -538,7 +576,25 @@ export function directCast(host: MillHost, find: Find) {
     mara.setPosition(-96.24,12.1,-49.56);
     mara.setEulerAngles(0,-52,0);
     let gesture = 0;
-    return (s: MillState, dt: number, walking: boolean) => {
+    const bones = new Set<GraphNode>();
+    for (const name of ['Hip','L_Upperarm','R_Upperarm','L_Forearm','R_Forearm','L_Foot','R_Foot']) {
+        const bone=host.player.findByName(name);
+        if (!bone) continue;
+        bones.add(bone);
+        if (name.endsWith('Foot') && bone.parent?.parent) { bones.add(bone.parent); bones.add(bone.parent.parent); }
+    }
+    const poses=[...bones].map(bone=>({bone,pos:new Vec3(),rot:new Quat()}));
+    let adjusted=false;
+    host.clearPose=()=>{
+        if (!adjusted) return;
+        for (const {bone,pos,rot} of poses) {
+            bone.setLocalPosition(pos);
+            bone.setLocalRotation(rot);
+        }
+        adjusted=false;
+    };
+    return (s: MillState, dt: number, walking: boolean, work?:WorkPose, time=0) => {
+        host.clearPose?.();
         const cue = s.lines[0] ?? '';
         const spread = cue==='6.06';
         const point = ['6.01','6.03','6.09','6.14','6.17','6.rope','6.90'].includes(cue);
@@ -554,13 +610,33 @@ export function directCast(host: MillHost, find: Find) {
             sleeves[i]?.setLocalPosition((side*.244+x)/2,(.916+y)/2,z/2);
             sleeves[i]?.setLocalEulerAngles(-angle*180/Math.PI,0,side*(8+(spread?50:0)*t));
         }
-        if (walking || !host.player.enabled) return;
-        const mark = s.phase==='tie' ? 'tie' : s.phase==='basket' ? 'send' :
+        const underway=work && work.progress>0 && work.progress<1;
+        if ((walking && !underway) || !host.player.enabled) return;
+        const loading=underway && work.action!=='swing';
+        const swinging=s.phase==='swing' || (underway && work.action==='swing');
+        const mark = loading ? 'cargoGrip' : swinging ? 'tip' :
+            s.phase==='tie' ? 'tie' : s.phase==='basket' ? 'send' :
             s.phase==='hoist' ? 'lever' : s.phase==='raise'||s.phase==='lift' ? 'raise' :
             s.phase==='first' ? 'bolt1' : s.phase==='second' ? 'tip' :
             s.phase==='crank'||s.phase==='rotate' ? 'crank' : s.phase==='brake' ? 'knob' :
             ['scan','result','recount','release'].includes(s.phase) ? 'grip' : '';
         const goal = mark && find(mark);
-        if (goal) return reach(host.player, mark==='grip'||mark==='send'?'L':'R', goal);
+        if (!goal) return;
+        for (const {bone,pos,rot} of poses) {
+            pos.copy(bone.getLocalPosition());
+            rot.copy(bone.getLocalRotation());
+        }
+        adjusted=true;
+        if (loading) {
+            const f=work.progress;
+            crouch(host.player,(work.action==='load'?.20:.32)*ease(f/.28)*ease((1-f)/.28));
+            if (work.action==='load'?f<.54:f>.46) return;
+        } else if (swinging) {
+            const lift=clamp((goal.y-18.53)/.29);
+            goal.y-=.0385*lift;
+            crouch(host.player,.32*(1-ease(lift))*(s.phase==='swing'?ease(time/.34):1));
+        }
+        if (mark==='bolt1') goal.z+=.04;
+        return reach(host.player, ['grip','send','bolt1'].includes(mark)?'L':'R', goal);
     };
 }

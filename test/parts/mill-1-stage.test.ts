@@ -91,6 +91,85 @@ describe('Mara’s work positions', () => {
         expect(Math.abs(ROPE_FOOT[2]+49.12)).toBeGreaterThan(.715);
     });
 
+    it('runs the 22 mm line over the west lip and leaves the moving guide 7.5 mm clear', () => {
+        const world = app.root;
+        const kit = mountKit(world,make);
+        const s = newMill(73);
+        s.phase='tie';
+        const d=draw(s);
+        kit.hoist.update(d);
+        const points=[
+            [-95.661,12.94,-48.094],[-95.661,14.501,-48.310],
+            [-94.955,14.501,-48.310],[-94.955,20.177,-48.310],
+            [-94.955,20.177,-49.12],[-94.955,13.90,-49.12],
+        ].map(([x,y,z])=>new Vec3(x,y,z));
+        for(let i=0;i<5;i++) {
+            const rod=world.findByName('hoist.rope.'+i)!;
+            expect(rod.enabled).toBe(true);
+            expect(rod.getLocalScale().x).toBeCloseTo(.022);
+            const ends=[-.5,.5].map(y=>rod.getWorldTransform().transformPoint(new Vec3(0,y,0)));
+            for(const end of ends) expect(Math.min(end.distance(points[i]),end.distance(points[i+1]))).toBeLessThan(.00001);
+        }
+        const wheel=world.findByName('sheave.0')!;
+        expect(wheel.getLocalScale().x).toBe(.08);
+        for(const n of [1,2]) expect(world.findByName('sheave.'+n)!.getLocalScale().x).toBe(.10);
+        const guide=world.find(n=>n.name==='cargo.cage.guide').find(n=>n.getLocalPosition().z>0)!;
+        const gap=guide.getPosition().x-guide.getLocalScale().x/2-wheel.getPosition().x-wheel.getLocalScale().x/2;
+        expect(gap).toBeCloseTo(.0075,5);
+        s.phase='workers'; s.tied=true;
+        d.fraction=.48;
+        kit.hoist.update(d);
+        const drop=world.findByName('hoist.rope.4')!;
+        const eye=world.findByName('cargo.cage.eye')!;
+        const bottom=drop.getWorldTransform().transformPoint(new Vec3(0,.5,0));
+        expect(bottom.distance(eye.getPosition())).toBeLessThan(eye.getLocalScale().x/2);
+    });
+
+    it.each([65,125])('slides %s cm stock on both supports without obstructing the top grip', cm => {
+        const world = app.root;
+        const kit = mountKit(world,make);
+        const stock = stockStage(world,make,kit);
+        const s = newMill(73);
+        s.phase='workers'; s.lines=[]; s.tied=true;
+        const d=draw(s);
+        const anchors=new Map<string,Vec3>();
+        d.mark=(key,v)=>anchors.set(key,Array.isArray(v)?new Vec3(...v):v instanceof Entity?v.getPosition().clone():v);
+        const supports=[0,1].map(i=>world.findByName('cargo.cradle.'+i)!);
+        const floor=world.findByName('cargo.cage.floor')!;
+        const tick=()=>{ kit.hoist.update(d); stock(d); };
+        tick();
+        expect(supports.every(n=>!n.enabled)).toBe(true);
+        expect(anchors.get('send')!.z).toBeCloseTo(-48.836,5);
+        s.phase='hoist'; s.rack=[cm]; s.choice=0; s.cargo=true;
+        for (const f of [0,.25,.50,.78,.88,.90,.95,1]) {
+            d.fraction=f;
+            tick();
+            const grip=anchors.get('cargoGrip')!, mid=anchors.get('cargo')!;
+            const level=floor.getPosition().y+floor.getLocalScale().y/2;
+            expect(grip.y-level).toBeCloseTo(.377,5);
+            expect(grip.x).toBeCloseTo(mid.x,5);
+            expect(grip.z).toBeCloseTo(-49.12,5);
+            expect(grip.y-mid.y).toBeCloseTo(.0385,5);
+            for (const n of supports) {
+                const scale=n.getLocalScale(), centre=n.getPosition();
+                expect(n.enabled).toBe(true);
+                expect(centre.y+scale.y/2-level).toBeCloseTo(.30,5);
+                expect(Math.abs(centre.z-grip.z)-scale.z/2).toBeCloseTo(.20,5);
+                expect(Math.abs(centre.z-grip.z)+scale.z/2).toBeLessThan(cm/200);
+                expect(Math.abs(centre.x-grip.x)+.0209).toBeLessThan(scale.x/2);
+            }
+            if(f===0) expect(grip.distance(new Vec3(-95.195,12.687,-49.12))).toBeLessThan(.00001);
+            if(f===1) expect(grip.distance(new Vec3(-94.565,18.377,-49.12))).toBeLessThan(.00001);
+        }
+        s.phase='raise';
+        d.elapsed=0;
+        tick();
+        expect(anchors.get('cargoGrip')!.distance(new Vec3(-94.565,18.377,-49.12))).toBeLessThan(.00001);
+        d.elapsed=.70;
+        tick();
+        expect(supports.every(n=>!n.enabled)).toBe(true);
+    });
+
     it.each([false,true])('retains the exact excess down to the rack for post = %s', post => {
         const world = app.root;
         const kit = mountKit(world,make);

@@ -75,6 +75,12 @@ function apron(world: Entity, make: Shapes) {
     make(platform,'plank','box','#c68c56',-96.95,12.33,-46.8,1.11,.04,2.75);
 }
 
+// FIX2 routes the rope over the west edge of the lip. The crawler's hook
+// bears on the south side, clear of the line after dropping its loose end.
+const westLip = new Vec3(-95.661,14.501,-48.310);
+const lowWheel = new Vec3(-94.955,14.501,-48.310);
+const supportHeight = .30;
+
 function cage(root: Entity, make: Shapes) {
     const x=CAGE, z=-49.12;
     for (const side of [-1,1]) {
@@ -89,7 +95,7 @@ function cage(root: Entity, make: Shapes) {
     make(root,'high.post.lip','box',brass,-95.53,14.46,-48.21,.24,.06,.24);
     pin(root,make,'tie.cleat',-95.67,12.94,-48.145,.084,iron,.17);
     make(root,'tie.strap','box',brass,-95.595,12.94,-48.21,.27,.07,.08);
-    const knot=pin(root,make,'tie.knot',-95.67,12.94,-48.094,.098,YARN,.055);
+    const knot=pin(root,make,'tie.knot',-95.67,12.94,-48.094,.075,YARN,.055);
     const box=group(root,'cargo.cage');
     make(box,'cargo.cage.floor','box',ASH,0,-.04,0,.88,.08,1.43);
     for (const dx of [-.42,.42]) for (const dz of [-.695,.695])
@@ -100,6 +106,9 @@ function cage(root: Entity, make: Shapes) {
         make(box,'cargo.cage.guide','box',brass,0,.85,dz*1.125,.055,.095,.14625);
     }
     make(box,'cargo.cage.yoke','box',OAK,0,1.52,0,.075,.055,1.43);
+    pin(box,make,'cargo.cage.eye',-.035,1.565,0,.095,brass,.08);
+    const supports = [-.23,.23].map((dz,i)=>make(box,'cargo.cradle.'+i,
+        'box',sea,0,supportHeight/2,dz,.72,supportHeight,.06));
     const load = group(box,'cargo.mount');
     const tread=group(root,'basket.tread',-95.99,12.19,-49.94);
     make(tread,'rollers','box',iron,0,0,0,1.1,.18,.58);
@@ -108,16 +117,16 @@ function cage(root: Entity, make: Shapes) {
     make(root,'travel.control.head','box',sea,-96.41,12.94,-48.94,.34,.19,.12);
     const lever=pin(root,make,'travel.control.lever',-96.498,12.98,-48.814,.05,brass,.138);
     const send=pin(root,make,'send.button',-96.322,12.92,-48.858,.087,RED,.044);
-    const path=[point([-95.67,12.94,-48.094]),point([-95.60,14.501,-48.16]),point([-94.955,14.501,-48.16]),
-        point([-94.955,20.177,-48.16]),point([-94.955,20.177,-49.12]),point([-94.955,13.90,-49.12])];
+    const path=[point([-95.661,12.94,-48.094]),westLip,lowWheel,
+        point([-94.955,20.177,-48.310]),point([-94.955,20.177,-49.12]),point([-94.955,13.90,-49.12])];
     const rope=path.slice(1).map((end,i)=>{
         const line=make(root,'hoist.rope.'+i,'cylinder',YARN,0,0,0,1,1,1);
         between(line,path[i],end,.022);
-        if (i>0&&i<4) pin(root,make,'sheave.'+(i-1),end.x,end.y,end.z,.12,iron,.072);
+        if (i>0&&i<4) pin(root,make,'sheave.'+(i-1),end.x,end.y,end.z,i===1?.08:.10,iron,.07);
         return line;
     });
     let wind=0, unloaded=0, loaded=false;
-    return {load, update({s,mark,fraction,dt}:Draw) {
+    return {load, update({s,mark,fraction,dt,elapsed}:Draw) {
         // After fitting, the tractor returns the empty basket to the apron.
         // A rejected piece already has a reverse trip in the saved lesson.
         if (loaded && !s.cargo) unloaded=1;
@@ -128,18 +137,26 @@ function cage(root: Entity, make: Shapes) {
         wind=s.running ? wind+dt : 0;
         const height = s.running ? RISE * (.5-.5*Math.cos(wind*.9)) : rise;
         box.setLocalPosition(x,12.31+height,z);
-        load.setLocalPosition(-.315+.63*shift,.0385,-(s.rack[s.choice]??100)/200);
+        // Bring both cross supports with the floor, never with the sliding
+        // timber. Leave the floor bare on the two folded-worker trips.
+        const transferring = ['raise','insert'].includes(s.phase) && !s.slip && elapsed<.65;
+        const supported = s.cargo && (transferring ||
+            ['basket','hoist','ladder','climb','frame','return','lower'].includes(s.phase));
+        for (const support of supports) support.enabled=supported;
+        const halfLength=(s.rack[s.choice]??100)/200;
+        load.setLocalPosition(-.315+.63*shift,supportHeight+.0385,-halfLength);
         load.setLocalEulerAngles(90,0,-90);
         gate.setLocalPosition(-93.975,18.54+1.45*open,z);
         path[5].y=13.90+height;
         between(rope[4],path[4],path[5],.022);
         links.forEach((link,i)=>link.setLocalPosition((i*.055+height)%1.10-.55,.09,0));
-        rope[0].enabled = s.tied || s.phase === 'tie';
-        rope[1].enabled = s.tied;
+        const dropped=s.phase==='rope'?ease((fraction-.82)/.18):Number(s.tied||s.phase==='tie');
+        between(rope[0],path[1],new Vec3().lerp(path[1],path[0],dropped),.022);
+        rope[1].enabled = s.tied || s.phase === 'tie' || (s.phase==='rope' && fraction>=.82);
         knot.enabled = s.tied;
         lever.setLocalEulerAngles(90,0,-28*Math.sin(Math.PI*rise/RISE));
-        mark('tie',knot); mark('send',send); mark('lever',lever);
-        mark('cargo',[x-.315+.63*shift,12.3485+height,z]);
+        mark('tie',knot); mark('send',send.getPosition().clone().add(new Vec3(0,0,.022))); mark('lever',lever);
+        mark('cargo',load.getWorldTransform().transformPoint(new Vec3(0,halfLength,0)));
     }};
 }
 
@@ -441,6 +458,9 @@ export function stockStage(world: Entity, make: Shapes, kit: ReturnType<typeof m
                 }
                 mark('wood',e);
                 mark('tip',e.getWorldTransform().transformPoint(new Vec3(0,len,0)));
+                // -X is the top face in the sling. Keep the palm over the
+                // same point on the timber through both handoffs.
+                mark('cargoGrip',e.getWorldTransform().transformPoint(new Vec3(-.0385,len/2,0)));
             }
         }
         const board=['block','groove','lay','send','rack'].includes(p);
@@ -513,8 +533,11 @@ export async function workers(shell: Shell, root: Entity, make: Shapes) {
     make(crawler, 'crawler.chassis', 'box', sea, 0,.136,0,.29,.15,.41);
     make(crawler, 'crawler.cap', 'box', '#41a5aa', 0,.235,0,.24,.077,.21);
     make(crawler, 'crawler.winch', 'cylinder', brass, 0,.252,-.16,.075,.201,.075).setLocalEulerAngles(0,0,90);
-    make(crawler, 'crawler.shank', 'box', brass, 0,.211,.214,.044,.14,.038);
-    make(crawler, 'crawler.hook', 'box', brass, 0,.28,.237,.044,.029,.072);
+    // Pivot independently of the tilting chassis to keep the hook upright
+    // while it climbs. At full reach the hook rests on the lip's south edge.
+    const attachment=group(root,'crawler.attachment');
+    make(attachment, 'crawler.shank', 'box', brass, 0,.133,-.023,.046,.25,.032);
+    const hook=make(attachment, 'crawler.hook', 'box', brass, 0,.229,-.098,.046,.038,.148);
     const tyres: Entity[] = [];
     for (const x of [-.154,.154]) for (const z of [-.16,0,.16]) {
         const tyre = group(crawler, 'crawler.axle', x, .08, z);
@@ -524,7 +547,6 @@ export async function workers(shell: Shell, root: Entity, make: Shapes) {
         make(tyre, 'spoke','box',iron,0,0,0,.081,.057,.011);
     }
     const rope = make(root, 'crawler.line', 'cylinder', YARN, 0,0,0,.022,1,.022);
-    const shank = group(crawler, 'hook.eye', 0,.28,.258);
     const lift = group(root, 'lift.shorter');
     make(lift,'lift.base','box',iron,0,.063,0,.364,.074,.51);
     const deck = group(lift,'lift.deck',.06,.56,0);
@@ -567,13 +589,16 @@ export async function workers(shell: Shell, root: Entity, make: Shapes) {
         tractor.update(t);
 
         tiedTime = s.tied ? tiedTime + dt : 0;
-        const up = s.phase === 'rope' ? ease(fraction) : s.phase === 'tie' ? 1 : s.tied ? 1-ease(tiedTime/1.7) : 0;
-        crawler.setLocalPosition(-95.53 + .24*up, 12.10 + 2.18*up, -47.96 + .02*up);
+        const progress = s.phase==='rope' ? fraction : s.phase==='tie' ? 1 : s.tied ? 1-tiedTime/1.7 : 0;
+        const up=ease(progress/.65), latched=ease((progress-.65)/.05);
+        crawler.setLocalPosition(-95.53,12.10+2.18*up,-47.82-.23*latched);
+        attachment.setLocalPosition(crawler.getLocalPosition());
         crawler.setLocalEulerAngles(-62*ease(up*6),180,0);
         for (const tyre of tyres) tyre.setLocalEulerAngles(up*1560,0,0);
         mark('crawler',crawler.getWorldTransform().transformPoint(new Vec3(0,.16,0)));
-        if (s.phase === 'rope' || s.phase === 'tie') {
-            between(rope, point([-94.955,14.501,-48.094]), shank.getPosition(),.022);
+        if (s.phase === 'rope' && fraction<.82) {
+            const end=new Vec3().lerp(hook.getPosition(),westLip,ease((fraction-.70)/.12));
+            between(rope,lowWheel,end,.022);
         } else rope.enabled = false;
 
         const fit = !brakeTime(s) && !s.bar && ['raise','lift','first','swing','second','inspect','unfasten','return'].includes(s.phase);

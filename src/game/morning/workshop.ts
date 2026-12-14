@@ -907,6 +907,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     function pose(dt: number, frame: WalkFrame) {
         frameTime += dt;
         const ch = frame.child;
+        host.clearPose?.();
         skeleton?.restore();
         soles.restore();
         player.root.setPosition(...frame.drawn);

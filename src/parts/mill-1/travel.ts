@@ -4,7 +4,7 @@ import type { Point3 } from '../../core/child-pose.ts';
 import type { WalkFrame } from '../../game/morning/island-walk.mjs';
 import type { MillHost } from './host.ts';
 import type { MillAction, MillState } from './lesson.ts';
-import { ROPE_FOOT, ROPE_TOP, slot } from './stage-geometry.ts';
+import { ease, mix, ROPE_FOOT, ROPE_TOP, slot } from './stage-geometry.ts';
 
 export type Stand = [number, number, number, number];
 const rack: Stand = [-97.52,12.1,-49.105,180];
@@ -16,6 +16,19 @@ const midway: Stand = [-91.85,15.025,-45.88,180];
 const top: Stand = [-92.6,18,-47.13,180];
 const dial: Stand = [-91.395,18,-46.34,0];
 const handle: Stand = [-93.38,18,-46.35,0];
+const load: Stand = [-95.583,12.10,-49.2135,90];
+const unload: Stand = [-94.187,18,-49.0265,-90];
+export type WorkPose = { action: 'load'|'unload'|'swing'; progress: number };
+
+// The free end swings around the first stud. Step out alongside that arc.
+export function alongside(s: MillState, fraction: number): Stand {
+    const length=(s.rack[s.choice] ?? s.target)/100;
+    const [x,,z]=slot(s);
+    const advance=ease(fraction);
+    const yaw=ease(fraction*2);
+    const tip=x+length*Math.cos((1-advance)*Math.min(55*Math.PI/180,Math.asin(Math.min(1,.945/length))));
+    return [tip+mix(length===1?.175:.23,.315,yaw),18,z+mix(length===1?.32:.31,.31,yaw),mix(-70,-100,yaw)];
+}
 
 export function station(s: MillState): Stand {
     const [x,,z] = slot(s);
@@ -30,8 +43,9 @@ export function station(s: MillState): Stand {
         case 'raise': case 'lift': return [-93.465,18,-48.6935,90];
         case 'crank': case 'rotate': return [-92.93,18,-48.86,180];
         case 'frame': return [-92.84,18,-48.04,180];
-        case 'first': return [-91.74,18,-48.25,180];
-        case 'swing': case 'second': return [-90.435,18,-48.29,-100];
+        case 'first': return [-91.91,18,-48.287,104];
+        case 'swing': return alongside(s,0);
+        case 'second': return alongside(s,1);
         case 'return': case 'lower': return [-93.48,18,-49.12,-90];
         case 'hatch': return top;
         case 'brake': return dial;
@@ -41,7 +55,7 @@ export function station(s: MillState): Stand {
     }
 }
 
-type Leg = { start: Stand; end: Stand; duration: number; climb: boolean };
+type Leg = { start: Stand; end: Stand; duration: number; climb: boolean; work?:WorkPose['action']; swing?:MillState };
 export function route(from: Stand, to: Stand): Stand[] {
     const [x,y,z] = from;
     const [tx,ty,tz] = to;
@@ -70,18 +84,25 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
     let legs: Leg[] = [];
     let elapsed = 0;
     let roaming = false;
+    let work: WorkPose | undefined;
     let completed: (() => void) | undefined;
     function travel(points: Stand[], then?: () => void) {
         roaming = false;
         let start = here;
         elapsed = 0;
         legs = [];
+        work = undefined;
         for (const end of points) {
             const distance = Math.hypot(end[0]-start[0],end[1]-start[1],end[2]-start[2]);
             const climb = Math.abs(end[1]-start[1]) > .6;
             if (distance > .015) {
                 const speed = climb ? (end[1] < start[1] && distance > 4 ? 2.35 : .91) : 1.47;
                 legs.push({ start, end, duration: Math.max(.22, distance/speed), climb });
+            }
+            if (end===load || end===unload) {
+                const action = end===load ? 'load' : 'unload';
+                work = {action,progress:0};
+                legs.push({start:end,end,duration:2.15,climb:false,work:action});
             }
             start = end;
         }
@@ -99,14 +120,23 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
             // Wait at the basket until the child chooses the ladder.
         } else if (s.phase === 'down' || s.phase === 'hatch') {
             // Leave the comparison in sight until the child chooses to leave.
-        } else if (action?.type === 'send') travel(route(here, send));
+        } else if (action?.type === 'send') {
+            travel([[-96,12.1,-49.33,90],load,send]);
+        } else if ((s.phase==='raise' || s.phase==='insert') && s.cargo && !s.slip) {
+            travel([[-93.53,18,-47.42,-90],[-93.53,18,-49.0265,-90],unload,
+                [-93.53,18,-49.0265,90],station(s)]);
+        } else if (s.phase==='second' && before?.phase==='swing') {
+            travel([]);
+            work={action:'swing',progress:0};
+            legs.push({start:here,end:station(s),duration:1.35,climb:false,work:'swing',swing:s});
+        }
         else if (action?.type === 'pull') travel(route(here, handle));
         else if (action?.type === 'frame') {
             travel([[-92.84,18.93,-48.18,180],[-92.84,18,-48.04,180],station(s)]);
         } else if (s.phase !== before?.phase || roaming) travel(route(here,station(s)));
     }
     function step(dt: number, frame: WalkFrame, walking: boolean): WalkFrame {
-        if (walking && !roaming && !legs.some(l => l.climb)) {
+        if (walking && !roaming && !legs.some(l => l.climb || l.work)) {
             legs = [];
             completed = undefined;
             roaming = true;
@@ -130,7 +160,8 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
             }
             const yaw = leg.climb ? b[3] : Math.atan2(b[0]-a[0],b[2]-a[2])*180/Math.PI;
             const turn = (v: number, w: number, f: number) => v + ((w-v+540)%360-180)*Math.min(1,Math.max(0,f));
-            here = [...xyz,turn(turn(a[3],yaw,u*4),b[3],u*4-3)];
+            if (leg.work) work={action:leg.work,progress:u};
+            here = leg.swing ? alongside(leg.swing,u) : leg.work ? b : [...xyz,turn(turn(a[3],yaw,u*4),b[3],u*4-3)];
             if (u === 1) {
                 here = b;
                 legs.shift();
@@ -150,6 +181,6 @@ export function movement(host: MillHost, initial: Stand, leave: () => void) {
             velocity, grounded: !climb, jumping: false, onStairs: false, carried: null
         }};
     }
-    return { step, follow, here: () => here, roaming: () => roaming, busy: () => legs.length > 0,
+    return { step, follow, here: () => here, work: () => work, roaming: () => roaming, busy: () => legs.length > 0,
         approach: (dest: Stand, done?: () => void) => travel(route(here,dest),done) };
 }

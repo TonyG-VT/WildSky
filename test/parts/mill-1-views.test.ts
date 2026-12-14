@@ -1,6 +1,7 @@
 import { AppBase, AppOptions, CameraComponentSystem, Entity, NullGraphicsDevice, Vec3 } from 'playcanvas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { views, type MillHost } from '../../src/game/morning/windmill-parts.ts';
+import { alongside } from '../../src/parts/mill-1/travel.ts';
+import { crouch, views, type MillHost } from '../../src/game/morning/windmill-parts.ts';
 import type { Shell } from '../../src/game/shell.ts';
 import { newMill } from '../../src/parts/mill-1/lesson.ts';
 import { slot, STOP, Z } from '../../src/parts/mill-1/stage-geometry.ts';
@@ -80,4 +81,44 @@ describe.each([[1920,1080],[960,540],[1440,1080]])('mill camera at %i x %i', (w,
         expect(camera.camera!.rect).toEqual(original);
         view.close();
     });
+});
+
+it('uses the close pickup and outward turn in the two checked swing layouts', () => {
+    const s = newMill(41);
+    for (const [cm,begin,end] of [[90,-90.9038,-90.435],[100,-90.9014,-90.335]]) {
+        s.choice=s.rack.indexOf(cm);
+        expect(s.choice).toBeGreaterThanOrEqual(0);
+        const down=alongside(s,0), up=alongside(s,1);
+        expect(down[0]).toBeCloseTo(begin,3);
+        expect(down[3]).toBe(-70);
+        expect(up[0]).toBeCloseTo(end,3);
+        expect(up[3]).toBe(-100);
+    }
+});
+
+it('caps the drop at 32 cm and folds the knees with both feet still on their marks', () => {
+    const body=new Entity('child');
+    app.root.addChild(body);
+    body.setPosition(-94.187,18,-49.0265);
+    body.setEulerAngles(0,-90,0);
+    const joint=(parent:Entity, name:string, x:number, y:number) => {
+        const node=new Entity(name);
+        parent.addChild(node);
+        node.setLocalPosition(x,y,0);
+        return node;
+    };
+    const hip=joint(body,'Hip',0,.58);
+    const legs=['L','R'].map((side,i)=>{
+        const thigh=joint(hip,side+'_Thigh',i?.08:-.08,0);
+        const shin=joint(thigh,side+'_Shin',0,-.27);
+        const foot=joint(shin,side+'_Foot',0,-.27);
+        return {foot,shin,thigh,pos:foot.getPosition().clone(),rot:foot.getRotation().clone()};
+    });
+    crouch(body,.4);
+    expect(hip.getPosition().y).toBeCloseTo(18.26,4);
+    for (const {foot,shin,thigh,pos,rot} of legs) {
+        expect(foot.getPosition().distance(pos)).toBeLessThan(.0001);
+        expect(Math.abs(foot.getRotation().dot(rot))).toBeCloseTo(1,4);
+        expect(shin.getPosition().x).toBeLessThan(thigh.getPosition().x-.15);
+    }
 });

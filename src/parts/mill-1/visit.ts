@@ -140,11 +140,12 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
         if (free && leaveBoard && atBoard<.96 && !s.lines.length) back();
         if (!away && (!walking || s.phase==='climb' || s.phase==='slide')) time += dt;
         const fraction = delay(s) ? Math.min(1,time/delay(s)) : 0;
-        stage.update(preview??s,dt,fraction,host.player);
-        camera.draw(s,walking,free);
-        contact = cast(s,dt,walking||free);
+        const work=path.work();
+        stage.update(preview??s,dt,fraction,host.player,work);
+        camera.draw(s,walking,free,work);
+        contact = cast(s,dt,walking||free,work,time);
         speech.update();
-        const settle = (s.phase==='second' && time<.74) || (s.phase==='inspect' && time<1.45)
+        const settle = (s.phase==='second' && time<.74) || (s.phase==='swing' && time<.4) || (s.phase==='inspect' && time<1.45)
             || (['basket','return','raise','insert'].includes(s.phase) && time<.68)
             || (s.phase==='result' && time<1);
         ui.render(s,busy||walking||settle||finishing,free,!away);
@@ -173,7 +174,7 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
     draw(0);
     return {
         start() { if (s.phase==='done') finish(); },
-        read:()=>({state:s,busy:busy||talking||path.busy(), time, frame, contact, here:path.here(),
+        read:()=>({state:s,busy:busy||talking||path.busy(), time, frame, contact, work:path.work(), here:path.here(),
             ...ui.read(), cues:cueLog, now:shell.clock.now}),
         stop() {
             if (!live) return;
@@ -184,6 +185,8 @@ export async function visit(shell: Shell, sky: Sky, island: StoryIsland, run: Pa
             camera.close();
             session.close();
             stage.destroy();
+            host.clearPose?.();
+            host.clearPose=undefined;
             host.step=undefined;
             host.activate(false);
             releaseFloor();

@@ -15,12 +15,12 @@ const movie = args.includes('film'), reload = args.includes('reload');
 const shots = args.includes('shots'), misses = args.includes('misses'), careful = args.includes('careful') || movie;
 const spine=args.includes('spine'), offers=args.includes('offers');
 const fps = 30;
-const space = () => {const d=statfsSync(out); assert.ok(d.bavail*d.bsize>=46e9,'disk space');};
+const space = () => {const d=statfsSync(out); assert.ok(d.bavail*d.bsize>=46*1024**3,'disk space');};
 
 async function play(tier) {
     space();
     const site = await builtPage({touch:true,viewport: movie ? {width: 960,height:540} : {width:1920,height:1080}});
-    const log = [], pictures = new Set(), events = [], errors = [];
+    const contacts=[], log = [], pictures = new Set(), events = [], errors = [];
     const query = spine?'?still=1&tier='+tier+'&seed=41':'?'+(reload?'':'fresh=1&')+'part=mill-1&still=1&seed=41&tier='+tier+(tier==='low'?'&graphics=webgl2':'');
     let film, page, ms = 0, frames = 0, inputs = 0, restored = 0;
     const tag = [tier,...args.filter(x=>x!==tier)].join('-');
@@ -73,6 +73,7 @@ async function play(tier) {
             const m=await read();
             if(!m) break;
             const s=m.state, line=s.lines[0], p=s.phase;
+            if(m.contact!=null) contacts.push({at:ms,phase:p,work:m.work,distance:m.contact});
             const id=[s.job,s.sum,p,s.tries,s.level,s.strokes,s.passed,s.rings.length,line,s.workers,s.choice,
                 s.starts.join(','),s.sag,s.cloth,s.bend,s.oldPeg,s.touches.length].join('/');
             if(prev===id) { if(ms-stalled>35000) throw Error('No progress '+id); }
@@ -86,6 +87,10 @@ async function play(tier) {
                 '6.48':'6e-short','6.56':'6f-long','6.68':'6h-jam','6.69':'6h-net','6.83':'6k-seven',
                 '6.85':'6l-turn','6.87':'6l-clock','6.88':'6l-water','6.89a':'6l-branch','6.90':'6l-beads'}[line];
             if(shot && m.time>.4 && (line!=='6.90'||m.time>1.3)) await picture(shot);
+            if (m.work && m.work.progress>0 && m.work.progress<1) {
+                const threshold={load:.57,unload:.28,swing:.44}[m.work.action];
+                if(m.work.progress>=threshold) await picture('6d-contact-'+m.work.action);
+            }
             if(p==='slide' && m.time>1.45) await picture('6c-slide');
             if(p==='lift' && m.time>1.3) await picture('6d-lift');
             if(p==='scan' && s.passed===3) await picture('6k-pickup');
@@ -216,7 +221,7 @@ async function play(tier) {
         const issues=[...final.errors,...errors,...site.pageErrors,...site.missing,...site.outside];
         assert.deepEqual(issues,[]);
         const report={tier,inputs,restored,seconds:ms/1000,pictures:[...pictures],filmReport,lines:[...seenLines],
-            final,events,log};
+            final,events,log,contacts};
         writeFileSync(join(out,tag+'.json'),JSON.stringify(report,null,2));
         console.log('PASS',tier,inputs,'inputs',restored,'reloads',ms/1000,'game seconds',pictures.size,'pictures',seenLines.size,'lines');
     } catch(e) {

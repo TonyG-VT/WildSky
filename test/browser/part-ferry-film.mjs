@@ -146,11 +146,27 @@ try {
     let phase = '', last = '', since = 0;
     let explore = -1, back = -1;
     const click = async sel => page.locator(sel).click({timeout:5000});
+    // Start the turn on the wide deck. Turning against the bow sends the
+    // walking camera outside the rail, briefly hiding the child behind it.
+    // Same route for both visits. Retrace it after the early reaction.
+    async function walk(frame, returning = false) {
+        const legs = returning
+            ? [['s', 21], ['a', 36], ['w', 42], ['d', 4]]
+            : [['a', 4], ['s', 42], ['d', 36], ['w', 21]];
+        for (const [key, length] of legs) {
+            if (frame === 0) await page.keyboard.down(key);
+            if (frame === length) await page.keyboard.up(key);
+            frame -= length + 10;
+        }
+    }
     for (let i = 0; i < fps*300; i++) {
         const state = await page.evaluate(async step => {
             const g = window.__game;
             if (step) g.advance(step);
-            await g.waitFrames(1);
+            // Frame end means the GPU submission has been made. Give the
+            // compositor a second render at exactly this game time before
+            // sampling, including while a dissolve or a turn is in progress.
+            await g.waitFrames(2);
             if (g.errors.length) throw Error(g.errors.join(', '));
             const s = g.ferry.read();
             if (!s) return null;
@@ -174,33 +190,18 @@ try {
         // Look around while Gale talks, try the brass horn once before the
         // invitation, then retrace the walk to the bow for the gust.
         if (line === '1.08' && explore < 0) explore = i;
-        if (explore >= 0) {
-            const e = i - explore;
-            if (e === 72) await page.keyboard.down('d');
-            if (e === 104) await page.keyboard.up('d');
-            if (e === 116) await page.keyboard.down('w');
-            if (e === 178) await page.keyboard.up('w');
-        }
+        if (explore >= 0) await walk(i - explore - 72);
         if (task === 'bow' && n === 25) {
             assert.ok(near, 'the first walk reached the horn');
             await page.keyboard.press('e');
         }
         if (line === '1.10a' && back < 0) back = i;
-        if (back >= 0) {
-            const b = i - back;
-            if (b === 51) await page.keyboard.down('s');
-            if (b === 113) await page.keyboard.up('s');
-            if (b === 125) await page.keyboard.down('a');
-            if (b === 157) await page.keyboard.up('a');
-        }
+        if (back >= 0) await walk(i - back - 51, true);
         if (task === 'name' && n === 147) await click('[data-ferry-name="sam"]');
         if (task === 'horn') {
             if (n === 54) await click('[data-ferry-help]');
-            if (n === 86) await page.keyboard.down('d');
-            if (n === 118) await page.keyboard.up('d');
-            if (n === 130) await page.keyboard.down('w');
-            if (n === 192) await page.keyboard.up('w');
-            if (n === 222) { assert.ok(near); await page.keyboard.press('e'); }
+            await walk(n - 86);
+            if (n === 249) { assert.ok(near); await page.keyboard.press('e'); }
         }
         const image = await page.screenshot({ type:'jpeg', quality:93 });
         if (!ff.stdin.write(image)) await once(ff.stdin,'drain');

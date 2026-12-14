@@ -10,8 +10,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadAmmo } from '../../movement/src/load-ammo-node.mjs';
 import { GreySim } from '../src/world.mjs';
+import { readGlb } from '../../movement/src/ammo-world.mjs';
 import { islandNav, ISLAND_BOUNDS } from '../src/route.mjs';
-import { DEG } from '../src/geom.mjs';
+import { controllerReturns } from './controller-returns.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -20,9 +21,10 @@ const CELL = Number(opt('cell', '0.4'));
 const OUT = path.resolve(opt('out', path.join(process.env.HOME, 'ai-runs/aetherwild-demo/world-greybox/checks')));
 fs.mkdirSync(OUT, { recursive: true });
 
-const built = JSON.parse(fs.readFileSync(path.join(here, '..', 'data', 'built-pieces.json'), 'utf8'));
+import built from '../tools/read-world.mjs';
 const Ammo = await loadAmmo();
-const sim = new GreySim(Ammo, { built, barrelGlb: null, ferry: { docked: true } });
+const barrelGlb = readGlb(fs.readFileSync(new URL('../../movement/library/aw-barrel/barrel.glb', import.meta.url)));
+const sim = new GreySim(Ammo, { built, barrelGlb, ferry: { docked: true } });
 const nav = islandNav(sim, { cell: CELL });
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const key = (i, j, y) => `${i},${j},${Math.round(y / 0.05)}`;
@@ -57,7 +59,40 @@ for (const [k, n] of nodes) for (const k2 of n.out) { if (!back.has(k2)) back.se
 const canReturn = new Set([start]);
 const q2 = [start];
 while (q2.length) { const k = q2.pop(); for (const p of back.get(k) ?? []) if (!canReturn.has(p)) { canReturn.add(p); q2.push(p); } }
-const traps = [...nodes.keys()].filter((k) => !canReturn.has(k)).map((k) => nodes.get(k));
+const flagged = [...nodes.keys()].filter((k) => !canReturn.has(k)).map((k) => nodes.get(k));
+// Keep floor levels separate under decks and roofs. A nearby cell at a different height
+// provides no route home. Every flagged start must have its own uninterrupted replay.
+const levels = new Map();
+for (const k of canReturn) {
+    const n = nodes.get(k), cell = n.i + n.j * nav.nx;
+    if (!levels.has(cell)) levels.set(cell, []);
+    levels.get(cell).push(n.y);
+}
+const proveReturn = controllerReturns(sim, hub, pos => {
+    const [i, j] = nav.cellOf(pos[0], pos[2]);
+    return levels.get(i + j * nav.nx)?.some(y => Math.abs(pos[1] - y) < 0.3) ?? false;
+}, CELL);
+console.log(`Haven ${built.tier}: ${nodes.size} reached cells, ${flagged.length} physical returns to verify`);
+function replay(n) {
+    const from = [nav.cx(n.i), n.y, nav.cz(n.j)];
+    try { return proveReturn(from); }
+    catch (error) { return { ok: false, start: from, why: error.message }; }
+}
+const replays = flagged.map((n, i) => {
+    const proof = replay(n);
+    if (!proof.ok) console.error('Unresolved controller return:', proof.start, proof.why ?? 'no clear route');
+    if ((i + 1) % 50 === 0) console.log(`Replayed ${i + 1}/${flagged.length} starts`);
+    return proof;
+});
+const traps = [];
+for (const [i, n] of flagged.entries()) {
+    // Neighbouring successful run-ups may have been found later in the flood traversal.
+    // An observed body penetration or invalid spawn is a failure even if another path works.
+    if (!replays[i].ok && !replays[i].why) replays[i] = replay(n);
+    if (replays[i].ok) canReturn.add(key(n.i, n.j, n.y));
+    else traps.push(n);
+}
+fs.writeFileSync(path.join(OUT, 'controller-returns.json'), JSON.stringify(replays));
 // group the traps into places
 const groups = [];
 for (const t of traps) {
@@ -83,6 +118,7 @@ const missed = spots.filter((s) => !s.reached);
 const area = nodes.size * CELL * CELL;
 const out = {
     cell: CELL, bounds: ISLAND_BOUNDS, from: 'roost.front', cells: nodes.size, walkable_m2: Math.round(area), ms: Math.round(performance.now() - t0), msForward: Math.round(tFwd),
+    tier: built.tier, controllerReturns: { flagged: flagged.length, returned: replays.filter(r => r.ok).length, deepestMm: Math.max(0, ...replays.map(r => r.deepestMm ?? 0)) },
     moves_between_cells: actsUsed, traps: { cells: traps.length, places: groups.map((g) => ({ at: [+g.x.toFixed(1), +g.y.toFixed(2), +g.z.toFixed(1)], cells: g.cells })) },
     spots: { total: spots.length, reached: spots.length - missed.length, missed },
 };

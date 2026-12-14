@@ -22,7 +22,8 @@ const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i
 const ONLY = new Set(opt('only', 'spots,moves').split(','));
 const OUT = path.resolve(opt('out', path.join(process.env.HOME, 'ai-runs/aetherwild-demo/world-greybox/checks')));
 fs.mkdirSync(OUT, { recursive: true });
-const built = JSON.parse(fs.readFileSync(path.join(here, '..', 'data', 'built-pieces.json'), 'utf8'));
+import built from '../tools/read-world.mjs';
+import { MAX_DEPTH } from './controller-returns.mjs';
 const barrelGlb = readGlb(fs.readFileSync(path.join(here, '..', '..', 'movement', 'library', 'aw-barrel', 'barrel.glb')));
 const Ammo = await loadAmmo();
 const fresh = () => { const sim = new GreySim(Ammo, { built, barrelGlb, ferry: { docked: true } }); return { sim, bot: new Bot(sim) }; };
@@ -37,14 +38,18 @@ if (ONLY.has('spots')) {
     const hub = 'roost.front';
     for (const [name, s] of Object.entries(sim.spots)) {
         if (s.frame === 'ferry' || s.who || name === hub) continue;
+        bot.maxDepth = 0; bot.depthAt = null;
         sim.place(hub);
         bot.wait(0.2);
         const e0 = sim.ch.events.length, tStart = sim.t;
-        bot.maxDepth = 0; bot.depthAt = null;
-        const r = bot.go(s.pos);
-        const ok = r.ok && standingAt(sim.ch, s.pos);
+        // The straight route to the mill cuts through the new house frontage.
+        // Walk there from the roost via the same hill path as the full hill run.
+        const via = name.startsWith('mill.') ? sim.spots['hill.path'].pos : null;
+        const approach = via && bot.go(via);
+        const r = approach && !approach.ok ? approach : bot.go(s.pos);
+        const ok = r.ok && standingAt(sim.ch, s.pos) && bot.maxDepth < MAX_DEPTH;
         if (!ok) failures++;
-        report.spots.push({ spot: name, ok, why: r.ok ? (ok ? null : 'not standing there') : r.why, moves: bot.movesSince(e0), seconds: r3(sim.t - tStart), deepestMm: r3(bot.maxDepth * 1000), at: sim.ch.pos.map(r3) });
+        report.spots.push({ spot: name, ok, why: !r.ok ? r.why : bot.maxDepth >= MAX_DEPTH ? 'body penetration' : ok ? null : 'not standing there', moves: bot.movesSince(e0), seconds: r3(sim.t - tStart), deepestMm: r3(bot.maxDepth * 1000), depthAt: bot.depthAt, at: sim.ch.pos.map(r3) });
         console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(26)} ${String(r3(sim.t - tStart)).padStart(7)} s  ${bot.movesSince(e0).join(',')}${ok ? '' : '  ' + (r.why ?? '')}`);
     }
 }
@@ -60,7 +65,7 @@ function run(name, needs, fn) {
     const missing = needs.filter((m) => !moves.includes(m));
     const counts = {};
     for (const e of sim.ch.events.slice(e0)) counts[e.type] = (counts[e.type] ?? 0) + 1;
-    const ok = !!res.ok && missing.length === 0 && bot.maxDepth < 0.002;
+    const ok = !!res.ok && missing.length === 0 && bot.maxDepth < MAX_DEPTH;
     if (!ok) failures++;
     report.moves.push({ ...res, run: name, ok, needs, moves, missing, events: counts, seconds: r3(sim.t - tStart), deepestMm: r3(bot.maxDepth * 1000), depthAt: bot.depthAt });
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(30)} ${String(r3(sim.t - tStart)).padStart(7)} s  moves ${moves.join(',')}${missing.length ? '  MISSING ' + missing.join(',') : ''}  deepest ${r3(bot.maxDepth * 1000)} mm${res.ok ? '' : '  ' + (res.why ?? '')}`);

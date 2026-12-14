@@ -1,0 +1,343 @@
+{
+ "schema": "aetherwild/voice-index/1",
+ "note": "Made by tools/voice/import_voice.mjs from the voices job's picks. Don't edit: run it again.",
+ "standIn": false,
+ "made": "2026-12-13",
+ "fromLines": "the demo script's lines (reset-2026-12-09/full-script-final.md): Bea's sack line and her level line (BUILD-LIST 3.8) and Mara's gap line, 12.11 (BUILD-LIST 3.7); the story room's line files for parts 6, 8 and 12 are not on this branch yet, so the recording ids are the line ids",
+ "voices": {
+  "bea": {
+   "voiceId": "p2Wol3C7j3rHbfOrbL18",
+   "label": "Bea (Lisa - Lovely and Emotional, eleven_v4)"
+  },
+  "mara": {
+   "voiceId": "DbwWo4rVEd5NrejHYUnm",
+   "label": "Mara (Jessica Gallagher, eleven_v4)"
+  }
+ },
+ "lines": {
+  "bea-0039": {
+   "speaker": "bea",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/bea/bea-0039.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "bea-0048": {
+   "speaker": "bea",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/bea/bea-0048.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "mara-0178": {
+   "speaker": "mara",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/mara/mara-0178.ogg"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "numbers": {},
+ "clips": {
+  "clips/bea/bea-0039.ogg": {
+   "d": 2.96,
+   "w": [
+    [
+     "Oh!",
+     "Oh",
+     0.08,
+     0.68,
+     0.08,
+     0.4,
+     10,
+     13
+    ],
+    [
+     "Now",
+     "Now",
+     0.96,
+     1.12,
+     0.96,
+     1.12,
+     14,
+     17
+    ],
+    [
+     "the",
+     "the",
+     1.2,
+     1.28,
+     1.2,
+     1.28,
+     18,
+     21
+    ],
+    [
+     "sack",
+     "sack",
+     1.36,
+     1.6,
+     1.36,
+     1.6,
+     22,
+     26
+    ],
+    [
+     "side's",
+     "side's",
+     1.68,
+     2.08,
+     1.68,
+     2.08,
+     27,
+     33
+    ],
+    [
+     "too",
+     "too",
+     2.2,
+     2.32,
+     2.2,
+     2.32,
+     34,
+     37
+    ],
+    [
+     "heavy.",
+     "heavy",
+     2.4,
+     2.96,
+     2.4,
+     2.8,
+     38,
+     44
+    ]
+   ]
+  },
+  "clips/bea/bea-0048.ogg": {
+   "d": 3.76,
+   "w": [
+    [
+     "Level!",
+     "Level",
+     0.16,
+     1.12,
+     0.16,
+     0.64,
+     10,
+     16
+    ],
+    [
+     "Seven",
+     "Seven",
+     1.2,
+     1.52,
+     1.2,
+     1.52,
+     17,
+     22
+    ],
+    [
+     "is",
+     "is",
+     1.6,
+     1.68,
+     1.6,
+     1.68,
+     23,
+     25
+    ],
+    [
+     "the",
+     "the",
+     1.76,
+     1.84,
+     1.76,
+     1.84,
+     26,
+     29
+    ],
+    [
+     "same",
+     "same",
+     1.96,
+     2.08,
+     1.96,
+     2.08,
+     30,
+     34
+    ],
+    [
+     "as",
+     "as",
+     2.2,
+     2.32,
+     2.2,
+     2.32,
+     35,
+     37
+    ],
+    [
+     "eight",
+     "eight",
+     2.4,
+     2.64,
+     2.4,
+     2.64,
+     38,
+     43
+    ],
+    [
+     "take",
+     "take",
+     2.72,
+     2.96,
+     2.72,
+     2.96,
+     44,
+     48
+    ],
+    [
+     "away",
+     "away",
+     3.12,
+     3.28,
+     3.12,
+     3.28,
+     49,
+     53
+    ],
+    [
+     "one.",
+     "one",
+     3.36,
+     3.76,
+     3.36,
+     3.6,
+     54,
+     58
+    ]
+   ]
+  },
+  "clips/mara/mara-0178.ogg": {
+   "d": 3.76,
+   "w": [
+    [
+     "This",
+     "This",
+     0.08,
+     0.24,
+     0.08,
+     0.24,
+     11,
+     15
+    ],
+    [
+     "gap",
+     "gap",
+     0.32,
+     0.64,
+     0.32,
+     0.64,
+     16,
+     19
+    ],
+    [
+     "is",
+     "is",
+     0.72,
+     0.96,
+     0.72,
+     0.96,
+     20,
+     22
+    ],
+    [
+     "seven",
+     "seven",
+     1.12,
+     1.28,
+     1.12,
+     1.28,
+     23,
+     28
+    ],
+    [
+     "blocks",
+     "blocks",
+     1.36,
+     1.6,
+     1.36,
+     1.6,
+     29,
+     35
+    ],
+    [
+     "long.",
+     "long",
+     1.68,
+     2.48,
+     1.68,
+     2.4,
+     36,
+     41
+    ],
+    [
+     "This",
+     "This",
+     2.56,
+     2.72,
+     2.56,
+     2.72,
+     42,
+     46
+    ],
+    [
+     "piece",
+     "piece",
+     2.84,
+     2.96,
+     2.84,
+     2.96,
+     47,
+     52
+    ],
+    [
+     "is",
+     "is",
+     3.04,
+     3.12,
+     3.04,
+     3.12,
+     53,
+     55
+    ],
+    [
+     "five.",
+     "five",
+     3.2,
+     3.76,
+     3.2,
+     3.6,
+     56,
+     61
+    ]
+   ]
+  }
+ }
+}

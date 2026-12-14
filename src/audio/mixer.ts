@@ -1,8 +1,6 @@
 // The sound mixer, made from rh-sound-mixer@1.0.0 (library/rh-sound-mixer/mixer.ts). Changed here: a sound can
 // say when it has ended (PlayOptions.onEnded, from the browser's "ended"), so the game lets go of a sound that
-// finished by itself (the outside review, 2026-12-06: every finished chime and menu word stayed in the sound
-// director's list of what plays, and each later volume change visited them all). Everything else is the
-// library's.
+// finished by itself. Starts and gain changes can also share a future audio time for a musical downbeat.
 //
 // One Web Audio graph mixes four buses. Voice, effects, beds and the outdoor beds all run into the master.
 // The outdoor beds are muffled while the listener is indoors (setIndoors).
@@ -26,6 +24,8 @@ export type Bus = 'voice' | 'effects' | 'beds' | 'outdoors';
 
 export interface PlayOptions {
     readonly bus: Bus;
+    /** Absolute audio time in seconds. Defaults to now. */
+    readonly at?: number;
     /** Seconds into the recording to start from (default 0). */
     readonly offset?: number;
     /** Playing speed (default 1). */
@@ -51,7 +51,7 @@ export interface Playing {
     /** Goes silent, fading over `seconds` (default: a few ms). */
     stop(seconds?: number): void;
     /** Changes how loud it is, gliding over `seconds`. */
-    setGain(gain: number, seconds?: number): void;
+    setGain(gain: number, seconds?: number, at?: number): void;
     /** Moves it left or right (-1 to 1), gliding over `seconds`. Only a sound started with a `pan` can move. */
     setPan(pan: number, seconds?: number): void;
 }
@@ -73,12 +73,36 @@ export interface MixerReport {
     readonly music: number;
 }
 
+export interface MixTaps {
+    readonly master: AudioNode;
+    readonly voice: AudioNode;
+    readonly effects: AudioNode;
+    readonly music: AudioNode;
+    readonly outdoors: AudioNode;
+    readonly beds: AudioNode;
+    /** The beds bus and the outdoor beds together after their dip under speech, as they enter the limiter. */
+    readonly ducked: AudioNode;
+}
+
 export interface Mixer {
     running(): boolean;
+    /** Web Audio seconds, for scheduling ramps and sources together. */
+    audioTime(): number;
     /** Call from a click or a key press: starts the sound, or wakes it again. */
     wake(): void;
     /** Calls back each time the sound starts running. */
     onRunning(listener: () => void): void;
+    /**
+     * Freezes the audio clock (AudioContext.suspend): every playing sound stops where it is, no gain is touched.
+     * For a hidden page; the next wake() carries on from the same audio time.
+     */
+    suspend(): void;
+    /**
+     * The mix's own points, for a film that measures each layer before the shared limiter (the build-checks skill):
+     * the master as it goes to the speakers, the voices, the effects after their dip under speech, the music after its
+     * volume, the outdoor beds and the beds bus. Null until the sound has started. Read only: connect, never change.
+     */
+    taps(): MixTaps | null;
     /** Reads and decodes a recording. The same address is read once. Null if it can't be played. */
     load(url: string): Promise<AudioBuffer | null>;
     /** Reads a recording's bytes ahead, so playing it later needs no network. True once they're in memory. */
@@ -301,6 +325,7 @@ export function createMixer(onError?: (message: string) => void): Mixer {
 
     const mixer: Mixer = {
         running,
+        audioTime: () => ctx?.currentTime ?? 0,
         wake() {
             try {
                 build();
@@ -310,6 +335,13 @@ export function createMixer(onError?: (message: string) => void): Mixer {
             }
         },
         onRunning(listener) { listeners.push(listener); },
+        taps() {
+            if (!output || !buses || !musicBuses || !effectsDuck || !duck) return null;
+            return { master: output, voice: buses.voice, effects: effectsDuck, music: musicBuses.beds, outdoors: buses.outdoors, beds: buses.beds, ducked: duck };
+        },
+        suspend() {
+            if (ctx && ctx.state === 'running') ctx.suspend().catch((err: unknown) => onError?.(`sound: ${text(err)}`));
+        },
         load(url) {
             const known = loaded.get(url);
             if (known) return known;
@@ -340,9 +372,10 @@ export function createMixer(onError?: (message: string) => void): Mixer {
             source.loop = options.loop === true;
             source.playbackRate.value = options.rate ?? 1;
             const gain = audio.createGain();
-            const level = options.gain ?? 1;
+            let level = options.gain ?? 1;
             const fadeIn = Math.max(SHORT_FADE, options.fadeIn ?? 0);
-            const now = audio.currentTime;
+            const now = Math.max(audio.currentTime, options.at ?? 0);
+            gain.gain.value = 0;
             gain.gain.setValueAtTime(0, now);
             gain.gain.linearRampToValueAtTime(level, now + fadeIn);
             // a high-pass in two stages (Web Audio takes its Q in dB for this type: -3.01 dB is a Butterworth's 0.707, no bump)
@@ -366,8 +399,8 @@ export function createMixer(onError?: (message: string) => void): Mixer {
             } else {
                 gain.connect(into);
             }
-            const offset = Math.min(Math.max(0, options.offset ?? 0), Math.max(0, buffer.duration - 0.005));
-            source.start(now, options.loop ? offset % buffer.duration : offset);
+            const offset = Math.max(0, options.offset ?? 0);
+            source.start(now, options.loop ? offset % buffer.duration : Math.min(offset, Math.max(0, buffer.duration - 0.005)));
             started.push({ what: options.what ?? '', bus: options.bus, at: Math.round(now * 1000) / 1000, ...(filter ? { highpass: filter.frequency.value } : {}) });
             if (started.length > LOG_LIMIT) started.splice(0, started.length - LOG_LIMIT);
             let stopped = false;
@@ -389,12 +422,17 @@ export function createMixer(onError?: (message: string) => void): Mixer {
                     gain.gain.linearRampToValueAtTime(0, t + fade);
                     try { source.stop(t + fade + 0.01); } catch { /* already stopped */ }
                 },
-                setGain(next, seconds = 0.5) {
+                setGain(next, seconds = 0.5, at = 0) {
                     if (stopped) return;
-                    const t = audio.currentTime;
+                    const now = audio.currentTime;
+                    const t = Math.max(now, at);
+                    // Anchor a future fade at the previous ramp's destination. Reading .value while
+                    // scheduling it would use the instantaneous level during the opening fade.
+                    const from = at > now ? level : gain.gain.value;
                     gain.gain.cancelScheduledValues(t);
-                    gain.gain.setValueAtTime(gain.gain.value, t);
+                    gain.gain.setValueAtTime(from, t);
                     gain.gain.linearRampToValueAtTime(next, t + Math.max(SHORT_FADE, seconds));
+                    level = next;
                 },
                 setPan(next, seconds = 0.5) {
                     if (stopped || !panner) return;

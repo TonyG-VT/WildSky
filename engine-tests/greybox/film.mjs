@@ -1,5 +1,5 @@
-// film.mjs: the grey box's films, frame by frame on the game clock (30 a second), in Chromium on WebGPU, served with
-// no server and no port. Writes OUT/<name>.mp4 and runs the build-checks skill's shake check on it.
+// film.mjs: record the greybox on the game clock at 30 frames per second (or --fps N) in Chromium on WebGPU.
+// Uses a temporary loopback file server, writes OUT/<name>.mp4 and runs the build-checks shake check.
 //
 //   node engine-tests/greybox/film.mjs [--film opening|walk|glide|clouds] [--time dawn|day|0..1|NAME] [--seconds N]
 //        [--shot NAME | --ad NAME] [--from NAME --to NAME] [--speed N] [--clouds on|off] [--out DIR] [--frames-dir DIR]
@@ -18,6 +18,7 @@
 // --frames-dir: where the frames go before they are joined (default beside the film); the frames are kept.
 // --at:     the game time (seconds) the film starts at (the cloud shadows drift with it: pick a moment where a
 //           shadow's edge crosses the view).
+// --fps:    frames a second (default 30; the look-and-light skill films its flicker check, and its 0.3% bar, at 60).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -33,7 +34,7 @@ const adName = opt('ad', null);
 const speed = Number(opt('speed', '1'));
 const cloudsOpt = opt('clouds', 'on');
 const OUT = path.resolve(opt('out', path.join(process.env.HOME, 'ai-runs/aetherwild-demo/world-greybox/films')));
-const FPS = 30;
+const FPS = Number(opt('fps', '30'));
 const shotName = adName ?? opt('shot', 'afar-approach');
 const name = film === 'glide'
     ? (from && to ? `glide-${from}-to-${to}-${shotName}` : `glide-dawn-to-day-${shotName}`)
@@ -42,6 +43,7 @@ const name = film === 'glide'
 const framesDir = path.join(path.resolve(opt('frames-dir', OUT)), `${name}-frames`);
 fs.rmSync(framesDir, { recursive: true, force: true });
 fs.mkdirSync(framesDir, { recursive: true });
+fs.mkdirSync(OUT, { recursive: true });
 
 const { browser, page, log, info } = await openPage({ query: `?time=${time}&still=1` });
 if (!info.isWebGPU || info.failed) { console.log('not WebGPU or failed', JSON.stringify(info)); process.exit(2); }
@@ -67,7 +69,7 @@ if (film === 'glide' && story) {
     await putCamera();
     await page.evaluate((f) => window.__grey.setTime(f), from);
     // settle the sky's light bake at the first time, the clock stepped as the film will step it
-    for (let i = 0; i < 30; i++) { await page.evaluate((f) => window.__grey.step(1000 / f), FPS); await waitFrames(page, 1); }
+    for (let i = 0; i < FPS; i++) { await page.evaluate((f) => window.__grey.step(1000 / f), FPS); await waitFrames(page, 1); }
 } else if (film === 'glide') {
     n = FPS * Number(opt('seconds', '12'));
     await putCamera();
@@ -76,7 +78,7 @@ if (film === 'glide' && story) {
 } else if (film === 'clouds') {
     n = FPS * Number(opt('seconds', '10'));
     await putCamera();
-    for (let i = 0; i < 30; i++) { await page.evaluate((f) => window.__grey.step(1000 / f), FPS); await waitFrames(page, 1); }
+    for (let i = 0; i < FPS; i++) { await page.evaluate((f) => window.__grey.step(1000 / f), FPS); await waitFrames(page, 1); }
 } else if (film === 'opening') {
     n = FPS * Number(opt('seconds', '10'));
     await page.evaluate(() => window.__grey.openingSetup());

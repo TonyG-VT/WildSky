@@ -13,7 +13,7 @@
 //   the village", 2026-12-06): an island about 150 m across, the hill about 12 m above the town at the north-west,
 //   the water along the north side and over the north rim, the dock on the east edge, at least twenty houses.
 // - The way in: the passed dock and way-in drawings (03a to 03c): a boardwalk about 2 m wide and 4 m long over a
-//   notch in the rim with a gap of about 0.8 m, three crate steps 0.6 m each up to the rise's top at 1.8 m, a grassy
+//   notch in the rim with a seven-block gap (1.40 m), three crate steps 0.6 m each up to the rise's top at 1.8 m, a grassy
 //   bank of about 30 degrees down to the path.
 // - The square, stalls, scale and well, the houses (four kinds), the map room: the passed drawings' words
 //   (island-refs work/codex-square, codex-houses-*, codex-maproom prompts).
@@ -29,6 +29,7 @@ import {
     C, part, box, block, prism, cyl, cone, ellipsoid, hull, wall, wedge, movePart, tf, inside, edgeDistance,
     clipToRect, earcut2, outlineFrom, fixWinding, boxFaces, DEG, openCurve, softRamp,
 } from './geom.mjs';
+import { WORLD_PIECES } from './world-pieces.mjs';
 
 // ------------------------------------------------------------------------------------------------ the island
 /** The island's rim, control points [x, z, sharp]: the town map's outline, with the bay round the dock's spur. */
@@ -125,7 +126,7 @@ function outwardSkirt(faces) {
 // crate steps up against the rise's retaining face, the rise's flat top, and the grassy bank down to the path.
 export const WAY = {
     z0: 12, z1: 14,                                  // the boardwalk's width (2 m), on the pier's line
-    board: { x0: 18, x1: 22, y: 0, gap: [19.6, 20.4], rail: 12.0 },
+    board: { x0: 18, x1: 22, y: 0, gap: [19.30, 20.70], rail: 12.0 },
     notch: { x0: 19, x1: 21 },                       // the cleft between the island and the spur
     landing: { x0: 15.9, x1: 19 },
     crates: [{ x0: 14.7, x1: 15.9, top: 0.6 }, { x0: 13.5, x1: 14.7, top: 1.2 }, { x0: 12.3, x1: 13.5, top: 1.8 }],
@@ -270,13 +271,8 @@ export function builtMarker(built, id, name, pose) {
 
 // ------------------------------------------------------------------------------------------------ the bakery
 export const BAKERY = { place: { pos: [-17, 0, 0], yaw: 90 }, trellis: { pos: [-20.79, 0.03, -2.6], yaw: 90 } };
-/**
- * The built pieces the grey box's page draws as their own game copies, each where its place node stands, hiding the
- * grey parts made from its collision (the collision itself stays the grey box's): which place node, and a part that
- * moves the way the grey box moves its collision (the bakery's door, open +88 degrees about its hinge's own +Y).
- * Only a finished piece goes here (the world build's: aw-bakery 2.0.0 on); the others stay grey until theirs is.
- */
-export const DRAWN = { 'aw-bakery': { place: 'place.bakery', open: { node: 'bakery.door', deg: 88 } } };
+// The original bakery proxies below also support the grey comparison view.
+export const DRAWN = { ...WORLD_PIECES, 'aw-barrel': { lane: 'barrel', place: 'place.barrel', replaces: [] } };
 /** Turns the bakery's door leaf open (+88 degrees about its hinge, inward: the built file's own rule). */
 function openDoor(built) {
     const hinge = built.pieces['aw-bakery'].markers['bakery.door'].pos;
@@ -645,9 +641,6 @@ export function treeParts() {
     for (let x = ORCHARD.x0; x <= ORCHARD.x1; x += ORCHARD.step) for (let z = ORCHARD.z0; z <= ORCHARD.z1; z += ORCHARD.step) add(x, z, 1.6, `orchard.${String(++k).padStart(2, '0')}`);
     // the bridge's stone footing on the west rim (the bridge itself is a later copy)
     P.push(block('bridge.footing', [-116.8, -0.4, 1.6], [3.2, 1.1, 4.0], 90, { place: 'bridge', tag: 'wall', colour: C.stone }));
-    // the small islet off the east rim, out of reach (drawn only)
-    P.push(cyl('islet.top', 40, -24, 4, -11.8, -11.5, { col: null, place: 'islet', tag: 'decor', colour: C.grass }, { sides: 16 }));
-    P.push(cone('islet.rock', 40, -24, 4, -11.8, -22, { col: null, place: 'islet', tag: 'decor', colour: C.rock }, 16));
     return P;
 }
 

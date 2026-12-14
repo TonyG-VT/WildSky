@@ -10,18 +10,18 @@
 //   - the day is a line of five times in order: dawn, midday, afternoon, golden hour, dusk (positions 0 to 4);
 //   - dawn and midday are exactly the two passed looks (look.ts: DAWN_AIR from the ferry's dawn frame, DAY_AIR from
 //     the roost's day frame), and position 0 to 1 is exactly the dawn-to-day glide the ferry's docking already uses;
-//   - the afternoon and golden hour are passed too: the user passed their pictures on 7 December 2026 ("Pass" to each);
-//   - dusk is a PROPOSED look (below): the story can't pick it until the user passes it; only a page made for
-//     pictures may show it (`proposed: true`);
+//   - the user passed all five times for now on 9 December 2026, after round five's review of haze,
+//     foliage and blue hour. The story can pick any of those looks. Future proposed times still need a pass.
 //   - the story picks a time by name, at once (a cut nobody sees: a place opening behind the loading cover) or as a
 //     glide over some seconds of game time. A glide runs along the day line (midday to dusk passes through the
 //     afternoon and golden hour, the sun going down its arc), eased in and out, and a glide started during another
 //     carries on from wherever the light had got to: the light never jumps from one frame to the next.
 //
-// The sun's path: dawn's sun (6 degrees up, 72 degrees from +Z toward -X) and midday's (50 up, 45 round) come from the
-// passed frames. The afternoon half of the day is the passed morning arc mirrored about midday's bearing (45 degrees),
-// so the sun goes on along the way it came up: the afternoon 30 degrees up at 29.5 round, golden hour 7 up at 18.5,
-// dusk 2.5 up at 16.8 (the mirror of the morning arc at those heights: the time job's NOTES.md shows the sums).
+// The sun's path: dawn's sun (6 degrees up, 72 degrees from +Z toward -X) and midday's (50 up, 45 round) come from
+// the passed frames. The afternoon half of the day is the passed morning arc mirrored about midday's bearing
+// (45 degrees), so the sun goes on along the way it came up: each later time's height is in its look below, and its
+// bearing is the mirror of the morning arc at that height (a test works each out again). Shadows fall 0.84 times as
+// long as things are tall at midday, and longer as the sun goes down.
 import { Glide } from '../../core/sky/glide.ts';
 import { DAWN_AIR, DAY_AIR, mixAir, type AirLight, type AirRecord } from './look.ts';
 
@@ -29,9 +29,8 @@ import { DAWN_AIR, DAY_AIR, mixAir, type AirLight, type AirRecord } from './look
 export const TIME_NAMES = ['dawn', 'midday', 'afternoon', 'golden-hour', 'dusk'] as const;
 export type TimeName = (typeof TIME_NAMES)[number];
 
-/** The times whose look the user passed: dawn and midday (the style frames), the afternoon and golden hour (their
- *  pictures, 7 December 2026: "Pass" to each). The only ones the story may pick for now. */
-export const PASSED_TIMES: readonly TimeName[] = ['dawn', 'midday', 'afternoon', 'golden-hour'];
+/** Round five passed for now on 9 December 2026. Future additions to TIME_NAMES still need explicit approval. */
+export const PASSED_TIMES: readonly TimeName[] = ['dawn', 'midday', 'afternoon', 'golden-hour', 'dusk'];
 
 /** The times whose look is only proposed, waiting for the user's pass or fail on their pictures. */
 export const PROPOSED_TIMES: readonly TimeName[] = TIME_NAMES.filter((n) => !PASSED_TIMES.includes(n));
@@ -51,180 +50,201 @@ export function isTimeName(v: unknown): v is TimeName {
     return typeof v === 'string' && (TIME_NAMES as readonly string[]).includes(v);
 }
 
-// ---------------------------------------------------------------------------------- the proposed looks
+// ---------------------------------------------------------------------------------- the afternoon and evening looks
 //
-// Each was a proposal for the user, built from the two passed frames' palette and the light of that hour (how each
-// part was reasoned is beside it). None is used by the story until the user passes it: the afternoon and golden hour
-// are passed (7 December 2026); dusk is still a proposal.
+// The first looks (7 December 2026) were, on the real world, too close to each other
+// and to midday. The second ones (8 December) put a colour over the whole picture (golden hour a gold sky and amber
+// shade, dusk a violet sky and violet shade), and the user said: "The times a day aren't up to par. Sure, you can
+// tell them apart, but now not in a good way." "You need to look up real-world examples to see what light looks
+// like, or look in the course if it's available. That just looks like you threw a purple and yellow filter over top."
+// The subsequent revisions use the changes in outdoor light at each hour, measured from six
+// photographed skies (Poly Haven's, in the studio's library as ph-hdri-*) and the course's stills
+// (aetherwild-world/time3/NOTES.md has the measures and the targets):
+//   - the sun's colour and strength change with its height, and only what the sun reaches takes its colour;
+//   - the sky stays blue overhead at every hour, so the shade it lights stays cool: the sun's light and the sky's
+//     light are 100 mired or more apart (that far apart, a warm light and a cool one read as two colours of light);
+//   - the sky's warm colours sit low and toward the sun, and the far haze takes the sky's colour in its own
+//     direction, so the distance goes pale and cool away from the sun and warm toward it;
+//   - clouds are lit by the sun on one side and by the sky on the other;
+//   - the grade stays out of it: saturation 1, no bloom, and a contrast just under 1 that only keeps the deepest
+//     shade off black (below).
+// What tells the times apart is then what tells them apart outdoors: how long the shadows are and which way they
+// fall, how warm the sunlit side is beside the blue of the shade, how much of the low sky glows toward the sun, and
+// how bright the picture is. The words the user approved for each time (7 December 2026) still name its character:
+// the afternoon "clearly warmer than midday, with longer shadows and a paler, golden-tinted sky" (the gold of a real
+// afternoon sky is low and toward the sun, so that is where it is: straw and cream there, a paler blue elsewhere);
+// golden hour "a strong, rich gold over everything, with long shadows across the cobbles" (the gold is on everything
+// the sun reaches and in the low sky toward it; the shade stays blue-grey); dusk "clearly darker. The sun's last
+// orange-red light touches only the high points: the tower top, the roofs and the windmill. Everything below is in
+// cool blue-violet shade, under a deep violet sky." (the shade is a lavender blue and the sky a slate blue with a
+// rose band away from the sun: a violet sky over violet shade is what read as a purple filter).
+//
+// Contrast below one lifts the toe of the tone curve. The darks check measures the final JPEGs on both tiers,
+// including the edges between bright windows and dark frames. No pixel may fall below 5% grey and at most
+// 2% of any sixteenth of a frame may fall below 10%. The grade stays neutral at all three evening endpoints.
+// Dawn and midday stay exactly the passed looks (test/sky/passed-looks.json).
 
-/**
- * PASSED (the user, 7 December 2026, on its pictures: "Pass"). The afternoon: the sun 30 degrees up, half way down the mirror of the morning's arc. Midday's light and
- * air, warmer and a little lower: the sun's colour from the same air-mass rule that turns midday's sun into dawn's
- * (fitted to the two passed suns: green and blue fall off by e every 24.6 and 12.7 air masses; 2.0 air masses at 30
- * degrees), a touch warmer for the hour; the sky's blues a shade paler toward the horizon and cream toward the sun;
- * the clouds' lit sides warm white; slightly more haze.
- */
+/** The 21-degree afternoon sun casts a 2.61 m shadow from a one-metre post. Its cream glow is
+ * concentrated low in the sunward sky. At 500 m, level air mixes 7.5% sky into the view. */
 export const AFTERNOON_AIR: AirRecord = {
     name: 'afternoon',
-    sunElevationDeg: 30,
-    sunAzimuthDeg: 29.5,
-    // on the grey cards: flat in the sun 52.1% (midday 56.9%: the sun is lower), flat in shade 38.2% (38.3%), a wall
-    // toward the sun 61.1% and a little warm (#9d9c98; midday 56.6%, #8c9195), a wall away 43.9%
-    sunColour: [1.0, 0.85, 0.66],
-    sunIntensity: 0.64,
-    envIntensity: 0.76,
-    envSaturation: 0.26,
-    zenith: '#5b9aea',
-    upper: '#8cc0f2',
-    horizon: '#aecdf0',
-    horizonSun: '#ead5b0',
-    belt: '#aecdf0',
+    sunElevationDeg: 21,
+    sunAzimuthDeg: 24.6,
+    sunColour: [1.0, 0.799, 0.496],
+    sunIntensity: 2.32,
+    envIntensity: 1.055,
+    envSaturation: 0.62,
+    zenith: '#427fca',
+    upper: '#70a7dc',
+    horizon: '#b2cadf',
+    horizonSun: '#f5dfbd',
+    belt: '#b2cadf',
     beltStrength: 0,
-    below: '#b0c9ec',
-    sunGlow: [0.62, 0.53, 0.4],
-    sunGlowPower: 36,
-    sunHalo: [0.15, 0.12, 0.09],
-    sunHaloPower: 4.5,
-    sunDisc: [9.0, 8.2, 7.0],
-    hazeDensity: 0.0017,
+    below: '#adbed3',
+    horizonBand: 0.27,
+    sunGlow: [0.39, 0.32, 0.22],
+    sunGlowPower: 152,
+    sunHalo: [0.11, 0.11, 0.1],
+    sunHaloPower: 23,
+    sunDisc: [9.0, 8.0, 6.2],
+    hazeDensity: 0.00048,
     hazeFalloff: 110,
     hazeBase: -150,
-    hazeFloor: 0.00011,
+    hazeFloor: 3.4e-05,
     hazeStart: 35,
     hazeFade: 90,
-    hazeMost: 0.88,
-    hazeSun: '#f2ddbd',
-    hazeSunStrength: 0.38,
-    hazeSunPower: 5,
-    cloudLit: '#fdf2e2',
-    cloudShade: '#9fb6dc',
-    cloudDeep: '#8399c8',
-    cloudRim: '#fff1d8',
-    bounce: [0.6, 0.62, 0.68],
-    skyCloudLit: '#fdf0dd',
-    skyCloudShade: '#aabcdc',
+    hazeMost: 0.74,
+    hazeSun: '#f3dab2',
+    hazeSunStrength: 0.28,
+    hazeSunPower: 8,
+    cloudLit: '#f8e5c9',
+    cloudShade: '#a4b6d2',
+    cloudDeep: '#8498ba',
+    cloudRim: '#fff0d6',
+    bounce: [0.74, 0.745, 0.76],
+    skyCloudLit: '#faead4',
+    skyCloudShade: '#aab8ce',
     skyCloudCover: 0.4,
     skyCloudHeight: 880,
-    wisp: '#e4e4ee',
-    exposure: 1.0,
-    saturation: 1.07,
-    contrast: 1.03,
-    bloom: 0.028
+    wisp: '#ece8e4',
+    exposure: 0.84,
+    saturation: 1.0,
+    contrast: 0.94,
+    // A neutral grade with enough room for JPEG edges in deep shade on both tiers.
+    bloom: 0,
+    zenithBand: 0.57
 };
 
-/**
- * PASSED (the user, 7 December 2026, on its pictures: "Pass"). Golden hour: the sun 7 degrees up, low over the cloud sea on the far side of the sky from dawn's. The
- * passed dawn frame's warm low light, turned to evening: a deeper gold-orange sun (evening air holds more haze than
- * morning air), the horizon toward the sun gold, the sky away from it soft lavender with a fainter pink belt than
- * dawn's, cloud tops lit gold-peach with mauve shade, the air golden toward the sun.
- */
+/** A low golden sun lights the sides of plaster, roofs and leaves which face it. The cool sky
+ * lights the shade and the warm band is concentrated toward the sun. */
 export const GOLDEN_HOUR_AIR: AirRecord = {
     name: 'golden-hour',
-    sunElevationDeg: 7,
-    sunAzimuthDeg: 18.5,
-    // tuned on the grey cards (albedo 0.35, lifted into open air) toward a warm low light: a wall toward the sun
-    // 79.3% and gold (#ebc59e; the passed dawn's 69.6%, #c4aea2), a wall away 46.2% grey-violet, flat ground 51.4 to
-    // 52.3% (the sun only grazes it), an underside over the cloud sea 67.8%
-    sunColour: [1.0, 0.62, 0.28],
-    sunIntensity: 1.9,
-    envIntensity: 0.64,
-    envSaturation: 0.28,
-    zenith: '#82a8dc',
-    upper: '#a3bde0',
-    horizon: '#cdc8d8',
-    horizonSun: '#f6b46a',
-    belt: '#dcbac4',
-    beltStrength: 0.45,
-    below: '#dcbcae',
-    sunGlow: [1.25, 0.66, 0.28],
-    sunGlowPower: 18,
-    sunHalo: [0.4, 0.2, 0.08],
-    sunHaloPower: 3.2,
-    sunDisc: [9.0, 6.9, 4.4],
-    hazeDensity: 0.0018,
+    sunElevationDeg: 10.0,
+    sunAzimuthDeg: 19.7,
+    sunColour: [1, 0.667, 0.068],
+    sunIntensity: 6.8,
+    envIntensity: 1.075,
+    envSaturation: 0.77,
+    zenith: '#416db5',
+    upper: '#7297ca',
+    horizon: '#c2c7cd',
+    horizonSun: '#f8bc62',
+    belt: '#a3b7cf',
+    beltStrength: 0.8,
+    below: '#adb9c9',
+    sunGlow: [1.52, 0.95, 0.37],
+    sunGlowPower: 22,
+    sunHalo: [0.32, 0.23, 0.09],
+    sunHaloPower: 11,
+    sunDisc: [9.0, 7.2, 4.0],
+    hazeDensity: 0.00054,
     hazeFalloff: 110,
     hazeBase: -150,
-    hazeFloor: 0.00013,
+    hazeFloor: 4.1e-05,
     hazeStart: 35,
     hazeFade: 90,
-    hazeMost: 0.9,
-    hazeSun: '#f6bb7e',
-    hazeSunStrength: 0.55,
-    hazeSunPower: 4.5,
-    cloudLit: '#f9d3a6',
-    cloudShade: '#a993ad',
-    cloudDeep: '#8b7d9e',
-    cloudRim: '#ffdca6',
-    bounce: [0.56, 0.46, 0.42],
-    skyCloudLit: '#f7cfa4',
-    skyCloudShade: '#b29fb8',
+    hazeMost: 0.74,
+    hazeSun: '#f8c684',
+    hazeSunStrength: 0.32,
+    hazeSunPower: 5,
+    cloudLit: '#fed095',
+    cloudShade: '#7794ba',
+    cloudDeep: '#6682a6',
+    cloudRim: '#ffda9c',
+    bounce: [0.75, 0.68, 0.63],
+    skyCloudLit: '#fed19a',
+    skyCloudShade: '#859dc1',
     skyCloudCover: 0.32,
     skyCloudHeight: 760,
-    wisp: '#e3c7bd',
-    exposure: 1.0,
-    saturation: 1.1,
-    contrast: 1.04,
-    bloom: 0.04,
-    // deep water under a sun 7 degrees up takes a little of the sky's light inside it (the darks rule: the spring's
-    // basin under the flume, eye-m5, had 1.2% of a box near black without it)
-    waterSky: 0.3
+    wisp: '#d4d0d3',
+    horizonBand: 0.245,
+    zenithBand: 0.52,
+    exposure: 0.75,
+    saturation: 1.0,
+    contrast: 0.932,
+    bloom: 0,
+    waterSky: 0.3,
+    // Parked below the lowest island until the glide to dusk raises it.
+    sunLine: -186,
+    sunLineSoft: 30,
+    leafSun: 1.0
 };
 
-/**
- * PROPOSED. Dusk: the sun 2.5 degrees up, about to touch the cloud sea. The last light: an orange-red sun that lights only
- * what faces it (the ground takes it at a graze), the horizon toward it orange, a lilac sky going blue-violet
- * overhead, the pink belt strong on the far side, the cloud sea violet with salmon-lit tops; a strong sky light so
- * nothing in the island's shade goes near black (the darks rule holds at every time of day).
- */
+/** Blue hour. The last direct sun reaches roof ridges and the tower. Streets and low foliage
+ * receive the blue skylight. Windows and lanterns provide their own light in the square. */
 export const DUSK_AIR: AirRecord = {
     name: 'dusk',
     sunElevationDeg: 2.5,
     sunAzimuthDeg: 16.8,
-    // tuned on the grey cards (lifted into open air): a wall toward the sun 74.7% and orange (#f5b390), a wall away
-    // 44.6% violet-grey, flat ground 44.5 to 48.6% (lilac: the sky's light), an underside over the cloud sea 62.5%
-    sunColour: [1.0, 0.42, 0.16],
-    sunIntensity: 2.5,
-    envIntensity: 0.74,
-    envSaturation: 0.2,
-    zenith: '#6d7fc4',
-    upper: '#9aa0d0',
-    horizon: '#b6a6cf',
-    horizonSun: '#f7a052',
-    belt: '#e2a9bb',
-    beltStrength: 0.8,
-    below: '#b9a2be',
-    sunGlow: [1.6, 0.66, 0.2],
-    sunGlowPower: 11,
-    sunHalo: [0.5, 0.22, 0.08],
-    sunHaloPower: 2.8,
-    sunDisc: [9.0, 5.6, 2.8],
-    hazeDensity: 0.002,
+    sunColour: [1, 0.295, 0.068],
+    sunIntensity: 1.55,
+    envIntensity: 0.95,
+    envSaturation: 0.65,
+    zenith: '#345f9f',
+    upper: '#567baa',
+    horizon: '#8199b8',
+    horizonSun: '#f7a457',
+    belt: '#bc9ba8',
+    beltStrength: 0.34,
+    below: '#7188a6',
+    sunGlow: [1.05, 0.55, 0.19],
+    sunGlowPower: 22,
+    sunHalo: [0.23, 0.14, 0.058],
+    sunHaloPower: 9,
+    sunDisc: [9.0, 4.6, 2.0],
+    hazeDensity: 0.00082,
     hazeFalloff: 110,
     hazeBase: -150,
-    hazeFloor: 0.00015,
+    hazeFloor: 6.1e-05,
     hazeStart: 35,
     hazeFade: 90,
-    hazeMost: 0.9,
-    hazeSun: '#f5a565',
-    hazeSunStrength: 0.6,
-    hazeSunPower: 3.6,
-    cloudLit: '#f2b89e',
-    cloudShade: '#9389b4',
-    cloudDeep: '#7a719e',
-    cloudRim: '#ffc796',
-    bounce: [0.5, 0.43, 0.5],
-    skyCloudLit: '#f3ad92',
-    skyCloudShade: '#9089b2',
+    hazeMost: 0.79,
+    hazeSun: '#f4b06a',
+    hazeSunStrength: 0.28,
+    hazeSunPower: 6,
+    cloudLit: '#f4b872',
+    cloudShade: '#55749e',
+    cloudDeep: '#415e86',
+    cloudRim: '#ffc47c',
+    bounce: [0.28, 0.41, 0.63],
+    skyCloudLit: '#f5b678',
+    skyCloudShade: '#6c84a8',
     skyCloudCover: 0.36,
     skyCloudHeight: 700,
-    wisp: '#d2b5c6',
-    exposure: 1.0,
-    saturation: 1.12,
-    contrast: 1.05,
-    bloom: 0.05,
-    // the sun is too low to light deep water: it takes the sky's light inside it, so it reads blue under a lilac sky
-    // instead of a dark hole (the spring's basin under the flume, eye-m5, had 47% of a box near black without it)
-    waterSky: 0.6
+    wisp: '#a0abc3',
+    exposure: 0.52,
+    saturation: 1.0,
+    contrast: 0.916,
+    bloom: 0,
+    waterSky: 0.6,
+    // Relative to local ground. Full sun above 7 m, shade below 5 m.
+    sunLine: 6,
+    sunLineSoft: 1.0,
+    sunLineGround: 1,
+    zenithBand: 0.48,
+    horizonBand: 0.26,
+    windowGlow: 1.35,
+    practicalGlow: 0.26
 };
 
 /** One look for each time of the day. */
@@ -241,14 +261,19 @@ export const DAY_RECORDS: DayRecords = {
 
 /**
  * The light and air at position `p` on the day line (0 dawn, 1 midday, 2 afternoon, 3 golden hour, 4 dusk): between
- * two neighbouring times, mixed as look.ts mixes dawn into day. At a whole position it is exactly that time's look;
- * from 0 to 1 it is exactly airAt (the passed dawn-to-day glide).
+ * two neighbouring times, mixed as look.ts mixes dawn into day, except that after midday the sun's strength goes by
+ * its share of itself (a picture brightens by the ratio, not the difference), so a step toward a sun several times as
+ * strong is as gentle at its weak end as at its strong end. At a whole position it is exactly that time's look; from
+ * 0 to 1 it is exactly airAt (the passed dawn-to-day glide).
  */
 export function airOnDay(p: number, records: DayRecords = DAY_RECORDS): AirLight {
     const q = Number.isFinite(p) ? Math.min(LAST_POSITION, Math.max(0, p)) : 0;
     const i = Math.min(LAST_POSITION - 1, Math.floor(q));
     const u = q - i;
-    return mixAir(records[TIME_NAMES[i]!], records[TIME_NAMES[i + 1]!], u, q);
+    const a = records[TIME_NAMES[i]!], b = records[TIME_NAMES[i + 1]!];
+    const l = mixAir(a, b, u, q);
+    if (i === 0 || u <= 0 || u >= 1 || !(a.sunIntensity > 0 && b.sunIntensity > 0)) return l;
+    return { ...l, sunIntensity: a.sunIntensity * (b.sunIntensity / a.sunIntensity) ** u };
 }
 
 /** The time a position is nearest to. */

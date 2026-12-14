@@ -21,10 +21,21 @@ export interface SaveHealth {
     readonly state: SaveHealthState;
     /** True while play is written to the store the keeper was given (a failed write is tried again with the next one). */
     readonly kept: boolean;
-    /** True when opening the page again may help (a failed read). */
+    /** True when Try again can help (reloading a failed read, or retrying a failed section save). */
     readonly retry: boolean;
     /** Why, for the log; null when all is well. */
     readonly why: string | null;
+}
+
+export interface SectionWriteOptions {
+    /**
+     * When true, the section becomes visible in memory only once stored (never leaked into another
+     * section's write after a failure). If storing fails, health stays `write-failed` (with `retry: true`
+     * when `onRetry` is given) until this section's own write succeeds, is cleared, or a New Player reset commits.
+     */
+    readonly commitOnly?: boolean;
+    /** Called when the family presses Try again on the save notice for this failed section write. */
+    readonly onRetry?: () => void | Promise<void>;
 }
 
 export interface SaveKeeper {
@@ -41,7 +52,11 @@ export interface SaveKeeper {
     /** A part's own state ("roost"), or undefined before it has saved any. */
     section(owner: string): Json | undefined;
     /** Stores a part's own state, as write() does. Throws at once when the value isn't plain JSON. */
-    setSection(owner: string, value: Json): Promise<void>;
+    setSection(owner: string, value: Json, options?: SectionWriteOptions): Promise<void>;
+    /** Retries the failed section save that offered Try again, if one is pending. Returns true when a retry ran. */
+    retryWrite(): Promise<boolean>;
+    /** Clears a pending failed-section state (for example when play leaves the transition that failed to save). */
+    clearSectionFailure(owner: string): void;
     /** Notes where the child stands on safe ground; it is stored with the next write. False for a malformed spot (ignored). */
     markSafeSpot(spot: SafeSpot): boolean;
     /** The last safe spot noted, stored or not yet stored. */
@@ -89,7 +104,7 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
     const healthListeners = new Set<(health: SaveHealth) => void>();
 
     function setHealth(next: SaveHealth): void {
-        if (next.state === health.state && next.why === health.why) return;
+        if (next.state === health.state && next.kept === health.kept && next.retry === health.retry && next.why === health.why) return;
         health = next;
         for (const l of [...healthListeners]) {
             try { l(health); } catch (err) { options.onError?.(`save: ${text(err)}`); }
@@ -138,10 +153,70 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
     let writes = 0, failed = 0;
     let lastError: string | null = null;
     let pendingSpot: SafeSpot | null = null;
+    let pendingSpotSeq = 0;
+    let plainWriteFailed: string | null = null;
+    const failedSections = new Map<string, { readonly why: string; readonly onRetry?: () => void | Promise<void> }>();
+    let deferredCount = 0;
+    let retryingWrite: Promise<boolean> | null = null;
     const listeners = new Set<(save: SaveData) => void>();
 
+    function syncWriteHealth(): void {
+        if (!health.kept) return;
+        if (failedSections.size > 0) {
+            let latest: { readonly why: string; readonly onRetry?: () => void | Promise<void> } | undefined;
+            for (const entry of failedSections.values()) latest = entry;
+            setHealth({
+                state: 'write-failed',
+                kept: true,
+                retry: Boolean(latest?.onRetry),
+                why: latest?.why ?? plainWriteFailed
+            });
+            return;
+        }
+        if (plainWriteFailed !== null) {
+            setHealth({ state: 'write-failed', kept: true, retry: false, why: plainWriteFailed });
+            return;
+        }
+        setHealth(OK);
+    }
+
+    function recordWriteSuccess(commitOwner?: string, clearAll = false): void {
+        writes++;
+        plainWriteFailed = null;
+        if (clearAll) failedSections.clear();
+        else if (commitOwner !== undefined) failedSections.delete(commitOwner);
+        syncWriteHealth();
+    }
+
+    function recordWriteFailure(err: unknown, commitOwner?: string, onRetry?: () => void | Promise<void>): void {
+        failed++;
+        lastError = text(err);
+        options.onError?.(`save: ${lastError}`);
+        if (err instanceof ReloadSaveError) {
+            failedSections.clear();
+            plainWriteFailed = null;
+            closeForUpgrade();
+        } else if (err instanceof StaleSaveError) {
+            failedSections.clear();
+            plainWriteFailed = null;
+            playInMemory('other-window', lastError);
+        } else if (err instanceof SaveTooNewError) {
+            failedSections.clear();
+            plainWriteFailed = null;
+            playInMemory('newer-copy', lastError);
+        } else if (health.kept) {
+            if (commitOwner !== undefined) {
+                failedSections.delete(commitOwner);
+                failedSections.set(commitOwner, { why: lastError, ...(onRetry ? { onRetry } : {}) });
+            } else {
+                plainWriteFailed = lastError;
+            }
+            syncWriteHealth();
+        }
+    }
+
     /** Queues a write of `snapshot`. The returned promise rejects when it isn't stored; the chain itself never does. */
-    const persist = (snapshot: SaveData): Promise<void> => {
+    const persist = (snapshot: SaveData, clearAll = false): Promise<void> => {
         const run = chain.then(async () => {
             if (upgrade) throw upgrade;
             const rev = (mark?.rev ?? 0) + 1;
@@ -151,19 +226,8 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
             if (save.player === record.player) save = { ...save, rev };
         });
         chain = run.then(
-            () => {
-                writes++;
-                if (health.state === 'write-failed') setHealth(OK);
-            },
-            (err: unknown) => {
-                failed++;
-                lastError = text(err);
-                options.onError?.(`save: ${lastError}`);
-                if (err instanceof ReloadSaveError) closeForUpgrade();
-                else if (err instanceof StaleSaveError) playInMemory('other-window', lastError);
-                else if (err instanceof SaveTooNewError) playInMemory('newer-copy', lastError);
-                else if (health.kept) setHealth({ state: 'write-failed', kept: true, retry: false, why: lastError });
-            }
+            () => { recordWriteSuccess(undefined, clearAll); },
+            (err: unknown) => { recordWriteFailure(err); }
         );
         return run;
     };
@@ -187,6 +251,36 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
                     () => keeper.write(change)
                 );
             }
+            if (deferredCount > 0) {
+                // Keep strict FIFO order behind any in-flight commit-only section write so each change sees
+                // the committed or prior section without out-of-order snapshots.
+                deferredCount++;
+                const run = chain.then(async () => {
+                    if (upgrade) throw upgrade;
+                    let next = change(save);
+                    if (pendingSpot) next = { ...next, safeSpot: pendingSpot };
+                    if (!isJson(next)) throw new Error('save: a change made something that is not plain JSON');
+                    save = migrate(next, migrations, version);
+                    pendingSpot = null;
+                    tell();
+                    const rev = (mark?.rev ?? 0) + 1;
+                    const record: SaveData = { ...save, rev };
+                    await using.write(record, { mark, version });
+                    mark = { rev, player: record.player };
+                    if (save.player === record.player) save = { ...save, rev };
+                });
+                chain = run.then(
+                    () => {
+                        deferredCount--;
+                        recordWriteSuccess();
+                    },
+                    (err: unknown) => {
+                        deferredCount--;
+                        recordWriteFailure(err);
+                    }
+                );
+                return run;
+            }
             let next = change(save);
             if (pendingSpot) next = { ...next, safeSpot: pendingSpot };
             if (!isJson(next)) throw new Error('save: a change made something that is not plain JSON');
@@ -196,14 +290,74 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
             return persist(save);
         },
         section: (owner) => save.sections[owner],
-        setSection(owner, value) {
+        setSection(owner, value, writeOptions) {
             if (!isJson(value)) throw new Error(`save: ${owner}'s section is not plain JSON`);
-            return keeper.write((s) => ({ ...s, sections: { ...s.sections, [owner]: value } }));
+            if (!writeOptions?.commitOnly) {
+                return keeper.write((s) => ({ ...s, sections: { ...s.sections, [owner]: value } }));
+            }
+            if (upgrade) return Promise.reject(upgrade);
+            if (resetting) {
+                return resetting.then(
+                    () => { throw new StaleSaveError('a new player has started'); },
+                    () => keeper.setSection(owner, value, writeOptions)
+                );
+            }
+            deferredCount++;
+            const run = chain.then(async () => {
+                if (upgrade) throw upgrade;
+                const rev = (mark?.rev ?? 0) + 1;
+                const spotUsed = pendingSpot;
+                const spotSeqUsed = pendingSpotSeq;
+                let next: SaveData = { ...save, sections: { ...save.sections, [owner]: value } };
+                if (spotUsed) next = { ...next, safeSpot: spotUsed };
+                const migrated = migrate(next, migrations, version);
+                const record: SaveData = { ...migrated, rev };
+                await using.write(record, { mark, version });
+                mark = { rev, player: record.player };
+                if (save.player === record.player) {
+                    save = record;
+                    if (pendingSpotSeq === spotSeqUsed) pendingSpot = null;
+                    tell();
+                }
+            });
+            chain = run.then(
+                () => {
+                    deferredCount--;
+                    recordWriteSuccess(owner);
+                },
+                (err: unknown) => {
+                    deferredCount--;
+                    recordWriteFailure(err, owner, writeOptions.onRetry);
+                }
+            );
+            return run;
+        },
+        retryWrite() {
+            if (retryingWrite) return retryingWrite;
+            let handler: (() => void | Promise<void>) | undefined;
+            for (const entry of failedSections.values()) {
+                if (entry.onRetry) handler = entry.onRetry;
+            }
+            if (!handler) return Promise.resolve(false);
+            const run = Promise.resolve()
+                .then(() => handler!())
+                .then(() => true, (err: unknown) => {
+                    options.onError?.(`save: ${text(err)}`);
+                    return true;
+                })
+                .finally(() => { retryingWrite = null; });
+            retryingWrite = run;
+            return run;
+        },
+        clearSectionFailure(owner) {
+            if (!failedSections.delete(owner)) return;
+            syncWriteHealth();
         },
         markSafeSpot(spot) {
             const checked = safeSpotOf(spot);
             if (!checked) return false;
             pendingSpot = checked;
+            pendingSpotSeq++;
             return true;
         },
         safeSpot: () => pendingSpot ?? save.safeSpot,
@@ -211,7 +365,7 @@ export async function openKeeper(store: SaveStore, options: OpenOptions = {}): P
             if (upgrade) return Promise.reject(upgrade);
             if (resetting) return resetting;
             const candidate = fresh();
-            resetting = persist(candidate).then(() => {
+            resetting = persist(candidate, true).then(() => {
                 resetting = null;
                 save = { ...candidate, rev: mark!.rev };
                 pendingSpot = null;

@@ -13,6 +13,10 @@ export const SKY_VIEW_PLACE = 'sky-view';
 export async function mountSky(shell: Shell): Promise<Sky> {
     const sky = await createSky(shell.stage, shell.clock, { tier: shell.params.tier === 'low' ? 'low' : 'high', onError: shell.onError });
     const view = createSkyView(shell.stage, shell.clock, sky);
+    // Warm-up draws the hidden sky and lit proxies before any place enters. Seed both
+    // the shared air and the sky materials, then leave haze and sunlight off at the title.
+    sky.show();
+    sky.hide();
     shell.stage.warm([...sky.materials, ...view.materials], [sky.root, view.root]);
     shell.places.add({
         id: SKY_VIEW_PLACE,

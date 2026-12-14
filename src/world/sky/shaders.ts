@@ -137,6 +137,7 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
 #include "tonemappingPS"
 #include "gammaPS"
 #include "awAirPS"
+#include "awSunLinePS"
 uniform view_position: vec3f;
 uniform aw_sunDisc: vec3f;
 uniform aw_sunShape: vec4f;
@@ -190,7 +191,8 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     let d = normalize(input.vDir);
     var sky = awSky(d);
     let cs = dot(d, uniform.aw_airSunDir.xyz);
-    sky = sky + uniform.aw_sunDisc * smoothstep(uniform.aw_sunShape.z, uniform.aw_sunShape.y, cs);
+    // the disc is behind the far cloud bank for an eye below the sunset line (sun-line.ts), as the sun has set there
+    sky = sky + uniform.aw_sunDisc * (smoothstep(uniform.aw_sunShape.z, uniform.aw_sunShape.y, cs) * awSunLine(uniform.view_position));
     // the clouds in the sky (the frames' cumulus): heaps of round puffs in a layer high over the island, seen from
     // below, some cells empty so blue shows between them; their edges broken by finer noise; the side toward the
     // sun lit and the far side and flat base in shade; edges toward the sun glowing; small and flat toward the

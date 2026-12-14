@@ -3952,6 +3952,16 @@
       "file": "content/lines/roost.lines.json"
     },
     {
+      "id": "ui.ask-tassel.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.ask-tassel",
+      "source": "writer",
+      "text": "Ask Tassel.",
+      "hash": "8858e87ce86e",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
       "id": "ui.captions-big.01",
       "speaker": "voice",
       "scene": "screens",
@@ -4182,6 +4192,16 @@
       "file": "content/lines/screens.lines.json"
     },
     {
+      "id": "ui.read-aloud.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.read-aloud",
+      "source": "writer",
+      "text": "Read aloud.",
+      "hash": "82f31719524f",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
       "id": "ui.resume.01",
       "speaker": "voice",
       "scene": "screens",
@@ -4199,6 +4219,56 @@
       "source": "writer",
       "text": "Go back a bit.",
       "hash": "1bd732c1258f",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.save.failed.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.save.failed",
+      "source": "writer",
+      "text": "The game couldn’t save just now. It will try again soon.",
+      "hash": "f45256c41551",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.save.newer.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.save.newer",
+      "source": "writer",
+      "text": "A newer copy of the game saved here. This one won’t save over it.",
+      "hash": "7a080727d446",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.save.off.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.save.off",
+      "source": "writer",
+      "text": "The game can’t save on this computer.",
+      "hash": "901b15793002",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.save.read-failed.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.save.read-failed",
+      "source": "writer",
+      "text": "The game couldn’t open the saved game. Try again.",
+      "hash": "b1acf1c06ad1",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.save.recovered.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.save.recovered",
+      "source": "writer",
+      "text": "The game couldn’t read part of your save, so that part starts over.",
+      "hash": "3dbe4c9c36c7",
       "file": "content/lines/screens.lines.json"
     },
     {
@@ -4232,6 +4302,16 @@
       "file": "content/lines/screens.lines.json"
     },
     {
+      "id": "ui.sound.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.sound",
+      "source": "writer",
+      "text": "All sound.",
+      "hash": "5359b21fadfa",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
       "id": "ui.sounds.01",
       "speaker": "voice",
       "scene": "screens",
@@ -4252,6 +4332,76 @@
       "file": "content/lines/screens.lines.json"
     },
     {
+      "id": "ui.stop.brake.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.stop.brake",
+      "source": "writer",
+      "text": "Mill brake.",
+      "hash": "417185a7b1a8",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.stop.flume.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.stop.flume",
+      "source": "writer",
+      "text": "Under the flume.",
+      "hash": "3080a3187925",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.stop.mound.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.stop.mound",
+      "source": "writer",
+      "text": "Spring mound.",
+      "hash": "f3c4c3e1a3d8",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.stop.pier.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.stop.pier",
+      "source": "writer",
+      "text": "Stone pier.",
+      "hash": "029cbddd5c82",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.stop.rack.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.stop.rack",
+      "source": "writer",
+      "text": "Mara’s rack.",
+      "hash": "38f808d19cd9",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.stop.rail.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.stop.rail",
+      "source": "writer",
+      "text": "Sorting rail.",
+      "hash": "4a6bfb96e619",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.stop.weights.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.stop.weights",
+      "source": "writer",
+      "text": "Weight baskets.",
+      "hash": "5a14857cc212",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
       "id": "ui.tassel.01",
       "speaker": "voice",
       "scene": "screens",
@@ -4259,6 +4409,26 @@
       "source": "writer",
       "text": "Tassel.",
       "hash": "d12230165207",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.visit.bea.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.visit.bea",
+      "source": "writer",
+      "text": "Bea’s scale.",
+      "hash": "630a0aecea2d",
+      "file": "content/lines/screens.lines.json"
+    },
+    {
+      "id": "ui.visit.mill.01",
+      "speaker": "voice",
+      "scene": "screens",
+      "group": "ui.visit.mill",
+      "source": "writer",
+      "text": "Mara’s windmill.",
+      "hash": "0f6761bf891c",
       "file": "content/lines/screens.lines.json"
     },
     {

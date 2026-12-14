@@ -33,6 +33,332 @@
         }
       ]
     },
+    "aw-gearling-digger": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Look C Gearling mini digger (burnt orange, Aetherwild)",
+      "record_sha256": "f1e574b1558b44a9811fde097f92fc1ce29c32bf08e5ad87e0b6180f7114616b",
+      "library_commit": "1b5b64bdb2459d93b587746558d3514dd1090262",
+      "library_dirty": false,
+      "used_at": "2026-12-12T06:31:43.214Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-digger/digger.glb",
+          "role": "game-ready",
+          "bytes": 6288132,
+          "sha256": "4f75c7de9de2f9b2390397c4d31f4c0085bd574382c688aea333ab1882db73e7",
+          "from": "library:entries/aw-gearling-digger/files/digger.glb"
+        },
+        {
+          "path": "library/aw-gearling-digger/digger.lite.glb",
+          "role": "game-ready",
+          "bytes": 3468520,
+          "sha256": "189f0eb6c1ed9dfc11eaf0dcc263a7d8ce15081c920e896ecdc2d0d41c7a36ed",
+          "from": "library:entries/aw-gearling-digger/files/digger.lite.glb"
+        },
+        {
+          "path": "library/aw-gearling-digger/digger.size.json",
+          "role": "game-ready",
+          "bytes": 1971,
+          "sha256": "bdf534042a3215184e2f5addfd1d07b2827e8b19ddba5efd673c3d0435c28d6f",
+          "from": "library:entries/aw-gearling-digger/files/digger.size.json"
+        },
+        {
+          "path": "library/aw-gearling-digger/rig-map.json",
+          "role": "game-ready",
+          "bytes": 10480,
+          "sha256": "1834c5e9ec980eff9cbdf372e0ff8f805ee9ae89b14f2b616ce34b22e48abd65",
+          "from": "library:entries/aw-gearling-digger/files/rig-map.json"
+        }
+      ]
+    },
+    "aw-gearling-flyer": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Look C Gearling two-rotor flyer (rose pink, Aetherwild)",
+      "record_sha256": "15bd8542d5ef88f52c27ada385e19807f664c8748b8db6a5f9f633be91c08ec6",
+      "library_commit": "1b5b64bdb2459d93b587746558d3514dd1090262",
+      "library_dirty": false,
+      "used_at": "2026-12-12T06:31:47.548Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-flyer/flyer.glb",
+          "role": "game-ready",
+          "bytes": 6268644,
+          "sha256": "ffc619689b039fd421f51c7cf50d25115f12500c8e70ca283233ffe294a90d27",
+          "from": "library:entries/aw-gearling-flyer/files/flyer.glb"
+        },
+        {
+          "path": "library/aw-gearling-flyer/flyer.lite.glb",
+          "role": "game-ready",
+          "bytes": 3018176,
+          "sha256": "90209a4ad7961f221462ce922bc880d00c32033610de9ddb213c6dce540891d1",
+          "from": "library:entries/aw-gearling-flyer/files/flyer.lite.glb"
+        },
+        {
+          "path": "library/aw-gearling-flyer/flyer.size.json",
+          "role": "game-ready",
+          "bytes": 3823,
+          "sha256": "72619e4aeba856213d6da6fba463154a5bf20031e81f5e98c0a286e9ed437540",
+          "from": "library:entries/aw-gearling-flyer/files/flyer.size.json"
+        },
+        {
+          "path": "library/aw-gearling-flyer/rig-map.json",
+          "role": "game-ready",
+          "bytes": 10428,
+          "sha256": "53bf5fcc5b261a092128aa720cfbf39096dc2678d4c7df8ee5216486958e8f40",
+          "from": "library:entries/aw-gearling-flyer/files/rig-map.json"
+        }
+      ]
+    },
+    "aw-gearling-grabber": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Look C Gearling grabber cart (poppy red, Aetherwild)",
+      "record_sha256": "8ba2ed246a494444f4544b5140794ffdda61363d7281cd35011d304010a39167",
+      "library_commit": "1b5b64bdb2459d93b587746558d3514dd1090262",
+      "library_dirty": false,
+      "used_at": "2026-12-12T06:31:44.602Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-grabber/grabber.glb",
+          "role": "game-ready",
+          "bytes": 7960352,
+          "sha256": "cb36a8507ce1b7ceda2cbdc750f6c61006d30757c026d23ae949a4160120fc4b",
+          "from": "library:entries/aw-gearling-grabber/files/grabber.glb"
+        },
+        {
+          "path": "library/aw-gearling-grabber/grabber.lite.glb",
+          "role": "game-ready",
+          "bytes": 2667884,
+          "sha256": "08f14a391bf03a66d7b13b0790df89a25ce15bb9e864c491fa3e2edbfea804c5",
+          "from": "library:entries/aw-gearling-grabber/files/grabber.lite.glb"
+        },
+        {
+          "path": "library/aw-gearling-grabber/grabber.size.json",
+          "role": "game-ready",
+          "bytes": 2846,
+          "sha256": "e3e6e51c682145c1f1b18d2c262fb68b88d287ca6738f7a422920bad105eea49",
+          "from": "library:entries/aw-gearling-grabber/files/grabber.size.json"
+        },
+        {
+          "path": "library/aw-gearling-grabber/rig-map.json",
+          "role": "game-ready",
+          "bytes": 9980,
+          "sha256": "d8518616dea6c819572dc5f99d70207e6c08a2cd29559f69bff3b7ae524de38f",
+          "from": "library:entries/aw-gearling-grabber/files/rig-map.json"
+        }
+      ]
+    },
+    "aw-gearling-paddleboat": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Look C Gearling paddle boat (sea blue, Aetherwild)",
+      "record_sha256": "de9f44810eda9bd6ab0f3e0aeff617fbc9bcccbb6845a73e2b2e7f956e24b74f",
+      "library_commit": "1b5b64bdb2459d93b587746558d3514dd1090262",
+      "library_dirty": false,
+      "used_at": "2026-12-12T06:31:46.688Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-paddleboat/paddleboat.glb",
+          "role": "game-ready",
+          "bytes": 3324480,
+          "sha256": "05f3471243392f35c7fce068850f6d1a5d880e075057af75e47201e0bd3b2a26",
+          "from": "library:entries/aw-gearling-paddleboat/files/paddleboat.glb"
+        },
+        {
+          "path": "library/aw-gearling-paddleboat/paddleboat.lite.glb",
+          "role": "game-ready",
+          "bytes": 2545764,
+          "sha256": "0765e84c7710c36e6b48970c8c12f7769702e2a252336d81fdfd08b9c1c7d6ff",
+          "from": "library:entries/aw-gearling-paddleboat/files/paddleboat.lite.glb"
+        },
+        {
+          "path": "library/aw-gearling-paddleboat/paddleboat.size.json",
+          "role": "game-ready",
+          "bytes": 3394,
+          "sha256": "fea28888c0053b67be89feff5ecf7f0ae12aa8ded56f36ada7ae1806e4898fbb",
+          "from": "library:entries/aw-gearling-paddleboat/files/paddleboat.size.json"
+        },
+        {
+          "path": "library/aw-gearling-paddleboat/rig-map.json",
+          "role": "game-ready",
+          "bytes": 9351,
+          "sha256": "5b795a81536417cbdcfc6c8b6f03f32bdfd737ac0f50af4077e055844aa2f3b3",
+          "from": "library:entries/aw-gearling-paddleboat/files/rig-map.json"
+        }
+      ]
+    },
+    "aw-gearling-rover": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Look C Gearling six-wheeled rover (charcoal grey, Aetherwild)",
+      "record_sha256": "f70190987cb381ed9476bfff83e7e8969dfc173454e492826d98e16db26ed5d4",
+      "library_commit": "1b5b64bdb2459d93b587746558d3514dd1090262",
+      "library_dirty": false,
+      "used_at": "2026-12-12T06:31:48.729Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-rover/rig-map.json",
+          "role": "game-ready",
+          "bytes": 9336,
+          "sha256": "4258a154bc3122b03fb97f9615b7cc4f40b16ab39a5d4415c46b3020be5ec328",
+          "from": "library:entries/aw-gearling-rover/files/rig-map.json"
+        },
+        {
+          "path": "library/aw-gearling-rover/rover.glb",
+          "role": "game-ready",
+          "bytes": 7909680,
+          "sha256": "74ac824a1795a99e34ac4d0af28651ed2e19e66d7d069224e7e6581c617b9e8b",
+          "from": "library:entries/aw-gearling-rover/files/rover.glb"
+        },
+        {
+          "path": "library/aw-gearling-rover/rover.lite.glb",
+          "role": "game-ready",
+          "bytes": 3780080,
+          "sha256": "fca3f8909247c82e9e304f4ce7c2f7487f395df1d9819bdcd5a80cc60212c8c6",
+          "from": "library:entries/aw-gearling-rover/files/rover.lite.glb"
+        },
+        {
+          "path": "library/aw-gearling-rover/rover.size.json",
+          "role": "game-ready",
+          "bytes": 3432,
+          "sha256": "e4a15c1068ec684cd1c842c72c87c326dd65aa2d60338fc49b6a4c22209bd71c",
+          "from": "library:entries/aw-gearling-rover/files/rover.size.json"
+        }
+      ]
+    },
+    "aw-gearling-tractor": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Look C Gearling tow tractor (plum purple, Aetherwild)",
+      "record_sha256": "b94f8a710ddccc5a5092c17c9d0ba8e81aba33a6b1c443c46c2ba95deeb1a1b9",
+      "library_commit": "1b5b64bdb2459d93b587746558d3514dd1090262",
+      "library_dirty": false,
+      "used_at": "2026-12-12T06:31:45.331Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-gearling-tractor/rig-map.json",
+          "role": "game-ready",
+          "bytes": 16175,
+          "sha256": "6a7d6322759b42088089445941e8b5c86ebe12c1dbfcf465ee37e70a8a6accb3",
+          "from": "library:entries/aw-gearling-tractor/files/rig-map.json"
+        },
+        {
+          "path": "library/aw-gearling-tractor/tractor.glb",
+          "role": "game-ready",
+          "bytes": 4475740,
+          "sha256": "bf577f3d7540f7fd7788b7f13c721aadb44f801d94670b42bcec5ce9f1c3712d",
+          "from": "library:entries/aw-gearling-tractor/files/tractor.glb"
+        },
+        {
+          "path": "library/aw-gearling-tractor/tractor.lite.glb",
+          "role": "game-ready",
+          "bytes": 3790800,
+          "sha256": "860d345d80a3f85cd801c4755f1b3d5d124424b84782b82e65c0e02d587a0cbc",
+          "from": "library:entries/aw-gearling-tractor/files/tractor.lite.glb"
+        },
+        {
+          "path": "library/aw-gearling-tractor/tractor.size.json",
+          "role": "game-ready",
+          "bytes": 2542,
+          "sha256": "7f2ee7248724e7f0f9ca5cb4c2fab585f8fcaf934bb4be904fe1d41b32598cab",
+          "from": "library:entries/aw-gearling-tractor/files/tractor.size.json"
+        }
+      ]
+    },
+    "aw-sound-music-haven-day": {
+      "version": "1.0.0",
+      "kind": "sound",
+      "title": "Highwind Haven by day (Theme 4)",
+      "record_sha256": "04ab3e550e3b681770a7b0d99e5258cbf7b57e267b4e3f5776ce38e0cf8e2392",
+      "library_commit": "34eb38eb78ed5ae4da04e392904dfbac4e09d0f8",
+      "library_dirty": false,
+      "used_at": "2026-12-12T02:37:48.685Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "unknown",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-sound-music-haven-day/theme-4.ogg",
+          "role": "game-ready",
+          "bytes": 573069,
+          "sha256": "8053e9fca76a82bbaf76280c57e42a731a060783ce15b2ac824adb7009ee643a",
+          "from": "library:entries/aw-sound-music-haven-day/files/theme-4.ogg"
+        }
+      ]
+    },
+    "aw-sound-music-haven-night": {
+      "version": "1.0.0",
+      "kind": "sound",
+      "title": "Highwind Haven by night (Theme 9)",
+      "record_sha256": "8601a5ab78b983b54017b995167102ded95d0bf38b40120b17c66c806142a169",
+      "library_commit": "34eb38eb78ed5ae4da04e392904dfbac4e09d0f8",
+      "library_dirty": false,
+      "used_at": "2026-12-12T02:37:49.373Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "unknown",
+        "staff": "unknown",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-sound-music-haven-night/theme-9.ogg",
+          "role": "game-ready",
+          "bytes": 454244,
+          "sha256": "c5f7a343e49b7afce07f62a1b5b32592b5dde5764b2b6e372705271999b36fef",
+          "from": "library:entries/aw-sound-music-haven-night/files/theme-9.ogg"
+        }
+      ]
+    },
     "aw-world-far-islands": {
       "version": "1.0.0",
       "kind": "model",

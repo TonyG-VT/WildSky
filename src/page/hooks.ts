@@ -5,7 +5,7 @@
 // answers through the hooks can't see a button that doesn't work.
 //
 //   ready, errors, version, build, params, problem()      is it up; every error; which copy; the switches
-//   device()                                               the graphics path (isWebGPU must be true), losses and restores
+//   device()                                               the graphics path (WebGPU unless explicitly testing WebGL2), losses and restores
 //   now(), paused(), pause(), resume(), speed(n), advance(ms), waitFrames(n), sample(seconds)   the game clock and frames
 //   place(), places(), go(id)                              where play is, and moving it
 //   save.read(), save.stored(), save.settled(), save.report(), save.health(), save.notice(), save.kind, save.problem, save.startOver()
@@ -84,6 +84,10 @@ export interface GameHooks {
     };
     readonly settings: { read(): Settings; set(change: Partial<Omit<Settings, 'v'>>): Settings };
     sound(): SoundReport;
+    /** The game clock's pause reasons now (the menu's "menu", a hidden page's "hidden", ...). */
+    pauseReasons(): readonly string[];
+    /** The sound's audio clock, in seconds: it stands still while the sound is suspended. */
+    audioTime(): number;
     captions(): CaptionsState;
     say(id: string, values?: Readonly<Record<string, number>>): Promise<void>;
     addLines(file: unknown): string[];
@@ -105,7 +109,7 @@ export interface GameHooks {
         readonly keys: typeof PRESENTER_KEYS;
         press(which: PresenterKeyId): Promise<void>;
     };
-    readonly start: { state(): StartState; press(): Promise<void> };
+    readonly start: { state(): StartState; press(): Promise<void>; pressNew(): Promise<void> };
     readonly safeSpot: {
         last(): SafeSpot | null;
         mark(spot: SafeSpot): boolean;
@@ -177,6 +181,8 @@ export function installHooks(p: HookParts): GameHooks {
         },
         settings: { read: () => p.settings.current(), set: (change) => p.settings.set(change) },
         sound: () => p.sound.report(),
+        pauseReasons: () => [...p.clock.pauseReasons],
+        audioTime: () => p.sound.audioTime(),
         captions: () => p.captions.state(),
         say: (id, values) => p.captions.say(id, values),
         addLines: (file) => p.captions.add(file, 'hooks'),
@@ -195,7 +201,7 @@ export function installHooks(p: HookParts): GameHooks {
             openPage: () => p.menu.openGrownUpPage()
         },
         presenter: { keys: PRESENTER_KEYS, press: p.presenter },
-        start: { state: () => p.start.state(), press: () => p.start.press() },
+        start: { state: () => p.start.state(), press: () => p.start.press(), pressNew: () => p.start.pressNew() },
         safeSpot: {
             last: () => p.save.safeSpot(),
             mark: (spot) => p.save.markSafeSpot(spot),

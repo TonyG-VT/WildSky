@@ -1,0 +1,47 @@
+[
+  {
+    "id": "leaves-a-gap",
+    "visit": "mill-slots",
+    "round": "slot-a",
+    "slip": "gap",
+    "world": "daylight, short cut"
+  },
+  {
+    "id": "overlaps-blocks",
+    "visit": "mill-slots",
+    "round": "slot-b",
+    "slip": "overlap",
+    "world": "cut sticks out"
+  },
+  {
+    "id": "compares-tops",
+    "visit": "mill-morning",
+    "round": "rack-stone",
+    "slip": "ends-not-lined-up",
+    "world": "chosen longest does not reach"
+  },
+  {
+    "id": "starts-stick-late",
+    "visit": "mill-morning",
+    "round": "mound",
+    "slip": "stick-off-bolt",
+    "world": "hangs from one bolt"
+  },
+  {
+    "id": "counts-the-start",
+    "visit": "mill-morning",
+    "round": "brake",
+    "slip": "counted-the-start",
+    "world": "lamps pass the dial"
+  },
+  {
+    "id": "puts-the-answer-next",
+    "visit": "bea-weights",
+    "round": "both-sides",
+    "slip": "answer-comes-next",
+    "world": "right pan hangs down"
+  },
+  { "id": "tries-every-piece", "visit": "mill-morning" },
+  { "id": "right-alone", "visit": "all" },
+  { "id": "needs-every-help-step", "visit": "all" }
+]

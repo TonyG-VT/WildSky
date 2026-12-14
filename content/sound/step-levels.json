@@ -1,0 +1,759 @@
+{
+ "format": "aetherwild/step-levels/1",
+ "target": -18.0,
+ "filter": "highpass=f=160:poles=2,highpass=f=160:poles=2",
+ "note": "Each step's loudest 400 ms through the game's footstep filter after levelling. Check: cut_steps.py --check LANE.",
+ "pools": {
+  "steps.wood.walk": [
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-walk/01.wav",
+    "from": "01-ferry__wood-walk/t1",
+    "at": 0.01,
+    "seconds": 0.132,
+    "loudestDb": -27.5
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-walk/02.wav",
+    "from": "01-ferry__wood-walk/t3",
+    "at": 0.01,
+    "seconds": 0.157,
+    "loudestDb": -27.5
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-walk/03.wav",
+    "from": "01-ferry__wood-walk/t4",
+    "at": 0.01,
+    "seconds": 0.144,
+    "loudestDb": -27.6
+   }
+  ],
+  "steps.wood.run": [
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/01.wav",
+    "from": "01-ferry__wood-run/t1",
+    "at": 0.11,
+    "seconds": 0.27,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/02.wav",
+    "from": "01-ferry__wood-run/t1",
+    "at": 0.375,
+    "seconds": 0.315,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/03.wav",
+    "from": "01-ferry__wood-run/t1",
+    "at": 0.685,
+    "seconds": 0.3,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/04.wav",
+    "from": "01-ferry__wood-run/t1",
+    "at": 0.98,
+    "seconds": 0.305,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/05.wav",
+    "from": "01-ferry__wood-run/t2",
+    "at": 0.255,
+    "seconds": 0.47,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/06.wav",
+    "from": "01-ferry__wood-run/t2",
+    "at": 0.72,
+    "seconds": 0.29,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/07.wav",
+    "from": "01-ferry__wood-run/t2",
+    "at": 1.005,
+    "seconds": 0.23,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/08.wav",
+    "from": "01-ferry__wood-run/t2",
+    "at": 1.23,
+    "seconds": 0.595,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/09.wav",
+    "from": "01-ferry__wood-run/t4",
+    "at": 0.115,
+    "seconds": 0.23,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/10.wav",
+    "from": "01-ferry__wood-run/t4",
+    "at": 0.46,
+    "seconds": 0.325,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/11.wav",
+    "from": "01-ferry__wood-run/t4",
+    "at": 0.78,
+    "seconds": 0.295,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/12.wav",
+    "from": "01-ferry__wood-run/t4",
+    "at": 1.07,
+    "seconds": 0.26,
+    "loudestDb": -27.6
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/wood-run/13.wav",
+    "from": "01-ferry__wood-run/t4",
+    "at": 1.325,
+    "seconds": 0.31,
+    "loudestDb": -27.6
+   }
+  ],
+  "steps.grass.walk": [
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-walk/01.wav",
+    "from": "02-way-in__grass-walk/t1",
+    "at": 0.015,
+    "seconds": 0.174,
+    "loudestDb": -27.5
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-walk/02.wav",
+    "from": "02-way-in__grass-walk/t2",
+    "at": 0.005,
+    "seconds": 0.192,
+    "loudestDb": -27.5
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-walk/03.wav",
+    "from": "02-way-in__grass-walk/t3",
+    "at": 0.015,
+    "seconds": 0.19,
+    "loudestDb": -27.5
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-walk/04.wav",
+    "from": "02-way-in__grass-walk/t4",
+    "at": 0.015,
+    "seconds": 0.42,
+    "loudestDb": -27.6
+   }
+  ],
+  "steps.grass.run": [
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/01.wav",
+    "from": "02-way-in__grass-run/t1",
+    "at": 0.335,
+    "seconds": 0.28,
+    "loudestDb": -27.0
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/02.wav",
+    "from": "02-way-in__grass-run/t1",
+    "at": 0.945,
+    "seconds": 0.29,
+    "loudestDb": -27.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/03.wav",
+    "from": "02-way-in__grass-run/t1",
+    "at": 1.515,
+    "seconds": 0.32,
+    "loudestDb": -27.0
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/04.wav",
+    "from": "02-way-in__grass-run/t2",
+    "at": 0.035,
+    "seconds": 0.26,
+    "loudestDb": -27.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/05.wav",
+    "from": "02-way-in__grass-run/t2",
+    "at": 0.29,
+    "seconds": 0.34,
+    "loudestDb": -27.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/06.wav",
+    "from": "02-way-in__grass-run/t2",
+    "at": 0.635,
+    "seconds": 0.295,
+    "loudestDb": -27.0
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/07.wav",
+    "from": "02-way-in__grass-run/t2",
+    "at": 1.505,
+    "seconds": 0.23,
+    "loudestDb": -27.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/08.wav",
+    "from": "02-way-in__grass-run/t2",
+    "at": 1.755,
+    "seconds": 0.173,
+    "loudestDb": -27.0
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/09.wav",
+    "from": "02-way-in__grass-run/t3",
+    "at": 0.055,
+    "seconds": 0.2,
+    "loudestDb": -27.0
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/10.wav",
+    "from": "02-way-in__grass-run/t3",
+    "at": 1.095,
+    "seconds": 0.42,
+    "loudestDb": -27.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/11.wav",
+    "from": "02-way-in__grass-run/t3",
+    "at": 1.51,
+    "seconds": 0.24,
+    "loudestDb": -27.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/12.wav",
+    "from": "02-way-in__grass-run/t3",
+    "at": 1.76,
+    "seconds": 0.143,
+    "loudestDb": -27.0
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/13.wav",
+    "from": "02-way-in__grass-run/t4",
+    "at": 0.035,
+    "seconds": 0.36,
+    "loudestDb": -27.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/14.wav",
+    "from": "02-way-in__grass-run/t4",
+    "at": 0.39,
+    "seconds": 0.315,
+    "loudestDb": -27.0
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/15.wav",
+    "from": "02-way-in__grass-run/t4",
+    "at": 0.715,
+    "seconds": 0.325,
+    "loudestDb": -27.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/16.wav",
+    "from": "02-way-in__grass-run/t4",
+    "at": 1.085,
+    "seconds": 0.29,
+    "loudestDb": -27.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/grass-run/17.wav",
+    "from": "02-way-in__grass-run/t4",
+    "at": 1.415,
+    "seconds": 0.255,
+    "loudestDb": -27.1
+   }
+  ],
+  "steps.rock.walk": [
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-walk/01.wav",
+    "from": "02-way-in__rock-walk/t5",
+    "at": 0.01,
+    "seconds": 0.315,
+    "loudestDb": -28.3
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-walk/02.wav",
+    "from": "02-way-in__rock-walk/t5",
+    "at": 0.365,
+    "seconds": 0.173,
+    "loudestDb": -28.3
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-walk/03.wav",
+    "from": "02-way-in__rock-walk/t6",
+    "at": 0.01,
+    "seconds": 0.28,
+    "loudestDb": -28.3
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-walk/04.wav",
+    "from": "02-way-in__rock-walk/t6",
+    "at": 0.305,
+    "seconds": 0.228,
+    "loudestDb": -28.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-walk/05.wav",
+    "from": "02-way-in__rock-walk/t7",
+    "at": 0.03,
+    "seconds": 0.24,
+    "loudestDb": -28.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-walk/06.wav",
+    "from": "02-way-in__rock-walk/t8",
+    "at": 0.065,
+    "seconds": 0.23,
+    "loudestDb": -28.3
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-walk/07.wav",
+    "from": "02-way-in__rock-walk/t8",
+    "at": 0.31,
+    "seconds": 0.285,
+    "loudestDb": -28.3
+   }
+  ],
+  "steps.rock.run": [
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/01.wav",
+    "from": "02-way-in__rock-run/t1",
+    "at": 0.01,
+    "seconds": 0.19,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/02.wav",
+    "from": "02-way-in__rock-run/t1",
+    "at": 0.325,
+    "seconds": 0.185,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/03.wav",
+    "from": "02-way-in__rock-run/t1",
+    "at": 0.615,
+    "seconds": 0.17,
+    "loudestDb": -29.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/04.wav",
+    "from": "02-way-in__rock-run/t1",
+    "at": 0.91,
+    "seconds": 0.15,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/05.wav",
+    "from": "02-way-in__rock-run/t1",
+    "at": 1.255,
+    "seconds": 0.2,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/06.wav",
+    "from": "02-way-in__rock-run/t1",
+    "at": 1.59,
+    "seconds": 0.168,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/07.wav",
+    "from": "02-way-in__rock-run/t2",
+    "at": 0.04,
+    "seconds": 0.29,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/08.wav",
+    "from": "02-way-in__rock-run/t2",
+    "at": 0.325,
+    "seconds": 0.26,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/09.wav",
+    "from": "02-way-in__rock-run/t2",
+    "at": 0.58,
+    "seconds": 0.295,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/10.wav",
+    "from": "02-way-in__rock-run/t2",
+    "at": 0.87,
+    "seconds": 0.235,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/11.wav",
+    "from": "02-way-in__rock-run/t2",
+    "at": 1.125,
+    "seconds": 0.27,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/12.wav",
+    "from": "02-way-in__rock-run/t2",
+    "at": 1.39,
+    "seconds": 0.225,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/13.wav",
+    "from": "02-way-in__rock-run/t2",
+    "at": 1.655,
+    "seconds": 0.185,
+    "loudestDb": -29.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/14.wav",
+    "from": "02-way-in__rock-run/t3",
+    "at": 0.02,
+    "seconds": 0.225,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/15.wav",
+    "from": "02-way-in__rock-run/t3",
+    "at": 0.28,
+    "seconds": 0.275,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/16.wav",
+    "from": "02-way-in__rock-run/t3",
+    "at": 0.565,
+    "seconds": 0.25,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/17.wav",
+    "from": "02-way-in__rock-run/t3",
+    "at": 0.86,
+    "seconds": 0.28,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/18.wav",
+    "from": "02-way-in__rock-run/t3",
+    "at": 1.16,
+    "seconds": 0.225,
+    "loudestDb": -29.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/19.wav",
+    "from": "02-way-in__rock-run/t3",
+    "at": 1.47,
+    "seconds": 0.26,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/20.wav",
+    "from": "02-way-in__rock-run/t3",
+    "at": 1.79,
+    "seconds": 0.15,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/21.wav",
+    "from": "02-way-in__rock-run/t4",
+    "at": 0.025,
+    "seconds": 0.24,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/22.wav",
+    "from": "02-way-in__rock-run/t4",
+    "at": 0.33,
+    "seconds": 0.26,
+    "loudestDb": -29.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/23.wav",
+    "from": "02-way-in__rock-run/t4",
+    "at": 0.645,
+    "seconds": 0.19,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/24.wav",
+    "from": "02-way-in__rock-run/t4",
+    "at": 0.965,
+    "seconds": 0.15,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/25.wav",
+    "from": "02-way-in__rock-run/t4",
+    "at": 1.25,
+    "seconds": 0.225,
+    "loudestDb": -29.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/26.wav",
+    "from": "02-way-in__rock-run/t4",
+    "at": 1.54,
+    "seconds": 0.255,
+    "loudestDb": -29.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/rock-run/27.wav",
+    "from": "02-way-in__rock-run/t4",
+    "at": 1.845,
+    "seconds": 0.113,
+    "loudestDb": -29.2
+   }
+  ],
+  "steps.paving.walk": [
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-walk/01.wav",
+    "from": "03-town__paving-walk/t1",
+    "at": 0.285,
+    "seconds": 0.32,
+    "loudestDb": -29.9
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-walk/02.wav",
+    "from": "03-town__paving-walk/t2",
+    "at": 0.005,
+    "seconds": 0.275,
+    "loudestDb": -30.0
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-walk/03.wav",
+    "from": "03-town__paving-walk/t2",
+    "at": 0.395,
+    "seconds": 0.19,
+    "loudestDb": -29.9
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-walk/04.wav",
+    "from": "03-town__paving-walk/t3",
+    "at": 0.18,
+    "seconds": 0.275,
+    "loudestDb": -29.9
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-walk/05.wav",
+    "from": "03-town__paving-walk/t4",
+    "at": 0.005,
+    "seconds": 0.305,
+    "loudestDb": -29.9
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-walk/06.wav",
+    "from": "03-town__paving-walk/t4",
+    "at": 0.37,
+    "seconds": 0.15,
+    "loudestDb": -29.9
+   }
+  ],
+  "steps.paving.run": [
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/01.wav",
+    "from": "03-town__paving-run/t1",
+    "at": 0.025,
+    "seconds": 0.155,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/02.wav",
+    "from": "03-town__paving-run/t1",
+    "at": 0.32,
+    "seconds": 0.16,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/03.wav",
+    "from": "03-town__paving-run/t1",
+    "at": 0.63,
+    "seconds": 0.18,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/04.wav",
+    "from": "03-town__paving-run/t1",
+    "at": 0.905,
+    "seconds": 0.225,
+    "loudestDb": -31.3
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/05.wav",
+    "from": "03-town__paving-run/t1",
+    "at": 1.19,
+    "seconds": 0.225,
+    "loudestDb": -31.3
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/06.wav",
+    "from": "03-town__paving-run/t1",
+    "at": 1.545,
+    "seconds": 0.15,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/07.wav",
+    "from": "03-town__paving-run/t1",
+    "at": 1.81,
+    "seconds": 0.123,
+    "loudestDb": -31.3
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/08.wav",
+    "from": "03-town__paving-run/t2",
+    "at": 0.015,
+    "seconds": 0.15,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/09.wav",
+    "from": "03-town__paving-run/t2",
+    "at": 0.35,
+    "seconds": 0.15,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/10.wav",
+    "from": "03-town__paving-run/t2",
+    "at": 0.67,
+    "seconds": 0.16,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/11.wav",
+    "from": "03-town__paving-run/t2",
+    "at": 0.925,
+    "seconds": 0.195,
+    "loudestDb": -31.3
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/12.wav",
+    "from": "03-town__paving-run/t2",
+    "at": 1.245,
+    "seconds": 0.22,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/13.wav",
+    "from": "03-town__paving-run/t2",
+    "at": 1.555,
+    "seconds": 0.195,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/14.wav",
+    "from": "03-town__paving-run/t2",
+    "at": 1.905,
+    "seconds": 0.063,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/15.wav",
+    "from": "03-town__paving-run/t3",
+    "at": 0.03,
+    "seconds": 0.235,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/16.wav",
+    "from": "03-town__paving-run/t3",
+    "at": 0.26,
+    "seconds": 0.245,
+    "loudestDb": -31.1
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/17.wav",
+    "from": "03-town__paving-run/t3",
+    "at": 0.5,
+    "seconds": 0.15,
+    "loudestDb": -31.3
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/18.wav",
+    "from": "03-town__paving-run/t3",
+    "at": 0.77,
+    "seconds": 0.15,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/19.wav",
+    "from": "03-town__paving-run/t3",
+    "at": 1.04,
+    "seconds": 0.15,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/20.wav",
+    "from": "03-town__paving-run/t3",
+    "at": 1.29,
+    "seconds": 0.17,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/21.wav",
+    "from": "03-town__paving-run/t3",
+    "at": 1.58,
+    "seconds": 0.16,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/22.wav",
+    "from": "03-town__paving-run/t3",
+    "at": 1.88,
+    "seconds": 0.11,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/23.wav",
+    "from": "03-town__paving-run/t4",
+    "at": 0.04,
+    "seconds": 0.15,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/24.wav",
+    "from": "03-town__paving-run/t4",
+    "at": 0.28,
+    "seconds": 0.15,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/25.wav",
+    "from": "03-town__paving-run/t4",
+    "at": 0.51,
+    "seconds": 0.155,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/26.wav",
+    "from": "03-town__paving-run/t4",
+    "at": 0.745,
+    "seconds": 0.165,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/27.wav",
+    "from": "03-town__paving-run/t4",
+    "at": 1.465,
+    "seconds": 0.185,
+    "loudestDb": -31.2
+   },
+   {
+    "src": "/Users/tony.guillaro/ai-runs/aetherwild-demo/sound-build-2026-12-13/build/steps/paving-run/28.wav",
+    "from": "03-town__paving-run/t4",
+    "at": 1.725,
+    "seconds": 0.183,
+    "loudestDb": -31.2
+   }
+  ]
+ }
+}

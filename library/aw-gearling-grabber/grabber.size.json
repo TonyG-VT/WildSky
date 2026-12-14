@@ -1,0 +1,52 @@
+{
+  "id": "grabber",
+  "what": "The Look C grabber cart (6, Grips) at rest: its four wheels on the floor, its arm raised over its back and its claw open above the cover.",
+  "size_m": {
+    "width": 0.367,
+    "height": 0.578,
+    "depth": 0.636
+  },
+  "tolerance": {
+    "relative": 0.01,
+    "absolute_m": 0.002
+  },
+  "pivot": "floor",
+  "pivot_note": "The root is on the floor midway between the four wheels and beneath the folded block. The front wheels reach 27.9 cm in front of the root and the arm's elbow 35.7 cm behind it.",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "Look C draws all ten bodies to one scale (its two 40 cm bars are the same length: 374 px, 935 px per metre, in the 3840 px picture). The digger as built (0.35 x 0.569 x 0.705 m) stands at 938.3 px per metre in that picture under its own fitted camera; this body's fitted camera gives 941.7 px per metre at its middle. So this body is built at the digger's metres per pixel and the two stand right beside each other.",
+      "source": "The job's words (10 December): 'Take the metres per pixel from the digger as built ... use them for this body so the ten stand right beside each other'; engine-tests/gearlings/models/digger/digger.size.json; ~/ai-runs/aetherwild-demo/look/gearlings-v2/big/look-C.png; ~/ai-runs/gearlings-lessons/grabber/build/work/ref/camera.json"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "The ten working bodies are all about knee-high (40 cm); every body folds into the same cube, 20 cm on every edge.",
+      "source": "~/ai-runs/aetherwild-demo/look/gearlings-v2/README.md, 'The same in all three looks' and 'The block: a cube, 20 cm on every edge'"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "Read off the Look C picture of '6 · Grips' under the fitted camera at that scale: the wheels are 16.8 cm across, their centres 32.4 cm apart side to side and 39 cm front to rear; the deck is 25.6 cm wide and 50.9 cm long; the cover is 24.6 cm wide, 30.4 cm long and 14.5 cm tall on the deck; the arm's top stands 57.8 cm above the floor.",
+      "why": "The wheel, deck, cover and arm-pin sizes in tools/art/gearling-crew/grabber.py set the working proportions from the Look C picture, one to one."
+    }
+  ],
+  "derivation": "The wheels' outer hub nuts are 36.7 cm apart. At rest the front wheels' tyres reach 27.9 cm in front of the root and the arm's elbow reaches 35.7 cm behind it, 63.6 cm in all. The raised arm's knuckle and the floor set the working height of 57.8 cm.",
+  "reference": {
+    "height_m": 1.1,
+    "what": "Rafi (library aw-rafi 1.0.0), 1.10 m"
+  }
+}

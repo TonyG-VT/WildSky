@@ -11,6 +11,8 @@
 //
 //   node engine-tests/greybox/tools/extract-built.mjs
 import fs from 'node:fs';
+import { extractWorld } from './extract-world.mjs';
+import { WORLD_PIECES } from '../src/world-pieces.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -58,6 +60,8 @@ const r5 = (v) => Math.round(v * 1e5) / 1e5;
 
 const out = { format: 'aetherwild.greybox.built-pieces/1', made_by: 'engine-tests/greybox/tools/extract-built.mjs', pieces: {} };
 for (const [id, entry] of Object.entries(lock.entries)) {
+    // The ferry travels on its own ride frame. Its meshes are not island colliders.
+    if (id === 'aw-haven-ferry' || WORLD_PIECES[id]) continue;
     // the collision and markers come from the piece's main copy (a 2020 iPad tier `-low.glb` carries the same ones)
     const glbs = entry.files.filter((f) => f.path.endsWith('.glb'));
     const file = glbs.find((f) => !f.path.endsWith('-low.glb')) ?? glbs[0];
@@ -91,6 +95,9 @@ for (const [id, entry] of Object.entries(lock.entries)) {
     out.pieces[id] = { version: entry.version, file: file.path, sha256: sha, from: file.from, files, colliders, markers };
     console.log(`${id}@${entry.version}: ${colliders.length} colliders, ${Object.keys(markers).length} markers`);
 }
+const world = await extractWorld(ROOT, lock);
+Object.assign(out.pieces, world.pieces);
+out.collision = world.collision;
 const dest = path.join(ROOT, 'data', 'built-pieces.json');
 fs.mkdirSync(path.dirname(dest), { recursive: true });
 fs.writeFileSync(dest, JSON.stringify(out));

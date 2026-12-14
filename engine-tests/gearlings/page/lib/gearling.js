@@ -981,7 +981,7 @@ export class Gearling {
             for (let k = 0; k < 3; k++) g[k] /= gl;
             const lid = this.now.eyes[eye.side]?.lids?.upper_lid;
             const has = eye.lids.some((l) => l.which === 'upper_lid') && eye.cfg.upper_open_deg !== undefined;
-            w.lid[i] = has ? (eye.cfg.upper_open_deg - (lid ? lid.angle : 0)) * rad : 9;
+            w.lid[i] = has ? (eye.cfg.upper_open_deg + (w.look.lid_edge_deg ?? 0) - (lid ? lid.angle : 0)) * rad : 9;
         }
     }
 

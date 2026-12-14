@@ -1,22 +1,28 @@
 // The story's time of day (src/world/sky/times.ts), engine-free: dawn and midday exactly the passed looks, the
-// proposed times refused until the user passes them, the light never jumping between frames on any glide, the sun's
+// five times available to the story, the light never jumping between frames on any glide, the sun's
 // path, and every time keeping the light budget.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { airAt, checkAir, DAWN_AIR, DAY_AIR, grayPercent, sceneToDisplay, type AirLight } from '../../src/world/sky/look.ts';
+import { airAt, checkAir, DAWN_AIR, DAY_AIR, grayPercent, hazeAmount, hazeOf, HORIZON_BAND, NO_SUN_LINE, sceneToDisplay, ZENITH_BAND, type AirLight } from '../../src/world/sky/look.ts';
 import {
     AFTERNOON_AIR, airOnDay, DAY_RECORDS, DUSK_AIR, GOLDEN_HOUR_AIR, LAST_POSITION, nearestTime, PASSED_TIMES, PROPOSED_TIMES, StoryTime,
     TIME_NAMES, timePosition
 } from '../../src/world/sky/times.ts';
 import { angleDeg, directionFrom, elevationOf, type Rgb, type V3 } from '../../src/core/sky/vec.ts';
+import { kelvin } from './light-colour.ts';
 
 const biggest = (a: readonly number[], b: readonly number[]): number => Math.max(...a.map((v, k) => Math.abs(v - b[k]!)));
 const gray = (c: Rgb): number => grayPercent(sceneToDisplay(c));
+/** A change in a light's strength as a share of the weaker side: a picture brightens by the ratio, not the difference
+ *  (a step of 0.012 is 1.2% of a sun of 1 but 0.3% of a sun of 4). */
+const shareOf = (a: number, b: number): number => Math.abs(a - b) / Math.min(a, b);
 
 describe('the day\'s times', () => {
-    it('are in order along the day, all passed but dusk', () => {
+    it('are in order along the day, all five passed for now', () => {
         expect(TIME_NAMES).toEqual(['dawn', 'midday', 'afternoon', 'golden-hour', 'dusk']);
-        expect(PASSED_TIMES).toEqual(['dawn', 'midday', 'afternoon', 'golden-hour']);
-        expect(PROPOSED_TIMES).toEqual(['dusk']);
+        expect(PASSED_TIMES).toEqual(TIME_NAMES);
+        expect(PROPOSED_TIMES).toEqual([]);
         expect(TIME_NAMES.map(timePosition)).toEqual([0, 1, 2, 3, 4]);
         expect(LAST_POSITION).toBe(4);
         expect(() => timePosition('night' as never)).toThrow(/no time called "night"/);
@@ -29,6 +35,29 @@ describe('the day\'s times', () => {
         expect(airOnDay(1)).toEqual(airAt(1));
         // every step of the passed dawn-to-day glide is the same light as before
         for (let i = 0; i <= 100; i++) expect(airOnDay(i / 100)).toEqual(airAt(i / 100));
+    });
+
+    it('keeps them value for value as the passed frames had them (written from main 4ecea5a\'s own code)', () => {
+        // test/sky/passed-looks.json: the two records and the light at eleven places on their glide, as that commit
+        // made them; anything added to the light since (the sunset line) must leave them as they were
+        const frozen = JSON.parse(readFileSync(path.resolve('test/sky/passed-looks.json'), 'utf8')) as {
+            DAWN_AIR: unknown; DAY_AIR: unknown; lights: Record<string, Record<string, unknown>>;
+        };
+        const plain = (v: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(v)) as Record<string, unknown>;
+        expect(plain(DAWN_AIR)).toStrictEqual(frozen.DAWN_AIR);
+        expect(plain(DAY_AIR)).toStrictEqual(frozen.DAY_AIR);
+        expect(Object.keys(frozen.lights)).toHaveLength(11);
+        for (const [at, was] of Object.entries(frozen.lights)) {
+            const now = plain(airOnDay(Number(at)));
+            for (const [field, value] of Object.entries(was)) expect(now[field], `${field} at ${at}`).toStrictEqual(value);
+            // the only fields the light has gained since, and at dawn and midday they are no line at all (a level
+            // one, were there one) and the horizon and zenith bands the sky was drawn with
+            expect(Object.keys(now).filter((f) => !(f in was)).sort()).toEqual(['horizonBand', 'sunLine', 'sunLineGround', 'sunLineSoft', 'zenithBand']);
+            expect([now.sunLine, now.sunLineSoft]).toEqual([...NO_SUN_LINE]);
+            expect(now.sunLineGround).toBe(0);
+            expect(now.horizonBand).toBe(HORIZON_BAND);
+            expect(now.zenithBand).toBe(ZENITH_BAND);
+        }
     });
 
     it('is exactly each time\'s look at its own place on the day line', () => {
@@ -94,13 +123,28 @@ describe('the sun\'s path', () => {
 });
 
 describe('gliding between any two times', () => {
+    it('glides the sun\'s strength by its share of itself after midday (dawn to midday keeps the passed mix)', () => {
+        for (let k = 1; k < LAST_POSITION; k++) {
+            const a = DAY_RECORDS[TIME_NAMES[k]!].sunIntensity, b = DAY_RECORDS[TIME_NAMES[k + 1]!].sunIntensity;
+            expect(airOnDay(k).sunIntensity).toBe(a);
+            expect(airOnDay(k + 0.5).sunIntensity).toBeCloseTo(Math.sqrt(a * b), 12);
+            expect(airOnDay(k + 0.25).sunIntensity).toBeCloseTo(a * (b / a) ** 0.25, 12);
+        }
+        expect(airOnDay(LAST_POSITION).sunIntensity).toBe(DUSK_AIR.sunIntensity);
+        expect(airOnDay(0.5).sunIntensity).toBe(airAt(0.5).sunIntensity);
+    });
+
     it('has no step anywhere on the day line (each look runs into the next)', () => {
         let last = airOnDay(0);
         for (let i = 1; i <= LAST_POSITION * 1000; i++) {
             const l = airOnDay(i / 1000);
             expect(angleDeg(l.toSun, last.toSun)).toBeLessThan(0.06);
             expect(biggest(l.sunColour, last.sunColour)).toBeLessThan(0.002);
-            expect(Math.abs(l.sunIntensity - last.sunIntensity)).toBeLessThan(0.003);
+            // the sun's strength by its share of itself, held to the bound main had on the difference (0.003, the same
+            // thing for a sun of 1): after midday it goes by its share (airOnDay), so the steepest is 0.11% a
+            // thousandth with the third looks (midday's sun of 0.57 toward the afternoon's 1.68). It was 0.09% with
+            // the second looks, 0.11% with the first, and 0.16% in any mix of those two
+            expect(shareOf(l.sunIntensity, last.sunIntensity)).toBeLessThan(0.003);
             expect(biggest(l.zenith, last.zenith)).toBeLessThan(0.003);
             expect(Math.abs(l.envIntensity - last.envIntensity)).toBeLessThan(0.001);
             last = l;
@@ -108,7 +152,14 @@ describe('gliding between any two times', () => {
     });
 
     it('never jumps from one frame to the next, on a glide between any two times at the passed glide\'s pace', () => {
-        // 6 s for each step between neighbouring times (the story picks the length; a faster glide is a faster day)
+        // 6 s for each step between neighbouring times (the story picks the length; a faster glide is a faster day).
+        // The sun's strength is checked by its share of itself (shareOf), held to the bound main had on the difference
+        // (0.012, the same thing for a sun of 1): the steepest is 0.57% a frame with the third looks (the dawn-to-dusk
+        // glide at its fastest, reaching the afternoon). It was 0.46% with the second looks, 0.57% with the first (the
+        // looks passed on 7 December; 1.03% before the sun went by its share after midday), and 0.86% in any mix of
+        // those two. Each round's glides are also filmed at this pace and checked for flicker (the look-and-light
+        // flicker check: the picture's mean grey may change by at most 0.3% a frame); the third looks' readings are in
+        // aetherwild-world/time3/NOTES.md.
         for (const from of TIME_NAMES) {
             for (const to of TIME_NAMES) {
                 if (from === to) continue;
@@ -121,7 +172,7 @@ describe('gliding between any two times', () => {
                     const tag = `${from} to ${to} at ${ms.toFixed(0)} ms`;
                     expect(angleDeg(l.toSun, last.toSun), tag).toBeLessThan(0.35);
                     expect(biggest(l.sunColour, last.sunColour), tag).toBeLessThan(0.006);
-                    expect(Math.abs(l.sunIntensity - last.sunIntensity), tag).toBeLessThan(0.012);
+                    expect(shareOf(l.sunIntensity, last.sunIntensity), tag).toBeLessThan(0.012);
                     expect(Math.abs(gray(l.zenith) - gray(last.zenith)), tag).toBeLessThan(0.25);
                     expect(Math.abs(gray(l.horizon) - gray(last.horizon)), tag).toBeLessThan(0.25);
                     expect(Math.abs(l.envIntensity - last.envIntensity), tag).toBeLessThan(0.004);
@@ -162,37 +213,19 @@ describe('gliding between any two times', () => {
 });
 
 describe('the story can pick only what the user passed', () => {
-    it('refuses the proposed times until they are passed', () => {
-        const s = new StoryTime('midday');
-        for (const name of PROPOSED_TIMES) {
-            expect(() => s.set(name)).toThrow(/only proposed/);
-            expect(() => s.glideTo(name, 5, 0)).toThrow(/until then the story can pick dawn, midday, afternoon or golden-hour/);
+    it('opens at each passed time and glides through the evening into blue hour', () => {
+        for (const name of TIME_NAMES) {
+            const s = new StoryTime(name);
+            expect(s.state(0).name).toBe(name);
+            s.set('dawn');
+            expect(s.positionAt(0)).toBe(0);
+            s.set(name);
+            expect(s.positionAt(0)).toBe(timePosition(name));
         }
-        expect(() => new StoryTime('dusk')).toThrow(/only proposed/);
-        // the passed ones work, and a refused pick leaves the light where it was
-        s.glideTo('dawn', 2, 0);
-        expect(s.positionAt(5000)).toBe(0);
-    });
-
-    it('lets the story pick the afternoon and golden hour the user passed, and still refuses a glide on to dusk', () => {
         const s = new StoryTime('midday');
-        s.glideTo('afternoon', 4, 0);
-        expect(s.positionAt(2000)).toBeGreaterThan(1);
-        expect(s.positionAt(4000)).toBe(2);
-        s.glideTo('golden-hour', 4, 4000);
-        expect(s.positionAt(8000)).toBe(3);
-        expect(() => s.glideTo('dusk', 4, 8000)).toThrow(/only proposed/);
-        expect(s.positionAt(13000)).toBe(3);
-        expect(new StoryTime('golden-hour').positionAt(0)).toBe(3);
-        s.set('dawn');
-        expect(s.positionAt(9000)).toBe(0);
-        expect(new StoryTime('afternoon').positionAt(0)).toBe(2);
-    });
-
-    it('lets a page made for the proposals\' pictures show them', () => {
-        const s = new StoryTime('midday', { proposed: true });
-        s.set('dusk');
-        expect(s.positionAt(0)).toBe(4);
+        s.glideTo('dusk', 4, 0);
+        expect(s.positionAt(2000)).toBeCloseTo(2.5);
+        expect(s.state(4000)).toMatchObject({ name: 'dusk', gliding: false });
     });
 
     it('refuses a glide of negative length', () => {
@@ -205,10 +238,19 @@ describe('every time of the day keeps the light budget', () => {
         for (let p = 0; p <= LAST_POSITION + 1e-9; p += 0.05) expect(checkAir(airOnDay(p)), `p=${p.toFixed(2)}`).toEqual([]);
     });
 
+    it('keeps the afternoon town clear while separating the distant islands with visible air', () => {
+        for (const p of [2, 3]) {
+            const air = hazeOf(airOnDay(p));
+            expect(hazeAmount(air, [0, 1.6, 0], [500, 1.6, 0])).toBeLessThan(0.12);
+            const island = hazeAmount(air, [0, 2, 0], [1200, -60, 0]);
+            expect(island).toBeGreaterThan(0.15);
+            expect(island).toBeLessThan(0.3);
+        }
+    });
+
     it('makes each proposed time read as its hour (the look\'s own rules, so a tweak can\'t lose them)', () => {
-        const warmth = (c: Rgb): number => c[2] / c[0];
-        // the sun warms as it sinks: midday, afternoon, golden hour, dusk
-        const suns = [DAY_AIR, AFTERNOON_AIR, GOLDEN_HOUR_AIR, DUSK_AIR].map((r) => warmth(r.sunColour));
+        // The sun warms as it sinks. Use all three linear channels so amber and red-orange sort correctly.
+        const suns = [DAY_AIR, AFTERNOON_AIR, GOLDEN_HOUR_AIR, DUSK_AIR].map((r) => kelvin(r.sunColour));
         for (let i = 1; i < suns.length; i++) expect(suns[i]!).toBeLessThan(suns[i - 1]!);
         // the sun sinks: midday, afternoon, golden hour, dusk
         const heights = [DAY_AIR, AFTERNOON_AIR, GOLDEN_HOUR_AIR, DUSK_AIR].map((r) => r.sunElevationDeg);

@@ -1,5 +1,4 @@
-// run.mjs: the grey box's pictures, in Playwright's Chromium on WebGPU (served with no server and no port: every
-// request to http://localhost is answered from this repo's own files; anything else is refused and counted).
+// The grey box's pictures in Playwright Chromium on WebGPU. The local server streams the built game files.
 //
 //   node engine-tests/greybox/run.mjs [--out DIR] [--only a,b] [--time dawn|day|0..1|NAME] [--query '?tier=low'] [--webkit]
 //                                     [--no-caption] [--settle N] [--clouds on] [--ad all|GROUP|name,name [--cams FILE]]

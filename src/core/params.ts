@@ -9,9 +9,10 @@
 //   ?speed=N          the game clock's speed, above 0 and up to 64 (bots play sped up)
 //   ?still=1          the game clock moves only when a check steps it (pictures of one moment)
 //   ?place=<id>       start at this place, past the title (the id must be one the game has)
+//   ?part=<id>        jump straight to this story-run part, past the title
+//   ?standins=1       test copy: add stand-in screens for unbuilt parts and run all parts in order
 //   ?tier=high|low    the quality tier to use (the tier lane reads it)
-//
-// There is no switch for the graphics path: the game draws only with WebGPU (the direction, section 8).
+//   ?graphics=webgl2  inspect Haven with static turf. Normal runs still require WebGPU.
 
 export type TierId = 'high' | 'low';
 
@@ -23,7 +24,10 @@ export interface Params {
     readonly speed: number;
     readonly still: boolean;
     readonly place: string | null;
+    readonly part: string | null;
+    readonly standins: boolean;
     readonly tier: TierId;
+    readonly graphics: 'webgpu' | 'webgl2';
 }
 
 /** Place ids are short names: letters, digits, dots and dashes. Anything else in ?place= is ignored. */
@@ -49,6 +53,7 @@ export function readParams(search: string): Params {
     const speed = Number(q.get('speed') ?? '1');
     const seed = Number(q.get('seed') ?? '1');
     const place = q.get('place');
+    const part = q.get('part');
     const tier = q.get('tier');
     const fresh = q.get('fresh') === '1';
     return {
@@ -59,6 +64,9 @@ export function readParams(search: string): Params {
         speed: Number.isFinite(speed) && speed > 0 && speed <= 64 ? speed : 1,
         still: q.get('still') === '1',
         place: place !== null && PLACE_ID.test(place) ? place : null,
+        part: part !== null && PLACE_ID.test(part) ? part : null,
+        standins: q.get('standins') === '1',
+        graphics: q.get('graphics') === 'webgl2' ? 'webgl2' : 'webgpu',
         tier: tier === 'low' ? 'low' : 'high'
     };
 }

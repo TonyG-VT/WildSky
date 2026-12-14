@@ -1,8 +1,8 @@
 // route.mjs: a bot that plays the grey box with the real controller, the way the child's keys would: it finds a
 // route on the movement proof's nav grid (walk, step, slopes, climbing onto ledges, drops, and two links: the
 // plank gap, jumped, and the trellis, climbed), then walks it step by step on the physics clock, doing each move
-// the route needs at the place it's needed (run and jump at the gap's edge, walk into a ledge to climb onto it,
-// walk into the trellis and climb, walk down the bank and slide, walk into the barrel and push). Every move the
+// the route needs at the place it's needed (run and jump at the gap's edge, press Action at a ledge or the
+// trellis, walk down the bank and slide, walk into the barrel and push). Every move the
 // controller makes is logged, so each spot's check can say which moves reached it.
 import { NavGrid } from '../../movement/src/nav.mjs';
 import { toWorld as tw2, toLocal as tl2, tiltOf } from '../../movement/src/math.mjs';
@@ -11,7 +11,7 @@ import { CHAR_MASK } from '../../movement/src/controller.mjs';
 import { toWorld, toLocal, dirToWorld, headingOf, normH, sub, dot } from '../../movement/src/math.mjs';
 import { WAY } from './layout.mjs';
 
-export const ISLAND_BOUNDS = { minX: -122, maxX: 33, minZ: -81, maxZ: 68 };
+export const ISLAND_BOUNDS = { minX: -129, maxX: 36, minZ: -106, maxZ: 74 };
 export const WALK = 0.8, RUN = 3.5;
 
 /** The plank gap's link (jumped both ways) and the trellis's (climbed both ways). */
@@ -68,7 +68,8 @@ export class GreyNav extends NavGrid {
                     if (!g.hit) { ok = false; break; }
                 }
             }
-            s = { y, ok };
+            const roughSlope = this.w.infoOf(hit.id)?.part === 'island.ground' ? tilt : 0;
+            s = { y, ok, roughSlope };
         }
         this.cache.set(key, s);
         return s;
@@ -83,6 +84,17 @@ export class GreyNav extends NavGrid {
         const yTop = Math.max(a.y, b.y) + lift;
         const from = tw2(P, [a.x, yTop + h / 2, a.z]), to = tw2(P, [b.x, yTop + h / 2, b.z]);
         if (act === 'mantle') {
+            // A height difference across open terrain is not necessarily a climbable ledge.
+            // Match the controller's front face and 15 cm landing probe before choosing it.
+            const fromFace=tw2(P,[a.x,a.y+this.stepUp+0.03,a.z]);
+            const toFace=tw2(P,[b.x,a.y+this.stepUp+0.03,b.z]);
+            const face=this.w.ray(fromFace,toFace,this.mask);
+            if (!face.hit || face.normal[1]>0.45) return false;
+            const length=Math.hypot(face.normal[0],face.normal[2]);
+            if (length<0.5) return false;
+            const x=face.point[0]-0.15*face.normal[0]/length, z=face.point[2]-0.15*face.normal[2]/length;
+            const ledge=this.w.ray([x,fromFace[1]+this.mantle[1],z],[x,fromFace[1]-0.05,z],this.mask);
+            if (!ledge.hit || tiltOf(ledge.normal)>this.maxSlope+0.5) return false;
             // straight up beside the face, then over (the controller's own way up)
             const start = tw2(P, [a.x, a.y + this.skin + h / 2 + 0.02, a.z]);
             if (this.w.sweepCapsule(start, from, r * 0.9, h, this.mask).hit) return false;
@@ -109,6 +121,8 @@ export class GreyNav extends NavGrid {
             if (diag) { const a = this.sample(n.i + di, n.j, n.y), b = this.sample(n.i, n.j + dj, n.y); if (!a || !a.ok || !b || !b.ok) continue; }
             const act = this.edge(n.y, s.y, diag);
             if (!act || (diag && act !== 'walk')) continue;
+            if (act === 'mantle' && !this.clearMove(
+                { x: this.cx(n.i), z: this.cz(n.j), y: n.y }, { x: this.cx(i), z: this.cz(j), y: s.y }, act)) continue;
             cb(i, j, s.y, act);
         }
         for (const [di, dj] of N8.slice(0, 4)) {
@@ -142,7 +156,21 @@ export class GreyNav extends NavGrid {
         const startKey = key(si, sj, s0.y);
         const nodes = new Map();
         const open = new MinHeap();
-        const [gi, gj] = this.cellOf(to.x, to.z);
+        let [gi, gj] = this.cellOf(to.x, to.z);
+        // A door marker can stand between grid centres beside a jamb. Route from a neighbouring
+        // supported centre only when the final short movement to the actual marker is clear.
+        if (!this.sample(gi, gj, to.y)?.ok) {
+            const targetFloor = this.w.ray(tw2(this.pose(),[to.x,to.y+0.35,to.z]),tw2(this.pose(),[to.x,to.y-0.35,to.z]),this.mask);
+            if (!targetFloor.hit) return null;
+            const candidates=[];
+            for (let di=-1;di<=1;di++) for (let dj=-1;dj<=1;dj++) {
+                const i=gi+di, j=gj+dj, x=this.cx(i), z=this.cz(j), cell=this.sample(i,j,to.y);
+                if (cell?.ok && this.clearMove({x,y:cell.y,z},to,'walk')) candidates.push({i,j,d:Math.hypot(x-to.x,z-to.z)});
+            }
+            candidates.sort((a,b)=>a.d-b.d);
+            if (!candidates.length) return null;
+            ({i:gi,j:gj}=candidates[0]);
+        }
         const h = (i, j, y) => Math.hypot((i - gi) * this.cell, (j - gj) * this.cell) + Math.max(0, Math.abs(y - to.y) - 0.3) * 0.5;
         nodes.set(startKey, { i: si, j: sj, y: s0.y, g: 0, prev: null, act: 'walk', closed: false });
         open.push(startKey, h(si, sj, s0.y));
@@ -157,9 +185,13 @@ export class GreyNav extends NavGrid {
             if (hn < bestH) { bestH = hn; best = k; }
             if (n.i === gi && n.j === gj && Math.abs(n.y - to.y) < 0.4) { best = k; break; }
             this.neighbours(n, (i, j, y, act) => {
-                const diag = i !== n.i && j !== n.j;
                 const dist = Math.hypot((i - n.i) * this.cell, (j - n.j) * this.cell);
-                const cost = dist + (act === 'mantle' ? 3 : act === 'drop' ? 1.5 : act === 'jump' ? 3 : act === 'climb-up' || act === 'climb-down' ? 8 : 0) + (diag ? 0 : 0);
+                // Follow the paved switchback where the bare hillside is steep enough that
+                // neighbouring rock facets can push the controller downhill between cell centres.
+                const roughSlope = this.sample(i, j, n.y)?.roughSlope ?? 0;
+                const slopeCost = Math.max(0, roughSlope - 18) / 5;
+                // Prefer a walk around market furniture; required ledges still have their climb edge.
+                const cost = dist * (1 + slopeCost) + (act === 'mantle' ? 12 : act === 'drop' ? 1.5 : act === 'jump' ? 3 : act === 'climb-up' || act === 'climb-down' ? 8 : 0);
                 const k2 = key(i, j, y);
                 const g = n.g + cost;
                 const m = nodes.get(k2);
@@ -209,6 +241,7 @@ export class Bot {
     /** One physics step with these controls; keeps the deepest the body went into anything. */
     step(input) {
         const ch = this.sim.step(input);
+        if (!Number.isFinite(ch.depth)) throw new Error('Non-finite capsule penetration at ' + ch.pos.join(', '));
         if (ch.depth > this.maxDepth) { this.maxDepth = ch.depth; this.depthAt = { t: +this.sim.t.toFixed(3), pos: ch.pos.map((v) => +v.toFixed(3)), mode: ch.mode }; }
         return ch;
     }
@@ -227,7 +260,7 @@ export class Bot {
     }
 
     /** Walks (or runs) straight toward a point (world, or the ferry's frame), sliding along what it meets. */
-    walkTo(target, { frame = 'world', speed = WALK, tol = 0.22, maxT = 90, yTol = 0.6, keepGoing = false } = {}) {
+    walkTo(target, { frame = 'world', speed = WALK, tol = 0.22, maxT = 90, yTol = 0.6, keepGoing = false, pullUp = false } = {}) {
         const sim = this.sim;
         const t0 = sim.t;
         let best = Infinity, bestT = sim.t;
@@ -250,7 +283,9 @@ export class Bot {
             if (sim.t - t0 > maxT) return { ok: false, why: 'too long', t: sim.t - t0, d: dist, pos: ch.pos.slice() };
             const v = keepGoing ? speed : Math.min(speed, dist / sim.ch.o.radius * 0.6 + 0.3);
             const wish = dist > 1e-6 ? [(d[0] / dist) * v, (d[1] / dist) * v] : [0, 0];
-            this.step({ wish });
+            const action = pullUp && ch.availableAction() === 'mantle';
+            this.step({ wish, action });
+            if (action) pullUp = false;
         }
     }
 
@@ -278,18 +313,20 @@ export class Bot {
         }
     }
 
-    /** Walks into the trellis and climbs it to the roof (or down from the roof to its foot). */
+    /** Press Action once at the trellis, then keep climbing to the other end. */
     climb(dir = 1, { maxT = 40 } = {}) {
         const sim = this.sim, tr = sim.trellis;
         const t0 = sim.t;
         const into = dir > 0 ? [-tr.face[0], -tr.face[2]] : [tr.face[0], tr.face[2]];
-        let started = false;
+        let pressed = false, started = false;
         for (;;) {
             const ch = this.ch;
             if (ch.task?.kind === 'climb') started = true;
             if (started && !ch.task) return { ok: true, t: sim.t - t0, where: ch.events.filter((e) => e.type === 'climb-end').slice(-1)[0]?.where };
             if (sim.t - t0 > maxT) return { ok: false, why: started ? 'climb never ended' : 'never started', t: sim.t - t0, pos: ch.pos.slice() };
-            this.step({ wish: started ? [0, 0] : [into[0] * WALK, into[1] * WALK], climb: started ? dir : 0 });
+            const action = !pressed && ch.availableAction() === 'climb';
+            this.step({ wish: started ? [0, 0] : [into[0] * WALK, into[1] * WALK], action, climb: started ? dir : 0 });
+            pressed ||= action;
         }
     }
 
@@ -336,7 +373,7 @@ export class Bot {
             else if (c.act === 'climb-up') r = this.climb(1);
             else if (c.act === 'climb-down') r = this.climb(-1);
             else if (c.act === 'drop') r = this.walkTo(p, { speed, tol: 0.35, yTol: 0.6 });
-            else if (c.act === 'mantle') r = this.walkTo(p, { speed, tol: 0.35, yTol: 0.4 });
+            else if (c.act === 'mantle') r = this.walkTo(p, { speed, tol: 0.35, yTol: 0.4, pullUp: true });
             else r = this.walkTo(p, { speed, tol: i === corners.length - 1 ? 0.22 : 0.3, yTol: 0.6 });
             legs.push({ act: c.act, to: p.map((v) => +v.toFixed(2)), ok: r.ok, t: +r.t.toFixed(2), why: r.why ?? null });
             if (!r.ok) return { ok: false, why: `${c.act} leg failed: ${r.why}`, legs, at: this.ch.pos.map((v) => +v.toFixed(2)) };
@@ -346,7 +383,6 @@ export class Bot {
 
     /** Finds a route on the ferry's deck (its own frame) and plays it while the ferry sails. */
     goFerry(goal, { speed = WALK, nav } = {}) {
-        // (a mantle corner is walked into: the controller climbs onto it)
         const sim = this.sim;
         const here = sim.onBoard();
         const res = nav.findPath({ x: here[0], y: here[1], z: here[2] }, { x: goal[0], y: goal[1], z: goal[2] }, { maxOpen: 200000 });
@@ -354,7 +390,8 @@ export class Bot {
         const legs = [];
         for (let i = 0; i < res.corners.length; i++) {
             const c = res.corners[i];
-            const r = this.walkTo([c.x, c.y, c.z], { frame: 'ferry', speed, tol: i === res.corners.length - 1 ? 0.2 : 0.3, yTol: 0.6 });
+            const r = this.walkTo([c.x, c.y, c.z], { frame: 'ferry', speed, tol: i === res.corners.length - 1 ? 0.2 : 0.3,
+                yTol: 0.6, pullUp: c.act === 'mantle' });
             legs.push({ act: c.act, to: [c.x, c.y, c.z].map((v) => +v.toFixed(2)), ok: r.ok, why: r.why ?? null });
             if (!r.ok) return { ok: false, why: `${c.act} leg failed: ${r.why}`, legs };
         }

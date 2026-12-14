@@ -1,0 +1,99 @@
+/* Screen cards ("The next day", "A week later") and test-copy stand-ins for unbuilt parts.
+   Both sit at z-index 20: below captions (30), the title screen (35), the menu button (40),
+   and the menu dialog (50), so captions and the menu always stay usable over them. */
+
+.aw-story-card,
+.aw-standin {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px 140px;
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.aw-story-card[hidden],
+.aw-standin[hidden] {
+    display: none;
+}
+
+.aw-story-card {
+    background: radial-gradient(ellipse at 50% 42%, #242b38 0%, #141820 70%, #0d1016 100%);
+    color: #FFF8EA;
+}
+
+.aw-story-card-text {
+    margin: 0;
+    max-width: min(82vw, 960px);
+    text-align: center;
+    font-size: clamp(42px, 6.2vw, 92px);
+    font-weight: 800;
+    letter-spacing: 0.015em;
+    line-height: 1.15;
+    background: linear-gradient(180deg, #FFF5DB 0%, #F2C45A 65%, #C98E34 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45));
+}
+
+.aw-standin {
+    background: radial-gradient(ellipse at 50% 40%, #273242 0%, #18202c 75%, #11161f 100%);
+}
+
+.aw-standin-card {
+    width: min(760px, 90vw);
+    padding: 36px 40px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    text-align: center;
+}
+
+.aw-standin-step {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #6B5228;
+}
+
+.aw-standin-heading {
+    margin: 0;
+    font-size: clamp(28px, 3.4vw, 44px);
+    font-weight: 800;
+    line-height: 1.25;
+    color: #2A2019;
+}
+
+.aw-standin-next {
+    min-width: 4cm;
+    min-height: 2cm;
+    padding: 0.35em 1.4em;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: clamp(24px, 2.4vw, 34px);
+    font-weight: 800;
+    color: #2A2019;
+    background: #FFF8EA;
+    border: 4px solid #C98E34;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(20, 14, 8, 0.25);
+}
+
+.aw-standin-next:hover {
+    background: #FFFFFF;
+}
+
+.aw-standin-next:focus-visible {
+    outline: 5px solid #1F5FA8;
+    outline-offset: 4px;
+}

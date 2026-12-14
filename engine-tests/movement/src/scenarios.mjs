@@ -48,7 +48,7 @@ export class Ctx {
         return this.camPose;
     }
     /** One physics step with these controls: keys (world direction) or keysLocal (frame direction), run, jump,
-     * climb, click. */
+     * action, climb, click. */
     step(c = {}) {
         const pl = this.pl, ch = this.ch;
         if (c.click) pl.click(c.click);
@@ -61,6 +61,7 @@ export class Ctx {
         if (c.keys !== undefined || c.keysLocal !== undefined) pl.setKeys(keys, !!c.run);
         pl.speedOverride = c.speed ?? null;
         if (c.jump) pl.jump();
+        if (c.action) pl.action();
         if (c.climb !== undefined) pl.climbKeys = c.climb;
         pl.step();
         this.frames++;
@@ -68,6 +69,26 @@ export class Ctx {
         const pose = this.camStep(STEP, c.drag ?? {});
         this.camLog.push({ position: { x: pose.pos[0], y: pose.pos[1], z: pose.pos[2] }, target: { x: pose.look[0], y: pose.look[1], z: pose.look[2] }, fov: pose.fov });
         if (this.onFrame) this.onFrame(this);
+    }
+    /** Only the proof bot presses Action at a planned route corner. A real click just walks. */
+    routeStep() {
+        const r = this.pl.route;
+        // The grid may put the last walking corner just past the top rung
+        // and label the next one a drop. Take the ladder before that corner.
+        const next = this.pl.walker.next;
+        const act = r?.state === 'link' ? r.link?.act :
+            r?.state === 'walk' ? r.corners[next]?.act : null;
+        const dropAhead = act === 'walk' && r.corners[next + 1]?.act === 'drop';
+        const needed = act === 'mantle' ? 'mantle' :
+            dropAhead || act === 'drop' || act === 'climb-up' || act === 'climb-down' ? 'climb' : null;
+        let action = needed !== null && this.ch.availableAction() === needed;
+        if (action && needed === 'mantle' && r.frame === 'ferry') {
+            // Finish turning to the crate before pressing. Wait until the next
+            // walking step would meet it, with the probe clear of the rolling deck.
+            const from = add(this.ch.centre, mul(this.ch.upDir(), 0.08));
+            action = this.ch.sweep(from, add(from, mul(dirOf(this.ch.yaw), this.pl.walkSpeed * STEP))).hit;
+        }
+        this.step({ action });
     }
     *run(n, c = {}) { for (let i = 0; i < n; i++) { this.step(typeof c === 'function' ? c(i) : c); yield; } }
     /** Gap from the capsule's foot to the ground under it (a short sweep down). */
@@ -214,7 +235,8 @@ export function* ledgesScenario(ctx) {
         let touch = null, start = null, end = null, maxStep = 0, prev = ch.pos.slice(), depth = 0;
         const top = ctx.sim.course.spots[`ledge-${h}-top`].pos;
         for (let i = 0; i < 60 * 10; i++) {
-            ctx.step(how === 'keys' ? { keys: [0, 0, 1] } : i === 0 ? { click: { kind: 'ground', point: top, frame: 'world' } } : {});
+            const controls = how === 'keys' ? { keys: [0, 0, 1] } : i === 0 ? { click: { kind: 'ground', point: top, frame: 'world' } } : {};
+            ctx.step({ ...controls, action: touch !== null && start === null && ch.availableAction() === 'mantle' });
             yield;
             if (touch === null && ch.pos[2] >= 6 - ch.r - 0.02) touch = ctx.sim.t;
             const m = ch.events.find((e) => e.type === 'mantle');
@@ -232,7 +254,7 @@ export function* ledgesScenario(ctx) {
     for (const name of ['wall-1.5', 'low-roof', 'thin-ledge', 'rail']) {
         ctx.place(name);
         const ch = ctx.ch; ch.events.length = 0;
-        yield* ctx.run(60 * 4, { keys: [0, 0, 1] });
+        yield* ctx.run(60 * 4, i => ({ keys: [0, 0, 1], action: i === 210 }));
         out.refuse.push({ name, climbed: ch.events.some((e) => e.type === 'mantle'), why: ch.lastLedge?.no ?? null, y: r3(ch.pos[1]) });
     }
     return out;
@@ -319,7 +341,7 @@ export function* trellisScenario(ctx, { how = 'keys' } = {}) {
             if (hold && ctx.sim.t - hold.t < 1.0) c = { keys: null };
             if (hold && hold.after === undefined && ctx.sim.t - hold.t >= 1.0) hold.after = ch.pos[1];
         }
-        ctx.step(c);
+        ctx.step({ ...c, action: touch !== null && !climbing() && ch.availableAction() === 'climb' });
         yield;
         if (touch === null && toLocal(tr.pose, ch.pos)[2] < ch.r + 0.03) touch = ctx.sim.t;
         if (climbing() && (ch.task.phase === 'up')) { const l = toLocal(tr.pose, ch.pos); standoff.add(l[2].toFixed(6)); centreErr = Math.max(centreErr, Math.abs(l[0])); }
@@ -354,9 +376,8 @@ export function* trellisScenario(ctx, { how = 'keys' } = {}) {
     const ev2 = []; depth = 0;
     const target = toWorld(tr.pose, [0, 0, 3.0]);
     for (let i = 0; i < 60 * 30; i++) {
-        const c = how === 'keys' ? { keys: climbing() ? [0, 0, 1] : [0, 0, 1] } : i === 0 ? { click: { kind: 'ground', point: target, frame: 'world' } } : {};
-        if (how === 'keys' && climbing()) c.keys = [0, 0, 1];   // away from the trellis: climb down
-        ctx.step(c);
+        const c = how === 'keys' ? { keys: [0, 0, 1] } : i === 0 ? { click: { kind: 'ground', point: target, frame: 'world' } } : {};
+        ctx.step({ ...c, action: !climbing() && !ch.liningUp && ch.availableAction() === 'climb' });
         yield;
         depth = Math.max(depth, ch.depth);
         for (const e of ch.events) ev2.push(e); ch.events.length = 0;
@@ -366,7 +387,7 @@ export function* trellisScenario(ctx, { how = 'keys' } = {}) {
     if (how === 'keys') {
         // from the side: no hold
         ctx.place({ pos: [tr.pose.pos[0] - 1.4, 0, tr.pose.pos[2] + 0.25], yaw: 90 }); ch.events.length = 0;
-        yield* ctx.run(120, { keys: [1, 0, 0] });
+        yield* ctx.run(120, i => ({ keys: [1, 0, 0], action: i === 100 }));
         out.fromSide = { held: ch.events.some((e) => e.type === 'climb') };
         // off the roof's other edge: drops, lands on its feet
         ctx.place('trellis-roof'); ch.events.length = 0;
@@ -460,7 +481,7 @@ export function* clicksScenario(ctx, { count = 30, seed = 7 } = {}) {
         const t0 = ctx.sim.t; pl.events.length = 0; ch.events.length = 0;
         let stall = 0, last = { t: t0, p: ch.pos.slice() };
         while (pl.route && ctx.sim.t - t0 < 120) {
-            ctx.step({}); yield;
+            ctx.routeStep(); yield;
             if (Math.hypot(ch.pos[0] - last.p[0], ch.pos[2] - last.p[2]) >= 0.2) last = { t: ctx.sim.t, p: ch.pos.slice() };
             else if (!ch.task) stall = Math.max(stall, ctx.sim.t - last.t);
         }
@@ -474,7 +495,7 @@ export function* clicksScenario(ctx, { count = 30, seed = 7 } = {}) {
         ctx.place('ob-start');
         ctx.step({ click: { kind: 'ground', point, frame: 'world' } }); yield;
         const t0 = ctx.sim.t;
-        while (pl.route && ctx.sim.t - t0 < 90) { ctx.step({}); yield; }
+        while (pl.route && ctx.sim.t - t0 < 90) { ctx.routeStep(); yield; }
         const stopped = ch.pos.slice();
         yield* ctx.run(90, {});
         out.special.push({ label, reachedGoal: pl.events.find((e) => e.type === 'route')?.reachedGoal ?? null, end: ch.pos.map(r3), dToClick: r3(Math.hypot(ch.pos[0] - point[0], ch.pos[2] - point[2])), shuffleAfterStopMm: mm(len(sub(ch.pos, stopped))) });
@@ -536,7 +557,7 @@ export function* ferryClickScenario(ctx) {
         ctx.step({ click: { kind: 'ground', point: toWorld(F.pose, target), frame: 'ferry' } }); yield;
         const t0 = ctx.sim.t;
         const track = [];
-        while (ctx.pl.route && ctx.sim.t - t0 < 40) { ctx.step({}); yield; track.push(toLocal(F.pose, ch.pos).map(r4)); }
+        while (ctx.pl.route && ctx.sim.t - t0 < 40) { ctx.routeStep(); yield; track.push(toLocal(F.pose, ch.pos).map(r4)); }
         const l = toLocal(F.pose, ch.pos);
         out.push({ spot, d: r4(Math.hypot(l[0] - target[0], l[2] - target[2])), took: r3(ctx.sim.t - t0), track });
     }
@@ -679,7 +700,7 @@ export function* botScenario(ctx) {
     for (const [label, click, okAt] of stops) {
         const t0 = sim.t;
         ctx.step({ click }); yield;
-        while ((pl.route || ch.task) && sim.t - t0 < 200) { ctx.step({}); yield; }
+        while ((pl.route || ch.task) && sim.t - t0 < 200) { ctx.routeStep(); yield; }
         out.push({ label, ok: okAt(ch.pos) && !pl.events.some((e) => e.type === 'stuck' && e.t >= t0), took: r3(sim.t - t0), at: ch.pos.map(r3) });
     }
     return out;
@@ -699,7 +720,7 @@ export function* deckBotScenario(ctx) {
     for (const [label, spot, okAt] of stops) {
         const t0 = sim.t;
         ctx.step({ click: { kind: 'ground', point: toWorld(F.pose, spot), frame: 'ferry' } }); yield;
-        while ((pl.route || ch.task) && sim.t - t0 < 60) { ctx.step({}); yield; }
+        while ((pl.route || ch.task) && sim.t - t0 < 60) { ctx.routeStep(); yield; }
         const l = toLocal(F.pose, ch.pos);
         out.push({ label, ok: okAt(l) && Math.hypot(l[0] - spot[0], l[2] - spot[2]) < 0.4, took: r3(sim.t - t0), at: l.map(r3), mantles: ch.events.filter((e) => e.type === 'mantle').length });
     }

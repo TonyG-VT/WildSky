@@ -1,0 +1,2325 @@
+{
+ "schema": "aetherwild/voice-index/1",
+ "note": "Made by tools/voice/import_voice.mjs from the voices job's picks. Don't edit: run it again.",
+ "standIn": false,
+ "made": "2026-12-13, the sound build part 1: voice A (aw3-plain-warm, yKygu3GsPfn2ryOq2xC4), eleven_v4, stability 0.5, similarity 0.75",
+ "fromLines": "content/lines/screens.lines.json (speaker voice) and content/story/run.json (the two cards)",
+ "voices": {
+  "voice": {
+   "voiceId": "yKygu3GsPfn2ryOq2xC4",
+   "label": "aw3-plain-warm (the owner's \"Voice 1\", clip A)"
+  }
+ },
+ "lines": {
+  "ui.start.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.start.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.look.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.look.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.new-game.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.new-game.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.continue.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.continue.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.settings.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.settings.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.sound-on.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.sound-on.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.menu.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.menu.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.resume.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.resume.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.music.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.music.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.voices.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.voices.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.sounds.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.sounds.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.captions.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.captions.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.captions-big.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.captions-big.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.full-screen.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.full-screen.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.safe-spot.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.safe-spot.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.quit.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.quit.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.grown-ups.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.grown-ups.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.jump.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.jump.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.tassel.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.tassel.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.skip.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.skip.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.end.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.end.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.end.explore": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.end.explore.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.end.title": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.end.title.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.name.sam": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.name.sam.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.name.max": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.name.max.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.name.juno": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.name.juno.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.name.nico": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.name.nico.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.name.ash": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.name.ash.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.name.quinn": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.name.quinn.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.name.yuki": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.name.yuki.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.name.charlie": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.name.charlie.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.name.ivy": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.name.ivy.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.sound.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.sound.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.read-aloud.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.read-aloud.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.save.failed.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.save.failed.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.save.off.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.save.off.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.save.newer.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.save.newer.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.save.read-failed.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.save.read-failed.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.save.recovered.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.save.recovered.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.visit.mill.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.visit.mill.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.visit.bea.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.visit.bea.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.ask-tassel.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.ask-tassel.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.stop.rack.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.stop.rack.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.stop.pier.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.stop.pier.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.stop.mound.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.stop.mound.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.stop.flume.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.stop.flume.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.stop.brake.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.stop.brake.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.stop.weights.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.stop.weights.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "ui.stop.rail.01": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/ui.stop.rail.01.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "card.next-day": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/card.next-day.ogg"
+      }
+     ]
+    }
+   }
+  },
+  "card.week-later": {
+   "speaker": "voice",
+   "levels": {
+    "early": {
+     "clips": [
+      {
+       "f": "clips/voice/card.week-later.ogg"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "numbers": {},
+ "clips": {
+  "clips/voice/ui.start.01.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Start.",
+     "Start",
+     0,
+     0.88,
+     0,
+     0.64,
+     0,
+     6
+    ]
+   ]
+  },
+  "clips/voice/ui.look.01.ogg": {
+   "d": 1.36,
+   "w": [
+    [
+     "Who",
+     "Who",
+     0,
+     0.24,
+     0,
+     0.24,
+     0,
+     3
+    ],
+    [
+     "will",
+     "will",
+     0.32,
+     0.4,
+     0.32,
+     0.4,
+     4,
+     8
+    ],
+    [
+     "you",
+     "you",
+     0.48,
+     0.64,
+     0.48,
+     0.64,
+     9,
+     12
+    ],
+    [
+     "be?",
+     "be",
+     0.72,
+     1.36,
+     0.72,
+     0.96,
+     13,
+     16
+    ]
+   ]
+  },
+  "clips/voice/ui.new-game.01.ogg": {
+   "d": 1.2,
+   "w": [
+    [
+     "New",
+     "New",
+     0,
+     0.32,
+     0,
+     0.32,
+     0,
+     3
+    ],
+    [
+     "game.",
+     "game",
+     0.4,
+     1.04,
+     0.4,
+     0.8,
+     4,
+     9
+    ]
+   ]
+  },
+  "clips/voice/ui.continue.01.ogg": {
+   "d": 1.12,
+   "w": [
+    [
+     "Keep",
+     "Keep",
+     0,
+     0.32,
+     0,
+     0.32,
+     0,
+     4
+    ],
+    [
+     "playing.",
+     "playing",
+     0.6,
+     1.12,
+     0.6,
+     0.88,
+     5,
+     13
+    ]
+   ]
+  },
+  "clips/voice/ui.settings.01.ogg": {
+   "d": 1.04,
+   "w": [
+    [
+     "Settings.",
+     "Settings",
+     0,
+     1.04,
+     0,
+     0.72,
+     0,
+     9
+    ]
+   ]
+  },
+  "clips/voice/ui.sound-on.01.ogg": {
+   "d": 1.6,
+   "w": [
+    [
+     "Turn",
+     "Turn",
+     0,
+     0.32,
+     0,
+     0.32,
+     0,
+     4
+    ],
+    [
+     "the",
+     "the",
+     0.36,
+     0.4,
+     0.36,
+     0.4,
+     5,
+     8
+    ],
+    [
+     "sound",
+     "sound",
+     0.48,
+     0.88,
+     0.48,
+     0.88,
+     9,
+     14
+    ],
+    [
+     "on.",
+     "on",
+     0.96,
+     1.6,
+     0.96,
+     1.36,
+     15,
+     18
+    ]
+   ]
+  },
+  "clips/voice/ui.menu.01.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Menu.",
+     "Menu",
+     0,
+     0.88,
+     0,
+     0.64,
+     0,
+     5
+    ]
+   ]
+  },
+  "clips/voice/ui.resume.01.ogg": {
+   "d": 1.12,
+   "w": [
+    [
+     "Keep",
+     "Keep",
+     0,
+     0.32,
+     0,
+     0.32,
+     0,
+     4
+    ],
+    [
+     "playing.",
+     "playing",
+     0.4,
+     1.12,
+     0.4,
+     0.88,
+     5,
+     13
+    ]
+   ]
+  },
+  "clips/voice/ui.music.01.ogg": {
+   "d": 1.04,
+   "w": [
+    [
+     "Music.",
+     "Music",
+     0,
+     1.04,
+     0,
+     0.64,
+     0,
+     6
+    ]
+   ]
+  },
+  "clips/voice/ui.voices.01.ogg": {
+   "d": 1.04,
+   "w": [
+    [
+     "Voices.",
+     "Voices",
+     0,
+     1.04,
+     0,
+     0.8,
+     0,
+     7
+    ]
+   ]
+  },
+  "clips/voice/ui.sounds.01.ogg": {
+   "d": 1.04,
+   "w": [
+    [
+     "Sounds.",
+     "Sounds",
+     0,
+     1.04,
+     0,
+     0.8,
+     0,
+     7
+    ]
+   ]
+  },
+  "clips/voice/ui.captions.01.ogg": {
+   "d": 1.52,
+   "w": [
+    [
+     "Words",
+     "Words",
+     0,
+     0.48,
+     0,
+     0.48,
+     0,
+     5
+    ],
+    [
+     "on",
+     "on",
+     0.56,
+     0.72,
+     0.56,
+     0.72,
+     6,
+     8
+    ],
+    [
+     "screen.",
+     "screen",
+     0.8,
+     1.52,
+     0.8,
+     1.28,
+     9,
+     16
+    ]
+   ]
+  },
+  "clips/voice/ui.captions-big.01.ogg": {
+   "d": 1.28,
+   "w": [
+    [
+     "Bigger",
+     "Bigger",
+     0,
+     0.4,
+     0,
+     0.4,
+     0,
+     6
+    ],
+    [
+     "words.",
+     "words",
+     0.48,
+     1.28,
+     0.48,
+     1.04,
+     7,
+     13
+    ]
+   ]
+  },
+  "clips/voice/ui.full-screen.01.ogg": {
+   "d": 1.12,
+   "w": [
+    [
+     "Full",
+     "Full",
+     0,
+     0.32,
+     0,
+     0.32,
+     0,
+     4
+    ],
+    [
+     "screen.",
+     "screen",
+     0.4,
+     1.12,
+     0.4,
+     0.88,
+     5,
+     12
+    ]
+   ]
+  },
+  "clips/voice/ui.safe-spot.01.ogg": {
+   "d": 1.28,
+   "w": [
+    [
+     "Go",
+     "Go",
+     0,
+     0.24,
+     0,
+     0.24,
+     0,
+     2
+    ],
+    [
+     "back",
+     "back",
+     0.32,
+     0.56,
+     0.32,
+     0.56,
+     3,
+     7
+    ],
+    [
+     "a",
+     "a",
+     0.6,
+     0.64,
+     0.6,
+     0.64,
+     8,
+     9
+    ],
+    [
+     "bit.",
+     "bit",
+     0.72,
+     1.28,
+     0.72,
+     1.04,
+     10,
+     14
+    ]
+   ]
+  },
+  "clips/voice/ui.quit.01.ogg": {
+   "d": 1.44,
+   "w": [
+    [
+     "Stop",
+     "Stop",
+     0,
+     0.48,
+     0,
+     0.48,
+     0,
+     4
+    ],
+    [
+     "for",
+     "for",
+     0.56,
+     0.64,
+     0.56,
+     0.64,
+     5,
+     8
+    ],
+    [
+     "now.",
+     "now",
+     0.72,
+     1.44,
+     0.72,
+     1.04,
+     9,
+     13
+    ]
+   ]
+  },
+  "clips/voice/ui.grown-ups.01.ogg": {
+   "d": 1.2,
+   "w": [
+    [
+     "For",
+     "For",
+     0,
+     0.24,
+     0,
+     0.24,
+     0,
+     3
+    ],
+    [
+     "grown-ups.",
+     "grown-ups",
+     0.32,
+     1.2,
+     0.32,
+     1.04,
+     4,
+     14
+    ]
+   ]
+  },
+  "clips/voice/ui.jump.01.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Jump.",
+     "Jump",
+     0,
+     0.88,
+     0,
+     0.56,
+     0,
+     5
+    ]
+   ]
+  },
+  "clips/voice/ui.tassel.01.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Tassel.",
+     "Tassel",
+     0,
+     0.88,
+     0,
+     0.64,
+     0,
+     7
+    ]
+   ]
+  },
+  "clips/voice/ui.skip.01.ogg": {
+   "d": 0.96,
+   "w": [
+    [
+     "Skip.",
+     "Skip",
+     0,
+     0.96,
+     0,
+     0.56,
+     0,
+     5
+    ]
+   ]
+  },
+  "clips/voice/ui.end.01.ogg": {
+   "d": 2.72,
+   "w": [
+    [
+     "Next",
+     "Next",
+     0,
+     0.32,
+     0,
+     0.32,
+     0,
+     4
+    ],
+    [
+     "time:",
+     "time",
+     0.4,
+     1.2,
+     0.4,
+     0.72,
+     5,
+     10
+    ],
+    [
+     "the",
+     "the",
+     1.28,
+     1.36,
+     1.28,
+     1.36,
+     11,
+     14
+    ],
+    [
+     "crooked",
+     "crooked",
+     1.44,
+     1.76,
+     1.44,
+     1.76,
+     15,
+     22
+    ],
+    [
+     "windmill.",
+     "windmill",
+     1.92,
+     2.72,
+     1.92,
+     2.48,
+     23,
+     32
+    ]
+   ]
+  },
+  "clips/voice/ui.end.explore.ogg": {
+   "d": 1.36,
+   "w": [
+    [
+     "Keep",
+     "Keep",
+     0,
+     0.24,
+     0,
+     0.24,
+     0,
+     4
+    ],
+    [
+     "exploring.",
+     "exploring",
+     0.32,
+     1.36,
+     0.32,
+     1.12,
+     5,
+     15
+    ]
+   ]
+  },
+  "clips/voice/ui.end.title.ogg": {
+   "d": 1.52,
+   "w": [
+    [
+     "Back",
+     "Back",
+     0,
+     0.32,
+     0,
+     0.32,
+     0,
+     4
+    ],
+    [
+     "to",
+     "to",
+     0.4,
+     0.48,
+     0.4,
+     0.48,
+     5,
+     7
+    ],
+    [
+     "the",
+     "the",
+     0.52,
+     0.56,
+     0.52,
+     0.56,
+     8,
+     11
+    ],
+    [
+     "start.",
+     "start",
+     0.64,
+     1.52,
+     0.64,
+     1.12,
+     12,
+     18
+    ]
+   ]
+  },
+  "clips/voice/ui.name.sam.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Sam.",
+     "Sam",
+     0,
+     0.88,
+     0,
+     0.64,
+     0,
+     4
+    ]
+   ]
+  },
+  "clips/voice/ui.name.max.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Max.",
+     "Max",
+     0,
+     0.88,
+     0,
+     0.64,
+     0,
+     4
+    ]
+   ]
+  },
+  "clips/voice/ui.name.juno.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Juno.",
+     "Juno",
+     0,
+     0.88,
+     0,
+     0.64,
+     0,
+     5
+    ]
+   ]
+  },
+  "clips/voice/ui.name.nico.ogg": {
+   "d": 0.8,
+   "w": [
+    [
+     "Nico.",
+     "Nico",
+     0,
+     0.8,
+     0,
+     0.56,
+     0,
+     5
+    ]
+   ]
+  },
+  "clips/voice/ui.name.ash.ogg": {
+   "d": 0.8,
+   "w": [
+    [
+     "Ash.",
+     "Ash",
+     0,
+     0.8,
+     0,
+     0.56,
+     0,
+     4
+    ]
+   ]
+  },
+  "clips/voice/ui.name.quinn.ogg": {
+   "d": 0.8,
+   "w": [
+    [
+     "Quinn.",
+     "Quinn",
+     0,
+     0.8,
+     0,
+     0.56,
+     0,
+     6
+    ]
+   ]
+  },
+  "clips/voice/ui.name.yuki.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Yuki.",
+     "Yuki",
+     0,
+     0.88,
+     0,
+     0.48,
+     0,
+     5
+    ]
+   ]
+  },
+  "clips/voice/ui.name.charlie.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Charlie.",
+     "Charlie",
+     0,
+     0.88,
+     0,
+     0.64,
+     0,
+     8
+    ]
+   ]
+  },
+  "clips/voice/ui.name.ivy.ogg": {
+   "d": 0.88,
+   "w": [
+    [
+     "Ivy.",
+     "Ivy",
+     0,
+     0.88,
+     0,
+     0.64,
+     0,
+     4
+    ]
+   ]
+  },
+  "clips/voice/ui.sound.01.ogg": {
+   "d": 1.28,
+   "w": [
+    [
+     "All",
+     "All",
+     0,
+     0.4,
+     0,
+     0.4,
+     0,
+     3
+    ],
+    [
+     "sound.",
+     "sound",
+     0.56,
+     1.28,
+     0.56,
+     1.04,
+     4,
+     10
+    ]
+   ]
+  },
+  "clips/voice/ui.read-aloud.01.ogg": {
+   "d": 1.28,
+   "w": [
+    [
+     "Read",
+     "Read",
+     0,
+     0.32,
+     0,
+     0.32,
+     0,
+     4
+    ],
+    [
+     "aloud.",
+     "aloud",
+     0.48,
+     1.28,
+     0.48,
+     1.04,
+     5,
+     11
+    ]
+   ]
+  },
+  "clips/voice/ui.save.failed.01.ogg": {
+   "d": 3.84,
+   "w": [
+    [
+     "The",
+     "The",
+     0,
+     0.16,
+     0,
+     0.16,
+     0,
+     3
+    ],
+    [
+     "game",
+     "game",
+     0.28,
+     0.4,
+     0.28,
+     0.4,
+     4,
+     8
+    ],
+    [
+     "couldn’t",
+     "couldn’t",
+     0.56,
+     0.8,
+     0.56,
+     0.8,
+     9,
+     17
+    ],
+    [
+     "save",
+     "save",
+     0.96,
+     1.2,
+     0.96,
+     1.2,
+     18,
+     22
+    ],
+    [
+     "just",
+     "just",
+     1.28,
+     1.44,
+     1.28,
+     1.44,
+     23,
+     27
+    ],
+    [
+     "now.",
+     "now",
+     1.52,
+     1.92,
+     1.52,
+     1.84,
+     28,
+     32
+    ],
+    [
+     "It",
+     "It",
+     2.32,
+     2.4,
+     2.32,
+     2.4,
+     33,
+     35
+    ],
+    [
+     "will",
+     "will",
+     2.48,
+     2.56,
+     2.48,
+     2.56,
+     36,
+     40
+    ],
+    [
+     "try",
+     "try",
+     2.68,
+     2.8,
+     2.68,
+     2.8,
+     41,
+     44
+    ],
+    [
+     "again",
+     "again",
+     2.96,
+     3.12,
+     2.96,
+     3.12,
+     45,
+     50
+    ],
+    [
+     "soon.",
+     "soon",
+     3.2,
+     3.84,
+     3.2,
+     3.6,
+     51,
+     56
+    ]
+   ]
+  },
+  "clips/voice/ui.save.off.01.ogg": {
+   "d": 2.48,
+   "w": [
+    [
+     "The",
+     "The",
+     0,
+     0.16,
+     0,
+     0.16,
+     0,
+     3
+    ],
+    [
+     "game",
+     "game",
+     0.32,
+     0.48,
+     0.32,
+     0.48,
+     4,
+     8
+    ],
+    [
+     "can't",
+     "can't",
+     0.56,
+     0.8,
+     0.56,
+     0.8,
+     9,
+     14
+    ],
+    [
+     "save",
+     "save",
+     0.96,
+     1.2,
+     0.96,
+     1.2,
+     15,
+     19
+    ],
+    [
+     "on",
+     "on",
+     1.28,
+     1.36,
+     1.28,
+     1.36,
+     20,
+     22
+    ],
+    [
+     "this",
+     "this",
+     1.44,
+     1.52,
+     1.44,
+     1.52,
+     23,
+     27
+    ],
+    [
+     "computer.",
+     "computer",
+     1.6,
+     2.48,
+     1.6,
+     2.16,
+     28,
+     37
+    ]
+   ]
+  },
+  "clips/voice/ui.save.newer.01.ogg": {
+   "d": 4.4,
+   "w": [
+    [
+     "A",
+     "A",
+     0,
+     0.16,
+     0,
+     0.16,
+     0,
+     1
+    ],
+    [
+     "newer",
+     "newer",
+     0.24,
+     0.48,
+     0.24,
+     0.48,
+     2,
+     7
+    ],
+    [
+     "copy",
+     "copy",
+     0.64,
+     0.8,
+     0.64,
+     0.8,
+     8,
+     12
+    ],
+    [
+     "of",
+     "of",
+     0.88,
+     0.96,
+     0.88,
+     0.96,
+     13,
+     15
+    ],
+    [
+     "the",
+     "the",
+     1,
+     1.04,
+     1,
+     1.04,
+     16,
+     19
+    ],
+    [
+     "game",
+     "game",
+     1.12,
+     1.36,
+     1.12,
+     1.36,
+     20,
+     24
+    ],
+    [
+     "saved",
+     "saved",
+     1.44,
+     1.76,
+     1.44,
+     1.76,
+     25,
+     30
+    ],
+    [
+     "here.",
+     "here",
+     1.84,
+     2.4,
+     1.84,
+     2.16,
+     31,
+     36
+    ],
+    [
+     "This",
+     "This",
+     2.64,
+     2.8,
+     2.64,
+     2.8,
+     37,
+     41
+    ],
+    [
+     "one",
+     "one",
+     2.88,
+     3.04,
+     2.88,
+     3.04,
+     42,
+     45
+    ],
+    [
+     "won't",
+     "won't",
+     3.12,
+     3.36,
+     3.12,
+     3.36,
+     46,
+     51
+    ],
+    [
+     "save",
+     "save",
+     3.44,
+     3.68,
+     3.44,
+     3.68,
+     52,
+     56
+    ],
+    [
+     "over",
+     "over",
+     3.8,
+     3.92,
+     3.8,
+     3.92,
+     57,
+     61
+    ],
+    [
+     "it.",
+     "it",
+     4,
+     4.4,
+     4,
+     4.16,
+     62,
+     65
+    ]
+   ]
+  },
+  "clips/voice/ui.save.read-failed.01.ogg": {
+   "d": 3.36,
+   "w": [
+    [
+     "The",
+     "The",
+     0,
+     0.16,
+     0,
+     0.16,
+     0,
+     3
+    ],
+    [
+     "game",
+     "game",
+     0.32,
+     0.48,
+     0.32,
+     0.48,
+     4,
+     8
+    ],
+    [
+     "couldn’t",
+     "couldn’t",
+     0.6,
+     0.8,
+     0.6,
+     0.8,
+     9,
+     17
+    ],
+    [
+     "open",
+     "open",
+     0.88,
+     1.12,
+     0.88,
+     1.12,
+     18,
+     22
+    ],
+    [
+     "the",
+     "the",
+     1.2,
+     1.28,
+     1.2,
+     1.28,
+     23,
+     26
+    ],
+    [
+     "saved",
+     "saved",
+     1.36,
+     1.6,
+     1.36,
+     1.6,
+     27,
+     32
+    ],
+    [
+     "game.",
+     "game",
+     1.68,
+     2.28,
+     1.68,
+     2.08,
+     33,
+     38
+    ],
+    [
+     "Try",
+     "Try",
+     2.48,
+     2.64,
+     2.48,
+     2.64,
+     39,
+     42
+    ],
+    [
+     "again.",
+     "again",
+     2.72,
+     3.36,
+     2.72,
+     3.12,
+     43,
+     49
+    ]
+   ]
+  },
+  "clips/voice/ui.save.recovered.01.ogg": {
+   "d": 4.16,
+   "w": [
+    [
+     "The",
+     "The",
+     0,
+     0.16,
+     0,
+     0.16,
+     0,
+     3
+    ],
+    [
+     "game",
+     "game",
+     0.32,
+     0.48,
+     0.32,
+     0.48,
+     4,
+     8
+    ],
+    [
+     "couldn’t",
+     "couldn’t",
+     0.56,
+     0.8,
+     0.56,
+     0.8,
+     9,
+     17
+    ],
+    [
+     "read",
+     "read",
+     0.88,
+     1.12,
+     0.88,
+     1.12,
+     18,
+     22
+    ],
+    [
+     "part",
+     "part",
+     1.2,
+     1.28,
+     1.2,
+     1.28,
+     23,
+     27
+    ],
+    [
+     "of",
+     "of",
+     1.36,
+     1.44,
+     1.36,
+     1.44,
+     28,
+     30
+    ],
+    [
+     "your",
+     "your",
+     1.56,
+     1.68,
+     1.56,
+     1.68,
+     31,
+     35
+    ],
+    [
+     "save,",
+     "save",
+     1.92,
+     2.32,
+     1.92,
+     2.16,
+     36,
+     41
+    ],
+    [
+     "so",
+     "so",
+     2.48,
+     2.64,
+     2.48,
+     2.64,
+     42,
+     44
+    ],
+    [
+     "that",
+     "that",
+     2.72,
+     2.88,
+     2.72,
+     2.88,
+     45,
+     49
+    ],
+    [
+     "part",
+     "part",
+     2.96,
+     3.12,
+     2.96,
+     3.12,
+     50,
+     54
+    ],
+    [
+     "starts",
+     "starts",
+     3.2,
+     3.52,
+     3.2,
+     3.52,
+     55,
+     61
+    ],
+    [
+     "over.",
+     "over",
+     3.6,
+     4.16,
+     3.6,
+     3.92,
+     62,
+     67
+    ]
+   ]
+  },
+  "clips/voice/ui.visit.mill.01.ogg": {
+   "d": 1.52,
+   "w": [
+    [
+     "Mara’s",
+     "Mara’s",
+     0,
+     0.64,
+     0,
+     0.64,
+     0,
+     6
+    ],
+    [
+     "windmill.",
+     "windmill",
+     0.72,
+     1.52,
+     0.72,
+     1.28,
+     7,
+     16
+    ]
+   ]
+  },
+  "clips/voice/ui.visit.bea.01.ogg": {
+   "d": 1.28,
+   "w": [
+    [
+     "Bea’s",
+     "Bea’s",
+     0,
+     0.48,
+     0,
+     0.48,
+     0,
+     5
+    ],
+    [
+     "scale.",
+     "scale",
+     0.56,
+     1.28,
+     0.56,
+     1.04,
+     6,
+     12
+    ]
+   ]
+  },
+  "clips/voice/ui.ask-tassel.01.ogg": {
+   "d": 1.28,
+   "w": [
+    [
+     "Ask",
+     "Ask",
+     0,
+     0.4,
+     0,
+     0.4,
+     0,
+     3
+    ],
+    [
+     "Tassel.",
+     "Tassel",
+     0.48,
+     1.28,
+     0.48,
+     1.04,
+     4,
+     11
+    ]
+   ]
+  },
+  "clips/voice/ui.stop.rack.01.ogg": {
+   "d": 1.36,
+   "w": [
+    [
+     "Mara’s",
+     "Mara’s",
+     0,
+     0.56,
+     0,
+     0.56,
+     0,
+     6
+    ],
+    [
+     "rack.",
+     "rack",
+     0.64,
+     1.36,
+     0.64,
+     1.12,
+     7,
+     12
+    ]
+   ]
+  },
+  "clips/voice/ui.stop.pier.01.ogg": {
+   "d": 1.28,
+   "w": [
+    [
+     "Stone",
+     "Stone",
+     0,
+     0.56,
+     0,
+     0.56,
+     0,
+     5
+    ],
+    [
+     "pier.",
+     "pier",
+     0.64,
+     1.28,
+     0.64,
+     1.04,
+     6,
+     11
+    ]
+   ]
+  },
+  "clips/voice/ui.stop.mound.01.ogg": {
+   "d": 1.28,
+   "w": [
+    [
+     "Spring",
+     "Spring",
+     0,
+     0.48,
+     0,
+     0.48,
+     0,
+     6
+    ],
+    [
+     "mound.",
+     "mound",
+     0.56,
+     1.28,
+     0.56,
+     1.04,
+     7,
+     13
+    ]
+   ]
+  },
+  "clips/voice/ui.stop.flume.01.ogg": {
+   "d": 1.36,
+   "w": [
+    [
+     "Under",
+     "Under",
+     0,
+     0.4,
+     0,
+     0.4,
+     0,
+     5
+    ],
+    [
+     "the",
+     "the",
+     0.44,
+     0.48,
+     0.44,
+     0.48,
+     6,
+     9
+    ],
+    [
+     "flume.",
+     "flume",
+     0.64,
+     1.36,
+     0.64,
+     1.12,
+     10,
+     16
+    ]
+   ]
+  },
+  "clips/voice/ui.stop.brake.01.ogg": {
+   "d": 1.12,
+   "w": [
+    [
+     "Mill",
+     "Mill",
+     0,
+     0.4,
+     0,
+     0.4,
+     0,
+     4
+    ],
+    [
+     "brake.",
+     "brake",
+     0.48,
+     1.12,
+     0.48,
+     0.88,
+     5,
+     11
+    ]
+   ]
+  },
+  "clips/voice/ui.stop.weights.01.ogg": {
+   "d": 1.36,
+   "w": [
+    [
+     "Weight",
+     "Weight",
+     0,
+     0.32,
+     0,
+     0.32,
+     0,
+     6
+    ],
+    [
+     "baskets.",
+     "baskets",
+     0.4,
+     1.36,
+     0.4,
+     1.12,
+     7,
+     15
+    ]
+   ]
+  },
+  "clips/voice/ui.stop.rail.01.ogg": {
+   "d": 1.2,
+   "w": [
+    [
+     "Sorting",
+     "Sorting",
+     0,
+     0.56,
+     0,
+     0.56,
+     0,
+     7
+    ],
+    [
+     "rail.",
+     "rail",
+     0.76,
+     1.2,
+     0.76,
+     0.96,
+     8,
+     13
+    ]
+   ]
+  },
+  "clips/voice/card.next-day.ogg": {
+   "d": 1.2,
+   "w": [
+    [
+     "The",
+     "The",
+     0,
+     0.24,
+     0,
+     0.24,
+     0,
+     3
+    ],
+    [
+     "next",
+     "next",
+     0.32,
+     0.56,
+     0.32,
+     0.56,
+     4,
+     8
+    ],
+    [
+     "day.",
+     "day",
+     0.64,
+     1.2,
+     0.64,
+     0.96,
+     9,
+     13
+    ]
+   ]
+  },
+  "clips/voice/card.week-later.ogg": {
+   "d": 1.2,
+   "w": [
+    [
+     "A",
+     "A",
+     0,
+     0.16,
+     0,
+     0.16,
+     0,
+     1
+    ],
+    [
+     "week",
+     "week",
+     0.24,
+     0.48,
+     0.24,
+     0.48,
+     2,
+     6
+    ],
+    [
+     "later.",
+     "later",
+     0.56,
+     1.2,
+     0.56,
+     0.96,
+     7,
+     13
+    ]
+   ]
+  }
+ }
+}

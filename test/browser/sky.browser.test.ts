@@ -37,7 +37,8 @@ const settle = (p: Page): Promise<unknown> => p.waitForFunction(() => !document.
 
 beforeAll(async () => {
     site = await builtPage({ browser: 'chromium', viewport: { width: W, height: H } });
-    page = await site.open('?place=sky-view&still=1&save=memory');
+    const init = "globalThis[Symbol.for('playcanvas.inspector')] = { register(app) { window.__app = app; } };";
+    page = await site.open('?place=sky-view&still=1&save=memory', { init });
     await settle(page);
 }, 150_000);
 
@@ -71,7 +72,7 @@ describe('the sky in Chromium', () => {
         expect(changedShare(dawn, day)).toBeGreaterThan(0.3);
     });
 
-    it('the story\'s time of day: dawn and midday by name, the light gliding on the game clock, the proposed times refused', async () => {
+    it('the story\'s time of day: dawn and midday by name, the light gliding on the game clock, the story selecting blue hour', async () => {
         await g(`(g) => { g.sky.view.shot('roost'); g.sky.setTime('dawn'); }`);
         const dawn = await picture();
         expect(await g('(g) => g.sky.time().name')).toBe('dawn');
@@ -86,15 +87,11 @@ describe('the sky in Chromium', () => {
         expect(await g('(g) => g.sky.state().timeOfDay')).toBe(1);
         const midday = await picture();
         expect(changedShare(dawn, midday)).toBeGreaterThan(0.3);
-        // dusk waits for the user's pass: refused, and the light stays where it was
-        const refused = await g<string>(`(g) => { try { g.sky.setTime('dusk'); return 'set'; } catch (e) { return String(e.message); } }`);
-        expect(refused).toMatch(/only proposed/);
-        expect(await g('(g) => g.sky.time().name')).toBe('midday');
-        // the afternoon and golden hour the user passed (7 December 2026): the story may pick them
-        await g(`(g) => g.sky.setTime('afternoon')`);
-        expect(await g('(g) => g.sky.time().name')).toBe('afternoon');
-        await g(`(g) => g.sky.setTime('golden-hour')`);
-        expect(await g('(g) => g.sky.time().name')).toBe('golden-hour');
+        for (const name of ['afternoon', 'golden-hour', 'dusk']) {
+            await g(`(g) => g.sky.setTime('${name}')`);
+            expect(await g('(g) => g.sky.time().name')).toBe(name);
+        }
+        expect(changedShare(midday, await picture())).toBeGreaterThan(0.3);
         expect(await g('(g) => g.errors')).toEqual([]);
     });
 
@@ -170,9 +167,21 @@ describe('the sky in Chromium', () => {
         expect(await g('(g) => g.errors')).toEqual([]);
     });
 
-    it('goes away when play leaves its place', async () => {
-        await g(`(g) => g.go('shell-view')`);
+    it('hides at the title and lights Haven in the chooser', async () => {
+        await g(`(g) => g.go('start')`);
         expect(await g('(g) => g.sky.state().shown')).toBe(false);
+        await g(`(g) => g.go('shell-view')`);
+        expect(await g('(g) => g.sky.state().shown')).toBe(true);
+        expect(await g('(g) => g.sky.time().name')).toBe('midday');
+        expect(await g('(g) => g.morning.read()')).toBeNull();
+        const ground = await page.evaluate(() => {
+            const { root } = (window as unknown as { __app: import('playcanvas').AppBase }).__app;
+            const ground = root.findByName('island.ground') as import('playcanvas').Entity;
+            const m = ground.render!.meshInstances[0]!.material as import('playcanvas').StandardMaterial;
+            return { paint: !!m.diffuseMap, vertexTint: m.diffuseVertexColor, grass: !!root.findByName('aw-grass') };
+        });
+        expect(ground).toEqual({ paint: true, vertexTint: false, grass: true });
+        expect(await page.locator('.aw-visits button:visible').count()).toBe(2);
         await g(`(g) => g.go('sky-view')`);
         expect(await g('(g) => g.sky.state().shown')).toBe(true);
     });

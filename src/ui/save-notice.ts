@@ -9,9 +9,11 @@ import { words } from './words.ts';
 import './ui.css';
 
 export interface SaveNoticeDeps {
-    readonly save: Pick<SaveKeeper, 'health' | 'onHealth' | 'current'>;
+    readonly save: Pick<SaveKeeper, 'health' | 'onHealth' | 'current'> & Partial<Pick<SaveKeeper, 'retryWrite'>>;
     /** Stops play behind the message when another window saved since this one did (the game clock's pause). */
     readonly stop: () => void;
+    /** Says a notice's words in the plain voice (sound.sayWord: only while reading aloud is on). */
+    readonly say?: (id: WordId) => void;
     /** Opens the page again (Try again). Default: reload the page. */
     readonly reload?: () => void;
     readonly root?: HTMLElement;
@@ -54,7 +56,19 @@ export function mountSaveNotice(deps: SaveNoticeDeps): SaveNotice {
     const text = el('p', 'aw-save-notice-words');
     const again = el('button', 'aw-save-notice-again', words('problem.again'));
     again.type = 'button';
-    again.addEventListener('click', (e) => { e.stopPropagation(); removeFreshFromAddress(); reload(); });
+    let retrying = false;
+    again.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const current = deps.save.health();
+        if (current.state === 'write-failed' && deps.save.retryWrite) {
+            if (retrying) return;
+            retrying = true;
+            void deps.save.retryWrite().finally(() => { retrying = false; });
+            return;
+        }
+        removeFreshFromAddress();
+        reload();
+    });
     again.addEventListener('pointerdown', (e) => e.stopPropagation());
     box.append(picture(NOT_SAVED, 'aw-save-notice-picture'), text, again);
     root.appendChild(box);
@@ -73,9 +87,11 @@ export function mountSaveNotice(deps: SaveNoticeDeps): SaveNotice {
             }
             return;
         }
+        const was = showing;
         showing = WORDS[health.state] ?? null;
         box.hidden = showing === null;
         if (showing) text.textContent = words(showing);
+        if (showing && showing !== was) deps.say?.(showing);
         again.hidden = !health.retry;
     }
     deps.save.onHealth(show);

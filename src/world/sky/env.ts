@@ -13,7 +13,7 @@
 // After a lost device the cube and atlases are drawn again (the playcanvas-web skill, step 9).
 import {
     ADDRESS_CLAMP_TO_EDGE, BlendState, ChunkUtils, EnvLighting, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F, PIXELFORMAT_RGBA8, RENDERTARGET_ORIGIN_BOTTOM,
-    RenderPassShaderQuad, RenderTarget, SEMANTIC_POSITION, SHADERLANGUAGE_WGSL, ShaderChunks, ShaderUtils, TEXTUREPROJECTION_EQUIRECT,
+    RenderPassShaderQuad, RenderTarget, SEMANTIC_POSITION, SHADERLANGUAGE_GLSL, SHADERLANGUAGE_WGSL, ShaderChunks, ShaderUtils, TEXTUREPROJECTION_EQUIRECT,
     TEXTURETYPE_DEFAULT, TEXTURETYPE_RGBP, Texture, type GraphicsDevice, type Shader
 } from 'playcanvas';
 import type { AirLight } from './look.ts';
@@ -84,6 +84,53 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
 }
 `;
 
+// PlayCanvas's GLSL encodePS expects saturate, normally provided by the lit material.
+const ENCODE_GLSL = /* glsl */ `
+#ifndef saturate
+    #define saturate(x) clamp(x, 0.0, 1.0)
+#endif
+#include "encodePS"
+`;
+
+const BAKE_GLSL = /* glsl */ `
+varying vec2 vUv0;
+uniform float aw_bakeFace;
+uniform vec4 aw_bounce;
+${ENCODE_GLSL}
+#include "awAirPS"
+vec3 awFaceDirection(vec2 uv) {
+    vec2 st = uv * 2.0 - 1.0;
+    if (aw_bakeFace == 0.0) return vec3(1.0, -st.y, -st.x);
+    if (aw_bakeFace == 1.0) return vec3(-1.0, -st.y, st.x);
+    if (aw_bakeFace == 2.0) return vec3(st.x, 1.0, st.y);
+    if (aw_bakeFace == 3.0) return vec3(st.x, -1.0, -st.y);
+    if (aw_bakeFace == 4.0) return vec3(st.x, -st.y, 1.0);
+    return vec3(-st.x, -st.y, -1.0);
+}
+void main(void) {
+    vec3 f = normalize(awFaceDirection(vUv0));
+    vec3 d = vec3(-f.x, f.y, f.z);
+    vec3 c = mix(awSky(d), aw_bounce.rgb, smoothstep(0.02, 0.35, -d.y));
+    float grey = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = mix(vec3(grey), c, aw_bounce.w);
+    gl_FragColor = {AW_ENCODE_FUNC}(c);
+}
+`;
+
+const BLEND_GLSL = /* glsl */ `
+uniform sampler2D aw_envPrevious;
+uniform sampler2D aw_envLatest;
+uniform float aw_envWeight;
+#include "decodePS"
+${ENCODE_GLSL}
+void main(void) {
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    vec3 a = decodeRGBP(texelFetch(aw_envPrevious, pixel, 0));
+    vec3 b = decodeRGBP(texelFetch(aw_envLatest, pixel, 0));
+    gl_FragColor = encodeRGBP(mix(a, b, aw_envWeight));
+}
+`;
+
 export interface SkyEnvOptions {
     /** The cube's faces, pixels (default 64: the light map wants the sky's broad shapes, not its detail). */
     readonly cube?: number;
@@ -130,9 +177,9 @@ export class SkyEnv {
         this.atlasSize = options.atlas ?? 512;
         this.step = options.step ?? 0.01;
         this.makeTargets();
-        const wgsl = ShaderChunks.get(device, SHADERLANGUAGE_WGSL);
-        wgsl.set('awSkyBakePS', BAKE_WGSL);
-        wgsl.set('awEnvBlendPS', BLEND_WGSL);
+        const chunks = ShaderChunks.get(device, device.isWebGPU ? SHADERLANGUAGE_WGSL : SHADERLANGUAGE_GLSL);
+        chunks.set('awSkyBakePS', device.isWebGPU ? BAKE_WGSL : BAKE_GLSL);
+        chunks.set('awEnvBlendPS', device.isWebGPU ? BLEND_WGSL : BLEND_GLSL);
         const defines = new Map<string, string>();
         defines.set('{AW_ENCODE_FUNC}', ChunkUtils.encodeFunc(this.source.encoding));
         this.bakeShader = ShaderUtils.createShader(device, {

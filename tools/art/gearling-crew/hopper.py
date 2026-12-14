@@ -128,8 +128,7 @@ EYE_GEO = dict(screws=0, rest_cover=0.128, lower_open=-47.0, lower_share=0.30, r
 # The clasp plates (the kit's, 70 mm). The cover's side is upright at a plate's foot and has rolled 18 mm in at its
 # top, so each plate leans CLASP_LEAN with the wall (Look C's lean too) and its middle sits CLASP_IN inside the
 # cover's own surface: the flat pad under it then meets the cover within 3 mm at its top and foot, as a pressed
-# flat, instead of standing out as a brow over the plate. (At 13 degrees the pad's foot swelled 2 mm out through
-# the band round the cover's foot; at 11.5 it stays 0.7 mm out at most, inside the band.)
+# flat, instead of standing out as a brow over the plate. TubeSkin joins the bottom of that flat to the band.
 CLASP_LEAN, CLASP_IN = 11.5, 0.0065
 CLASP_PAD = (0.0362, 0.062)
 # Each eye stands on its own short painted tube with a soft fillet into the cover (Look C: the near eye's tube shows
@@ -823,6 +822,21 @@ class TubeSkin(CP.Skin):
 
     def work_pos(self, face, a, b, side=0):
         p = super().work_pos(face, a, b, side)
+        if face in ('left', 'right'):
+            # Only 4.2 mm of height is left between the foot of the tilted clasp flat and the brim.
+            # Extending the plate's plane through the radial blend doubles the skin back on itself
+            # there, baking a black wedge into the block. Join those two heights in order, tapering
+            # out to the undisturbed dome beyond the plate. Keep the hole and the block points as drawn.
+            inner, outer = CLASP_PAD
+            a, b = np.broadcast_arrays(a, b)
+            strip = (b < -inner) & (b > -outer)
+            weight = strip * (1.0 - CP.smoothstep(0.028, outer, np.abs(a)))
+            if np.any(weight):
+                top = super().work_pos(face, a, np.full_like(a, -inner, dtype=float), side)
+                bottom = super().work_pos(face, a, np.full_like(a, -outer, dtype=float), side)
+                t = (-b - inner) / (outer - inner)
+                p = p + weight[..., None] * (top + t[..., None] * (bottom - top) - p)
+            return p
         _, wider, length, soft = EYE_TUBE[:4]
         for key, ft in self.fit.items():
             if not key.startswith('eye.') or ft.face != face or getattr(ft, 'work', None) is None:

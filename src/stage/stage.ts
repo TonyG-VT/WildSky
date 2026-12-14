@@ -1,9 +1,9 @@
-// The engine side of the shell: the device (WebGPU only), the app, the one camera, the frames on the game
+// The engine side of the shell: the device, the app, the one camera, the frames on the game
 // clock, the lost-device watch, the decoders and the warm-up behind the loading cover.
 import { Color, Entity, type Material } from 'playcanvas';
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
 import type { ShellStage } from '../game/shell.ts';
-import { boot } from './boot.ts';
+import { boot, type BootOptions } from './boot.ts';
 import { raiseCover, type Cover } from './cover.ts';
 import { initDecoders } from './decoders.ts';
 import { watchDevice } from './device-watch.ts';
@@ -19,7 +19,7 @@ export interface StartedStage extends ShellStage {
     renderer(): string;
 }
 
-export interface StageOptions {
+export interface StageOptions extends Pick<BootOptions, 'containerHandler' | 'graphics'> {
     readonly still: boolean;
     readonly maxPixelRatio: number;
     /** Where the page's own files are, for the decoders. */
@@ -30,7 +30,7 @@ export interface StageOptions {
 
 export async function startStage(canvas: HTMLCanvasElement, clock: GameClock, options: StageOptions): Promise<StartedStage> {
     const cover = raiseCover();
-    const { app, device } = await boot(canvas, { maxPixelRatio: options.maxPixelRatio });
+    const { app, device } = await boot(canvas, options);
     const frames = driveClock(app, clock, { still: options.still });
     const deviceWatch = watchDevice(device, options.onDeviceFailed, options.onError);
     initDecoders(options.base);

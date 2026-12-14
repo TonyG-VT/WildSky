@@ -22,6 +22,7 @@
 // these instead of a 64-byte matrix.
 import { SEMANTIC_ATTR11, SEMANTIC_ATTR12, SEMANTIC_ATTR13, SHADERLANGUAGE_WGSL, type GraphicsDevice, type StandardMaterial } from 'playcanvas';
 import { ensureCloudShadeChunk } from '../sky/cloud-shade.ts';
+import { ensureSunLineChunk } from '../sky/sun-line.ts';
 import { LEAN_MAX, WIDTH_MAX } from './plant.ts';
 
 export const CHUNKS_VERSION = '2.24';
@@ -370,10 +371,11 @@ const endVS = /* wgsl */ `
 // the tips at a glancing view. It runs in the material's front end, after the albedo and the view direction are
 // known and before the lighting is summed, so it goes through the same exposure and tone curve as the rest of the
 // picture. It doesn't know the sun's shadow (the front end can't see it), so it is kept small. It does take the
-// sky's drifting cloud shadows (src/world/sky/cloud-shade.ts), as the engine's own sun does: under a cloud the blades
-// stop glowing too.
+// sky's drifting cloud shadows (src/world/sky/cloud-shade.ts) and the sunset line (src/world/sky/sun-line.ts), as
+// the engine's own sun does: under a cloud, or below the line at dusk, the blades stop glowing too.
 const emissivePS = /* wgsl */ `
 #include "awCloudShadePS"
+#include "awSunLinePS"
 uniform aw_sunDir: vec3f;
 uniform aw_sunLight: vec3f;
 fn getEmission() {
@@ -381,16 +383,17 @@ fn getEmission() {
     let awThrough = awThrough0 * awThrough0 * awThrough0;
     let awTipMask = smoothstep(0.2, 1.0, vVertexColor.a);
     let awSheen = pow(1.0 - clamp(abs(dot(dVertexNormalW, dViewDirW)), 0.0, 1.0), 4.0) * smoothstep(0.6, 1.0, vVertexColor.a);
-    let awSun = uniform.aw_sunLight * awCloudShade(vPositionW);
+    let awSun = uniform.aw_sunLight * (awCloudShade(vPositionW) * awSunLine(vPositionW));
     dEmission = awSun * dAlbedo * (awThrough * awTipMask * 0.45) + awSun * (awSheen * 0.03);
 }
 `;
 
 /** Puts the grass's parts on a lit material, and its instance attributes on their slots. */
 export function applyGrassChunks(material: StandardMaterial, device: GraphicsDevice): void {
-    // the cloud shadows' function the emission reads (the sky's light installs the real values; without a sky the
-    // stand-in values leave the sun as it is)
+    // the cloud shadows' and the sunset line's functions the emission reads (the sky's light installs the real
+    // values; without a sky the stand-in values leave the sun as it is)
     ensureCloudShadeChunk(device);
+    ensureSunLineChunk(device);
     const wgsl = material.getShaderChunks(SHADERLANGUAGE_WGSL);
     wgsl.set('transformInstancingVS', instancingVS);
     wgsl.set('litUserDeclarationVS', declVS);

@@ -1,0 +1,51 @@
+{
+  "id": "tractor",
+  "what": "The Look C tow tractor (Gearling 3, \"Hauls\") at rest on its four wheels, with its winch, jib and tow hook at the back.",
+  "size_m": {
+    "width": 0.41,
+    "height": 0.31,
+    "depth": 0.666
+  },
+  "tolerance": {
+    "relative": 0.01,
+    "absolute_m": 0.002
+  },
+  "pivot": "floor",
+  "pivot_note": "The root is on the floor midway between the wheels and beneath the folded block. The front tyres reach 25.0 cm in front of the root and the winch's jib and hook 41.6 cm behind it.",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "Metres per pixel come from the digger: the digger as built (0.35 x 0.569 x 0.705 m) against the digger drawn in Look C's top panel (\"2 · Digs\") gives 0.80018 mm per pixel at the tractor crop's scale. The tractor (\"3 · Hauls\", third in the same row) is measured in that panel at 0.80017 mm per pixel, at the picture's camera (fitted with calibrate_camera.py, worst landmark 9.0 px of 900). No size comes from \"The one fold\" panel or from beside Rafi.",
+      "source": "engine-tests/gearlings/models/digger/digger.size.json; ~/ai-runs/aetherwild-demo/look/gearlings-v2/big/look-C.png, \"The ten working bodies\", bodies 2 and 3"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "depth"
+      ],
+      "what": "The cover is the kit's shell at the digger's size and folds into the same 20 cm block.",
+      "source": "~/ai-runs/aetherwild-demo/look/gearlings-v2/README.md, 'The block: a cube, 20 cm on every edge'"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "The rear wheels are 24.4 cm across and 6.5 cm wide with their middles 32.5 cm apart. The front wheels are 16.8 cm across. The axles are 32.1 cm apart. The cover's top is 29.6 cm above the floor and the winch drum's flanges 30.8 cm.",
+      "why": "The wheel, axle, cover, winch, jib and hook sizes in tools/art/gearling-crew/tractor_shape.py are measured on the Look C picture at the digger's scale."
+    }
+  ],
+  "derivation": "The rear wheels with their tyres and hubs span 41 cm. The front tyres' fronts (25.0 cm ahead of the root) and the jib and hook (41.6 cm behind it) give the 66.6 cm depth. The highest part stands 31 cm above the floor (the winch at the back; the cover's top is 29.6 cm).",
+  "reference": {
+    "height_m": 1.1,
+    "what": "Rafi (library aw-rafi 1.0.0), 1.10 m"
+  }
+}

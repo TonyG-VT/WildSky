@@ -6,10 +6,14 @@
 // page-free.
 
 export const STAND_IN_WORDS = {
-    'title.name': 'Aetherwild',
+    'title.name': 'WildSky',
     'title.start': 'Start',
+    'title.new': 'New game',
+    'title.continue': 'Keep playing',
     'loading': 'Loading…',
     'loading.save-blocked': 'Reload or close the other game window to keep playing here.',
+
+    'sound-on': 'Turn the sound on',
 
     'menu.open': 'Menu',
     'menu.title': 'Paused',
@@ -18,6 +22,7 @@ export const STAND_IN_WORDS = {
     'menu.music': 'Music',
     'menu.voices': 'Voices',
     'menu.sounds': 'Sounds',
+    'menu.read-aloud': 'Read aloud',
     'menu.captions': 'Captions',
     'menu.big-captions': 'Bigger captions',
     'menu.full-screen': 'Full screen',
@@ -57,10 +62,20 @@ export type WordId = keyof typeof STAND_IN_WORDS;
 
 export const WORD_IDS = Object.keys(STAND_IN_WORDS) as WordId[];
 
-export interface ScreenTexts { readonly texts?: ReadonlyArray<{ readonly id: string; readonly text: string }> }
+export interface ScreenTexts { readonly texts?: ReadonlyArray<{ readonly id: string; readonly text: string; readonly says?: string }> }
 
 export function screenOverrides(file?: ScreenTexts): Record<string, string> {
     return Object.fromEntries((file?.texts ?? []).map((row) => [row.id, row.text]));
+}
+
+/** Which voice line says each screen text (the content file's "says": a line in content/lines/screens.lines.json). */
+export function screenLines(file?: ScreenTexts): Record<string, string> {
+    return Object.fromEntries((file?.texts ?? []).flatMap((row) => (row.says ? [[row.id, row.says]] : [])));
+}
+
+/** The voice line that says a shell word, through the content file's "says", or null when none does. */
+export function lineForWord(id: WordId, lines: Readonly<Record<string, string>>): string | null {
+    return lines[`screen.${CONTENT_IDS[id] ?? id}`] ?? null;
 }
 
 // Most story-room IDs are the shell ID with "screen." in front. These controls have different IDs.

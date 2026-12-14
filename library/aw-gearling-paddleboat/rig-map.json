@@ -1,0 +1,403 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.08",
+  "slug": "paddleboat",
+  "skill": "swims",
+  "colour": "sea blue",
+  "note": "The paddle boat: the cover is the shared 20 cm block skin, warped. Morph \"block\" 0 = working cover, 1 = the block. It rolls on its two paddle wheels (twelve boards each: it stands on two at rest). The fold: the stern gear and the tiller draw in, the bow and the stern slide into the middle of the hull, the wheels draw in and the hull draws in small under the cover, which comes down with it and squares off into the block around it; the eyes ride to the front face, their sleeves drawn up short.",
+  "root": "gearling.08",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.3402,
+  "block_edge_m": 0.2,
+  "size_working_m": {
+    "width": 0.4084,
+    "height": 0.3404,
+    "depth": 0.7839
+  },
+  "meshes": {
+    "body": "paddleboat-body",
+    "shell": "paddleboat-shell",
+    "glass": "paddleboat-glass"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "paddleboat-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "mount": "eye-mount.L",
+      "forward": [
+        -0.0,
+        0.061048,
+        0.998135
+      ],
+      "up": [
+        0.0,
+        0.998135,
+        -0.061048
+      ],
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "upper_shut_deg": 50.555,
+      "lower_shut_deg": -21.667,
+      "radius_m": 0.031,
+      "lid_in_m": 0.03108,
+      "lid_out_m": 0.03278,
+      "opening_m": 0.0244,
+      "lip_m": 0.022039,
+      "mount_forward": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mount_up": [
+        0.0,
+        1.0,
+        -0.0
+      ],
+      "upper_open_deg": 32.222,
+      "lower_open_deg": -39.3,
+      "seam_deg": -17.983,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0663,
+      "gaze_up_deg": 3.5,
+      "iris_deg": 36.0,
+      "pupil_deg": 14.4,
+      "iris_gap_deg": -7.278,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
+    },
+    "R": {
+      "joint": "eye.R",
+      "mount": "eye-mount.R",
+      "forward": [
+        -0.0,
+        0.061048,
+        0.998135
+      ],
+      "up": [
+        0.0,
+        0.998135,
+        -0.061048
+      ],
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "upper_shut_deg": 50.555,
+      "lower_shut_deg": -21.667,
+      "radius_m": 0.031,
+      "lid_in_m": 0.03108,
+      "lid_out_m": 0.03278,
+      "opening_m": 0.0244,
+      "lip_m": 0.022039,
+      "mount_forward": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mount_up": [
+        0.0,
+        1.0,
+        -0.0
+      ],
+      "upper_open_deg": 32.222,
+      "lower_open_deg": -39.3,
+      "seam_deg": -17.983,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0663,
+      "gaze_up_deg": 3.5,
+      "iris_deg": 36.0,
+      "pupil_deg": 14.4,
+      "iris_gap_deg": -7.278,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 6.0,
+      "loop": true,
+      "what": "stands rocking a little on its two wheels: the rudder sways, the propeller ticks over"
+    },
+    "drive": {
+      "length": 3.2,
+      "loop": true,
+      "ground_speed_mps": 0.19635,
+      "what": "rolls forward in place on its paddle wheels, one whole turn: the boards lift it a little as each comes under, the propeller turns; play it faster to go faster"
+    },
+    "turn.left": {
+      "length": 5.333333333333333,
+      "loop": true,
+      "wheel_speed_mps": 0.11781,
+      "turn_deg_per_s": 39.94,
+      "what": "turns on the spot to its left: the wheels turn opposite ways, the rudder hard over"
+    },
+    "turn.right": {
+      "length": 5.333333333333333,
+      "loop": true,
+      "wheel_speed_mps": 0.11781,
+      "turn_deg_per_s": 39.94,
+      "what": "turns on the spot to its right"
+    },
+    "follow": {
+      "length": 2.7333333333333334,
+      "loop": true,
+      "ground_speed_mps": 0.229873,
+      "what": "follows the child: a keen roll, the bow lifted"
+    },
+    "hold": {
+      "length": 1.0,
+      "loop": true,
+      "what": "stops and holds perfectly still to be counted"
+    },
+    "lap": {
+      "length": 2.7333333333333334,
+      "loop": true,
+      "ground_speed_mps": 0.229873,
+      "what": "runs laps in the bead wheel: a determined fast roll, the bow down"
+    },
+    "happy": {
+      "length": 2.4,
+      "loop": false,
+      "what": "a happy reaction: two little hops, a rock fore and aft, a jig on its wheels, the rudder wagging, the propeller whirring, smiling eyes"
+    },
+    "swim": {
+      "length": 5.0,
+      "loop": true,
+      "what": "its skill: it swims in place, riding small waves: the paddle wheels churn, the propeller spins, the rudder steers"
+    },
+    "blink": {
+      "length": 0.5333333333333333,
+      "loop": false,
+      "what": "both eyes blink (the game also blinks them itself)"
+    },
+    "fold": {
+      "length": 3.4,
+      "loop": false,
+      "ends_in": "block",
+      "what": "packs down into its 20 cm block"
+    },
+    "clasp": {
+      "length": 1.2,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block",
+      "what": "the block swings its hooks out to link with its neighbours"
+    },
+    "unclasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block",
+      "what": "the hooks fold back down"
+    },
+    "unfold": {
+      "length": 3.0,
+      "loop": false,
+      "starts_in": "block",
+      "what": "opens out of the block"
+    }
+  },
+  "markers": [
+    "carry-spot",
+    "chirp"
+  ],
+  "collision": "paddleboat.collision",
+  "expect_nodes": [
+    "gearling.08",
+    "boat",
+    "hull",
+    "bow",
+    "stern",
+    "axle",
+    "wheel.L",
+    "wheel.R",
+    "gear",
+    "rudder",
+    "tiller",
+    "prop",
+    "cowl",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "clasp.L",
+    "hook.L",
+    "clasp.R",
+    "hook.R",
+    "sleeve.L",
+    "sleeve.R",
+    "paddleboat-body",
+    "paddleboat-shell",
+    "paddleboat-glass"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": null
+  },
+  "wet_eye": {
+    "glint_up_deg": 19.1
+  },
+  "clasp": {
+    "hooks": {
+      "L": "hook.L",
+      "R": "hook.R"
+    },
+    "mounts": {
+      "L": "clasp.L",
+      "R": "clasp.R"
+    },
+    "hook_axis": {
+      "L": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "R": [
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "open_deg": -100.0,
+    "gap_m": 0.03,
+    "pitch_m": 0.23,
+    "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
+  },
+  "wheels": {
+    "radius_m": 0.1,
+    "boards": 12,
+    "board_m": 0.004,
+    "axle_z_m": 0.09671022071911188,
+    "track_m": 0.338,
+    "joints": {
+      "L": "wheel.L",
+      "R": "wheel.R"
+    }
+  },
+  "boat": {
+    "note": "heights and reaches the fold works from: the deck the cover sits on, the cover's foot, the wheel arches' back walls and the wheels' inner faces (from the middle), the eyes' sleeves",
+    "deck_z_m": 0.2131,
+    "cover_foot_z_m": 0.2126,
+    "arch_wall_m": 0.116,
+    "wheel_inner_m": 0.14600000000000002,
+    "sleeves": {
+      "L": "sleeve.L",
+      "R": "sleeve.R"
+    },
+    "cover_rivets": {
+      "riding": 92,
+      "waiting": 118
+    }
+  },
+  "fold": {
+    "mounts": {
+      "eye-mount.L": {
+        "translation": [
+          0.05,
+          -0.1696,
+          0.091661
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      "eye-mount.R": {
+        "translation": [
+          -0.05,
+          -0.1696,
+          0.091661
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          -0.0,
+          1.0
+        ]
+      },
+      "clasp.L": {
+        "translation": [
+          0.098,
+          -0.1696,
+          0.0127
+        ],
+        "rotation": [
+          -0.0,
+          -0.0,
+          -0.0680172,
+          0.9976842
+        ]
+      },
+      "clasp.R": {
+        "translation": [
+          -0.098,
+          -0.1696,
+          0.0127
+        ],
+        "rotation": [
+          -0.0,
+          0.0,
+          0.0680172,
+          0.9976842
+        ]
+      }
+    },
+    "block_box_m": {
+      "note": "the folded block as drawn: the cube to its caps, the bezel eyes 10.0 mm proud of the front (the engine checks measure it)",
+      "min": [
+        -0.1,
+        0.0,
+        -0.1
+      ],
+      "max": [
+        0.1,
+        0.2,
+        0.11
+      ]
+    },
+    "sockets": {
+      "top": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "bottom": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

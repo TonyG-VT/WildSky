@@ -1,0 +1,280 @@
+{
+  "format": "aetherwild.small-map/1",
+  "made_by": "tools/small-map/render-island.mjs",
+  "picture": "haven-map.webp",
+  "width": 1200,
+  "height": 1200,
+  "west": -145,
+  "east": 55,
+  "north": -115,
+  "south": 85,
+  "metres_per_px": 0.16666666666666666,
+  "axes": "world metres, glTF axes (layout.json frame): the picture's top is north (-z), its right is east (+x)",
+  "look": {
+    "what": "the morning scene's models (morning-assets: island, tower, mill, water, tree, square, houses, bakery, wayIn) and the grey box's trees and orchard. Water is a plain blue with off-white foam; glow, beads, mist and spray are hidden. Interior holes are filled from the ground beside them.",
+    "ground": "island.ground drawn without its COLOR_0 grass amounts as colour, rock shade from engine-tests/greybox/page/island-look.mjs, as the walking island draws them; no grass blades",
+    "stage": "src/stage/stage.ts (WebGPU), src/world/sky at midday, high tier: sun, shadows, sky light, tone and grade",
+    "left_out": "the sky's own drawings, the haze, the cloud shadows, the bloom",
+    "drawn": "2400 px a side on black and on white, see-through worked out from the two, shrunk to 1200",
+    "rim": "5 px of rgb(42,32,25) at 0.82, round the coast only",
+    "shadow": "blur 7 px at 0.28, no offset, round the coast only",
+    "open_holes_m2": 0,
+    "holes_filled_px": 213,
+    "backgrounds_after_tone": {
+      "black": [
+        0,
+        0,
+        0
+      ],
+      "white": [
+        240,
+        240,
+        240
+      ]
+    }
+  },
+  "from": {
+    "island": {
+      "served": "morning-assets/island.glb (tools/morning/world-assets.mjs)",
+      "sha256": "e9c892e0dc82efe1e799f4fcef5dd10ffeb0ccf76d61e1d309faac58d31a53d6"
+    },
+    "tower": {
+      "served": "morning-assets/tower.glb (tools/morning/world-assets.mjs)",
+      "sha256": "ea863262ddaca9ad077c938d104d76558dd4514edeaa24684b0a4637914db0a3"
+    },
+    "mill": {
+      "served": "morning-assets/mill.glb (tools/morning/world-assets.mjs)",
+      "sha256": "f05ef82203f202d8dc293c3d7062d3f83b3a8788d79801e68f2609d093e79b52"
+    },
+    "water": {
+      "served": "morning-assets/water.glb (tools/morning/world-assets.mjs)",
+      "sha256": "2d4f6d3a09f567ff6b5e994aca88135a425f3958601a2a288ed9866d149a7dc6"
+    },
+    "tree": {
+      "served": "morning-assets/tree.glb (tools/morning/world-assets.mjs)",
+      "sha256": "b57a0b9dc3906a3f4563ac20ce12c05ce090ce1e4f92e35cdb95922f414c2f44"
+    },
+    "square": {
+      "served": "morning-assets/square.glb (tools/morning/world-assets.mjs)",
+      "sha256": "d1f0d529c786b72a8f291597a33e3c5fa365a0eac2904a733f8056844961e169"
+    },
+    "houses": {
+      "served": "morning-assets/houses.glb (tools/morning/world-assets.mjs)",
+      "sha256": "78f71969bf2a46da22b8878c334c8f5b89e02c2101250e3b0dc0e3673a5e211a"
+    },
+    "bakery": {
+      "served": "morning-assets/bakery.glb (tools/morning/world-assets.mjs)",
+      "sha256": "7b48deded81a250da19571d4aa0243d555fda412149f301132359f972efa09be"
+    },
+    "wayIn": {
+      "served": "morning-assets/wayIn.glb (tools/morning/world-assets.mjs)",
+      "sha256": "27bcc4a9f03f550a685a603c1a6ad4643a0d5bb824b7dba11fd4fa16e638d3f9"
+    },
+    "haven-greybox": {
+      "file": "art/3d/greybox/haven-greybox.glb",
+      "sha256": "2d60f353b54a31e808e6cd8bc176a6061b56662ebc89a020b2da991e274f3600",
+      "drawn": "tree.* and orchard.* only, as the morning scene"
+    }
+  },
+  "spot_check": {
+    "radius_m": 1,
+    "worst_error_px": 0.024,
+    "spots": [
+      {
+        "name": "roost",
+        "world": [
+          0.9,
+          -0.3
+        ],
+        "expected_px": [
+          875.4,
+          688.2
+        ],
+        "found_px": [
+          875.42,
+          688.19
+        ],
+        "error_px": 0.023
+      },
+      {
+        "name": "bakery",
+        "world": [
+          -22.2,
+          0.7
+        ],
+        "expected_px": [
+          736.8,
+          694.2
+        ],
+        "found_px": [
+          736.8,
+          694.2
+        ],
+        "error_px": 0.003
+      },
+      {
+        "name": "square",
+        "world": [
+          -64,
+          11.5
+        ],
+        "expected_px": [
+          486,
+          759
+        ],
+        "found_px": [
+          486,
+          759
+        ],
+        "error_px": 0
+      },
+      {
+        "name": "clock-tower",
+        "world": [
+          -83.4,
+          7.2
+        ],
+        "expected_px": [
+          369.6,
+          733.2
+        ],
+        "found_px": [
+          369.6,
+          733.19
+        ],
+        "error_px": 0.007
+      },
+      {
+        "name": "map-room",
+        "world": [
+          -63,
+          30.4
+        ],
+        "expected_px": [
+          492,
+          872.4
+        ],
+        "found_px": [
+          492.02,
+          872.4
+        ],
+        "error_px": 0.024
+      },
+      {
+        "name": "windmill",
+        "world": [
+          -85.3,
+          -51.4
+        ],
+        "expected_px": [
+          358.2,
+          381.6
+        ],
+        "found_px": [
+          358.19,
+          381.58
+        ],
+        "error_px": 0.023
+      },
+      {
+        "name": "dock",
+        "world": [
+          27.8,
+          14.1
+        ],
+        "expected_px": [
+          1036.8,
+          774.6
+        ],
+        "found_px": [
+          1036.81,
+          774.6
+        ],
+        "error_px": 0.007
+      },
+      {
+        "name": "way-in",
+        "world": [
+          15.9,
+          13
+        ],
+        "expected_px": [
+          965.4,
+          768
+        ],
+        "found_px": [
+          965.4,
+          767.98
+        ],
+        "error_px": 0.024
+      },
+      {
+        "name": "north-west",
+        "world": [
+          -135,
+          -105
+        ],
+        "expected_px": [
+          60,
+          60
+        ],
+        "found_px": [
+          60,
+          60
+        ],
+        "error_px": 0
+      },
+      {
+        "name": "north-east",
+        "world": [
+          45,
+          -105
+        ],
+        "expected_px": [
+          1140,
+          60
+        ],
+        "found_px": [
+          1140,
+          60
+        ],
+        "error_px": 0
+      },
+      {
+        "name": "south-west",
+        "world": [
+          -135,
+          75
+        ],
+        "expected_px": [
+          60,
+          1140
+        ],
+        "found_px": [
+          60,
+          1140
+        ],
+        "error_px": 0
+      },
+      {
+        "name": "south-east",
+        "world": [
+          45,
+          75
+        ],
+        "expected_px": [
+          1140,
+          1140
+        ],
+        "found_px": [
+          1140,
+          1140
+        ],
+        "error_px": 0
+      }
+    ]
+  },
+  "renderer": "apple metal-3",
+  "device": "webgpu",
+  "page_errors": []
+}

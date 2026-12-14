@@ -1,0 +1,66 @@
+{
+  "id": "rover",
+  "what": "The Look C six-wheeled rover at rest: its cover in front, its load tray and brass rail behind, all six wheels on the floor.",
+  "size_m": {
+    "width": 0.384,
+    "height": 0.298,
+    "depth": 0.521
+  },
+  "tolerance": {
+    "relative": 0.01,
+    "absolute_m": 0.002
+  },
+  "pivot": "floor",
+  "pivot_note": "The root is on the floor under the middle axle and beneath the folded block. The front tyres reach 25.1 cm in front of the root and the tray's rim 27.0 cm behind it.",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "The digger's scale. Look C's top panel draws the ten bodies side by side at one scale; the digger drawn there ('2 · Digs') against the digger as built (0.35 x 0.569 x 0.705 m) gives 1.040 mm for each pixel of the big picture (3840 px wide). Three more readings in the same panel (its 40 cm bars and the eye bezels) gave 1.061, 1.087 and 1.097 mm. No size was taken from the digger in 'The one fold' panel or beside Rafi.",
+      "source": "~/ai-runs/aetherwild-demo/look/gearlings-v2/big/look-C.png, panel 'The ten working bodies', bodies '2 · Digs' and '7 · Carries loads'; engine-tests/gearlings/models/digger/digger.size.json"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "The 20 cm folded block, and the kit's eyes, lids, clasps and sockets at the sizes they have on the digger.",
+      "source": "~/ai-runs/aetherwild-demo/look/gearlings-v2/README.md, 'The same in all three looks' ('The block: a cube, 20 cm on every edge'); tools/art/gearling-crew/crew_parts.py"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "width"
+      ],
+      "what": "The wheel centres stand 33.2 cm apart across the body; each wheel is 4.0 cm wide and its axle's end stands 0.6 cm proud of it. The cover is 29.0 cm wide.",
+      "why": "Read off the rover's drawing at 1.040 mm a pixel through the camera fitted to it (work/ref/camera.json, its three landmarks within 0.8 px): WHEEL_X, WHEEL_W, HUB_OUT and COWL_HX in tools/art/gearling-crew/rover.py."
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "depth"
+      ],
+      "what": "The front and rear axles are 34.5 cm apart with the middle axle halfway; each wheel is 15.8 cm across. The tray's rim ends 1.9 cm behind the rear tyres.",
+      "why": "Read off the same drawing at the same scale: AXLES, WHEEL_R and TRAY in tools/art/gearling-crew/rover.py."
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "height"
+      ],
+      "what": "The cover's roof crowns 29.65 cm above the floor and the socket on it stands 2 mm higher. The brass rail's top is at 28.6 cm and the tray's rim at 26.05 cm.",
+      "why": "Read off the same drawing at the same scale: COWL_ROOF, RAIL_Z and TRAY_Z in tools/art/gearling-crew/rover.py."
+    }
+  ],
+  "derivation": "Track and wheel width with the hub caps give the 38.4 cm span. The front tyres (17.25 cm axle + 7.9 cm radius) reach 25.1 cm in front of the root and the tray's rim 27.0 cm behind it: 52.1 cm. The roof socket sets the height, 29.8 cm. Measured on the built body by tools/art/gearling-crew/run/fit.mjs (work/build/fold-clearance.json): 0.3844 x 0.2985 x 0.5210 m.",
+  "reference": {
+    "height_m": 1.1,
+    "what": "Rafi (library aw-rafi 1.0.0), 1.10 m"
+  }
+}

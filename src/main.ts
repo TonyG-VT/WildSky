@@ -3,15 +3,17 @@
 // page, captions, voice lookup and mixer), with Aetherwild's own names.
 //
 // In order: catch every error from the first moment; read the test switches; ask the browser for WebGPU
-// (none: the plain message naming a browser that can run the game); start the engine on WebGPU only,
+// (none: the plain message naming a browser that can run the game); start the requested graphics device,
 // behind the loading cover; open the save and the settings; make the sound, the captions, the places, the
 // menu, the grown-up step and the start screen; let the game's parts plug in (src/game/index.ts); build
 // every shader behind the cover; then go to the title, and say ready.
 import { GameClock } from '../library/rh-game-clock/index.ts';
+import { createCues, playOrder } from './audio/cues.ts';
 import { createSound } from './audio/sound.ts';
 import { mountCaptions } from './captions/captions.ts';
 import { BUILD } from './core/build.ts';
 import { createEvents } from './core/events.ts';
+import { startOverAsNewPlayer } from './core/fresh-player.ts';
 import { PRESENTER_KEYS, presenterKeyOf, type PresenterKeyId } from './core/keys.ts';
 import { readParams } from './core/params.ts';
 import { START_PLACE, createPlaces } from './core/places.ts';
@@ -20,12 +22,12 @@ import { createSettings } from './core/settings.ts';
 import { createRecoveryPlan, LOOP_GUARD_MS } from './core/device-plan.ts';
 import { mountGame } from './game/index.ts';
 import { openPlayerSave, openPlayerStore } from './game/save.ts';
-import type { Shell } from './game/shell.ts';
+import type { Shell, StartActions } from './game/shell.ts';
 import { captureErrors } from './page/errors.ts';
 import { pageFullScreen } from './page/full-screen.ts';
 import { installHooks, type GameHooks } from './page/hooks.ts';
 import { pageSettingStore } from './page/settings-store.ts';
-import { NoWebGPUError, webgpuAdapter } from './stage/boot.ts';
+import { GraphicsError, webgpuAdapter } from './stage/boot.ts';
 import { raiseCover, type Cover } from './stage/cover.ts';
 import { recoverDevice, type DeviceRecovery } from './stage/device-recovery.ts';
 import { askAgain, MOST_REOPENS, reopenPage, reopenWhenBack, takeReopened, waitMs } from './page/gpu-reopen.ts';
@@ -36,7 +38,17 @@ import { mountMenu } from './ui/menu/menu.ts';
 import { problemShown, showProblem } from './ui/problem.ts';
 import { mountSaveNotice } from './ui/save-notice.ts';
 import { mountStart } from './ui/start.ts';
-import { words } from './ui/words.ts';
+import { mountSoundOn } from './ui/sound-on.ts';
+import { musicArea } from './audio/music-places.ts';
+import { lineFor, words } from './ui/words.ts';
+import type { WordId } from './core/words.ts';
+import screenVoices from '../content/voice/screen/index.json';
+
+/** The game clock's pause reason while the page is hidden (the menu's is "menu"). */
+export const HIDDEN_PAUSE = 'hidden';
+
+/** The plain voice's recordings (voice A, every word read aloud: content/voice/screen/, tools/voice/import_voice.mjs). */
+const SCREEN_CLIPS = import.meta.glob<string>('../content/voice/screen/clips/**/*.ogg', { query: '?url', import: 'default', eager: true });
 
 const errors = captureErrors();
 const params = readParams(window.location.search);
@@ -86,11 +98,11 @@ function graphicsMessage(reopened: number): void {
 async function start(): Promise<void> {
     // how many times in a row the game opened this page again after its graphics device was lost (engine proof 4)
     const reopened = takeReopened();
-    // ---------- WebGPU, or the plain message ----------
-    let adapter = await webgpuAdapter();
+    // An explicit static preview can run even in a browser with no WebGPU adapter.
+    let adapter = params.graphics === 'webgpu' ? await webgpuAdapter() : null;
     // opened again after a lost device, the browser may still be making its graphics again (src/page/gpu-reopen.ts)
-    if (reopened > 0) adapter = await askAgain(webgpuAdapter, adapter);
-    if (!adapter.ok) {
+    if (adapter && reopened > 0) adapter = await askAgain(webgpuAdapter, adapter);
+    if (adapter && !adapter.ok) {
         errors.push(`no WebGPU: ${adapter.why}`);
         // opened again after a lost device and still none: "the graphics keep failing", until the browser gives them back
         if (reopened > 0) graphicsMessage(reopened);
@@ -103,6 +115,7 @@ async function start(): Promise<void> {
     let recovery: DeviceRecovery | null = null;
     try {
         stage = await startStage(canvas, clock, {
+            graphics: params.graphics,
             still: params.still,
             maxPixelRatio: params.tier === 'low' ? 1 : 2,
             base: import.meta.env.BASE_URL,
@@ -111,7 +124,7 @@ async function start(): Promise<void> {
             onError
         });
     } catch (err) {
-        if (err instanceof NoWebGPUError) {
+        if (err instanceof GraphicsError) {
             errors.push(err.message);
             showProblem('browser', null);
             return;
@@ -125,7 +138,9 @@ async function start(): Promise<void> {
     const save = await openPlayerSave(store, onError);
     if (save.problem) console.warn(save.problem);
     // the family sees when play isn't being saved; another window that saved since stops play here
-    const saveNotice = mountSaveNotice({ save, stop: () => clock.pause('save') });
+    // the notice says its words only while reading aloud is on; the sound is made just below
+    let sayNotice: (id: WordId) => void = () => undefined;
+    const saveNotice = mountSaveNotice({ save, stop: () => clock.pause('save'), say: (id) => sayNotice(id) });
     const settings = createSettings(params.memorySave ? null : pageSettingStore());
 
     // ---------- a lost graphics device (engine proof 4) ----------
@@ -153,11 +168,36 @@ async function start(): Promise<void> {
     // ---------- sound, captions, places ----------
     const sound = createSound({ clock, audible: !params.bot, onError, look: () => save.current().look });
     sound.apply(settings.current());
+    sound.useVoices({ index: screenVoices, fileUrl: (file) => SCREEN_CLIPS[`../content/voice/screen/${file}`] });
+    // the cue table (BUILD-LIST 1.7): seeded by the page's seed, so a check replays the same takes
+    const cues = createCues(sound, clock, { seed: params.seed });
+    sound.useCues((command) => { void cues.play(command, { offClock: true }); });
+    const sayWord = (id: WordId, said = words(id)): void => sound.sayWord(lineFor(id), said);
+    sayNotice = (id) => sayWord(id);
     settings.onChange((s) => sound.apply(s));
     // Browsers hold sound back until the person taps or presses a key: any first one wakes it.
     const wake = (): void => sound.wake();
     window.addEventListener('pointerdown', wake, { capture: true });
     window.addEventListener('keydown', wake, { capture: true });
+    // A hidden page (another tab, the iPad's home screen, a locked screen) pauses the game on its own reason and
+    // freezes the sound where it is (the sound plan's BUILD-LIST 1.4). Back in view the sound is woken, and the game
+    // waits under that reason until the sound runs again, so nothing plays on in silence (Gemini's check of the plan,
+    // item 6); with no sound to wait for (before the first tap, or a silent bot run) it carries on at once.
+    let ranBeforeHiding = false;
+    const hidden = (): boolean => clock.pauseReasons.includes(HIDDEN_PAUSE);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            if (!hidden()) ranBeforeHiding = sound.running();
+            clock.pause(HIDDEN_PAUSE);
+            sound.suspend();
+            return;
+        }
+        if (!hidden()) return;
+        if (!ranBeforeHiding) { clock.resume(HIDDEN_PAUSE); return; }
+        sound.wake();
+        if (sound.running()) clock.resume(HIDDEN_PAUSE);
+    });
+    sound.onRunning(() => { if (hidden() && document.visibilityState === 'visible') clock.resume(HIDDEN_PAUSE); });
     const captions = mountCaptions({ clock, voice: sound.voice, settings, onError });
     const places = createPlaces(onError);
     places.add({ id: START_PLACE, menu: false });
@@ -167,13 +207,15 @@ async function start(): Promise<void> {
     const factSources: Array<() => readonly string[]> = [saveNotice.grownUpFacts];
     const laneHooks: Record<string, unknown> = {};
     let first: string | null = null;
+    let runStart: StartActions | null = null;
     let pendingNote = '';
     let startView: ReturnType<typeof mountStart> | null = null;
     let hooks: GameHooks | null = null;
 
     const shell: Shell = {
-        params, build: BUILD, clock, stage, save, settings, sound, captions, places, safeSpots, events, onError,
+        params, build: BUILD, clock, stage, save, settings, sound, cues, captions, places, safeSpots, events, onError,
         firstPlace(id) { first = id; },
+        startActions(actions) { runStart = actions; startView?.update(); },
         startNote(note) { startView?.setNote(note); pendingNote = note; },
         grownUpFacts(provider) { factSources.push(provider); },
         hook(name, value) { laneHooks[name] = value; if (hooks) (hooks as unknown as Record<string, unknown>)[name] = value; }
@@ -204,12 +246,26 @@ async function start(): Promise<void> {
         }
     }
 
+    /** Runs a start/resume/jump action; when it fails to open, shows the plain message with Try again. */
+    async function runOrSay(label: string, fn: () => Promise<void>): Promise<void> {
+        try {
+            await fn();
+        } catch (err) {
+            onError(`${label} didn't open: ${text(err)}`);
+            showProblem('load', () => runOrSay(label, fn));
+        }
+    }
+
     // ---------- the grown-up actions ----------
     async function newPlayer(): Promise<void> {
-        await save.startOver();
-        if (menu.isOpen()) menu.close();
-        await events.emit('new-player');
-        await places.go(START_PLACE);
+        // Wipe first, while the menu still holds the clock. The morning then closes onto the fresh
+        // save and does not write the old visit back (checkpointBelongsToPlayer).
+        await startOverAsNewPlayer({
+            wipe: () => save.startOver(),
+            closeMenu: () => { if (menu.isOpen()) menu.close(); },
+            resetRun: () => events.emit('new-player'),
+            leaveOpenPlace: () => places.go(START_PLACE),
+        });
     }
     async function toRoost(): Promise<void> {
         if (!places.has('roost')) return;
@@ -221,15 +277,33 @@ async function start(): Promise<void> {
     // ---------- the screens ----------
     startView = mountStart({
         places, fullScreen,
+        say: sayWord, reading: () => settings.current().readAloud, tap: () => sound.tap(),
         onStart: async () => {
             sound.wake();
             await enterOrSay(resumePlace());
+        },
+        run: {
+            active: () => runStart?.active ?? false,
+            canContinue: () => runStart?.canContinue() ?? false,
+            onNewGame: async () => {
+                sound.wake();
+                if (runStart) await runOrSay('story-run', () => runStart!.newGame());
+            },
+            onKeepPlaying: async () => {
+                sound.wake();
+                if (runStart) await runOrSay('story-run', () => runStart!.keepPlaying());
+            }
         }
     });
     startView.setNote(pendingNote);
+    const soundOn = mountSoundOn({
+        places, settings, running: () => sound.running(), onRunning: (l) => sound.onRunning(l), wake: () => sound.wake(),
+        say: () => sayWord('sound-on'), tap: () => sound.tap(), isVisit: (id) => musicArea(id) === 'visit'
+    });
+    save.onChange(() => { if (places.current() === START_PLACE) startView?.update(); });
     const menu = mountMenu({
         clock, settings, places, safeSpots, fullScreen,
-        say: (id, said) => sound.sayWord(id, said),
+        say: sayWord, tap: () => sound.tap(),
         grownUp: (veil, onClose) => mountGrownUp({
             random, build: BUILD, newPlayer, roost: toRoost, canRoost: () => places.has('roost'),
             facts: () => factSources.flatMap((f) => { try { return [...f()]; } catch (err) { onError(`grown-up page: ${text(err)}`); return []; } }),
@@ -258,12 +332,15 @@ async function start(): Promise<void> {
     // ---------- the test hooks ----------
     hooks = installHooks({
         errors, params, build: BUILD, clock, stage, save, store, settings, sound, captions, places, safeSpots, events,
-        menu, start: startView, presenter: presenterKey, adapter: adapter.adapter, problem: () => problemShown(), saveNotice
+        menu, start: startView, presenter: presenterKey, adapter: adapter?.adapter ?? stage.renderer(), problem: () => problemShown(), saveNotice
     });
     Object.assign(hooks, laneHooks);
 
     const deviceRecovery = recovery;
     (hooks as unknown as Record<string, unknown>)['deviceRecovery'] = { report: () => deviceRecovery.report(), log: () => deviceRecovery.log() };
+    (hooks as unknown as Record<string, unknown>)['cues'] = { report: () => cues.report() };
+    (hooks as unknown as Record<string, unknown>)['soundOn'] = { state: () => soundOn.state() };
+    (hooks as unknown as Record<string, unknown>)['soundTaps'] = () => sound.taps();
 
     // ---------- every shader behind the cover, then the title ----------
     // a device lost and made again while warming took what was built with it: warm again until none was
@@ -280,11 +357,25 @@ async function start(): Promise<void> {
     await warmPage(() => stage.frames.nextFrame(), [startView.element, menu.element, captions.card.element]);
     // opened again after a lost device: straight back to where the save says, not the title (engine proof 4)
     const savedPlace = save.current().place;
-    const at = reopened > 0 && savedPlace && savedPlace !== START_PLACE && places.has(savedPlace) ? savedPlace
-        : params.place && params.place !== START_PLACE && places.has(params.place) ? params.place : START_PLACE;
-    // a ?place= that doesn't open leaves play at the title, with the plain message and Try again
-    await enterOrSay(at);
+    const initialRun = runStart as StartActions | null;
+    let openedInitial = false;
+    if (reopened > 0 && initialRun?.active && initialRun.canContinue()) {
+        await runOrSay('story-run', () => initialRun.keepPlaying());
+        openedInitial = true;
+    } else if (reopened === 0 && params.part && initialRun?.openInitialPart) {
+        const openPart = initialRun.openInitialPart;
+        await runOrSay(`part ${params.part}`, async () => { openedInitial = await openPart(); });
+    }
+    if (!openedInitial) {
+        const at = reopened > 0 && savedPlace && savedPlace !== START_PLACE && places.has(savedPlace) ? savedPlace
+            : params.place && params.place !== START_PLACE && places.has(params.place) ? params.place : START_PLACE;
+        // a ?place= that doesn't open leaves play at the title, with the plain message and Try again
+        await enterOrSay(at);
+    }
+    startView.update();
     menu.update();
+    // every sound, read behind the title in play order (BUILD-LIST 1.15): taps, beds, steps, the rest, then the plain voice
+    for (const url of [...playOrder(), ...Object.values(SCREEN_CLIPS)]) void sound.prefetch(url);
     stage.cover.lift();
     await stage.frames.waitFrames(2);
     hooks.ready = true;

@@ -4,10 +4,16 @@
  "frame": "metres, glTF axes (+Y up); the origin is anchor.roost (the built M1 roost corner's frame); +X east, +Z south",
  "files": {
   "haven-greybox.glb": {
-   "bytes": 4263748,
-   "sha256": "20daf1e0250c40bef687ba9dda73e2828eb989ed4e1f7a9e8832a7dace02595b",
-   "parts": 671,
+   "bytes": 4258084,
+   "sha256": "140e2b69442e609af310a720687564c6d30a4c1f819dd168e3a521700ec623d5",
+   "parts": 669,
    "collision_nodes": 380
+  },
+  "haven-runtime.glb": {
+   "bytes": 44532,
+   "sha256": "8b9d274402a56cd7c8816c79293b27f631459db70239c3d64b6834f31b702cc9",
+   "parts": 1,
+   "collision_nodes": 0
   },
   "ferry-greybox.glb": {
    "bytes": 257060,
@@ -17,22 +23,17 @@
   }
  },
  "built_pieces": {
-  "aw-bakery": {
-   "version": "2.1.0",
-   "sha256": "f6087dec1a66453d381ac4713ddb5ecb05a71572f07f4ca87827f67f5cd1da99",
-   "drawn": {
-    "place": "place.bakery",
-    "open": {
-     "node": "bakery.door",
-     "deg": 88
-    },
-    "high": "library/aw-bakery/aw-bakery.glb",
-    "low": "library/aw-bakery/aw-bakery-low.glb"
-   }
-  },
   "aw-barrel": {
    "version": "1.0.0",
-   "sha256": "fae7554cea10079fc356da119009132f8afda48943661d8e2d1bde7d646e2664"
+   "sha256": "fae7554cea10079fc356da119009132f8afda48943661d8e2d1bde7d646e2664",
+   "drawn": {
+    "place": "place.barrel",
+    "lane": "barrel",
+    "replaces": [],
+    "replacedGrey": 0,
+    "high": "library/aw-barrel/barrel.glb",
+    "low": null
+   }
   },
   "aw-chalk-board": {
    "version": "1.0.0",
@@ -49,6 +50,502 @@
   "aw-trellis": {
    "version": "1.0.0",
    "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09"
+  },
+  "aw-haven-island-v25": {
+   "version": "40.3.0",
+   "sha256": "90d7538c9a05d5398a3d871ed73ea54c3bce760307a26efe87c1fa4c2e47ba5f",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "island",
+    "replaces": [
+     "haven.",
+     "grass.long"
+    ],
+    "replacedGrey": 4,
+    "high": "library/aw-haven-island-v25/island-v40.glb",
+    "low": "library/aw-haven-island-v25/island-v40-low.glb"
+   }
+  },
+  "aw-haven-way-in": {
+   "version": "25.2.0",
+   "sha256": "5c25bfee9b7f2c17b8df29548e3c1dc4940bef23278238a646576e58df5683ac",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "way-in",
+    "replaces": [
+     "way.",
+     "dock.",
+     "roost.",
+     "roost-frame.",
+     "chalk-board.",
+     "trellis"
+    ],
+    "replacedGrey": 66,
+    "high": "library/aw-haven-way-in/way-in-high.glb",
+    "low": "library/aw-haven-way-in/way-in-low.glb"
+   }
+  },
+  "aw-haven-bakery-v6": {
+   "version": "8.0.0",
+   "sha256": "1146b4c1c52962c395ed329e42ba5ceb33af3c4c6945d2889960612d2e9677a5",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "bakery",
+    "replaces": [
+     "bakery."
+    ],
+    "open": {
+     "node": "bakery.door",
+     "deg": 88
+    },
+    "replacedGrey": 51,
+    "high": "library/aw-haven-bakery-v6/bakery-v33.glb",
+    "low": "library/aw-haven-bakery-v6/bakery-v33-low.glb"
+   }
+  },
+  "aw-haven-square-v16": {
+   "version": "38.0.0",
+   "sha256": "8655409c437b56a52d0609f85e533715cb1f18739966c4d368dc60f464a28378",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "square",
+    "replaces": [
+     "square."
+    ],
+    "replacedGrey": 52,
+    "high": "library/aw-haven-square-v16/square-v38.glb",
+    "low": "library/aw-haven-square-v16/square-v38-low.glb"
+   }
+  },
+  "aw-haven-houses-v19": {
+   "version": "24.0.0",
+   "sha256": "37e2c837df94a42f092bac34bb6a898e1d2231f90564cdb81a51216d6b50d496",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "houses",
+    "replaces": [
+     "house."
+    ],
+    "replacedGrey": 149,
+    "high": "library/aw-haven-houses-v19/houses-v24.glb",
+    "low": "library/aw-haven-houses-v19/houses-v24-low.glb"
+   }
+  },
+  "aw-haven-clock-tower": {
+   "version": "23.0.0",
+   "sha256": "6b69d5e61c1fb8c2deecc478fea47f7229eb8a301894b75b5403af1c1310d611",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "clock-tower",
+    "replaces": [
+     "tower."
+    ],
+    "replacedGrey": 38,
+    "high": "library/aw-haven-clock-tower/clock-tower-v23-high.glb",
+    "low": "library/aw-haven-clock-tower/clock-tower-v23-low.glb"
+   }
+  },
+  "aw-haven-map-room": {
+   "version": "15.0.0",
+   "sha256": "290bce542d31cdaf0e1f87ce49b488b3bc4c76c0e443b4a5897f95a426c8a397",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "map-room",
+    "replaces": [
+     "maproom."
+    ],
+    "replacedGrey": 7,
+    "high": "library/aw-haven-map-room/map-room-game-v15.glb",
+    "low": "library/aw-haven-map-room/map-room-v15-low.glb"
+   }
+  },
+  "aw-haven-windmill-v2": {
+   "version": "32.0.0",
+   "sha256": "3a96ac06cce5657ea7decef1e01626f91ef5b52fbb34f121b5aa7780124139a5",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "windmill",
+    "replaces": [
+     "mill."
+    ],
+    "replacedGrey": 32,
+    "high": "library/aw-haven-windmill-v2/windmill-v32.glb",
+    "low": "library/aw-haven-windmill-v2/windmill-v32-low.glb"
+   }
+  },
+  "aw-haven-water-v10": {
+   "version": "10.0.3",
+   "sha256": "d8cab5043c43cfa5d08a40c1febdc7ea644f45d6f2370f000930d4f1cec95926",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "water",
+    "replaces": [
+     "water."
+    ],
+    "replacedGrey": 169,
+    "high": "library/aw-haven-water-v10/water-v10.glb",
+    "low": "library/aw-haven-water-v10/water-v10-low.glb"
+   }
+  },
+  "aw-haven-plants": {
+   "version": "34.0.0",
+   "sha256": "f5ca7665015a86176c664e246b5dc061b95cdab78e9553a4477cd96dde442a33",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "plants",
+    "replaces": [
+     "tree.",
+     "orchard."
+    ],
+    "replacedGrey": 56,
+    "high": "library/aw-haven-plants/plants-game-web-v34.glb",
+    "low": "library/aw-haven-plants/plants-game-web-low-v34.glb"
+   }
+  },
+  "aw-haven-spring-tree": {
+   "version": "4.0.0",
+   "sha256": "b57a0b9dc3906a3f4563ac20ce12c05ce090ce1e4f92e35cdb95922f414c2f44",
+   "drawn": {
+    "place": "anchor.roost",
+    "lane": "spring-tree",
+    "replaces": [],
+    "replacedGrey": 0,
+    "high": "library/aw-haven-spring-tree/spring-tree-game-v4.glb",
+    "low": null
+   }
+  }
+ },
+ "built_world": {
+  "source": "Island v25 layout-changes.json and island-guide.json in the roost world frame",
+  "bounds": {
+   "x": [
+    -127,
+    34.4
+   ],
+   "z": [
+    -104.2,
+    72
+   ]
+  },
+  "spring": [
+   -83.9,
+   19.33,
+   -76.2
+  ],
+  "river": {
+   "hill_reach": [
+    [
+     -78.2,
+     -75
+    ],
+    [
+     -77.2,
+     -75.04
+    ],
+    [
+     -76.2,
+     -75.05
+    ],
+    [
+     -75.22,
+     -74.9
+    ],
+    [
+     -74.3,
+     -74.5
+    ],
+    [
+     -73.45,
+     -73.99
+    ],
+    [
+     -72.59,
+     -73.48
+    ],
+    [
+     -71.68,
+     -73.07
+    ],
+    [
+     -70.75,
+     -72.71
+    ],
+    [
+     -69.78,
+     -72.44
+    ],
+    [
+     -68.79,
+     -72.4
+    ],
+    [
+     -67.85,
+     -72.74
+    ],
+    [
+     -67,
+     -73.25
+    ],
+    [
+     -66.14,
+     -73.76
+    ],
+    [
+     -65.21,
+     -74.13
+    ],
+    [
+     -64.26,
+     -74.42
+    ],
+    [
+     -63.28,
+     -74.62
+    ],
+    [
+     -62.28,
+     -74.61
+    ],
+    [
+     -61.33,
+     -74.31
+    ],
+    [
+     -60.46,
+     -73.83
+    ],
+    [
+     -59.64,
+     -73.26
+    ],
+    [
+     -58.84,
+     -72.67
+    ],
+    [
+     -58.12,
+     -71.97
+    ],
+    [
+     -57.45,
+     -71.23
+    ],
+    [
+     -56.7,
+     -70.57
+    ],
+    [
+     -55.77,
+     -70.25
+    ],
+    [
+     -54.77,
+     -70.24
+    ],
+    [
+     -53.78,
+     -70.27
+    ],
+    [
+     -52.81,
+     -70.06
+    ],
+    [
+     -51.93,
+     -69.59
+    ],
+    [
+     -51.08,
+     -69.06
+    ],
+    [
+     -50.18,
+     -68.63
+    ],
+    [
+     -49.23,
+     -68.33
+    ],
+    [
+     -48.31,
+     -67.95
+    ],
+    [
+     -47.49,
+     -67.38
+    ],
+    [
+     -46.75,
+     -66.71
+    ]
+   ],
+   "meadow_reach": [
+    [
+     -46.2,
+     -66.2
+    ],
+    [
+     -45.38,
+     -65.63
+    ],
+    [
+     -44.55,
+     -65.07
+    ],
+    [
+     -43.67,
+     -64.59
+    ],
+    [
+     -42.69,
+     -64.4
+    ],
+    [
+     -41.71,
+     -64.57
+    ],
+    [
+     -40.79,
+     -64.97
+    ],
+    [
+     -39.94,
+     -65.5
+    ],
+    [
+     -39.2,
+     -66.16
+    ],
+    [
+     -38.57,
+     -66.94
+    ],
+    [
+     -37.98,
+     -67.76
+    ],
+    [
+     -37.35,
+     -68.54
+    ],
+    [
+     -36.67,
+     -69.27
+    ],
+    [
+     -35.97,
+     -69.98
+    ],
+    [
+     -35.24,
+     -70.67
+    ],
+    [
+     -34.48,
+     -71.32
+    ],
+    [
+     -33.66,
+     -71.9
+    ],
+    [
+     -32.82,
+     -72.44
+    ],
+    [
+     -31.96,
+     -72.96
+    ],
+    [
+     -31.1,
+     -73.48
+    ],
+    [
+     -30.24,
+     -74
+    ]
+   ],
+   "width_m": "4.5 to 5 on the hill, 5.4 to 7 across the meadow, 6.2 at the lip",
+   "note": "from the pool's east lip down the hill's east flank in nine falls (0.8 to 3.2 m) with a short pool on each ledge, into the foot pool; then across the flat (a ford, a pool, two low ledges) to the rim. Beds, water levels and widths: island-guide.json water"
+  },
+  "fall": {
+   "rim": [
+    -29.81,
+    -0.451,
+    -74.261
+   ],
+   "dir": [
+    0.8558,
+    -0.5174
+   ],
+   "half_width": 3.1
+  },
+  "spring_tree": [
+   -86.25,
+   20.277771,
+   -79.75
+  ],
+  "pier_shelves": [
+   {
+    "x": [
+     25,
+     26.9
+    ],
+    "z": [
+     11.9,
+     15.2
+    ],
+    "y": -0.63
+   },
+   {
+    "x": [
+     26.9,
+     28.8
+    ],
+    "z": [
+     11.9,
+     15.2
+    ],
+    "y": -2.23
+   },
+   {
+    "x": [
+     28.8,
+     30.9
+    ],
+    "z": [
+     11.9,
+     15.2
+    ],
+    "y": -3.58
+   }
+  ],
+  "collision": {
+   "file": "haven-collision.bin",
+   "sha256": "05d6fd0896a2ccb2f99744918ac3f0940da36144b583a689b018af42601d9c06",
+   "bytes": 14432052,
+   "islandTiers": {
+    "high": {
+     "file": "haven-island-collision-high.bin",
+     "sha256": "a063e52938e037e2aa1c138a7fc56b829baf97c9ce7148f6467806b79ee63a59",
+     "bytes": 5498352,
+     "scatterHeights": {
+      "file": "haven-plant-heights-high.bin",
+      "sha256": "6e730021e73ef4f7e9b7795da8dfc5ef352a57e99de72098ec4290f0df5d6b05",
+      "bytes": 114310
+     }
+    },
+    "low": {
+     "file": "haven-island-collision-low.bin",
+     "sha256": "4aa254812b75c047bdec30aa805b7feefa6f023bee2e3623e91ff3fd1a7f67a4",
+     "bytes": 3595680,
+     "scatterHeights": {
+      "file": "haven-plant-heights-low.bin",
+      "sha256": "e10e49b02f2de21569dbc9abf8f0e17072a405fc5a56d943a15b0def4bb5eae2",
+      "bytes": 114310
+     }
+    }
+   }
   }
  },
  "sizes": {
@@ -279,8 +776,8 @@
     "x1": 22,
     "y": 0,
     "gap": [
-     19.6,
-     20.4
+     19.3,
+     20.7
     ],
     "rail": 12
    },
@@ -1362,7 +1859,7 @@
   "way.bank-foot": {
    "pos": [
     5.5673,
-    0,
+    -0.002,
     13
    ],
    "yaw": -90,
@@ -1375,7 +1872,7 @@
   "roost.front": {
    "pos": [
     0,
-    0,
+    0.0122,
     1.8
    ],
    "yaw": 180,
@@ -1388,7 +1885,7 @@
   "roost.plaza": {
    "pos": [
     -2.5,
-    0,
+    0.0122,
     3.4
    ],
    "yaw": 180,
@@ -1401,7 +1898,7 @@
   "roost.rafi": {
    "pos": [
     2.6,
-    0,
+    0.0122,
     0.6
    ],
    "yaw": 180,
@@ -1413,7 +1910,7 @@
   "roost.chalk-board": {
    "pos": [
     3.34,
-    0,
+    0.0122,
     1.17
    ],
    "yaw": 165,
@@ -1426,7 +1923,7 @@
   "grass.gearling-07": {
    "pos": [
     -2.5,
-    0,
+    0.0547,
     -17.5
    ],
    "yaw": 0,
@@ -1439,7 +1936,7 @@
   "grass.gearling-08": {
    "pos": [
     1.5,
-    0,
+    0.0547,
     -17
    ],
    "yaw": 0,
@@ -1452,7 +1949,7 @@
   "grass.gearling-09": {
    "pos": [
     2,
-    0,
+    0.0547,
     -21
    ],
    "yaw": 0,
@@ -1465,7 +1962,7 @@
   "grass.gearling-10": {
    "pos": [
     -1.5,
-    0,
+    0.0547,
     -21.5
    ],
    "yaw": 0,
@@ -1478,7 +1975,7 @@
   "grass.far-side": {
    "pos": [
     0,
-    0,
+    0.0547,
     -27
    ],
    "yaw": 180,
@@ -1516,9 +2013,9 @@
   },
   "bakery.inside": {
    "pos": [
-    -22.8,
+    -22.84,
     0.15,
-    0.3
+    0.35
    ],
    "yaw": -90,
    "frame": "world",
@@ -1529,7 +2026,7 @@
   },
   "bakery.oven-front": {
    "pos": [
-    -24,
+    -26.8,
     0.15,
     2.6
    ],
@@ -1609,7 +2106,7 @@
    "pos": [
     -19.6,
     0.03,
-    3
+    3.95
    ],
    "yaw": 90,
    "frame": "world",
@@ -1621,7 +2118,7 @@
    "pos": [
     -18.2,
     0.03,
-    3
+    3.95
    ],
    "yaw": -90,
    "frame": "world",
@@ -1633,7 +2130,7 @@
   "gate.south": {
    "pos": [
     0,
-    0,
+    -0.0164,
     20.3
    ],
    "yaw": 0,
@@ -1646,7 +2143,7 @@
   "gate.west": {
    "pos": [
     -38.3,
-    0,
+    -0.0164,
     9.5
    ],
    "yaw": -90,
@@ -1775,7 +2272,7 @@
   "house.03.door": {
    "pos": [
     -45.5,
-    0,
+    0.016,
     -4.8
    ],
    "yaw": 180,
@@ -1788,7 +2285,7 @@
   "house.04.door": {
    "pos": [
     -41.3,
-    0,
+    0.0139,
     -20
    ],
    "yaw": 270,
@@ -1866,7 +2363,7 @@
   "house.10.door": {
    "pos": [
     -24,
-    0,
+    0.0279,
     39.8
    ],
    "yaw": 360,
@@ -1905,7 +2402,7 @@
   "house.13.door": {
    "pos": [
     -102.3,
-    0,
+    -0.0045,
     22
    ],
    "yaw": 270,
@@ -1918,7 +2415,7 @@
   "house.14.door": {
    "pos": [
     -94.0302,
-    0,
+    -0.0045,
     43.9698
    ],
    "yaw": 225,
@@ -1944,7 +2441,7 @@
   "house.16.door": {
    "pos": [
     -57,
-    0,
+    0.0115,
     47.3
    ],
    "yaw": 360,
@@ -1970,7 +2467,7 @@
   "house.18.door": {
    "pos": [
     -22.2,
-    0,
+    -0.0045,
     29
    ],
    "yaw": 90,
@@ -2047,9 +2544,9 @@
   },
   "hill.path": {
    "pos": [
-    -73,
-    5.7778,
-    -30
+    -73.2,
+    5.7546,
+    -29.6
    ],
    "yaw": -45,
    "frame": "world",
@@ -2099,7 +2596,7 @@
   "mill.wheel-view": {
    "pos": [
     -77.5,
-    11.9045,
+    11.9609,
     -44
    ],
    "yaw": -90,
@@ -2112,7 +2609,7 @@
   "mill.spring-view": {
    "pos": [
     -85,
-    11.9998,
+    12,
     -56.5
    ],
    "yaw": 90,
@@ -2124,34 +2621,34 @@
   },
   "water.channel-side": {
    "pos": [
-    -52.4767,
-    0.2922,
-    -55.2172
+    -41,
+    0.0664,
+    -60
    ],
-   "yaw": 0,
+   "yaw": 180,
    "frame": "world",
    "moves": [
     "walk"
    ],
-   "what": "beside the channel"
+   "what": "on the south bank, looking across the meadow reach"
   },
   "water.fall-rim": {
    "pos": [
-    -34.8871,
-    0,
-    -64.3048
+    -31,
+    0.0469,
+    -69
    ],
-   "yaw": 0,
+   "yaw": 167,
    "frame": "world",
    "moves": [
     "walk"
    ],
-   "what": "near the rim where the water falls over"
+   "what": "on the bank above the waterfall lip"
   },
   "bridge.footing-front": {
    "pos": [
     -112.6,
-    0,
+    0.0547,
     1.6
    ],
    "yaw": -90,
@@ -2164,7 +2661,7 @@
   "orchard": {
    "pos": [
     9,
-    0,
+    0.0547,
     30.2
    ],
    "yaw": 0,
@@ -2177,7 +2674,7 @@
   "old-tree": {
    "pos": [
     17.5,
-    -1.9046,
+    -1.8477,
     -27
    ],
    "yaw": 90,
@@ -2185,7 +2682,7 @@
    "moves": [
     "walk"
    ],
-   "what": "under the old tree at the rim"
+   "what": "by the bench at the rim"
   }
  },
  "places": {
@@ -2619,18 +3116,6 @@
     -114.8,
     0.7,
     3.2
-   ]
-  },
-  "islet": {
-   "lo": [
-    36,
-    -22,
-    -28
-   ],
-   "hi": [
-    44,
-    -11.5,
-    -20
    ]
   }
  }

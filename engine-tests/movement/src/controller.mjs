@@ -2,7 +2,7 @@
 // sweeps, contacts and rays, and runs one fixed physics step at a time on the game clock.
 //
 // Modes: 'ground' (walk and run, step up, slopes, edges), 'air' (jumps, drops, sliding off steep ground),
-// 'mantle' (climbing onto a ledge by walking into it), 'climb' (the trellis), 'push' (the barrel).
+// 'mantle' (pulling up on action), 'climb' (the trellis), 'push' (the barrel).
 // Ride frames: the child keeps the frame it stands on (the ferry's deck) and is carried by its whole move each
 // step before it walks, so a sailing, turning, heaving deck never slides it off. Its velocity is kept relative
 // to that frame.
@@ -16,7 +16,7 @@ import {
 } from './math.mjs';
 import { WORLD_FRAME } from './frames.mjs';
 
-export const CHAR_MASK = G.STATIC | G.FERRY | G.BARREL | G.TRELLIS | G.DOCK | G.THIN;
+export const CHAR_MASK = G.STATIC | G.FERRY | G.BARREL | G.TRELLIS | G.DOCK | G.THIN | G.WALK_ONLY;
 
 export const DEFAULTS = {
     radius: 0.28,            // 0.56 m wide: M1's bakery check
@@ -54,6 +54,7 @@ export const DEFAULTS = {
 };
 
 const UP = [0, 1, 0];
+const CONTACT_TOLERANCE = 0.0002;
 
 export class Controller {
     constructor(world, opts = {}) {
@@ -79,8 +80,10 @@ export class Controller {
         this.camOff = 0; this.camVel = 0;    // the same for the camera, slower
         this.events = [];
         this.depth = 0;
+        this.descent = null;                 // action taken, still walking to the top rung
         this.task = null;                     // mantle, climb or push in progress
         this.blockedBy = null;
+        this.stepWall = null;
         this.local = [0, 0, 0]; this.prevLocal = [0, 0, 0];
         this.localYaw = 0; this.prevLocalYaw = 0;
         this.lastMove = 0;
@@ -99,6 +102,9 @@ export class Controller {
 
     place(feet, yaw = this.yaw, frameId = null) {
         this.pos = feet.slice();
+        this.armUntil = 0;
+        this.descent = null;
+        this.stepWall = null;
         this.yaw = yaw;
         this.vel = [0, 0, 0];
         this.task = null;
@@ -121,8 +127,23 @@ export class Controller {
     // ---------------------------------------------------------------- queries
     sweep(fromC, toC, r = this.r, mask = this.mask) { return this.w.sweepCapsule(fromC, toC, r, this.h, mask); }
 
+    // Check both jambs at the depth where the hand would touch. At an entrance
+    // the child's centre can still be outside the doorway. During a wall slide
+    // the remaining travel gives the direction through the opening.
+    narrowGap(centre, contact, travel, up, mask) {
+        const forward = normH(travel), across = norm(cross(up, forward));
+        const depth = Math.max(0, dot(sub(contact, centre), forward)) + 2 * this.o.skin;
+        const at = add(centre, mul(forward, depth));
+        // Both contacts reserve a skin of clearance for the slide.
+        const width = 2 * (this.o.runningArms.radius + this.o.skin);
+        const left = this.w.ray(at, add(at, mul(across, width)), mask);
+        if (!left.hit) return false;
+        const right = this.w.ray(at, sub(at, mul(across, width)), mask);
+        return right.hit && left.fraction + right.fraction <= 1 && dot(left.normal, right.normal) < -0.5;
+    }
+
     /** Moves the capsule's centre by disp, sliding along what it meets. Returns the new centre and the hits. */
-    slide(c, disp, horizontalOnly, mask = this.mask, r = this.r, U = [0, 1, 0]) {
+    slide(c, disp, horizontalOnly, mask = this.mask, r = this.r, U = [0, 1, 0], armY = null) {
         const flatten = (n) => { const d = dot(n, U); const p = sub(n, mul(U, d)); return len(p) > 1e-9 ? norm(p) : [0, 0, 0]; };
         let pos = c.slice();
         let rem = disp.slice();
@@ -132,7 +153,17 @@ export class Controller {
             const L = len(rem);
             if (L < 1e-7) break;
             const to = add(pos, rem);
-            const hit = this.sweep(pos, to, r, mask);
+            let hit = this.sweep(pos, to, r, mask);
+            if (armY !== null) {
+                // Sweep the running hands at their actual height. The main capsule can
+                // be a step higher to test a sill, which must not lift this lateral probe.
+                const hands = [pos[0], armY, pos[2]];
+                const arm = this.w.sweepSphere(hands, [to[0], armY, to[2]], this.o.runningArms.radius, mask);
+                if (arm.hit && Math.abs(arm.normal[1]) < 0.5 && (!hit.hit || arm.fraction < hit.fraction) &&
+                    !this.narrowGap(hands, arm.point, rem, U, mask)) {
+                    hit = { ...arm, armY };
+                }
+            }
             if (!hit.hit) { pos = to; break; }
             const travel = Math.max(0, hit.fraction * L - this.o.skin);
             pos = add(pos, mul(rem, travel / L));
@@ -150,6 +181,9 @@ export class Controller {
                 if (horizontalOnly) rem = sub(rem, mul(U, dot(rem, U)));
             }
             first = first ?? n;
+            // A short accelerating step can start inside the clearance margin.
+            // Pushing it back out on every blocked tick causes a 2 mm bounce.
+            if (horizontalOnly && L <= 3 * this.o.skin && travel === 0 && len(rem) < 1e-6) break;
             // keep a hair's clearance along the surface's normal
             pos = add(pos, mul(n, this.o.skin * 0.5));
         }
@@ -188,9 +222,9 @@ export class Controller {
 
     /** Walkable floor right under the capsule's axis, within 3 cm, while a steep face holds it off it by a hair
      * (the foot of a steep ramp): it stands there rather than flickering between standing and falling. */
-    floorUnder() {
+    floorUnder(reach = 0.03) {
         const f = this.pos, U = this.upDir();
-        const ray = this.w.ray(add(f, mul(U, 0.02)), add(f, mul(U, -0.03)), this.mask);
+        const ray = this.w.ray(add(f, mul(U, 0.02)), add(f, mul(U, -reach)), this.mask);
         if (ray.hit && this.tiltHere(ray.normal) <= this.o.maxSlope + 0.5) return ray;
         return null;
     }
@@ -202,7 +236,7 @@ export class Controller {
             const c = this.centre;
             const cs = this.w.contacts(c, r, this.h, mask);
             let deepest = null;
-            for (const k of cs) if (k.depth > 0.0002 && (!deepest || k.depth > deepest.depth)) deepest = k;
+            for (const k of cs) if (k.depth > CONTACT_TOLERANCE && (!deepest || k.depth > deepest.depth)) deepest = k;
             if (!deepest) break;
             worst = Math.max(worst, deepest.depth);
             this.pos = add(this.pos, mul(deepest.normal, deepest.depth + this.o.skin * 0.5));
@@ -213,7 +247,7 @@ export class Controller {
     // ---------------------------------------------------------------- the step
     /**
      * One physics step. input: { wish: [x, z] (m/s, relative to the ride frame, world axes), yaw (deg) or null,
-     * jump (pressed this step), climb (-1, 0, 1 on the trellis), release (let go of a push or climb) }.
+     * jump and action (pressed this step), climb (-1, 0, 1 on the trellis), release (let go of a push or climb) }.
      * The frames must already be at this step's poses.
      */
     step(dt, input = {}) {
@@ -234,12 +268,36 @@ export class Controller {
         this.depenetrate(this.task?.kind === 'climb' ? this.o.climbRadius : this.r, this.task?.mask ?? this.mask);
         if (input.jump) this.pressedAt = this.t;
         const before = this.pos.slice();
+        const wasTask = !!this.task;
+        this.liningUp = false;
+        if (this.task || this.mode !== 'ground') this.descent = null;
         if (this.task) this.stepTask(dt, input);
         else if (this.mode === 'ground') this.stepGround(dt, input, wish);
         else this.stepAir(dt, input, wish);
-        // keep what was measured for the checks
+        // Measure every solid, including the barrel during its coordinated push.
+        // A slide mask omits the moving barrel; the finished pose must still clear it.
         const r = this.task?.kind === 'climb' ? this.task.r ?? this.o.climbRadius : this.r;
-        this.depth = this.w.depth(this.centre, r, this.h, this.task?.mask ?? this.mask);
+        this.depth = this.w.depth(this.centre, r, this.h, this.mask);
+        // At an acute bank or wall seam, projecting out of one face can push the
+        // capsule back into its neighbour. Keep the reachable part of the step.
+        if (this.depth > CONTACT_TOLERANCE && !wasTask && !this.task &&
+            this.w.depth(this.centreAt(before), r, this.h, this.mask) <= CONTACT_TOLERANCE) {
+            const attempted = this.pos;
+            const contacts = this.w.contacts(this.centre, r, this.h, this.mask);
+            let clear = 0, blocked = 1;
+            for (let i = 0; i < 12; i++) {
+                const t = (clear + blocked) / 2;
+                const point = this.centreAt(lerp(before, attempted, t));
+                if (this.w.depth(point, r, this.h, this.mask) <= CONTACT_TOLERANCE) clear = t;
+                else blocked = t;
+            }
+            this.pos = lerp(before, attempted, clear);
+            this.depth = this.w.depth(this.centre, r, this.h, this.mask);
+            for (const contact of contacts) {
+                const inward = dot(this.vel, contact.normal);
+                if (contact.depth > 0 && inward < 0) this.vel = sub(this.vel, mul(contact.normal, inward));
+            }
+        }
         this.lastMove = len(sub(this.pos, before));
         this.prevLocal = this.local;
         this.local = toLocal(this.frame.pose, this.pos);
@@ -304,6 +362,7 @@ export class Controller {
     }
 
     jump(why) {
+        this.stepWall = null;
         this.vel[1] = Math.sqrt(2 * this.o.gravity * this.o.jumpHeight);
         this.mode = 'air';
         this.grounded = false;
@@ -317,15 +376,78 @@ export class Controller {
     /** A point's height up the frame we stand on. */
     upOf(p) { return this.frame === WORLD_FRAME ? p[1] : toLocal(this.frame.pose, p)[1]; }
 
+    // A rounded foot may meet the low front of a kerb before reaching its
+    // bevel. Measure the bevel from the floor the child was standing on.
+    raisedLip(hit, feet, move, U) {
+        const o = this.o;
+        const inward = norm(sub(mul(U, dot(hit.normal, U)), hit.normal));
+        if (dot(move, inward) <= 0) return null;
+        const floor = this.floorUnder(o.stepUp + 0.01);
+        if (!floor) return null;
+        const upTo = (p, height) => add(p, mul(U, height - this.upOf(p)));
+        // The centre ray can see the streambed while the round foot is still on a stone.
+        const floorY = this.upOf(floor.point);
+        const base = floor.id === this.groundId ? floorY : Math.max(floorY, this.upOf(feet) - o.skin);
+        const ankle = upTo(feet, base + 0.07);
+        const front = this.w.sweepSphere(ankle, add(ankle, mul(inward, this.r + len(move) + 0.06)), 0.04, this.mask);
+        // A continuous hill has no vertical face at ankle height.
+        if (!front.hit || front.id !== hit.id || Math.abs(dot(front.normal, U)) >= 0.4) return null;
+        const level = upTo(hit.point, base + o.stepUp + 0.003);
+        const bevel = this.w.ray(level, add(level, mul(inward, this.r)), this.mask);
+        if (!bevel.hit || bevel.id !== hit.id || this.tiltHere(bevel.normal) > o.maxSlope + 0.5) return null;
+        const normal = norm(sub(bevel.normal, mul(U, dot(bevel.normal, U))));
+        const check = sub(sub(bevel.point, mul(normal, 0.06)), feet);
+        return { id: hit.id, pos: feet, normal, check, checkedAt: this.t };
+    }
+
+    // Hold the measured face while the rounded foot brushes its edge. Lateral
+    // travel rechecks the high cap, so a shortened or tapering kerb lets go.
+    slideAlongLip(move, U) {
+        const wall = this.stepWall;
+        if (!wall) return move;
+        const delta = sub(this.pos, wall.pos), into = dot(move, wall.normal);
+        if (into < 0 && Math.abs(dot(delta, wall.normal)) <= 0.06 &&
+            Math.abs(this.upOf(this.pos) - this.upOf(wall.pos)) <= 0.08) {
+            if (len(delta) <= this.r / 2 && this.t - wall.checkedAt < 0.20) return sub(move, mul(wall.normal, into));
+            const sample = add(this.pos, wall.check);
+            const top = this.w.sweepSphere(add(sample, mul(U, 0.23)), add(sample, mul(U, 0.028)), 0.03, this.mask);
+            if (top.hit && top.id === wall.id) {
+                wall.pos = this.pos.slice();
+                wall.checkedAt = this.t;
+                return sub(move, mul(wall.normal, into));
+            }
+        }
+        this.stepWall = null;
+        return move;
+    }
+
     stepGround(dt, input, wish) {
         const o = this.o;
-        if (input.jump) { this.jump('pressed'); this.stepAir(dt, input, wish, true); return; }
-        const atTop = this.roofTrellis(wish);
-        if (atTop) {
-            // lined up on the trellis's middle at its top: over the edge and down. Not yet: walk there first, the way
-            // a child lines up at the top of a ladder, so going over the edge the body never swings through a rail
-            if (atTop.lined) { this.startClimbDown(atTop.tr, atTop.spot); return; }
-            const lu = this.lineUpWish(atTop, wish, dt);
+        if (input.jump) { this.descent = null; this.jump('pressed'); this.stepAir(dt, input, wish, true); return; }
+        // A press applies only to the pose the player saw. No buffering or repeating at the next obstacle.
+        if (input.action) {
+            this.findAction()?.start();
+            if (this.task) return;
+        }
+        // Keep the ordinary walk to the top rung. Without a press, stop there
+        // and never continue lining up once the player lets go of the stick.
+        const descent = this.descent;
+        const speed = Math.hypot(...wish);
+        const atTop = descent ? this.roofTrellis(descent.tr.face) :
+            speed >= 0.05 ? this.roofTrellis(normH([wish[0], 0, wish[1]])) : null;
+        if (descent && (atTop?.tr !== descent.tr || this.t > descent.until)) this.descent = null;
+        else if (atTop?.lined) {
+            if (descent) {
+                this.descent = null;
+                this.startClimbDown(descent.tr, atTop.spot);
+                return;
+            }
+            // A walk request also turns the child, even when the feet stop.
+            if (input.yaw == null) input = { ...input, yaw: headingOf(wish[0], wish[1]) };
+            wish = [0, 0];
+        } else if (atTop) {
+            this.liningUp = true;
+            const lu = this.lineUpWish(atTop, descent ? o.climb.lineUpSpeed : speed, dt);
             wish = lu.wish;
             input = { ...input, yaw: lu.yaw };
         }
@@ -340,16 +462,31 @@ export class Controller {
         let disp = [wish[0] * dt, 0, wish[1] * dt];
         const dl = len(disp);
         if (dl > 1e-9) { disp = sub(disp, mul(U, dot(disp, U))); const l2 = len(disp); if (l2 > 1e-9) disp = mul(disp, dl / l2); }
+        disp = this.slideAlongLip(disp, U);
         const c0 = this.centre;
         const before0 = this.pos.slice();
         const ground0 = this.upOf(before0) - o.skin;   // the feet float a skin above the ground
         // 1. up by a step
         const up = this.sweep(c0, along(c0, o.stepUp));
-        const lift = up.hit ? Math.max(0, up.fraction * o.stepUp - o.skin) : o.stepUp;
-        const c1 = along(c0, lift);
+        let lift = up.hit ? Math.max(0, up.fraction * o.stepUp - o.skin) : o.stepUp;
+        let c1 = along(c0, lift);
         // 2. forward, sliding along walls
-        const fwd = this.slide(c1, disp, true, this.mask, this.r, U);
-        // things met on the way: a ledge to climb, the trellis, the barrel
+        const arms = o.runningArms;
+        // The running arms still extend past the capsule during the stop blend.
+        if (arms && (input.runRequested || Math.hypot(...wish) > arms.walkSpeed)) this.armUntil = this.t + 0.15;
+        const armY = arms && this.t <= this.armUntil ? before0[1] + arms.height : null;
+        let fwd = this.slide(c1, disp, true, this.mask, this.r, U, armY);
+        // The speculative step-up can clip a shop sign while the child's head clears it.
+        // Take the full, unraised path only when the entire real capsule clears that sweep.
+        if (lift > 0 && fwd.hits.some(hit => hit.point[1] >= before0[1] + this.h - o.skin)) {
+            const flat = this.slide(c0, disp, true, this.mask, this.r, U, armY);
+            if (flat.hits.length === 0) {
+                fwd = flat;
+                c1 = c0;
+                lift = 0;
+            }
+        }
+        // Only the barrel responds to walking contact.
         if (this.trigger(fwd.hits, wish, dt)) return;
         // 3. down onto the ground
         const horiz = len(sub(fwd.pos, c1));
@@ -362,6 +499,15 @@ export class Controller {
             // never higher than a step: a rim (a hit on a corner) above a step, or a landing above a step plus
             // what a walkable slope adds, means the way is blocked (heights up the frame we stand on)
             const onCorner = this.tiltHere(dh.normal) > o.maxSlope + 0.5;
+            let flatMove = disp;
+            if (dl > 1e-7 && this.upOf(dh.point) > ground0 + o.skin * 2) {
+                const wall = this.raisedLip(dh, before0, disp, U);
+                if (wall && dot(disp, wall.normal) < 0) {
+                    this.stepWall = wall;
+                    flatMove = sub(disp, mul(wall.normal, dot(disp, wall.normal)));
+                    kind = 'steep';
+                }
+            }
             if (kind && kind !== 'steep') {
                 if (onCorner && this.upOf(dh.point) > ground0 + o.stepUp + 0.002) kind = 'steep';
                 if (!onCorner && this.upOf(this.feetOf(land)) - o.skin > ground0 + o.stepUp + 0.002 + horiz * Math.tan(o.maxSlope * DEG)) kind = 'steep';
@@ -372,9 +518,9 @@ export class Controller {
                 landed = true;
             } else {
                 // the step would put us on steep ground or too high: walk flat instead, the face as a wall
-                const flat = this.slide(c0, disp, true, this.mask, this.r, U);
+                const flat = this.slide(c0, flatMove, true, this.mask, this.r, U, armY);
                 if (this.trigger(flat.hits, wish, dt)) return;
-                const pd = o.skin * 3 + 0.02;
+                const pd = o.stepDown + o.skin;
                 const d2 = this.sweep(flat.pos, along(flat.pos, -pd));
                 this.pos = this.feetOf(flat.pos);
                 const k2 = this.classify(d2, flat.pos);
@@ -383,8 +529,18 @@ export class Controller {
                     this.land(d2, k2, dt);
                     landed = true;
                 } else {
-                    const under = this.floorUnder();
-                    if (under) { this.land(under, 'stable', dt); landed = true; }
+                    // A rounded foot can touch the bevel of a doorstep first. If a
+                    // walkable floor still supports the foot within one down-step,
+                    // stay on that contact and slide off its rim with the next stride.
+                    const under = this.floorUnder(pd);
+                    if (under && d2.hit && dot(d2.normal, U) > 0.05) {
+                        this.pos = this.feetOf(along(flat.pos, -(d2.fraction * pd - o.skin)));
+                        this.land(under, 'edge', dt);
+                        landed = true;
+                    } else if (under && this.upOf(this.pos) - this.upOf(under.point) <= 0.03) {
+                        this.land(under, 'stable', dt);
+                        landed = true;
+                    }
                 }
                 this.blockedBy = 'steep';
             }
@@ -447,7 +603,6 @@ export class Controller {
                 if (into < 0) { this.vel[0] -= nh[0] * into; this.vel[2] -= nh[2] * into; }
             }
         }
-        if (this.trigger(res.hits.filter((h) => Math.abs(h.normal[1]) < 0.35), wish, dt, true)) return;
         // ground under us?
         if (this.vel[1] <= 0) {
             const c = this.centre;
@@ -472,32 +627,61 @@ export class Controller {
     }
 
     // ---------------------------------------------------------------- what walking into things starts
-    trigger(hits, wish, dt, inAir = false) {
-        if (!hits.length || Math.hypot(wish[0], wish[1]) < 0.05) return false;
+    trigger(hits, wish, dt) {
+        if (!hits.length || Math.hypot(...wish) < 0.05) return false;
         const wdir = normH([wish[0], 0, wish[1]]);
         for (const hit of hits) {
-            const tag = this.w.tagOf(hit.id);
-            const nh = normH(hit.normal);
-            const headOn = -dot(wdir, nh);   // 1 when walking straight into it
-            if (tag === 'trellis' && !inAir) {
-                const tr = this.w.infoOf(hit.id).trellis;
-                if (this.startClimbUp(tr, wdir)) return true;
+            if (this.w.tagOf(hit.id) !== 'barrel') continue;
+            if (hit.armY !== undefined) {
+                // A sleeve brushing a barrel should slide past it.
+                const from = [this.pos[0], hit.armY, this.pos[2]];
+                const reach = this.o.runningArms.radius + Math.hypot(...wish) * dt + this.o.skin;
+                const ahead = this.w.ray(from, add(from, mul(wdir, reach)), this.mask);
+                if (!ahead.hit || ahead.id !== hit.id) continue;
             }
-            if (tag === 'barrel' && !inAir) {
-                const b = this.w.infoOf(hit.id).barrel;
-                if (this.startPush(b, wdir)) return true;
-            }
-            // a face met head on: maybe a ledge to climb onto (ledgeAt measures its top)
-            if (!inAir && lenH(hit.normal) > 0.5 && headOn > Math.cos(50 * DEG) && tag !== 'trellis' && tag !== 'barrel' && tag !== 'trellis-rail') {
-                if (this.startMantle(hit, wdir)) return true;
-            }
+            if (this.startPush(this.w.infoOf(hit.id).barrel, wdir)) return true;
         }
         return false;
     }
 
+    // The button and E use this same priority list. Each offer checks the current pose
+    // and returns a deferred start, so asking what to show never starts a move.
+    availableAction() { return this.findAction()?.kind ?? null; }
+
+    findAction() {
+        if (this.mode !== 'ground' || this.task || this.descent) return null;
+        const facing = dirOf(this.yaw);
+        // Reach just past the running hands, even at an angle. Lift the probe off
+        // the floor so a rolling deck or a seam cannot hide the face ahead.
+        const from = add(this.centre, mul(this.upDir(), 0.08));
+        const hit = this.sweep(from, add(from, mul(facing, 0.20)));
+        return this.ladderAction(hit, facing) ?? this.ledgeAction(hit, facing);
+    }
+
+    ladderAction(hit, facing) {
+        const down = this.roofTrellis(facing);
+        if (down) return { kind: 'climb', ladder: down.tr, descending: true, start: () => {
+            this.descent = { tr: down.tr, until: this.t + down.d / this.o.climb.lineUpSpeed + 0.5 };
+        } };
+        if (!hit.hit || this.w.tagOf(hit.id) !== 'trellis') return null;
+        const tr = this.w.infoOf(hit.id).trellis;
+        const local = toLocal(tr.pose, this.pos);
+        if (local[2] < 0.05 || Math.abs(local[0]) > 0.35 || Math.abs(local[1]) > this.o.stepUp ||
+            -dot(facing, tr.face) < Math.cos(45 * DEG)) return null;
+        return { kind: 'climb', ladder: tr, descending: false, start: () => this.startClimbUp(tr) };
+    }
+
+    ledgeAction(hit, facing) {
+        if (!hit.hit || lenH(hit.normal) <= 0.5 || -dot(facing, normH(hit.normal)) <= Math.cos(50 * DEG)) return null;
+        const tag = this.w.tagOf(hit.id);
+        if (tag === 'trellis' || tag === 'trellis-rail' || tag === 'barrel') return null;
+        const plan = this.ledgeAt(hit);
+        return plan ? { kind: 'mantle', point: [hit.point[0], plan.topY, hit.point[2]], start: () => this.startMantle(plan) } : null;
+    }
+
     // ---------------------------------------------------------------- ledges
     /** Is there a ledge to climb onto here? Returns its plan, or null with the reason in this.lastLedge. */
-    ledgeAt(hit, wdir) {
+    ledgeAt(hit) {
         const o = this.o;
         const feetY = this.pos[1];
         const into = mul(normH(hit.normal), -1);
@@ -537,9 +721,7 @@ export class Controller {
         return { height: hgt, topY: top.point[1], start: this.pos.slice(), end: endFeet, into };
     }
 
-    startMantle(hit, wdir) {
-        const plan = this.ledgeAt(hit, wdir);
-        if (!plan) return false;
+    startMantle(plan) {
         const F = this.frame;
         const dur = this.o.mantleTime(plan.height);
         this.task = {
@@ -556,13 +738,7 @@ export class Controller {
     }
 
     // ---------------------------------------------------------------- the trellis
-    startClimbUp(tr, wdir) {
-        // in front of it and facing it, within 45 degrees
-        const l = toLocal(tr.pose, this.pos);
-        if (l[2] < 0.05) return false;
-        const facing = -dot(wdir, tr.face);
-        if (facing < Math.cos(45 * DEG)) return false;
-        if (Math.abs(l[0]) > 0.35) return false;
+    startClimbUp(tr) {
         const c = this.o.climb;
         this.task = {
             kind: 'climb', tr, phase: 'on_bottom', t: 0, u: 0, r: this.o.climbRadius, loopT: 0,
@@ -578,7 +754,7 @@ export class Controller {
     startClimbDown(tr, spot = null) {
         const c = this.o.climb;
         this.task = {
-            kind: 'climb', tr, phase: 'on_top', t: 0, u: c.rise * c.loopsToTop, r: this.o.climbRadius, loopT: 0,
+            kind: 'climb', tr, phase: 'on_top', t: 0, u: tr.climbEnd ?? c.rise * c.loopsToTop, r: this.o.climbRadius, loopT: 0,
             from: spot ? [spot[0], this.pos[1], spot[2]] : this.pos.slice(), yaw: headingOf(-tr.face[0], -tr.face[2]),
         };
         this.mode = 'climb';
@@ -588,34 +764,29 @@ export class Controller {
     }
 
     /**
-     * On the roof near the trellis's top, walking toward the edge above it? Returns { tr, spot, d, lined }: spot is
+     * On the roof near the trellis's top, facing the edge above it? Returns { tr, spot, d, lined }: spot is
      * the trellis's middle at its top, where the climb up ends and the climb down starts; lined when the feet are
      * there (within climb.lineUp).
      */
-    roofTrellis(wish) {
-        const ws = Math.hypot(wish[0], wish[1]);
-        if (ws < 0.05 || this.mode !== 'ground') return null;
-        const info = this.w.infoOf(this.groundId);
-        const tr = info?.roofOf;
+    roofTrellis(facing) {
+        const tr = this.w.infoOf(this.groundId)?.roofOf;
         if (!tr) return null;
-        const wdir = normH([wish[0], 0, wish[1]]);
         const spot = toWorld(tr.pose, [0, tr.top, -this.o.climb.roofBack]);
         const d = Math.hypot(spot[0] - this.pos[0], spot[2] - this.pos[2]);
         if (d > 0.8) return null;
-        if (dot(wdir, tr.face) < Math.cos(50 * DEG)) return null;
+        if (dot(facing, tr.face) < Math.cos(50 * DEG)) return null;
         return { tr, spot, d, lined: d <= this.o.climb.lineUp };
     }
 
     /**
-     * The step that lines the child up at the trellis's top: straight toward the spot, no faster than a walk or
-     * than the child asked, arriving on it exactly. Facing the spot while it is ahead (toward the edge); when it is
+     * The step that lines the child up at the trellis's top: straight toward the spot, at walking speed, arriving on it exactly. Facing the spot while it is ahead (toward the edge); when it is
      * behind, still facing the edge, as a child steps back into place rather than turning round.
      */
-    lineUpWish(down, wish, dt) {
+    lineUpWish(down, speed, dt) {
         const to = [down.spot[0] - this.pos[0], down.spot[2] - this.pos[2]];
         const d = Math.hypot(to[0], to[1]);
         const dir = d > 1e-9 ? [to[0] / d, to[1] / d] : [down.tr.face[0], down.tr.face[2]];
-        const v = Math.min(Math.hypot(wish[0], wish[1]), this.o.climb.lineUpSpeed, d / dt);
+        const v = Math.min(speed, this.o.climb.lineUpSpeed, d / dt);
         const ahead = dir[0] * down.tr.face[0] + dir[1] * down.tr.face[2] >= 0;
         const yaw = ahead ? headingOf(dir[0], dir[1]) : headingOf(down.tr.face[0], down.tr.face[2]);
         return { wish: [dir[0] * v, dir[1] * v], yaw };
@@ -672,6 +843,7 @@ export class Controller {
         const c = this.o.climb;
         const tr = k.tr;
         const F = tr.pose;
+        const loopTop = tr.climbEnd ?? c.rise * c.loopsToTop;
         const hang = (u) => toWorld(F, [0, u, c.standoff]);
         const roof = toWorld(F, [0, tr.top + this.o.skin, -c.roofBack]);
         // the height the feet clear the top by going over it: tr.top is measured from the trellis's foot, so it is
@@ -691,17 +863,17 @@ export class Controller {
             // clip simply stops; the controller holds the body where it is)
             if (dir !== 0) {
                 const rate = c.rise / c.loop;
-                k.u = clamp(k.u + dir * rate * dt, 0, c.rise * c.loopsToTop);
+                k.u = clamp(k.u + dir * rate * dt, 0, loopTop);
                 k.moving = dir;
             } else k.moving = 0;
             this.pos = hang(k.u);
-            if (dir > 0 && k.u >= c.rise * c.loopsToTop - 1e-9) this.nextPhase('off_top');
+            if (dir > 0 && k.u >= loopTop - 1e-9) this.nextPhase('off_top');
             else if (dir < 0 && k.u <= 1e-9) this.nextPhase('off_bottom');
         } else if (k.phase === 'off_top') {
             // up at the loop's own speed, easing to the top, and over onto the roof; the move over begins before
             // the rise ends, so the body never stops between them (a stop reads as a hitch)
             const s = k.t / c.offTop;
-            const start = hang(c.rise * c.loopsToTop);
+            const start = hang(loopTop);
             const T1 = 0.62 * c.offTop, v0 = c.rise / c.loop;
             let y;
             if (s < 0.62) y = hermite(start[1], topY, T1 * v0, 0, s / 0.62);
@@ -713,7 +885,7 @@ export class Controller {
         } else if (k.phase === 'on_top') {
             // a little lift, back over the edge, then down to the top loop's spot, arriving at the loop's own speed
             const s = k.t / c.onTop;
-            const end = hang(c.rise * c.loopsToTop);
+            const end = hang(loopTop);
             const v0 = c.rise / c.loop, T3 = 0.65 * c.onTop;
             const h = smooth(s / 0.45);
             const from = k.from;
@@ -721,7 +893,7 @@ export class Controller {
             if (s < 0.35) y = from[1] + (topY - from[1]) * smooth(s / 0.12);
             else y = hermite(topY, end[1], 0, -T3 * v0, (s - 0.35) / 0.65);
             this.pos = [from[0] + (end[0] - from[0]) * h, y, from[2] + (end[2] - from[2]) * h];
-            if (done('on_top', c.onTop)) { k.u = c.rise * c.loopsToTop; this.nextPhase('down'); }
+            if (done('on_top', c.onTop)) { k.u = loopTop; this.nextPhase('down'); }
         } else if (k.phase === 'off_bottom') {
             const s = smooth(k.t / c.offBottom);
             const foot = toWorld(F, [0, this.o.skin, c.footBack]);
@@ -754,8 +926,15 @@ export class Controller {
         const wish = input.wish ?? [0, 0];
         const ws = Math.hypot(wish[0], wish[1]);
         const wdir = ws > 0.05 ? [wish[0] / ws, 0, wish[1] / ws] : null;
-        // the palm plane on the barrel's drawn surface, the way we push
-        const standoff = (dir) => o.pushPalm + b.radiusToward(dir);
+        // Aim the palms at the drawn wood. A wider hoop lower down can touch the
+        // capsule first, so sweep the entire body up to the intended hand position.
+        const standoff = (dir) => {
+            const palm = o.pushPalm + b.radiusToward(dir);
+            const outer = Math.max(palm, b.maxRadius + this.r + o.skin * 2);
+            const c = [b.pos[0], this.centre[1], b.pos[2]];
+            const hit = this.w.sweepCapsule(sub(c, mul(dir, outer)), sub(c, mul(dir, palm)), this.r, this.h, G.BARREL);
+            return hit.hit ? outer - (outer - palm) * hit.fraction : palm;
+        };
         // first the hands come onto the barrel: a quarter second to step into the push spot, nothing moves yet
         if (k.settle < 0.25) {
             k.from = k.from ?? this.pos.slice();

@@ -1,0 +1,66 @@
+{
+  "id": "flyer",
+  "what": "The Look C two-rotor flyer at rest: landed on its two skis, both rotors still.",
+  "size_m": {
+    "width": 0.772,
+    "height": 0.399,
+    "depth": 0.574
+  },
+  "tolerance": {
+    "relative": 0.01,
+    "absolute_m": 0.002
+  },
+  "pivot": "floor",
+  "pivot_note": "The root is on the floor midway between the two skis, under the middle of the cover and beneath the folded block. The cover's pointed tail reaches about 36 cm behind the root and the brim under its nose 21.5 cm in front.",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "Look C draws the ten working bodies to one scale (their 40 cm bars are the same length). The digger as built (0.350 x 0.569 x 0.705 m, engine-tests/gearlings/models/digger/digger.size.json) fitted to its own drawing in the top panel, '2 · Digs', gives 1.040 mm per pixel. Every size of the flyer is its drawing's pixels in the same panel, '9 · Flies', at that scale.",
+      "source": "~/ai-runs/aetherwild-demo/look/gearlings-v2/big/look-C.png (crop 900x800 at 2230,1158); tools/art/gearling-crew/run/examples/flyer/digger-top-camera.json and digger-top-landmarks.json (the digger's fit), camera.json and landmarks.json (the flyer's camera, worst point 11.9 px)"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "The eyes, lids, clasps and sockets are the kit's at the digger's sizes, and the cover folds into the same 20 cm block as the digger's. The cover itself is this body's own, as drawn: 57.4 cm long from the brim under its nose to the tip of its tail, 26.7 cm wide over its rolled lip, its top 31.8 cm above the floor.",
+      "source": "tools/art/gearling-crew/README.md; engine-tests/gearlings/models/digger/digger.size.json; ~/ai-runs/aetherwild-demo/look/gearlings-v2/README.md, 'The same in all three looks' and 'The block: a cube, 20 cm on every edge'"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "width"
+      ],
+      "what": "Each rotor's axis stands 20.5 cm out from the body's middle and its four blades are 18.1 cm long from the axis, which gives the 77.2 cm width from blade tip to blade tip.",
+      "why": "The picture is one view: the blades' length is their drawing's pixels at the panel's scale, and how far out each pod stands is solved through the picture's camera with both pods equally far out and equally high (FRAMES-PENDING.md, question 1)."
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "height"
+      ],
+      "what": "The pods' middles are 25.5 cm above the floor, the blades' plane 11.8 cm above that, and each hub's cap ends 2.6 cm above the blades: 39.9 cm, the highest point.",
+      "why": "The pods, shafts and hubs in tools/art/gearling-crew/flyer.py are placed from the Look C picture through the fitted camera, on a body standing on its skis on the floor."
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "depth"
+      ],
+      "what": "The brim under the cover's nose ends 21.5 cm in front of the root and the cover's pointed tail 35.95 cm behind it. The skis lie inside that: 20.4 cm in front, 22.4 cm behind.",
+      "why": "The cover's outline is fitted to the picture's pink outline through the camera; the picture hides the tail's far end, which is read as a teardrop running back to a point (FRAMES-PENDING.md, questions 2 and 4)."
+    }
+  ],
+  "derivation": "Width: 2 x (0.205 + 0.181) = 0.772 m, blade tip to blade tip. Height: 0.255 + 0.118 + 0.026 = 0.399 m, the floor to the top of a hub's cap. Depth: 0.215 + 0.3595 = 0.5745 m, the nose brim's front to the tail's tip.",
+  "reference": {
+    "height_m": 1.1,
+    "what": "Rafi (library aw-rafi 1.0.0), 1.10 m"
+  }
+}

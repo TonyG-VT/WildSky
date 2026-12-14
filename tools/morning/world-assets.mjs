@@ -1,0 +1,155 @@
+// Resolve the same locked files for a local visit and a self-contained build.
+import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { existsSync, readFileSync, createReadStream } from 'node:fs';
+import { homedir } from 'node:os';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { displayFiles } from '../../engine-tests/greybox/src/world-pieces.mjs';
+import { browserModel } from './browser-model.mjs';
+const grey = fileURLToPath(new URL('../../engine-tests/greybox/', import.meta.url));
+const lock = JSON.parse(readFileSync(resolve(grey, 'library.lock.json')));
+const registry = process.env.AW_STUDIO_LIBRARY ?? resolve(homedir(), 'Code/nerdy-games/library');
+const castLock = JSON.parse(readFileSync(resolve(grey, '../walkin-device/library.lock.json')));
+const skywright = castLock.entries['aw-skywright'].files[0];
+const cast = {
+    'aw-skywright': skywright,
+    'aw-tassel': {
+        path: 'library/aw-tassel/tassel.glb',
+        from: 'studio:aetherwild/art/3d/m1/characters/tassel.glb',
+        sha256: '1f916242114e36d0646052690858e6a8aec46dadbcc66b796c7d204eb3d67f72',
+    },
+};
+const assets = new Map();
+const cache = resolve(grey, '../../node_modules/.cache/morning');
+const built = JSON.parse(readFileSync(resolve(grey, 'data/built-pieces.json')));
+function model(name, id, entry, limit = 512) {
+    assets.set(name + '.glb', () => browserModel(lockedFile(id, entry), entry.sha256, cache, limit));
+}
+function displays(name, id, limit = 512) {
+    const files = lock.entries[id].files;
+    const { high, low } = displayFiles(id, files.map(f => f.path));
+    if (name !== 'tree' && !low) throw new Error('Missing low tier for ' + id);
+    model(name, id, files.find(f => f.path === high), limit);
+    if (low) model(name + '-low', id, files.find(f => f.path === low));
+}
+function sidecar(id, name, output = name) {
+    const entry = lock.entries[id].files.find(f => f.path.endsWith('/' + name));
+    if (!entry) throw new Error('Missing ' + name + ' for ' + id);
+    assets.set(output, () => lockedFile(id, entry));
+}
+const island = 'aw-haven-island-v25';
+const plants = 'aw-haven-plants';
+const houses = 'aw-haven-houses-v19';
+const water = 'aw-haven-water-v10';
+model('child', 'aw-skywright', cast['aw-skywright']);
+model('tassel', 'aw-tassel', cast['aw-tassel']);
+displays('island', island);
+displays('houses', houses);
+displays('plants', plants);
+displays('water', water);
+displays('tree', 'aw-haven-spring-tree');
+displays('mill', 'aw-haven-windmill-v2');
+displays('tower', 'aw-haven-clock-tower');
+displays('square', 'aw-haven-square-v16', 2048);
+displays('map-room', 'aw-haven-map-room', 2048);
+sidecar('aw-haven-square-v16', 'square-v38-walk.json');
+displays('bakery', 'aw-haven-bakery-v6');
+displays('wayIn', 'aw-haven-way-in');
+sidecar(houses, 'path-lamp-v37.bin', 'path-lamp-v37.glb');
+sidecar(houses, 'path-lamp-seats.json');
+sidecar(water, 'water-pieces-v10.json');
+for (const entry of lock.entries[plants].files) {
+    const name = entry.path.split('/').pop();
+    if (name.endsWith('.json')) sidecar(plants, name);
+    if (name.startsWith('plants-kit-')) model(name.slice(0, -4), plants, entry);
+}
+for (const { scatterHeights } of Object.values(built.collision.islandTiers)) {
+    assets.set(scatterHeights.file, () => lockedFile(plants, {
+        ...scatterHeights, path: '../../art/3d/greybox/' + scatterHeights.file,
+    }));
+}
+function lockedFile(id, entry) {
+    let installed = resolve(grey, entry.path);
+    // The cast has its own provenance outside the greybox lock. A self-contained
+    // checkout can keep those two originals with the converted morning models.
+    if (cast[id] && !existsSync(installed)) installed = resolve(cache, entry.path);
+    const file = existsSync(installed)
+        ? installed
+        : entry.from?.startsWith('library:')
+          ? resolve(registry, entry.from.slice(8))
+          : entry.from?.startsWith('studio:')
+            ? resolve(registry, '..', entry.from.slice(7))
+            : entry.from?.slice(4);
+    if (!file || createHash('sha256').update(readFileSync(file)).digest('hex') !== entry.sha256)
+        throw new Error('Restore the locked world file for ' + id);
+    return file;
+}
+function grassData() {
+    const read = name => {
+        const entry = lock.entries[island].files.find(f => f.path.endsWith('/' + name));
+        return JSON.parse(readFileSync(lockedFile(island, entry)));
+    };
+    return JSON.stringify({ colours: read('grass-colours.json'), porches: read('porches-v19.json') });
+}
+export function morningAssets() {
+    // Each bake has its own Bullet heap. Share the result between visits
+    // on a dev server, and regenerate both tiers on every production build.
+    const routes = new Map();
+    function returnGrid(tier) {
+        if (!routes.has(tier)) {
+            const script = resolve(grey, '../../tools/morning/return-grid.mjs');
+            routes.set(tier, promisify(execFile)(process.execPath, [script, tier], {
+                encoding: 'buffer', maxBuffer: 2 ** 21,
+            }).then(({ stdout }) => stdout));
+        }
+        return routes.get(tier);
+    }
+    return {
+        name: 'haven-morning-assets',
+        configureServer(server) {
+            const paths = new Map();
+            server.middlewares.use('/morning-assets', async (req, res, next) => {
+                const key = req.url?.split('?')[0].slice(1);
+                if (key === 'grass.json') {
+                    res.setHeader('Content-Type', 'application/json');
+                    res.end(grassData());
+                    return;
+                }
+                const asset = assets.get(key);
+                const tier = /^return-(high|low)\.bin$/.exec(key)?.[1];
+                if (!asset && !tier) return next();
+                try {
+                    if (tier) {
+                        res.setHeader('Content-Type', 'application/octet-stream');
+                        res.end(await returnGrid(tier));
+                        return;
+                    }
+                    if (!paths.has(key)) paths.set(key, asset());
+                    const mime = key.endsWith('.glb') ? 'model/gltf-binary'
+                        : key.endsWith('.json') ? 'application/json' : 'application/octet-stream';
+                    res.setHeader('Content-Type', mime);
+                    createReadStream(await paths.get(key)).on('error', next).pipe(res);
+                } catch (error) {
+                    if (tier) routes.delete(tier);
+                    paths.delete(key);
+                    next(error);
+                }
+            });
+        },
+        async generateBundle() {
+            // A standalone loading page has no movement world to query.
+            if ([...this.getModuleIds()].some(id => id.endsWith('/game/morning/movement-world.ts'))) {
+                await Promise.all(['high', 'low'].map(async tier => {
+                    const source = await returnGrid(tier);
+                    this.emitFile({ type: 'asset', fileName: 'morning-assets/return-' + tier + '.bin', source });
+                }));
+            }
+            this.emitFile({ type: 'asset', fileName: 'morning-assets/grass.json', source: grassData() });
+            for (const [name, file] of assets)
+                this.emitFile({ type: 'asset', fileName: 'morning-assets/' + name, source: readFileSync(await file()) });
+        },
+    };
+}

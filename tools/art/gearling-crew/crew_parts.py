@@ -1320,10 +1320,13 @@ def _bezel_screws(crew, g, n):
     return out
 
 
-def add_bezel_eyes(crew, skin, parent, geo=None, *, gaze_up=0.0):
+def add_bezel_eyes(crew, skin, parent, geo=None, *, gaze_up=0.0, gaze_in=0.0):
     """Bezel eyes on their pads (bezel_fit must have sized the skin first). Returns the rig map's 'eyes' table.
     Each eye is built round its ball's centre, h_face behind the painted face, looking along -Y; the fold carries
-    it rigidly with its pad. gaze_up: the ball's rest look above the bezel's axis, degrees.
+    it rigidly with its pad. gaze_up: the ball's rest look above the bezel's axis, degrees. gaze_in: its rest look
+    toward the body's middle from the bezel's axis, degrees, for bezels that are turned outward on a rounded front
+    (each eye's frame turned about its own up axis, its x still toward the body's left): the two balls then still
+    look the same way.
 
     The table tells the game how to drive the eye (engine-tests/gearlings/page/lib/gearling.js does it):
     the ball turns up to max_yaw_deg and max_pitch_deg from `forward`, and the two eyes turn in toward each other
@@ -1446,6 +1449,8 @@ def add_bezel_eyes(crew, skin, parent, geo=None, *, gaze_up=0.0):
         crew.joint('eyelid.' + side, mount, tuple(centre), extras={'what': 'upper lid', 'turns_about': 'lid_axis'})
         crew.joint('eyelid.low.' + side, mount, tuple(centre), extras={'what': 'lower lid', 'turns_about': 'lid_axis'})
         optical = rot @ R('X', -gaze_up)
+        if gaze_in:
+            optical = rot @ R('Z', gaze_in if side == 'R' else -gaze_in) @ R('X', -gaze_up)
         for tpl, nm in (('eye', 'eye-'), ('eye-iris', 'iris-'), ('eye-pupil', 'pupil-'), ('eye-cornea', 'cornea-')):
             crew.place(tpl, 'eye.' + side, optical, name=nm + side.lower())
         crew.place('eye-rim', 'eye-mount.' + side, rot, name='eye-rim-' + side.lower())
@@ -1468,6 +1473,8 @@ def add_bezel_eyes(crew, skin, parent, geo=None, *, gaze_up=0.0):
             'upper_follow_up': g['follow_up'], 'lower_follow': g['follow_low'],
             'iris_cover_deg': g['iris_cover_deg'], 'settle_deg': g['settle_deg'],
         }
+        if gaze_in:
+            table[side]['gaze_in_deg'] = gaze_in
     return table
 
 

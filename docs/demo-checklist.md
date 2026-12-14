@@ -40,6 +40,15 @@ Every job reads this first. It's made from the user's direction (`docs/direction
 - [ ] Ramps, the crawler's winch or the hopper's jump wherever a wheel can't go.
 - [ ] Names for the ten, after the look (the user: "Their names can change").
 
+## Fable jobs (the user, 8 December)
+
+- [ ] Rafi's talking face (real eyes, lids, teeth, tongue, jaw, mouth shapes, expressions), proven in the game; its recipe for the others (job rafi-face).
+- [ ] Captain Gale, Mara, Bea, Orin and Plum in 3D with fingers, talking faces and moves (jobs cast-gale-mara-bea, cast-orin-plum).
+- [ ] Tassel in 3D from the passed look (job tassel).
+- [ ] The child's moves: pick up, carry, place, push, pull, climb a ladder, hands that grip (job child-moves).
+- [ ] The great tree, its piece on Highwind Haven and its roots: three pictures for the user to pick from (job great-tree-look).
+- [ ] The first-grade gameplay design and build plan redrawn from the story, for the user's yes (job g1-redraw).
+
 ## Look check 1 (one message to the user)
 
 - [x] Sent 11:20 AM and again about 3:50 PM; the user's answers are in docs/decisions.md (2026-12-06): a grander windmill and watermill (E's mill, D's fall, magic water from within the island), a fifth look (A, blonde braids), the ferry redesigned (C1, flying bow first), voices picked for Gale, Mara, Plum, Orin, Bea and Rafi (Chutki), Tassel recast, Ivy added to the names. The user, about 4:30 PM: "Sure, that works as an opening shot, but again, I don't know why you're so set in stone with me needing to approve this picture (when the opening shot probably isn't going to be static and needs to move, like we learned in this AI game studio for proper shots)." Then: "I never said, \"Don't show me pictures of what to approve in looks and things like that.\" I just said, \"You're approving the opening scene in motion.\" A picture doesn't capture that." Looks keep going to the user as pictures for pass or fail, and the opening scene is approved in motion. How other moving scenes come to the user is not decided: the studio thread asked the user at about 4:45 PM, after the user wrote: "Have no idea what it means or why scenes are approved in Motion, so I need an explanation of that because it just started taking my words and automatically making decisions without checking." The opening shot moves: it starts behind Gale at the wheel and glides forward down the deck to the child at the bow as the islands come into view (guide: ~/ai-runs/aetherwild-demo/look/frames3/sheet-in/A1-from-behind-Gale.jpg), with smooth, eased moves (movement-and-camera skill).

@@ -1,0 +1,773 @@
+{
+  "schema": "aetherwild-gearling-rig/1",
+  "id": "gearling.03",
+  "slug": "tractor",
+  "skill": "hauls",
+  "colour": "plum purple",
+  "note": "Look C body 3, the tow tractor (hauls), plum purple. Built on the shared Gearling parts (tools/art/gearling-crew/crew_parts.py): the cover is the 20 cm block's own skin warped. Side-plane numbers (chain, winch) are Blender (y, z) = (back, up): in the game file such a point is [x, up, -back], and a turn about +X is the same turn.",
+  "root": "gearling.03",
+  "forward": "+Z",
+  "up": "+Y",
+  "left": "+X",
+  "units": "m",
+  "height_m": 0.3095,
+  "block_edge_m": 0.2,
+  "size_working_m": {
+    "width": 0.41,
+    "height": 0.3109,
+    "depth": 0.6661
+  },
+  "meshes": {
+    "body": "tractor-body",
+    "shell": "tractor-shell",
+    "glass": "tractor-glass"
+  },
+  "morphs": {
+    "block": {
+      "mesh": "tractor-shell",
+      "index": 0
+    }
+  },
+  "eyes": {
+    "L": {
+      "joint": "eye.L",
+      "mount": "eye-mount.L",
+      "forward": [
+        -0.0,
+        0.161156,
+        0.986929
+      ],
+      "up": [
+        0.0,
+        0.986929,
+        -0.161156
+      ],
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
+      "upper_lid": "eyelid.L",
+      "lower_lid": "eyelid.low.L",
+      "lid_axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "upper_shut_deg": 48.212,
+      "lower_shut_deg": -20.662,
+      "radius_m": 0.0293,
+      "lid_in_m": 0.02938,
+      "lid_out_m": 0.03068,
+      "opening_m": 0.0212,
+      "lip_m": 0.022315,
+      "mount_forward": [
+        0.0,
+        0.104528,
+        0.994522
+      ],
+      "mount_up": [
+        0.0,
+        0.994522,
+        -0.104528
+      ],
+      "upper_open_deg": 28.874,
+      "lower_open_deg": -39.3,
+      "seam_deg": -18.988,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0332,
+      "gaze_up_deg": 3.274,
+      "iris_deg": 26.6,
+      "pupil_deg": 13.2,
+      "iris_gap_deg": -1.0,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
+    },
+    "R": {
+      "joint": "eye.R",
+      "mount": "eye-mount.R",
+      "forward": [
+        -0.0,
+        0.161156,
+        0.986929
+      ],
+      "up": [
+        0.0,
+        0.986929,
+        -0.161156
+      ],
+      "max_yaw_deg": 22,
+      "max_pitch_deg": 16,
+      "max_converge_deg": 13.0,
+      "upper_lid": "eyelid.R",
+      "lower_lid": "eyelid.low.R",
+      "lid_axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "upper_shut_deg": 48.212,
+      "lower_shut_deg": -20.662,
+      "radius_m": 0.0293,
+      "lid_in_m": 0.02938,
+      "lid_out_m": 0.03068,
+      "opening_m": 0.0212,
+      "lip_m": 0.022315,
+      "mount_forward": [
+        0.0,
+        0.104528,
+        0.994522
+      ],
+      "mount_up": [
+        0.0,
+        0.994522,
+        -0.104528
+      ],
+      "upper_open_deg": 28.874,
+      "lower_open_deg": -39.3,
+      "seam_deg": -18.988,
+      "rest_cover": 0.128,
+      "lower_cover": 0.0332,
+      "gaze_up_deg": 3.274,
+      "iris_deg": 26.6,
+      "pupil_deg": 13.2,
+      "iris_gap_deg": -1.0,
+      "upper_follow_up": 0.5,
+      "lower_follow": 0.3,
+      "iris_cover_deg": 1.5,
+      "settle_deg": 3.0
+    }
+  },
+  "clips": {
+    "idle": {
+      "length": 6.0,
+      "loop": true,
+      "what": "stands working: looks round slowly, breathing on its springs, the hook swaying"
+    },
+    "drive": {
+      "length": 6.133333333333334,
+      "loop": true,
+      "ground_speed_mps": 0.24996,
+      "wheel_turns": {
+        "rear": 2,
+        "front": 3,
+        "chain": 1
+      },
+      "what": "drives forward in place: wheels, sprockets and the drive chain turn; play it faster to go faster"
+    },
+    "turn.left": {
+      "length": 7.666666666666667,
+      "loop": true,
+      "ground_speed_mps": 0.24996,
+      "turn_deg_per_s": 17.63,
+      "turn_radius_m": 0.8125,
+      "steer_deg": 21.56,
+      "wheel_turns": {
+        "rear_inner": 2,
+        "rear_outer": 3,
+        "front_inner": 3,
+        "front_outer": 5,
+        "chain": 1
+      },
+      "what": "drives round a circle to its left: the front wheels steer, the outer wheels turn faster"
+    },
+    "turn.right": {
+      "length": 7.666666666666667,
+      "loop": true,
+      "ground_speed_mps": 0.24996,
+      "turn_deg_per_s": 17.63,
+      "turn_radius_m": 0.8125,
+      "steer_deg": 21.56,
+      "wheel_turns": {
+        "rear_inner": 2,
+        "rear_outer": 3,
+        "front_inner": 3,
+        "front_outer": 5,
+        "chain": 1
+      },
+      "what": "drives round a circle to its right"
+    },
+    "follow": {
+      "length": 4.366666666666666,
+      "loop": true,
+      "ground_speed_mps": 0.35109,
+      "wheel_turns": {
+        "rear": 2,
+        "front": 3,
+        "chain": 1
+      },
+      "what": "follows the child: a keen drive, nose up, the hook swinging behind"
+    },
+    "hold": {
+      "length": 1.0,
+      "loop": true,
+      "what": "stops and holds perfectly still to be counted"
+    },
+    "fold": {
+      "length": 3.4,
+      "loop": false,
+      "ends_in": "block",
+      "what": "packs down into its 20 cm block"
+    },
+    "unfold": {
+      "length": 3.0,
+      "loop": false,
+      "starts_in": "block",
+      "what": "opens out of the block"
+    },
+    "clasp": {
+      "length": 1.2,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block",
+      "what": "the block swings its hooks out to link with its neighbours"
+    },
+    "unclasp": {
+      "length": 1.0,
+      "loop": false,
+      "starts_in": "block",
+      "ends_in": "block",
+      "what": "the hooks fold back down"
+    },
+    "lap": {
+      "length": 4.366666666666666,
+      "loop": true,
+      "ground_speed_mps": 0.35109,
+      "wheel_turns": {
+        "rear": 2,
+        "front": 3,
+        "chain": 1
+      },
+      "what": "runs laps in the bead wheel: a determined fast drive, nose down"
+    },
+    "happy": {
+      "length": 2.4,
+      "loop": false,
+      "what": "a happy reaction: a bounce on its springs, a wiggle of the front wheels, the hook swinging, smiling eyes"
+    },
+    "haul": {
+      "length": 5.0,
+      "loop": true,
+      "what": "its skill: lets the hook down, hitches on, and winches the load in with its rear wheels dug in, then lets go"
+    },
+    "blink": {
+      "length": 0.5333333333333333,
+      "loop": false,
+      "what": "both eyes blink (the game also blinks them itself)"
+    }
+  },
+  "markers": [
+    "carry-spot",
+    "chirp",
+    "tow"
+  ],
+  "collision": "tractor.collision",
+  "expect_nodes": [
+    "gearling.03",
+    "chassis",
+    "machine",
+    "axle.front",
+    "steer.L",
+    "wheel.front.L",
+    "shock.low.L",
+    "arm.L",
+    "steer.R",
+    "wheel.front.R",
+    "shock.low.R",
+    "arm.R",
+    "tie-rod",
+    "drag.low",
+    "sprung",
+    "wheel.rear.L",
+    "shock.top.L",
+    "boss.L",
+    "wheel.rear.R",
+    "shock.top.R",
+    "boss.R",
+    "drag.top",
+    "sprocket.rear",
+    "sprocket.front",
+    "dlink.00",
+    "dlink.01",
+    "dlink.02",
+    "dlink.03",
+    "dlink.04",
+    "dlink.05",
+    "dlink.06",
+    "dlink.07",
+    "dlink.08",
+    "dlink.09",
+    "dlink.10",
+    "dlink.11",
+    "dlink.12",
+    "dlink.13",
+    "dlink.14",
+    "dlink.15",
+    "dlink.16",
+    "dlink.17",
+    "dlink.18",
+    "dlink.19",
+    "dlink.20",
+    "dlink.21",
+    "dlink.22",
+    "dlink.23",
+    "dlink.24",
+    "dlink.25",
+    "dlink.26",
+    "dlink.27",
+    "dlink.28",
+    "dlink.29",
+    "dlink.30",
+    "dlink.31",
+    "dlink.32",
+    "dlink.33",
+    "dlink.34",
+    "dlink.35",
+    "dlink.36",
+    "dlink.37",
+    "dlink.38",
+    "dlink.39",
+    "dlink.40",
+    "dlink.41",
+    "dlink.42",
+    "dlink.43",
+    "dlink.44",
+    "dlink.45",
+    "dlink.46",
+    "dlink.47",
+    "dlink.48",
+    "dlink.49",
+    "dlink.50",
+    "dlink.51",
+    "dlink.52",
+    "dlink.53",
+    "winch",
+    "drum",
+    "link.00",
+    "link.01",
+    "link.02",
+    "link.03",
+    "link.04",
+    "link.05",
+    "link.06",
+    "link.07",
+    "link.08",
+    "link.09",
+    "link.10",
+    "link.11",
+    "link.12",
+    "link.13",
+    "link.14",
+    "link.15",
+    "link.16",
+    "link.17",
+    "link.18",
+    "link.19",
+    "link.20",
+    "link.21",
+    "link.22",
+    "link.23",
+    "link.24",
+    "link.25",
+    "link.26",
+    "link.27",
+    "link.28",
+    "link.29",
+    "link.30",
+    "link.31",
+    "tow-hook",
+    "body",
+    "cowl",
+    "eye-mount.L",
+    "eye.L",
+    "eyelid.L",
+    "eyelid.low.L",
+    "eye-mount.R",
+    "eye.R",
+    "eyelid.R",
+    "eyelid.low.R",
+    "clasp.L",
+    "hook.L",
+    "clasp.R",
+    "hook.R",
+    "tractor-body",
+    "tractor-shell",
+    "tractor-glass"
+  ],
+  "look": {
+    "reference": "reference.png",
+    "game_camera": null
+  },
+  "clasp": {
+    "hooks": {
+      "L": "hook.L",
+      "R": "hook.R"
+    },
+    "mounts": {
+      "L": "clasp.L",
+      "R": "clasp.R"
+    },
+    "hook_axis": {
+      "L": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "R": [
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "open_deg": -100.0,
+    "gap_m": 0.03,
+    "pitch_m": 0.23,
+    "note": "Each hook is hinged at the top of its plate and lies down across it. To link, both facing hooks swing out (open_deg about hook_axis) and pass beside each other in the gap: they sit 6 mm to the front of each plate, so two facing hooks never meet head on. In a tight row the faces touch and the hooks stay down."
+  },
+  "fold": {
+    "mounts": {
+      "eye-mount.L": {
+        "translation": [
+          0.05,
+          -0.11,
+          0.063285
+        ],
+        "rotation": [
+          0.052336,
+          0.0,
+          -0.0,
+          0.9986295
+        ]
+      },
+      "eye-mount.R": {
+        "translation": [
+          -0.05,
+          -0.11,
+          0.063285
+        ],
+        "rotation": [
+          0.052336,
+          0.0,
+          -0.0,
+          0.9986295
+        ]
+      },
+      "clasp.L": {
+        "translation": [
+          0.098,
+          -0.11,
+          -0.015
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          -0.0871558,
+          0.9961947
+        ]
+      },
+      "clasp.R": {
+        "translation": [
+          -0.098,
+          -0.11,
+          -0.015
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0871558,
+          0.9961947
+        ]
+      }
+    },
+    "block_box_m": {
+      "note": "the folded block as drawn: the cube to its caps, the bezel eyes proud of the front (the engine checks measure it)",
+      "min": [
+        -0.1,
+        0.0,
+        -0.1
+      ],
+      "max": [
+        0.1,
+        0.2,
+        0.10758
+      ]
+    },
+    "sockets": {
+      "top": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "bottom": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "machine": {
+      "joint": "machine",
+      "scale": 0.2,
+      "shift": [
+        0.0,
+        -0.011,
+        -0.006
+      ],
+      "note": "everything under the cover shrinks about this joint and moves by shift"
+    },
+    "winch": {
+      "joint": "winch",
+      "scale": 0.2,
+      "slide_m": 0.05,
+      "note": "before the machine shrinks, the winch shrinks about this joint and slides forward by slide_m, in under the cover's tail"
+    },
+    "cover_low_m": 0.1738
+  },
+  "frame": {
+    "chassis": "chassis",
+    "sprung": "sprung",
+    "body": "body",
+    "axle": "axle.front",
+    "wheelbase_m": 0.321,
+    "note": "body takes the same pitch as sprung (about +X at the rear axle); axle rocks about the game file's Z"
+  },
+  "wheels": {
+    "rear": {
+      "joints": [
+        "wheel.rear.L",
+        "wheel.rear.R"
+      ],
+      "radius_m": 0.122,
+      "x_m": 0.1625
+    },
+    "front": {
+      "joints": [
+        "wheel.front.L",
+        "wheel.front.R"
+      ],
+      "radius_m": 0.083875,
+      "x_m": 0.163
+    },
+    "note": "rolling forward is a positive turn about +X"
+  },
+  "steer": {
+    "knuckles": [
+      "steer.L",
+      "steer.R"
+    ],
+    "tie_rod": "tie-rod",
+    "arm_m": 0.026,
+    "kingpin_x_m": 0.12,
+    "note": "both knuckles turn the same angle a about the game file's +Y (positive: to its left); the tie-rod then moves by [-arm sin a, 0, arm (1 - cos a)]"
+  },
+  "aims": [
+    {
+      "joint": "shock.top.L",
+      "at": "shock.low.L"
+    },
+    {
+      "joint": "shock.top.R",
+      "at": "shock.low.R"
+    },
+    {
+      "joint": "shock.low.L",
+      "at": "shock.top.L"
+    },
+    {
+      "joint": "shock.low.R",
+      "at": "shock.top.R"
+    },
+    {
+      "joint": "arm.L",
+      "at": "boss.L"
+    },
+    {
+      "joint": "arm.R",
+      "at": "boss.R"
+    },
+    {
+      "joint": "drag.top",
+      "at": "drag.low"
+    },
+    {
+      "joint": "drag.low",
+      "at": "drag.top"
+    }
+  ],
+  "chain": {
+    "links": [
+      "dlink.00",
+      "dlink.01",
+      "dlink.02",
+      "dlink.03",
+      "dlink.04",
+      "dlink.05",
+      "dlink.06",
+      "dlink.07",
+      "dlink.08",
+      "dlink.09",
+      "dlink.10",
+      "dlink.11",
+      "dlink.12",
+      "dlink.13",
+      "dlink.14",
+      "dlink.15",
+      "dlink.16",
+      "dlink.17",
+      "dlink.18",
+      "dlink.19",
+      "dlink.20",
+      "dlink.21",
+      "dlink.22",
+      "dlink.23",
+      "dlink.24",
+      "dlink.25",
+      "dlink.26",
+      "dlink.27",
+      "dlink.28",
+      "dlink.29",
+      "dlink.30",
+      "dlink.31",
+      "dlink.32",
+      "dlink.33",
+      "dlink.34",
+      "dlink.35",
+      "dlink.36",
+      "dlink.37",
+      "dlink.38",
+      "dlink.39",
+      "dlink.40",
+      "dlink.41",
+      "dlink.42",
+      "dlink.43",
+      "dlink.44",
+      "dlink.45",
+      "dlink.46",
+      "dlink.47",
+      "dlink.48",
+      "dlink.49",
+      "dlink.50",
+      "dlink.51",
+      "dlink.52",
+      "dlink.53"
+    ],
+    "sprockets": [
+      "sprocket.rear",
+      "sprocket.front"
+    ],
+    "count": 54,
+    "teeth": 18,
+    "run_pitches": 18,
+    "pitch_m": 0.00795,
+    "radius_m": 0.0228911,
+    "x_m": -0.099,
+    "rear": [
+      0.09,
+      0.1335
+    ],
+    "front": [
+      -0.0516011,
+      0.1541574
+    ],
+    "dir": [
+      -0.989525789,
+      0.144356201
+    ],
+    "up": [
+      0.144356201,
+      0.989525789
+    ],
+    "note": "link i rests between pins u = i and i + 1 (u in pitches: 0 on top of the rear sprocket, forward along the top run, round the front sprocket, back along the low run); driving forward u grows and both sprockets turn positive about +X"
+  },
+  "winch": {
+    "drum": "drum",
+    "hook": "tow-hook",
+    "links": [
+      "link.00",
+      "link.01",
+      "link.02",
+      "link.03",
+      "link.04",
+      "link.05",
+      "link.06",
+      "link.07",
+      "link.08",
+      "link.09",
+      "link.10",
+      "link.11",
+      "link.12",
+      "link.13",
+      "link.14",
+      "link.15",
+      "link.16",
+      "link.17",
+      "link.18",
+      "link.19",
+      "link.20",
+      "link.21",
+      "link.22",
+      "link.23",
+      "link.24",
+      "link.25",
+      "link.26",
+      "link.27",
+      "link.28",
+      "link.29",
+      "link.30",
+      "link.31"
+    ],
+    "rest_s_m": [
+      0.1783347,
+      0.1683347,
+      0.1583347,
+      0.1483347,
+      0.1383347,
+      0.1283347,
+      0.1183347,
+      0.1083347,
+      0.0983347,
+      0.0883347,
+      0.0783347,
+      0.0683347,
+      0.0583347,
+      0.0483347,
+      0.0383347,
+      0.0283347,
+      0.0183347,
+      0.0083347,
+      -0.0016653,
+      -0.0116653,
+      -0.0216653,
+      -0.0316653,
+      -0.0416653,
+      -0.0516653,
+      -0.0616653,
+      -0.0716653,
+      -0.0816653,
+      -0.0916653,
+      -0.1016653,
+      -0.1116653,
+      -0.1216653,
+      -0.1316653
+    ],
+    "hook_s_m": 0.2043347,
+    "pitch_m": 0.01,
+    "drum_c": [
+      0.222,
+      0.271
+    ],
+    "drum_r_m": 0.0286479,
+    "sheave_c": [
+      0.3735,
+      0.2885
+    ],
+    "sheave_r_m": 0.0085,
+    "run_rad": 0.361058163,
+    "run_m": 0.1479139,
+    "pay_out_max_m": 0.08,
+    "drum_rad_per_m": 34.906585,
+    "note": "s is the length along the chain from where it leaves the underside of the drum (negative: wound on); paying out p moves every link and the hook to s + p and turns the drum p * drum_rad_per_m about +X; the hanging end may swing back about the sheave"
+  },
+  "wet_eye": {
+    "glint_up_deg": 15.3
+  }
+}

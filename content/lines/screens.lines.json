@@ -975,6 +975,436 @@
     "ifInterrupted": "the line finishes; nothing waits on it",
     "leadIn": ""
    }
+  },
+  {
+   "id": "ui.sound.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "screens",
+   "text": "All sound.",
+   "example": {},
+   "note": "Said when this is tapped once, with reading aloud on: the menu's switch for all the game's sound. A second tap does it.",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.sound",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the first tap",
+    "onScreen": "the menu's sound switch",
+    "next": "a second tap does it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.read-aloud.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "screens",
+   "text": "Read aloud.",
+   "example": {},
+   "note": "Said when this is tapped once, with reading aloud on: the menu's switch that turns reading aloud on or off. A second tap does it.",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.read-aloud",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the first tap",
+    "onScreen": "the menu's read aloud switch",
+    "next": "a second tap does it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.save.failed.01",
+   "speaker": "voice",
+   "intent": "note",
+   "scene": "screens",
+   "text": "The game couldn’t save just now. It will try again soon.",
+   "example": {},
+   "note": "Said when the save notice shows, with reading aloud on: a save didn't go through.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.save.failed",
+   "rev": 2,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the notice shows",
+    "onScreen": "the save notice",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.save.off.01",
+   "speaker": "voice",
+   "intent": "note",
+   "scene": "screens",
+   "text": "The game can’t save on this computer.",
+   "example": {},
+   "note": "Said when the save notice shows, with reading aloud on: this computer won't keep a save.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.save.off",
+   "rev": 2,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the notice shows",
+    "onScreen": "the save notice",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.save.newer.01",
+   "speaker": "voice",
+   "intent": "note",
+   "scene": "screens",
+   "text": "A newer copy of the game saved here. This one won’t save over it.",
+   "example": {},
+   "note": "Said when the save notice shows, with reading aloud on: a newer copy saved last.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.save.newer",
+   "rev": 2,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the notice shows",
+    "onScreen": "the save notice",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.save.read-failed.01",
+   "speaker": "voice",
+   "intent": "note",
+   "scene": "screens",
+   "text": "The game couldn’t open the saved game. Try again.",
+   "example": {},
+   "note": "Said when the save notice shows, with reading aloud on: the save couldn't be read. Its Try again button is under it.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.save.read-failed",
+   "rev": 2,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the notice shows",
+    "onScreen": "the save notice",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.save.recovered.01",
+   "speaker": "voice",
+   "intent": "note",
+   "scene": "screens",
+   "text": "The game couldn’t read part of your save, so that part starts over.",
+   "example": {},
+   "note": "Said when the save notice shows, with reading aloud on: part of the save couldn't be read.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.save.recovered",
+   "rev": 2,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the notice shows",
+    "onScreen": "the save notice",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.visit.mill.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "screens",
+   "text": "Mara’s windmill.",
+   "example": {},
+   "note": "Said when this is tapped once, with reading aloud on: the visit button for Mara's windmill. A second tap goes there.",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.visit.mill",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the first tap",
+    "onScreen": "the visit buttons over the town",
+    "next": "a second tap goes there",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.visit.bea.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "screens",
+   "text": "Bea’s scale.",
+   "example": {},
+   "note": "Said when this is tapped once, with reading aloud on: the visit button for Bea's scale. A second tap goes there.",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.visit.bea",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the first tap",
+    "onScreen": "the visit buttons over the town",
+    "next": "a second tap goes there",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.ask-tassel.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "screens",
+   "text": "Ask Tassel.",
+   "example": {},
+   "note": "Said when this is tapped once, with reading aloud on: the help button in a visit. A second tap asks Tassel.",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.ask-tassel",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the first tap",
+    "onScreen": "the help button",
+    "next": "a second tap asks Tassel",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.stop.rack.01",
+   "speaker": "voice",
+   "intent": "label",
+   "scene": "screens",
+   "text": "Mara’s rack.",
+   "example": {},
+   "note": "Said once when this place's name shows, with reading aloud on: the name over Mara’s rack in a visit.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.stop.rack",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the name shows",
+    "onScreen": "the place's name at the top of the screen",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.stop.pier.01",
+   "speaker": "voice",
+   "intent": "label",
+   "scene": "screens",
+   "text": "Stone pier.",
+   "example": {},
+   "note": "Said once when this place's name shows, with reading aloud on: the name over Stone pier in a visit.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.stop.pier",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the name shows",
+    "onScreen": "the place's name at the top of the screen",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.stop.mound.01",
+   "speaker": "voice",
+   "intent": "label",
+   "scene": "screens",
+   "text": "Spring mound.",
+   "example": {},
+   "note": "Said once when this place's name shows, with reading aloud on: the name over Spring mound in a visit.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.stop.mound",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the name shows",
+    "onScreen": "the place's name at the top of the screen",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.stop.flume.01",
+   "speaker": "voice",
+   "intent": "label",
+   "scene": "screens",
+   "text": "Under the flume.",
+   "example": {},
+   "note": "Said once when this place's name shows, with reading aloud on: the name over Under the flume in a visit.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.stop.flume",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the name shows",
+    "onScreen": "the place's name at the top of the screen",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.stop.brake.01",
+   "speaker": "voice",
+   "intent": "label",
+   "scene": "screens",
+   "text": "Mill brake.",
+   "example": {},
+   "note": "Said once when this place's name shows, with reading aloud on: the name over Mill brake in a visit.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.stop.brake",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the name shows",
+    "onScreen": "the place's name at the top of the screen",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.stop.weights.01",
+   "speaker": "voice",
+   "intent": "label",
+   "scene": "screens",
+   "text": "Weight baskets.",
+   "example": {},
+   "note": "Said once when this place's name shows, with reading aloud on: the name over Weight baskets in a visit.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.stop.weights",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the name shows",
+    "onScreen": "the place's name at the top of the screen",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.stop.rail.01",
+   "speaker": "voice",
+   "intent": "label",
+   "scene": "screens",
+   "text": "Sorting rail.",
+   "example": {},
+   "note": "Said once when this place's name shows, with reading aloud on: the name over Sorting rail in a visit.",
+   "facts": [
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.stop.rail",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the name shows",
+    "onScreen": "the place's name at the top of the screen",
+    "next": "nothing waits on it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
   }
  ]
 }

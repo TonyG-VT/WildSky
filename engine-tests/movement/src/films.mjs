@@ -4,7 +4,9 @@ import { toWorld } from './math.mjs';
 
 function* say(ctx, text, frames = 0) { ctx.caption = text; for (let i = 0; i < frames; i++) { ctx.step({ keys: null }); yield; } }
 function* walk(ctx, n, keys, speed) { for (let i = 0; i < n; i++) { ctx.step({ keys, speed }); yield; } }
-function* until(ctx, cond, max, controls = {}) { for (let i = 0; i < max && !cond(); i++) { ctx.step(controls); yield; } }
+function* followRoute(ctx, max) {
+    for (let i = 0; i < max && (ctx.pl.route || ctx.ch.task); i++) { ctx.routeStep(); yield; }
+}
 
 export const FILMS = {
     'steps-slopes': {
@@ -30,8 +32,11 @@ export const FILMS = {
         *run(ctx) {
             for (const h of [0.5, 1.0, 1.335]) {
                 ctx.place(`ledge-${h}`);
-                yield* say(ctx, `Walking into a ${h} m ledge climbs onto it`, 20);
-                yield* walk(ctx, 60 * 5.2, [0, 0, 1], 0.8);
+                yield* say(ctx, `Walking up to a ${h} m ledge and stopping`, 20);
+                yield* walk(ctx, 60 * 3.2, [0, 0, 1], 0.8);
+                yield* say(ctx, 'Press Action to pull up', 30);
+                ctx.step({ action: true }); yield;
+                yield* walk(ctx, 60 * 3, [0, 0, 1], 0.8);
             }
             ctx.place('wall-1.5');
             yield* say(ctx, 'A 1.5 m wall is too high to climb', 20);
@@ -56,12 +61,12 @@ export const FILMS = {
         sim: { ferry: 'still' },
         *run(ctx) {
             ctx.place('trellis');
-            yield* say(ctx, 'A click on the trellis: the child walks to it and climbs up (each part as long as its climbing clip)', 30);
+            yield* say(ctx, 'Click to walk to the trellis, then press Action to climb up', 30);
             ctx.step({ click: { kind: 'trellis' } }); yield;
-            yield* until(ctx, () => !ctx.pl.route && !ctx.ch.task, 60 * 30);
-            yield* say(ctx, 'On the roof. A click on the ground below: back down the trellis', 40);
+            yield* followRoute(ctx, 60 * 30);
+            yield* say(ctx, 'At the top, press Action to climb back down the trellis', 40);
             ctx.step({ click: { kind: 'ground', point: toWorld(ctx.sim.course.trellis.pose, [0, 0, 2.5]), frame: 'world' } }); yield;
-            yield* until(ctx, () => !ctx.pl.route && !ctx.ch.task, 60 * 30);
+            yield* followRoute(ctx, 60 * 30);
             yield* say(ctx, 'Back on the ground', 40);
         },
     },
@@ -90,7 +95,7 @@ export const FILMS = {
             const go = function* (text, point) {
                 ctx.caption = text;
                 ctx.step({ click: { kind: 'ground', point, frame: 'world' } }); yield;
-                yield* until(ctx, () => !ctx.pl.route && !ctx.ch.task, 60 * 40);
+                yield* followRoute(ctx, 60 * 40);
                 yield* say(ctx, text, 30);
             };
             yield* go('A click beyond a wall: the child walks round it', [79, 0, 9]);
@@ -107,7 +112,7 @@ export const FILMS = {
             const go = function* (text, spot, hold = 20) {
                 ctx.caption = text;
                 ctx.step({ click: { kind: 'ground', point: toWorld(F.pose, spot), frame: 'ferry' } }); yield;
-                yield* until(ctx, () => !ctx.pl.route && !ctx.ch.task, 60 * 20);
+                yield* followRoute(ctx, 60 * 20);
                 yield* say(ctx, text, hold);
             };
             ctx.place('deck-aft');

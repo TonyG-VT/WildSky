@@ -65,7 +65,7 @@ Every name a player can hear or read.
 }
 ```
 
-- `status`: `user`, `plan`, `approved-proposal`, `proposal`, `coined-never-approved` or `blocked`.
+- `status`: `user`, `decided`, `plan`, `approved-proposal`, `proposal`, `coined-never-approved` or `blocked`. Use `decided` for a name the owner explicitly chose. Cite the exact choice in the decisions log, using the same quote rules as `user`.
 - `kind`: `person`, `creature`, `place`, `thing`, `title` or `other`.
 - `inLines`: optional; `false` means the name is real but no line or screen text may say it.
 - `say`: optional note on how to say it. `forms`: optional list of other spellings that count as this name (a plural, a short form).

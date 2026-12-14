@@ -5,10 +5,10 @@
       "version": "2.1.0",
       "kind": "model",
       "title": "Plum's stone bakery facing the roost, with its yard, room and trellis wing (Aetherwild game copy)",
-      "record_sha256": "461c7030e431e87b062c4e884333c80a1fa6f657dd2ba4748f72bc1a3170bfdc",
-      "library_commit": "f48337d01957efa22673b249be11634738f0027c",
-      "library_dirty": false,
-      "used_at": "2026-12-08T09:59:49.875Z",
+      "record_sha256": "ada097682135441b4dee0ce5a5ccf3c20c76b3c8d1e755e567aeded0b2784aed",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:07:14.571Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -38,9 +38,9 @@
       "kind": "model",
       "title": "Open oak barrel with iron hoops and a rope loop (Aetherwild game file)",
       "record_sha256": "4913fe4e00668622c4b36f42dbd4cf8b687d05c9a4eab547deecc6c625217f1c",
-      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-07T22:26:03.449Z",
+      "used_at": "2026-12-09T09:07:14.815Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -63,9 +63,9 @@
       "kind": "model",
       "title": "Chalk board on a post with a chalk tray and tin bucket (Aetherwild game file)",
       "record_sha256": "05725a9f9f8125cc09182f28fb3541365a3923ea3713e535294d33eab9665c59",
-      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-07T22:26:03.648Z",
+      "used_at": "2026-12-09T09:07:15.010Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -88,9 +88,9 @@
       "kind": "model",
       "title": "Wooden dock with a crane, lamp post and mooring posts (Aetherwild game file)",
       "record_sha256": "64c386e893bfb6987aacfea272fda79d9509256d9f50e76154c3e49f39dd99a4",
-      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-07T22:26:03.857Z",
+      "used_at": "2026-12-09T09:07:15.340Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -108,14 +108,531 @@
         }
       ]
     },
+    "aw-haven-bakery-v6": {
+      "version": "8.0.0",
+      "kind": "model",
+      "title": "Plum’s bakery, stocked room and trellis yard",
+      "record_sha256": "7161d5e9f79f43f70f355a44203fe7337b61c60cdab17918aefeba24816a0e30",
+      "library_commit": "87f776dabdbbdd46d81b8b7510b1424365d28f03",
+      "library_dirty": false,
+      "used_at": "2026-12-13T09:25:28.451Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-bakery-v6/bakery-v33-collision.glb",
+          "role": "game-ready",
+          "bytes": 140684,
+          "sha256": "9c9d215bc158eeb32d7ba816ca0efeed5c99fb3dddd2ef81c3ff81c972203bc2",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/bakery-bigger/build/bakery-v33-collision.glb"
+        },
+        {
+          "path": "library/aw-haven-bakery-v6/bakery-v33-low.glb",
+          "role": "game-ready",
+          "bytes": 29999360,
+          "sha256": "f59a4c5564610e69194bde5579635504eadf0d452f5d8de7f6a4ee4b0e7e3172",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/bakery-bigger/build/bakery-v33-far.glb"
+        },
+        {
+          "path": "library/aw-haven-bakery-v6/bakery-v33.glb",
+          "role": "game-ready",
+          "bytes": 65996184,
+          "sha256": "1146b4c1c52962c395ed329e42ba5ceb33af3c4c6945d2889960612d2e9677a5",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/bakery-bigger/build/bakery-v33.glb"
+        }
+      ]
+    },
+    "aw-haven-clock-tower": {
+      "version": "23.0.0",
+      "kind": "model",
+      "title": "Orin’s stone clock tower and bell workshop",
+      "record_sha256": "646878f9ad48b60741bd69d2473fb1a27825e4c4646713a523912e0f4d2d1118",
+      "library_commit": "cb44636da8b23549c831ba352da994700199072e",
+      "library_dirty": true,
+      "used_at": "2026-12-12T14:01:37.188Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-clock-tower/clock-tower-v23-collision.glb",
+          "role": "game-ready",
+          "bytes": 1484472,
+          "sha256": "3f8c6075908a705540e4a34c71e1c71d6f78b9c377985cb61eb1b83535934647",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r18/places/clock-tower/9f1c1b4603017ae2/clock-tower-v23-collision.glb"
+        },
+        {
+          "path": "library/aw-haven-clock-tower/clock-tower-v23-high.glb",
+          "role": "game-ready",
+          "bytes": 35865964,
+          "sha256": "6b69d5e61c1fb8c2deecc478fea47f7229eb8a301894b75b5403af1c1310d611",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/clock-tower/9f1c1b4603017ae2/clock-tower-v23-high.glb"
+        },
+        {
+          "path": "library/aw-haven-clock-tower/clock-tower-v23-low.glb",
+          "role": "game-ready",
+          "bytes": 20074672,
+          "sha256": "abfd231621b5e36aea73c995e4b435032233697b5deb8511db2c73793b78068d",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/clock-tower/9f1c1b4603017ae2/clock-tower-v23-low.glb"
+        }
+      ]
+    },
+    "aw-haven-ferry": {
+      "version": "1.0.0",
+      "kind": "model",
+      "title": "Captain Gale’s sky ferry at Highwind Haven",
+      "record_sha256": "b9e2a202fc90835405aca5e1e64fa9aadd5d61f38a21e21f544a1496d2d17c50",
+      "library_commit": "87f776dabdbbdd46d81b8b7510b1424365d28f03",
+      "library_dirty": false,
+      "used_at": "2026-12-13T09:25:24.647Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-ferry/ferry-high.glb",
+          "role": "game-ready",
+          "bytes": 64255412,
+          "sha256": "b0d84a32a94caeaaa7b7fed9428e3076399fa247deb5c0187b75ca40f3d6b6af",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/ferry-closer/build/10ud/game/place.ferry.glb"
+        },
+        {
+          "path": "library/aw-haven-ferry/ferry-low.glb",
+          "role": "game-ready",
+          "bytes": 25274724,
+          "sha256": "ef1cc8623987044569a98fb653dda494489062a0847a5524f88682b1eb8d50b5",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/ferry-closer/build/10ud/game/web/place.ferry.glb"
+        }
+      ]
+    },
+    "aw-haven-houses-v19": {
+      "version": "24.0.0",
+      "kind": "model",
+      "title": "Highwind Haven's 29 homes and 14 outbuildings",
+      "record_sha256": "b241be8c8fbc0efaad7c0231efb93d0a0a6eaf03d39650c70c0740b4cafbd54d",
+      "library_commit": "cb44636da8b23549c831ba352da994700199072e",
+      "library_dirty": true,
+      "used_at": "2026-12-12T13:06:56.254Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-houses-v19/houses-v24-collision.glb",
+          "role": "game-ready",
+          "bytes": 5881956,
+          "sha256": "f91ff8cd7b43753e96d1fdce5d7114df7d9547fd3d4fbeb072f712a69e213718",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r18/places/houses/098743160ceebaf5/houses-v24-collision.glb"
+        },
+        {
+          "path": "library/aw-haven-houses-v19/houses-v24-low.glb",
+          "role": "game-ready",
+          "bytes": 164030364,
+          "sha256": "fea872ca1742cf4a9a6a1ee97041b74b6a263e30850045ee4c65ccced421bdbf",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/houses/098743160ceebaf5/houses-v24-low.glb"
+        },
+        {
+          "path": "library/aw-haven-houses-v19/houses-v24-placement.json",
+          "role": "game-ready",
+          "bytes": 62775,
+          "sha256": "86f380b54ec7c240b0b23326540301bba8863c888cf95a9aba1fc604ec2e3188",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/houses/098743160ceebaf5/houses-v24-placement.json"
+        },
+        {
+          "path": "library/aw-haven-houses-v19/houses-v24.glb",
+          "role": "game-ready",
+          "bytes": 214796104,
+          "sha256": "37e2c837df94a42f092bac34bb6a898e1d2231f90564cdb81a51216d6b50d496",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/houses/098743160ceebaf5/houses-v24.glb"
+        },
+        {
+          "path": "library/aw-haven-houses-v19/path-lamp-seats.json",
+          "role": "game-ready",
+          "bytes": 935,
+          "sha256": "1bb7fd068b751cfd14667e5a0f83d3ac3f45f6e7e083c60df6c8b15c3cbf93db",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/join/path-lamp-seats.json"
+        },
+        {
+          "path": "library/aw-haven-houses-v19/path-lamp-v37.bin",
+          "role": "game-ready",
+          "bytes": 371376,
+          "sha256": "786ad0e9479bf9ab2c72ea682c58f90900acb986033acdefd1067a8324517587",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/join/path-lamp-v37.glb"
+        }
+      ]
+    },
+    "aw-haven-island-v25": {
+      "version": "40.3.0",
+      "kind": "model",
+      "title": "Highwind Haven's floating island, carved ground, summit and riverbed",
+      "record_sha256": "07b582f0e84678bef92a7a65faa4df454ea2295b8246763ddd2b6ea1b53186dd",
+      "library_commit": "612425c909f5d3527fce7ae4aceac62886e53061",
+      "library_dirty": false,
+      "used_at": "2026-12-13T10:32:45.049Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-island-v25/grass-colours.json",
+          "role": "game-ready",
+          "bytes": 285,
+          "sha256": "22cd83035b92a0e09cf8f47ba79a38cdb45db14d00228ac814b60d4181a4465e",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/island/bbfc6211f5e01b4d/grass-colours.json"
+        },
+        {
+          "path": "library/aw-haven-island-v25/island-look.mjs",
+          "role": "game-ready",
+          "bytes": 25947,
+          "sha256": "230f92b7a0618c503ec5c152e3870eeebada4d04a83069bbf8b202fef4d7a5ca",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/island/bbfc6211f5e01b4d/230f92b7a061/island-look.mjs"
+        },
+        {
+          "path": "library/aw-haven-island-v25/island-v40-low.glb",
+          "role": "game-ready",
+          "bytes": 131128272,
+          "sha256": "24edf86cc84e4de4d58d592c0208d96d4439843d9e5f758859e5ee6922495dcf",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r22/engine-tests/greybox/library/aw-haven-island-v25/island-v40-low.glb"
+        },
+        {
+          "path": "library/aw-haven-island-v25/island-v40.glb",
+          "role": "game-ready",
+          "bytes": 182533108,
+          "sha256": "90d7538c9a05d5398a3d871ed73ea54c3bce760307a26efe87c1fa4c2e47ba5f",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r22/engine-tests/greybox/library/aw-haven-island-v25/island-v40.glb"
+        },
+        {
+          "path": "library/aw-haven-island-v25/porches-v19.json",
+          "role": "game-ready",
+          "bytes": 272041,
+          "sha256": "4b6dbd4d09ceda7897bcd6b7f839964cd896b80d9d5b2ae72a7d401956ca9d31",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/island/bbfc6211f5e01b4d/porches-v19.json"
+        }
+      ]
+    },
+    "aw-haven-map-room": {
+      "version": "15.0.0",
+      "kind": "model",
+      "title": "Lio’s map room and lookout",
+      "record_sha256": "53eae563f5e7fa40a8d274bd0a0a98ba64a0a8dfa9dcd604e8fa8216cd2f466d",
+      "library_commit": "cb44636da8b23549c831ba352da994700199072e",
+      "library_dirty": true,
+      "used_at": "2026-12-12T14:01:36.687Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-map-room/map-room-game-v15.glb",
+          "role": "game-ready",
+          "bytes": 41689492,
+          "sha256": "290bce542d31cdaf0e1f87ce49b488b3bc4c76c0e443b4a5897f95a426c8a397",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/map-room/20fe8af6ec94a265/map-room-game-v15.glb"
+        },
+        {
+          "path": "library/aw-haven-map-room/map-room-v15-collision.glb",
+          "role": "game-ready",
+          "bytes": 4037660,
+          "sha256": "0d4e99657c6b2db6af3cecf890b8ea190391aae148e15b06996eeca40bdb57b8",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r18/places/map-room/20fe8af6ec94a265/embedded/map-room-v15-collision.glb"
+        },
+        {
+          "path": "library/aw-haven-map-room/map-room-v15-low.glb",
+          "role": "game-ready",
+          "bytes": 40002808,
+          "sha256": "643f54935a0a39bb330792baa19a17569cb74e50728ea2a9c7a6e7df92114e1e",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/map-room/20fe8af6ec94a265/map-room-v15-low.glb"
+        }
+      ]
+    },
+    "aw-haven-plants": {
+      "version": "34.0.0",
+      "kind": "model",
+      "title": "Trees, orchard fruit and small plants",
+      "record_sha256": "82cf4b2e2bd674d6e869dc9093f4854ae315a8f7362391ec03dc54065ad1f419",
+      "library_commit": "cb44636da8b23549c831ba352da994700199072e",
+      "library_dirty": true,
+      "used_at": "2026-12-12T13:06:55.315Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-plants/plant-collision.mjs",
+          "role": "game-ready",
+          "bytes": 3446,
+          "sha256": "c19e5e97a90cd2b75d4343a1d7ce426bb33270096092eaec024313e14f2a192c",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/c18/plants/plant-collision.mjs"
+        },
+        {
+          "path": "library/aw-haven-plants/plants-game-v34.json",
+          "role": "game-ready",
+          "bytes": 663463,
+          "sha256": "2c46b6cb12636b72d77cc340d6fefce05096c75a9e2179a520cd52ca66c0e973",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-game-v34.json"
+        },
+        {
+          "path": "library/aw-haven-plants/plants-game-web-low-v34.glb",
+          "role": "game-ready",
+          "bytes": 46654128,
+          "sha256": "d34215c4a301559aa1b3e90fd8c5313de7542e4cf67f82c5a1bb46f03c7f421f",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-game-web-low-v34.glb"
+        },
+        {
+          "path": "library/aw-haven-plants/plants-game-web-v34.glb",
+          "role": "game-ready",
+          "bytes": 76717840,
+          "sha256": "f5ca7665015a86176c664e246b5dc061b95cdab78e9553a4477cd96dde442a33",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-game-web-v34.glb"
+        },
+        {
+          "path": "library/aw-haven-plants/plants-kit-web-v34.glb",
+          "role": "game-ready",
+          "bytes": 22627600,
+          "sha256": "a21e59650bbcfc1c51fb77f8f610afc2c6b36b83925bd6260c5faa18c0ef7380",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-kit-web-v34.glb"
+        },
+        {
+          "path": "library/aw-haven-plants/plants-scatter-game-v34.json",
+          "role": "game-ready",
+          "bytes": 1898134,
+          "sha256": "d47d3770c7a10237d0f09545395f6a0c68264238a931be4524a0b9f890bc9461",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-scatter-game-v34.json"
+        },
+        {
+          "path": "library/aw-haven-plants/plants-walking-v34.json",
+          "role": "game-ready",
+          "bytes": 4404528,
+          "sha256": "63db3cca0ce9379d34a137d5436e4431417dc7c4d74b6599b532853bb4faf4d6",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/plants/37a1af8ad2ab12f5/plants-walking-v34.json"
+        }
+      ]
+    },
+    "aw-haven-spring-tree": {
+      "version": "4.0.0",
+      "kind": "model",
+      "title": "Young tree growing beside the spring",
+      "record_sha256": "edd2b1a16355b3b64276f4ac323129d06e48fd4331ee688156254e50dab7af1b",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T09:08:57.353Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-spring-tree/spring-tree-game-v4.glb",
+          "role": "game-ready",
+          "bytes": 1203188,
+          "sha256": "b57a0b9dc3906a3f4563ac20ce12c05ce090ce1e4f92e35cdb95922f414c2f44",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/spring-tree/spring-tree-game-v4.glb"
+        }
+      ]
+    },
+    "aw-haven-square-v16": {
+      "version": "38.0.0",
+      "kind": "model",
+      "title": "Highwind Haven market square, Bea’s scale, stalls and well",
+      "record_sha256": "dede7239837a1c1c7eb9148865d4519ae69bd46e3f58399c4aa7704d08193531",
+      "library_commit": "cb44636da8b23549c831ba352da994700199072e",
+      "library_dirty": true,
+      "used_at": "2026-12-12T14:01:35.218Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-square-v16/square-v38-c18b-collision.glb",
+          "role": "game-ready",
+          "bytes": 4070792,
+          "sha256": "86fe3ca51f7f6187ef4605c636f781625b2a0ce5535bc1044003d052c4396535",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r18/places/square/70ead43eb986c6a1/square-v38-c18b-collision.glb"
+        },
+        {
+          "path": "library/aw-haven-square-v16/square-v38-game.mjs",
+          "role": "game-ready",
+          "bytes": 17837,
+          "sha256": "2787ed0d78063a59412ca58d9fb2273b30e92a39b22e3660e918a97896d425ff",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/square/70ead43eb986c6a1/square-v38-game.mjs"
+        },
+        {
+          "path": "library/aw-haven-square-v16/square-v38-low.glb",
+          "role": "game-ready",
+          "bytes": 70607648,
+          "sha256": "49d17f11ca289877188e2529c2c4d8f02d637570f9e266ff8dfef1ec8e50e1de",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/square/70ead43eb986c6a1/square-v38-low.glb"
+        },
+        {
+          "path": "library/aw-haven-square-v16/square-v38-walk.json",
+          "role": "game-ready",
+          "bytes": 34198,
+          "sha256": "a3daa2a56a273aa4c741d4c019664691546e228438760a7f6f98dc6a57e9b85f",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/square/70ead43eb986c6a1/square-v38-walk.json"
+        },
+        {
+          "path": "library/aw-haven-square-v16/square-v38.glb",
+          "role": "game-ready",
+          "bytes": 67125876,
+          "sha256": "8655409c437b56a52d0609f85e533715cb1f18739966c4d368dc60f464a28378",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/square/70ead43eb986c6a1/square-v38.glb"
+        }
+      ]
+    },
+    "aw-haven-water-v10": {
+      "version": "10.0.3",
+      "kind": "model",
+      "title": "Spring pool, wide river, crossings and falls",
+      "record_sha256": "c6684d7d6a4faf9294c29a8e878fdd72050e2fc7ed9efaba914c2a063a23a587",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
+      "library_dirty": true,
+      "used_at": "2026-12-09T10:49:39.278Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-water-v10/water-pieces-v10.json",
+          "role": "game-ready",
+          "bytes": 183658,
+          "sha256": "12ae5d6a86702203ebeb03522e4a47aed31715204b3fecfc308d566fd6242f5b",
+          "from": "library:entries/aw-haven-water-v10/files/water-pieces-v10.json"
+        },
+        {
+          "path": "library/aw-haven-water-v10/water-v10-low.glb",
+          "role": "game-ready",
+          "bytes": 1414440,
+          "sha256": "2d4f6d3a09f567ff6b5e994aca88135a425f3958601a2a288ed9866d149a7dc6",
+          "from": "library:entries/aw-haven-water-v10/files/water-v10-low.glb"
+        },
+        {
+          "path": "library/aw-haven-water-v10/water-v10.glb",
+          "role": "game-ready",
+          "bytes": 3960332,
+          "sha256": "d8cab5043c43cfa5d08a40c1febdc7ea644f45d6f2370f000930d4f1cec95926",
+          "from": "library:entries/aw-haven-water-v10/files/water-v10.glb"
+        }
+      ]
+    },
+    "aw-haven-way-in": {
+      "version": "25.2.0",
+      "kind": "model",
+      "title": "Dock, boardwalk, bank and roost yard",
+      "record_sha256": "373b64397297a6976a9e352d2294f913be1f9caaa11182ede4fe64fb54676454",
+      "library_commit": "612425c909f5d3527fce7ae4aceac62886e53061",
+      "library_dirty": false,
+      "used_at": "2026-12-13T10:32:46.082Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "unknown",
+        "outside_ai": "unknown"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-way-in/way-in-high.glb",
+          "role": "game-ready",
+          "bytes": 91454468,
+          "sha256": "5c25bfee9b7f2c17b8df29548e3c1dc4940bef23278238a646576e58df5683ac",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r22/engine-tests/greybox/library/aw-haven-way-in/way-in-high.glb"
+        },
+        {
+          "path": "library/aw-haven-way-in/way-in-low.glb",
+          "role": "game-ready",
+          "bytes": 71709440,
+          "sha256": "c80d937022d06867bc0f8ce4bc9eb7edc9de0c2fed5c7185bae3be1c79fc42cc",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/build/r22/engine-tests/greybox/library/aw-haven-way-in/way-in-low.glb"
+        },
+        {
+          "path": "library/aw-haven-way-in/way-in-v9r15-collision.glb",
+          "role": "game-ready",
+          "bytes": 2362616,
+          "sha256": "a42e6e3d4215fbb2ba1c580066afbbbccc794b43f3fd2334dcdd70a211910a41",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/see-through/c15/engine-tests/greybox/library/aw-haven-way-in/way-in-v9r15-collision.glb"
+        }
+      ]
+    },
+    "aw-haven-windmill-v2": {
+      "version": "32.0.0",
+      "kind": "model",
+      "title": "Crooked Windmill, scaffold and overshot wheel",
+      "record_sha256": "a18746b5bb303c2597d9434a9342e5e119cb26334599b032a9ed90db3626490b",
+      "library_commit": "cb44636da8b23549c831ba352da994700199072e",
+      "library_dirty": true,
+      "used_at": "2026-12-12T14:01:37.659Z",
+      "internal_only": false,
+      "rights": {
+        "ship": "yes",
+        "staff": "yes",
+        "public": "yes",
+        "outside_ai": "yes"
+      },
+      "files": [
+        {
+          "path": "library/aw-haven-windmill-v2/windmill-v32-low.glb",
+          "role": "game-ready",
+          "bytes": 14872232,
+          "sha256": "c5bc8c31aafa5aaead1de504093aebe52bfddf6eb764fb3b87b966a4dcd066b6",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/windmill/ed80b5066dc8558f/windmill-v32-low.glb"
+        },
+        {
+          "path": "library/aw-haven-windmill-v2/windmill-v32.glb",
+          "role": "game-ready",
+          "bytes": 35790616,
+          "sha256": "3a96ac06cce5657ea7decef1e01626f91ef5b52fbb34f121b5aa7780124139a5",
+          "from": "mac:/Users/tony.guillaro/ai-runs/aetherwild-world/world-now/build/places/windmill/ed80b5066dc8558f/windmill-v32.glb"
+        }
+      ]
+    },
     "aw-roost-frame": {
       "version": "1.0.0",
       "kind": "model",
       "title": "Wooden roost frame with ten perch spots (Aetherwild game file)",
       "record_sha256": "c68c7d6267b8b30fe501f42f6490fd3fc26ed42409c05efcba13c5eb275b3536",
-      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-07T22:26:04.083Z",
+      "used_at": "2026-12-09T09:07:15.517Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",
@@ -138,9 +655,9 @@
       "kind": "model",
       "title": "Brass-rung trellis ladder, 4.3 m tall (Aetherwild game file)",
       "record_sha256": "fbace46acc9e7d2f47f61d9cea5a2b6c8aed10a4884edd006d4071485e359019",
-      "library_commit": "b3ed2ec8dadaa61dd785b1dd7506e288a8a7c338",
+      "library_commit": "318da22fc7fad2c261bffd83a4bfa0f5975f6a36",
       "library_dirty": true,
-      "used_at": "2026-12-07T22:26:04.338Z",
+      "used_at": "2026-12-09T09:07:15.688Z",
       "internal_only": false,
       "rights": {
         "ship": "yes",

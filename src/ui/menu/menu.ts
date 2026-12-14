@@ -14,6 +14,8 @@
 // What each does:
 // - Keep playing: closes the menu, and the game goes on.
 // - Sound: the whole sound on or off. Music, Voices, Sounds: each its own volume, all the way left off.
+// - Read aloud: the plain voice reads the words on screen, a button's word on its first tap (off by default; with
+//   it off, a tap makes the soft screen tap and does the job at once: say-first.ts).
 // - Captions: the caption card on or off. Bigger captions: the card's words bigger.
 // - Full screen: in or out of full screen.
 // - Back to safe ground: the child goes back to the last safe spot (shown only when the part of the game
@@ -40,7 +42,7 @@ import './menu.css';
 /** The game clock's pause reason while the menu is open (reasons stack: other pauses are their own). */
 export const MENU_PAUSE = 'menu';
 
-export type MenuButton = 'resume' | 'sound' | 'captions' | 'big-captions' | 'full-screen' | 'safe-spot' | 'quit' | 'grownups';
+export type MenuButton = 'resume' | 'sound' | 'read-aloud' | 'captions' | 'big-captions' | 'full-screen' | 'safe-spot' | 'quit' | 'grownups';
 export type MenuSlider = 'music' | 'voices' | 'sounds';
 
 export interface MenuDeps {
@@ -49,8 +51,10 @@ export interface MenuDeps {
     readonly places: Places;
     readonly safeSpots: SafeSpots;
     readonly fullScreen: FullScreen;
-    /** Says a button's word (src/audio/sound.ts sayWord). */
+    /** Says a button's word (src/audio/sound.ts sayWord; it speaks only while reading aloud is on). */
     readonly say: (id: WordId, text: string) => void;
+    /** The soft screen tap (src/audio/sound.ts tap). */
+    readonly tap?: () => void;
     /** Builds the grown-up step inside the menu's veil; `onClose` takes the menu back to its card. */
     readonly grownUp: (veil: HTMLElement, onClose: () => void) => GrownUpPanel;
     /** Called as the menu opens (before the game waits) and after it closes. */
@@ -107,7 +111,7 @@ export function mountMenu(deps: MenuDeps): Menu {
     button.setAttribute('aria-haspopup', 'dialog');
     button.appendChild(picture(PICTURES.menu, 'aw-button-picture'));
     // opening the menu is safe, so the corner button opens it at once and says its word as it does
-    button.addEventListener('click', (e) => { e.stopPropagation(); deps.say('menu.open', words('menu.open')); open(); });
+    button.addEventListener('click', (e) => { e.stopPropagation(); deps.tap?.(); deps.say('menu.open', words('menu.open')); open(); });
     button.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     // ---------- the veil and the card ----------
@@ -120,13 +124,15 @@ export function mountMenu(deps: MenuDeps): Menu {
     const title = el('h2', 'aw-menu-title', words('menu.title'));
     title.id = 'aw-menu-title';
     veil.appendChild(card);
-    veil.addEventListener('click', (e) => { if (e.target === veil) close(); });
+    // closing by a tap beside the card, or opening and closing with Esc, makes the same soft tap as the corner button
+    // (the film listen-back heard the menu open and close with no sound when it was done this way)
+    veil.addEventListener('click', (e) => { if (e.target === veil && isOpen) { deps.tap?.(); close(); } });
     veil.addEventListener('pointerdown', (e) => e.stopPropagation());
 
-    const group = sayFirstGroup();
+    const group = sayFirstGroup({ reading: () => settings.current().readAloud, ...(deps.tap ? { tap: deps.tap } : {}) });
     const buttons = new Map<MenuButton, HTMLButtonElement>();
     const wordOf: Record<MenuButton, WordId> = {
-        resume: 'menu.resume', sound: 'menu.sound', captions: 'menu.captions', 'big-captions': 'menu.big-captions',
+        resume: 'menu.resume', sound: 'menu.sound', 'read-aloud': 'menu.read-aloud', captions: 'menu.captions', 'big-captions': 'menu.big-captions',
         'full-screen': 'menu.full-screen', 'safe-spot': 'menu.safe-spot', quit: 'menu.quit', grownups: 'menu.grownups'
     };
 
@@ -152,12 +158,13 @@ export function mountMenu(deps: MenuDeps): Menu {
     const sound = make('sound', 'sound', () => settings.set({ sound: !settings.current().sound }), true);
     const sliders: Record<MenuSlider, Slider> = {
         music: mountSlider({ kind: 'music', label: words('menu.music'), picture: PICTURES.music, value: settings.current().music,
-            onChange: (place, keep) => settings.set({ music: place }, keep), onFirstTouch: () => deps.say('menu.music', words('menu.music')) }),
+            onChange: (place, keep) => settings.set({ music: place }, keep), onFirstTouch: () => { deps.tap?.(); deps.say('menu.music', words('menu.music')); } }),
         voices: mountSlider({ kind: 'voices', label: words('menu.voices'), picture: PICTURES.voices, value: settings.current().voices,
-            onChange: (place, keep) => settings.set({ voices: place }, keep), onFirstTouch: () => deps.say('menu.voices', words('menu.voices')) }),
+            onChange: (place, keep) => settings.set({ voices: place }, keep), onFirstTouch: () => { deps.tap?.(); deps.say('menu.voices', words('menu.voices')); } }),
         sounds: mountSlider({ kind: 'sounds', label: words('menu.sounds'), picture: PICTURES.sounds, value: settings.current().sounds,
-            onChange: (place, keep) => settings.set({ sounds: place }, keep), onFirstTouch: () => deps.say('menu.sounds', words('menu.sounds')) })
+            onChange: (place, keep) => settings.set({ sounds: place }, keep), onFirstTouch: () => { deps.tap?.(); deps.say('menu.sounds', words('menu.sounds')); } })
     };
+    const readAloud = make('read-aloud', 'readAloud', () => settings.set({ readAloud: !settings.current().readAloud }), true);
     const captions = make('captions', 'captions', () => settings.set({ captions: !settings.current().captions }), true);
     const big = make('big-captions', 'bigger', () => settings.set({ bigCaptions: !settings.current().bigCaptions }), true);
     const full = make('full-screen', 'fullScreen', () => { void fullScreen.toggle().then(draw); }, true);
@@ -167,7 +174,7 @@ export function mountMenu(deps: MenuDeps): Menu {
     grownups.classList.add('aw-menu-lock');
 
     const soundRows = el('div', 'aw-menu-column aw-menu-column-sound');
-    soundRows.append(sound, sliders.music.element, sliders.voices.element, sliders.sounds.element);
+    soundRows.append(sound, sliders.music.element, sliders.voices.element, sliders.sounds.element, readAloud);
     const captionRows = el('div', 'aw-menu-column aw-menu-column-captions');
     captionRows.append(captions, big);
     const playRows = el('div', 'aw-menu-column aw-menu-column-play');
@@ -178,7 +185,7 @@ export function mountMenu(deps: MenuDeps): Menu {
     const grownUp = deps.grownUp(veil, () => backFromGrownUp());
 
     /** Everything the keyboard moves between, in order: buttons and sliders. */
-    const order = (): HTMLElement[] => [resume, sound, sliders.music.focus, sliders.voices.focus, sliders.sounds.focus, captions, big, full, safe, quit, grownups]
+    const order = (): HTMLElement[] => [resume, sound, sliders.music.focus, sliders.voices.focus, sliders.sounds.focus, readAloud, captions, big, full, safe, quit, grownups]
         .filter((n) => !(n as HTMLElement).hidden && !n.closest('[hidden]'));
 
     // ---------- what's on ----------
@@ -193,6 +200,7 @@ export function mountMenu(deps: MenuDeps): Menu {
             b.dataset['on'] = String(on);
         };
         sw(sound, s.sound);
+        sw(readAloud, s.readAloud);
         sw(captions, s.captions);
         sw(big, s.bigCaptions);
         sw(full, fullScreen.isOn());
@@ -201,6 +209,7 @@ export function mountMenu(deps: MenuDeps): Menu {
         sliders.sounds.show(s.sounds);
         safe.hidden = !safeSpots.canReturn();
         html.dataset['awSound'] = s.sound ? 'on' : 'off';
+        html.dataset['awReadAloud'] = s.readAloud ? 'on' : 'off';
         html.dataset['awCaptions'] = s.captions ? 'on' : 'off';
     }
     const stopSettings = settings.onChange(draw);
@@ -277,6 +286,7 @@ export function mountMenu(deps: MenuDeps): Menu {
         if (grownUp.isOpen()) return;       // the grown-up step closes itself on Esc
         if (!isOpen && !available) return;
         e.preventDefault();
+        deps.tap?.();
         if (isOpen) close(); else open();
     };
     target.addEventListener('keydown', onKey);

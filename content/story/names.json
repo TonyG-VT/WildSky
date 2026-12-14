@@ -2,15 +2,16 @@
   "format": "story-room/names@1",
   "names": [
     {
-      "name": "Aetherwild",
-      "what": "the game's working name, on the title screen",
+      "name": "WildSky",
+      "what": "the game's title, above Start",
       "kind": "title",
-      "status": "plan",
+      "status": "decided",
       "source": {
-        "file": "docs/direction.md",
-        "quote": "behind the word \"Aetherwild\""
+        "file": "~/Code/nerdy-games/aetherwild/docs/decisions.md",
+        "quote": "Yes, WildSky (Recommended)"
       },
-      "say": "EE-ther-wild"
+      "say": "WILD-sky",
+      "note": "Aetherwild was the working name. The owner chose WildSky on 12 December 2026 at about 2:09 PM."
     },
     {
       "name": "Tassel",

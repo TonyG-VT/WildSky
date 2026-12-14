@@ -43,6 +43,7 @@ describe('the shell in Chromium', () => {
         // the loading page is plain markup and inline style in the page; the game's own script is a module,
         // which runs only after the page is parsed, so the loading page shows first
         expect(html).toMatch(/<div id="aw-loading"/);
+        expect(html).toContain('class="aw-loading-name">WildSky</div>');
         expect(html).toMatch(/#aw-loading\s*\{/);
         const scripts = [...html.matchAll(/<script([^>]*)>/g)].map((m) => m[1] ?? '');
         expect(scripts.filter((a) => /src=/.test(a)).every((a) => /type="module"/.test(a))).toBe(true);
@@ -63,9 +64,20 @@ describe('the shell in Chromium', () => {
         expect(site.missing).toEqual([]);
     });
 
+    it('shows WildSky in the tab and above Start', async () => {
+        expect(await page.title()).toBe('WildSky');
+        const heading = page.getByRole('heading', { name: 'WildSky', exact: true });
+        const start = page.getByRole('button', { name: 'Start', exact: true });
+        const titleBox = await heading.boundingBox();
+        const startBox = await start.boundingBox();
+        expect(titleBox).not.toBeNull();
+        expect(startBox).not.toBeNull();
+        expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(startBox!.y);
+    });
+
     it('shows the title with one Start, and no menu over it', async () => {
         expect(await page.isVisible('.aw-start-go')).toBe(true);
-        expect(await page.textContent('.aw-start-name')).toBe('Aetherwild');
+        expect(await page.textContent('.aw-start-name')).toBe('WildSky');
         expect(await page.isVisible('.aw-menu-button')).toBe(false);
         await page.keyboard.press('Escape');
         expect(await g('(g) => g.menu.state().open')).toBe(false);
@@ -96,6 +108,8 @@ describe('the shell in Chromium', () => {
     });
 
     it('opens with the corner button; a first tap says a button, a second does it', async () => {
+        // the two-tap rule is the reading-aloud rule (the sound plan's BUILD-LIST 1.6): reading off, one tap does it
+        await g('(g) => g.settings.set({ readAloud: true })');
         await page.click('.aw-menu-button');
         expect(await g('(g) => g.menu.state().open')).toBe(true);
         expect(await page.textContent('.aw-menu-captions .aw-menu-word')).toBe(words('menu.captions'));
@@ -104,7 +118,7 @@ describe('the shell in Chromium', () => {
         expect(await g('(g) => g.menu.state().armed')).toBe('captions');
         expect(await g('(g) => g.settings.read().captions')).toBe(true);
         const said = await g<Array<{ id: string }>>('(g) => g.sound().said');
-        expect(said.at(-1)?.id).toBe('menu.captions');
+        expect(said.at(-1)?.id).toBe('ui.captions.01');
         await page.click('.aw-menu-captions');
         expect(await g('(g) => g.settings.read().captions')).toBe(false);
         expect(await page.getAttribute('html', 'data-aw-captions')).toBe('off');
@@ -249,6 +263,7 @@ describe('the shell in Chromium', () => {
         expect(await g('(g) => g.save.read().place')).toBe('shell-view');
         expect(await page.isVisible('.aw-start-go')).toBe(true);
         expect(await g('(g) => g.paused()')).toBe(false);
+        await g('(g) => g.settings.set({ readAloud: false })');
         await page.click('.aw-start-go');
         await page.waitForFunction(() => (window as unknown as { __game: { place(): string } }).__game.place() === 'shell-view', undefined, { timeout: 5000 });
     });

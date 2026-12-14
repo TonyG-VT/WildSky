@@ -1,0 +1,89 @@
+{
+ "format": "aetherwild/loud-parts/1",
+ "underPeakDb": 20,
+ "note": "Made by tools/audio/loud_parts.py from the passed takes' masters. Do not edit: run it again.",
+ "pools": {
+  "horn-toot": {
+   "takes": {
+    "01-ferry__horn-toot/t1": {
+     "loudUntil": 1.77,
+     "seconds": 2.453
+    },
+    "02-way-in__horn-toot/t1": {
+     "loudUntil": 1.77,
+     "seconds": 2.453
+    }
+   },
+   "worst": 1.77
+  },
+  "horn-pull": {
+   "takes": {
+    "01-ferry__horn-pull/t2": {
+     "loudUntil": 0.84,
+     "seconds": 1.118
+    },
+    "01-ferry__horn-pull/t4": {
+     "loudUntil": 0.84,
+     "seconds": 1.153
+    }
+   },
+   "worst": 0.84
+  },
+  "mill-start-smooth": {
+   "takes": {
+    "06-windmill__mill-start-smooth/t1": {
+     "loudUntil": 5.67,
+     "seconds": 5.963
+    },
+    "06-windmill__mill-start-smooth/t2": {
+     "loudUntil": 5.8,
+     "seconds": 5.943
+    }
+   },
+   "worst": 5.8
+  },
+  "island-level-rise": {
+   "takes": {
+    "08-bridge__island-level-rise/t2": {
+     "loudUntil": 2.72,
+     "seconds": 5.463
+    }
+   },
+   "worst": 2.72
+  },
+  "roots-grow-deep": {
+   "takes": {
+    "10-ending__roots-grow-deep/23": {
+     "loudUntil": 5.16,
+     "seconds": 5.748
+    },
+    "10-ending__roots-grow-deep/21": {
+     "loudUntil": 5.27,
+     "seconds": 5.668
+    }
+   },
+   "worst": 5.27
+  },
+  "orin-clock-chime": {
+   "takes": {
+    "06-windmill__orin-clock-chime/t4": {
+     "loudUntil": 0.65,
+     "seconds": 1.98
+    },
+    "06-windmill__orin-clock-chime/t2": {
+     "loudUntil": 0.98,
+     "seconds": 1.94
+    },
+    "06-windmill__orin-clock-chime/t3": {
+     "loudUntil": 1.13,
+     "seconds": 1.96
+    },
+    "06-windmill__orin-clock-chime/t1": {
+     "loudUntil": 1.59,
+     "seconds": 2.0
+    }
+   },
+   "worst": 1.59
+  }
+ }
+}

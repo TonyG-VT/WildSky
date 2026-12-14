@@ -200,4 +200,165 @@ describe('the save keeper never writes over a newer or unread save', () => {
         expect(seen).toEqual(['ok']);
         expect(keeper.report()).toMatchObject({ writes: 1, failed: 1 });
     });
+
+    it('commitOnly sections stay uncommitted on failure, keep write-failed with retry=true across unrelated saves, and order concurrent writes strictly', async () => {
+        const inner = memoryStore();
+        let failWrite = false;
+        let holdNext = false;
+        const held: Array<() => Promise<void>> = [];
+        const store: SaveStore = {
+            kind: 'indexeddb',
+            read: (...args) => inner.read(...args),
+            write(...args) {
+                if (holdNext) {
+                    holdNext = false;
+                    return new Promise<void>((resolve, reject) => {
+                        held.push(() => (failWrite ? Promise.reject(new Error('the disk is full')) : inner.write(...args)).then(resolve, reject));
+                    });
+                }
+                if (failWrite) return Promise.reject(new Error('the disk is full'));
+                return inner.write(...args);
+            }
+        };
+        const keeper = await openKeeper(store, { onError: () => undefined });
+        await keeper.setSection('run', { current: 'mill-1' }, { commitOnly: true });
+
+        // First a plain write fails with "the disk is full" (retry: false), then a commitOnly write fails with the SAME error (must notify retry: true).
+        const healthEvents: Array<{ state: string; retry: boolean }> = [];
+        keeper.onHealth((h) => healthEvents.push({ state: h.state, retry: h.retry }));
+        failWrite = true;
+        await expect(keeper.setSection('roost', { perched: 1 })).rejects.toThrow(/disk is full/);
+        expect(keeper.health()).toMatchObject({ state: 'write-failed', kept: true, retry: false });
+
+        let retried = 0;
+        const onRetry = async () => {
+            retried++;
+            await keeper.setSection('run', { current: 'bakery-2' }, { commitOnly: true, onRetry });
+        };
+        await expect(keeper.setSection('run', { current: 'bakery-2' }, { commitOnly: true, onRetry })).rejects.toThrow(/disk is full/);
+        expect(keeper.health()).toMatchObject({ state: 'write-failed', kept: true, retry: true });
+        expect(healthEvents).toEqual([
+            { state: 'write-failed', retry: false },
+            { state: 'write-failed', retry: true }
+        ]);
+        expect(keeper.section('run')).toEqual({ current: 'mill-1' });
+
+        // A concurrent regular write queued behind an in-flight commitOnly write sees the outcome in strict FIFO order.
+        failWrite = false;
+        holdNext = true;
+        const committing = keeper.setSection('run', { current: 'bakery-2' }, { commitOnly: true, onRetry });
+        const trailingA = keeper.setSection('morning-evidence', { step: 1 });
+        const trailingB = keeper.setSection('other', { step: 2 });
+        await Promise.resolve();
+        expect(held).toHaveLength(1);
+        await held.shift()!();
+        await Promise.all([committing, trailingA, trailingB]);
+        expect(keeper.health().state).toBe('ok');
+        expect(((await inner.read()) as SaveData).sections).toEqual({
+            roost: { perched: 1 },
+            run: { current: 'bakery-2' },
+            'morning-evidence': { step: 1 },
+            other: { step: 2 }
+        });
+
+        // A failing commitOnly write followed by a concurrent regular write must NOT leak the uncommitted value onto disk.
+        failWrite = true;
+        holdNext = true;
+        const failedCommit = keeper.setSection('run', { current: 'bea-1' }, { commitOnly: true, onRetry });
+        const afterFail = keeper.setSection('morning-evidence', { step: 3 });
+        await Promise.resolve();
+        expect(held).toHaveLength(1);
+        await held.shift()!().catch(() => undefined);
+        await expect(failedCommit).rejects.toThrow(/disk is full/);
+        failWrite = false;
+        await afterFail.catch(() => undefined);
+        await keeper.setSection('morning-evidence', { step: 4 });
+        expect(keeper.health()).toMatchObject({ state: 'write-failed', kept: true, retry: true });
+        expect(((await inner.read()) as SaveData).sections['run']).toEqual({ current: 'bakery-2' });
+        expect(((await inner.read()) as SaveData).sections['morning-evidence']).toEqual({ step: 4 });
+
+        // retryWrite runs the stored handler and clears health when it succeeds.
+        expect(await keeper.retryWrite()).toBe(true);
+        expect(retried).toBe(1);
+        expect(keeper.health().state).toBe('ok');
+        expect(await keeper.retryWrite()).toBe(false);
+    });
+
+    it('keeps a safe spot marked while a commitOnly section write is waiting on disk and stores it on the next write (R3)', async () => {
+        const inner = memoryStore();
+        let hold = false;
+        let heldCount = 0;
+        const pending: Array<() => Promise<void>> = [];
+        const store: SaveStore = {
+            kind: 'indexeddb',
+            read: (...args) => inner.read(...args),
+            write(...args) {
+                if (!hold) return inner.write(...args);
+                heldCount++;
+                return new Promise<void>((resolve, reject) => {
+                    pending.push(() => inner.write(...args).then(resolve, reject));
+                });
+            }
+        };
+        const releaseAll = async () => {
+            hold = false;
+            await Promise.all(pending.splice(0).map((job) => job()));
+        };
+
+        const keeper = await openKeeper(store, { onError: () => undefined });
+
+        // 1. Marked while no prior spot was pending during a parked commitOnly write.
+        const spot1 = { place: 'mill-morning', x: 1, y: 2, z: 3, yaw: 4 };
+        hold = true;
+        const w1 = keeper.setSection('run', { current: 'b' }, { commitOnly: true });
+        for (let i = 0; i < 20 && heldCount < 1; i++) await Promise.resolve();
+        expect(heldCount).toBe(1);
+        expect(keeper.markSafeSpot(spot1)).toBe(true);
+        expect(keeper.safeSpot()).toEqual(spot1);
+        await releaseAll();
+        await w1;
+        expect(keeper.safeSpot()).toEqual(spot1);
+
+        // Next write persists the spot that was marked during the disk wait.
+        await keeper.setSection('morning-evidence', { ok: true });
+        expect((await openKeeper(inner)).safeSpot()).toEqual(spot1);
+
+        // 2. Newer spot marked while a commitOnly write is carrying an earlier pending spot.
+        const spotA = { place: 'mill-morning', x: 10, y: 0, z: 20, yaw: 90 };
+        const spotB = { place: 'mill-morning', x: 30, y: 0, z: 40, yaw: 180 };
+        expect(keeper.markSafeSpot(spotA)).toBe(true);
+        hold = true;
+        const w2 = keeper.setSection('run', { current: 'c' }, { commitOnly: true });
+        for (let i = 0; i < 20 && heldCount < 2; i++) await Promise.resolve();
+        expect(heldCount).toBe(2);
+        expect(keeper.markSafeSpot(spotB)).toBe(true);
+        await releaseAll();
+        await w2;
+        expect(keeper.safeSpot()).toEqual(spotB);
+        expect((await openKeeper(inner)).safeSpot()).toEqual(spotA);
+
+        await keeper.setSection('morning-evidence', { ok: 2 });
+        expect((await openKeeper(inner)).safeSpot()).toEqual(spotB);
+
+        // 3. Spot marked during a commitOnly write rides along on a deferred regular write queued behind it.
+        const spotD = { place: 'bea-weights', x: 5, y: 1, z: 6, yaw: 270 };
+        hold = true;
+        const w3 = keeper.setSection('run', { current: 'd' }, { commitOnly: true });
+        const trailing = keeper.setSection('other', { step: 9 });
+        for (let i = 0; i < 20 && heldCount < 3; i++) await Promise.resolve();
+        expect(heldCount).toBe(3);
+        expect(keeper.markSafeSpot(spotD)).toBe(true);
+        await releaseAll();
+        await Promise.all([w3, trailing]);
+        expect(keeper.safeSpot()).toEqual(spotD);
+        expect((await openKeeper(inner)).safeSpot()).toEqual(spotD);
+
+        // 4. When no new spot is marked during a commitOnly write, the carried pending spot is cleared after commit.
+        const spotE = { place: 'bea-weights', x: 7, y: 2, z: 8, yaw: 0 };
+        expect(keeper.markSafeSpot(spotE)).toBe(true);
+        await keeper.setSection('run', { current: 'e' }, { commitOnly: true });
+        expect(keeper.safeSpot()).toEqual(spotE);
+        await keeper.write((s) => ({ ...s, safeSpot: null }));
+        expect(keeper.safeSpot()).toBeNull();
+    });
 });

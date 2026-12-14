@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readParams } from '../../src/core/params.ts';
 import { BUILD } from '../../src/core/build.ts';
 import { openKeeper } from '../../src/core/keeper.ts';
-import { memoryStore, newSave, type SaveData } from '../../src/core/save.ts';
+import { memoryStore, newSave, type SaveData, type SaveStore } from '../../src/core/save.ts';
+import { createStoryRun, migrateRunSave, RUN_SAVE_SECTION, type RunManifest } from '../../src/core/story-run.ts';
 import { mountGrownUp } from '../../src/ui/grown-up/grown-up.ts';
 import { hideProblem, showProblem } from '../../src/ui/problem.ts';
 import { mountSaveNotice } from '../../src/ui/save-notice.ts';
@@ -204,5 +205,88 @@ describe('recovery', () => {
         button.click();
         button.click();
         await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+    });
+
+    it('keeps the save notice up through an unrelated section save and lets Try again advance the story without reloading (S2)', async () => {
+        const inner = memoryStore();
+        let failWrite = false;
+        const store: SaveStore = {
+            kind: 'indexeddb',
+            read: (...args) => inner.read(...args),
+            async write(...args) {
+                if (failWrite) throw new Error('the disk is full');
+                return inner.write(...args);
+            }
+        };
+        const errors: string[] = [];
+        const started: string[] = [];
+        const stopped: string[] = [];
+        const keeper = await openKeeper(store, {
+            sectionReaders: { [RUN_SAVE_SECTION]: migrateRunSave },
+            onError: (m) => errors.push(m)
+        });
+        const notice = mountSaveNotice({ save: keeper, stop: vi.fn() });
+        const manifest: RunManifest = {
+            format: 'aetherwild/story-run/1',
+            parts: [
+                { id: 'mill-1', heading: 'Mill', ready: true, spot: null },
+                { id: 'bakery-2', heading: 'Bakery 2', ready: true, spot: null }
+            ]
+        };
+        let millHandle: { finished(): void } | null = null;
+        const run = createStoryRun({
+            manifest,
+            includeUnready: false,
+            save: keeper,
+            driver: {
+                hasPart: () => true,
+                async startPart(id, handle) {
+                    started.push(id);
+                    if (id === 'mill-1') millHandle = handle;
+                },
+                async stopPart(id) { stopped.push(id); },
+                async toTitle() {},
+                onError: (m) => errors.push(m)
+            }
+        });
+
+        await run.startNew();
+        expect(notice.state()).toMatchObject({ shown: false, again: false });
+
+        // Story save fails at end of mill-1: notice shows with Try again offered.
+        failWrite = true;
+        millHandle!.finished();
+        await run.settled();
+        expect(run.state().current).toBe('mill-1');
+        expect(notice.state()).toMatchObject({ shown: true, words: 'save.failed', again: true, stopped: false });
+
+        // An unrelated section write succeeds once disk recovers, but must NOT hide the story's failure notice.
+        failWrite = false;
+        await keeper.setSection('morning-evidence', { ok: true });
+        expect(notice.state()).toMatchObject({ shown: true, words: 'save.failed', again: true, stopped: false });
+        expect(run.state().current).toBe('mill-1');
+
+        // Clicking Try again while writes fail again keeps the notice up without reloading.
+        failWrite = true;
+        const againBtn = find(body, 'aw-save-notice-again')!;
+        againBtn.click();
+        await vi.waitFor(() => expect(keeper.report().failed).toBe(2));
+        await run.settled();
+        expect(reloaded).toBeUndefined();
+        expect(run.state().current).toBe('mill-1');
+        expect(notice.state()).toMatchObject({ shown: true, words: 'save.failed', again: true, stopped: false });
+
+        // Once writes work, clicking Try again retries the story's move without reloading the page.
+        failWrite = false;
+        againBtn.click();
+        againBtn.click(); // rapid double click must not double-advance
+        await vi.waitFor(() => expect(run.state().current).toBe('bakery-2'));
+        await run.settled();
+
+        expect(reloaded).toBeUndefined();
+        expect(started).toEqual(['mill-1', 'bakery-2']);
+        expect(stopped).toEqual(['mill-1']);
+        expect(notice.state()).toMatchObject({ shown: false, words: null, again: false, stopped: false });
+        expect(keeper.health().state).toBe('ok');
     });
 });

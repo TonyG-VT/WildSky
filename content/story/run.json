@@ -1,0 +1,186 @@
+{
+  "format": "aetherwild/story-run/1",
+  "parts": [
+    {
+      "id": "pick",
+      "heading": "Part 0. The start screens",
+      "ready": false,
+      "spot": null
+    },
+    {
+      "id": "ferry",
+      "heading": "Part 1. Dawn on the ferry",
+      "ready": false,
+      "spot": null
+    },
+    {
+      "id": "way-in",
+      "heading": "Part 2. The way in, and Rafi",
+      "ready": false,
+      "spot": {
+        "name": "dock.gate",
+        "pos": [30, 1.027, 12.3],
+        "yaw": 180,
+        "radius": 3
+      }
+    },
+    {
+      "id": "town",
+      "heading": "Part 3. Through town",
+      "ready": false,
+      "spot": {
+        "name": "way.bank-foot",
+        "pos": [5.5673, -0.002, 13],
+        "yaw": -90,
+        "radius": 3.5
+      }
+    },
+    {
+      "id": "roost",
+      "heading": "Part 4. Rafi's roost: the Gearlings home",
+      "ready": false,
+      "spot": {
+        "name": "roost.front",
+        "pos": [0, 0.0122, 1.8],
+        "yaw": 180,
+        "radius": 3.5
+      }
+    },
+    {
+      "id": "bakery-1",
+      "heading": "Part 5. Plum's bakery",
+      "ready": false,
+      "spot": {
+        "name": "bakery.shop-front",
+        "pos": [-18.2, 0.03, 3.95],
+        "yaw": -90,
+        "radius": 3
+      }
+    },
+    {
+      "id": "mill-1",
+      "heading": "Part 6. Mara's windmill, visit 1: the morning",
+      "ready": false,
+      "spot": {
+        "name": "mill.scaffold-foot",
+        "pos": [-95.2, 11.9422, -48],
+        "yaw": 90,
+        "radius": 4
+      }
+    },
+    {
+      "id": "bakery-2",
+      "heading": "Part 7. Plum's bakery again: the beads come down",
+      "ready": false,
+      "spot": {
+        "name": "bakery.oven-front",
+        "pos": [-26.8, 0.15, 2.6],
+        "yaw": -90,
+        "radius": 3
+      }
+    },
+    {
+      "id": "bea-1",
+      "heading": "Part 8. Bea's scale: the morning",
+      "ready": false,
+      "spot": {
+        "name": "square.scale-front",
+        "pos": [-64, 0, 5.2],
+        "yaw": 180,
+        "radius": 3.5
+      }
+    },
+    {
+      "id": "bridge",
+      "heading": "Part 9. The bridge, where the day ends",
+      "ready": false,
+      "spot": {
+        "name": "bridge.footing-front",
+        "pos": [-112.6, 0.0547, 1.6],
+        "yaw": -90,
+        "radius": 4
+      }
+    },
+    {
+      "id": "card-next-day",
+      "heading": "Card: \"The next day\"",
+      "ready": false,
+      "spot": null,
+      "card": {
+        "lineId": "card.next-day",
+        "text": "The next day"
+      }
+    },
+    {
+      "id": "mill-2",
+      "heading": "Part 10. Mara's windmill, visit 2: the next dawn",
+      "ready": false,
+      "spot": {
+        "name": "mill.spring-view",
+        "pos": [-85, 12, -56.5],
+        "yaw": 90,
+        "radius": 4
+      }
+    },
+    {
+      "id": "bea-2",
+      "heading": "Part 11. Bea's scale: the next day",
+      "ready": false,
+      "spot": {
+        "name": "square.scale-front",
+        "pos": [-64, 0, 5.2],
+        "yaw": 180,
+        "radius": 3.5
+      }
+    },
+    {
+      "id": "card-week-later",
+      "heading": "Card: \"A week later\"",
+      "ready": false,
+      "spot": null,
+      "card": {
+        "lineId": "card.week-later",
+        "text": "A week later"
+      }
+    },
+    {
+      "id": "mill-3",
+      "heading": "Part 12. Mara's windmill, visit 3: a week later",
+      "ready": false,
+      "spot": {
+        "name": "mill.scaffold-foot",
+        "pos": [-95.2, 11.9422, -48],
+        "yaw": 90,
+        "radius": 4
+      }
+    },
+    {
+      "id": "bea-3",
+      "heading": "Part 13. Bea's scale: a week later",
+      "ready": false,
+      "spot": {
+        "name": "square.scale-front",
+        "pos": [-64, 0, 5.2],
+        "yaw": 180,
+        "radius": 3.5
+      }
+    },
+    {
+      "id": "dock",
+      "heading": "Part 14. The dock: the two planks",
+      "ready": false,
+      "spot": {
+        "name": "way.boardwalk-west",
+        "pos": [18.9, 0, 13],
+        "yaw": -90,
+        "radius": 3.5
+      }
+    },
+    {
+      "id": "ending",
+      "heading": "Part 15. The ending: the roots grow deep",
+      "ready": false,
+      "spot": null
+    }
+  ]
+}

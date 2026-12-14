@@ -1,8 +1,4 @@
-# The hopper's four game files as built on 11 December 2026, after the texture and the last fix round (two more
-# gears in the stack, the housings' darker bronze). "build.zsh hopper WORK" prints the same four sha256 last (with
-# WORK's own paths). A rebuild of unchanged kit files must give these again: on 11 December two builds one after
-# the other gave the same four lines.
-3a7055980ac5e42e4117badd41c7796b43db952b3ebcfa40de4cc67a4c2f2459  WORK/build/hopper.clips.glb    the plain copy with its clips (installed as hopper.plain.glb), 15,539,592 bytes
-9e5e08e86a47cdaf089bf52dbb9013ea2fd82096c94629d79b19582b2b70c494  WORK/web/out/hopper.glb        the web copy, 6,123,532 bytes
-9eca5c2c48222c519509a84ff51c46b4b2d87c3b8c2a9e5f504f60c12c971529  WORK/web/out/hopper.lite.glb   the light copy, 3,874,604 bytes
-375560fbe73c9efa17c24467242ee9f55f90f33f434e92e81e3db09f0ef777a0  WORK/build/rig-map.json        the rig map
+e52e3854c58643be9c3f7073640d857900689cf5e9205abf169d265588d33fac  WORK/build/hopper.clips.glb
+d0f0704d0d9f24645a82b16ff02ad8fda753a8cf5474b0554dbc07d27a97831e  WORK/web/out/hopper.glb
+27a56c5eb00e65d05ad55cb2221d7881d1111ae89d373452309c2070d77a1db1  WORK/web/out/hopper.lite.glb
+375560fbe73c9efa17c24467242ee9f55f90f33f434e92e81e3db09f0ef777a0  WORK/build/rig-map.json

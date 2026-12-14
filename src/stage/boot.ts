@@ -1,26 +1,17 @@
-// Starts the engine, WebGPU only (the direction, section 8: "The demo draws only with WebGPU"; NEXT.md,
-// 2026-11-25: "ask for WebGPU explicitly, and fail any test run where device.isWebGPU is false").
-//
-// First the page asks the browser itself for a WebGPU adapter, so a browser without one gets the plain
-// message at once, before any engine code runs. Then the engine makes the device. PlayCanvas's
-// createGraphicsDevice adds WebGL2 to whatever list it is handed and falls back without saying so (the
-// playcanvas-web skill, pitfall 1), so the device it hands back is checked, and a WebGL2 one is refused.
-// When no device can be made at all (WebGPU's device refused and WebGL2 failing too, which PlayCanvas
-// reports as an AggregateError), that is the same message: this browser can't draw the game (the outside
-// review, 2026-12-06: it showed the "check the internet connection" message instead).
-//
+// The demo requires WebGPU by default. The explicit WebGL2 preview draws static turf.
+// PlayCanvas can silently fall back, so always check the device it actually created.
 // Made from Riverheart's src/stage/boot.ts (build/b9-10): a lean AppBase with only the parts in use.
 // A part of the game that needs more engine parts (animation, physics) passes them in `extra`.
 import {
     AnimClipHandler, AnimComponentSystem, AnimStateGraphHandler, AppBase, AppOptions, CameraComponentSystem, ContainerHandler,
-    DEVICETYPE_WEBGPU, FILLMODE_FILL_WINDOW, LightComponentSystem, RenderComponentSystem, RESOLUTION_AUTO, ScriptComponentSystem,
+    DEVICETYPE_WEBGL2, DEVICETYPE_WEBGPU, FILLMODE_FILL_WINDOW, LightComponentSystem, RenderComponentSystem, RESOLUTION_AUTO, ScriptComponentSystem,
     TextureHandler, createGraphicsDevice, type GraphicsDevice
 } from 'playcanvas';
 
-export class NoWebGPUError extends Error {
-    constructor(why: string) {
-        super(`WebGPU isn't available: ${why}`);
-        this.name = 'NoWebGPUError';
+export class GraphicsError extends Error {
+    constructor(api: string, why: string) {
+        super(`${api} isn't available: ${why}`);
+        this.name = 'GraphicsError';
     }
 }
 
@@ -39,11 +30,13 @@ export async function webgpuAdapter(): Promise<{ readonly ok: true; readonly ada
 }
 
 export interface BootOptions {
+    readonly graphics?: 'webgpu' | 'webgl2';
     /** The most pixels per CSS pixel to draw (the tier's; Riverheart's high tier drew 1). */
     readonly maxPixelRatio?: number;
     /** More component systems for parts of the game that need them (physics, particles, sound). */
     readonly extraSystems?: ReadonlyArray<AppOptions['componentSystems'][number]>;
     readonly extraHandlers?: ReadonlyArray<AppOptions['resourceHandlers'][number]>;
+    readonly containerHandler?: typeof ContainerHandler;
 }
 
 export interface Booted {
@@ -59,29 +52,30 @@ function whyNoDevice(err: unknown): string {
 }
 
 export async function boot(canvas: HTMLCanvasElement, options: BootOptions = {}): Promise<Booted> {
-    const asked = [DEVICETYPE_WEBGPU];
+    const requested = options.graphics === 'webgl2' ? DEVICETYPE_WEBGL2 : DEVICETYPE_WEBGPU;
+    const label = requested === DEVICETYPE_WEBGPU ? 'WebGPU' : 'WebGL2';
     let device: GraphicsDevice;
     try {
         device = await createGraphicsDevice(canvas, {
-            deviceTypes: asked,
+            deviceTypes: [requested],
             antialias: false,            // a camera frame does its own multisampling
             alpha: false,
             powerPreference: 'high-performance'
         });
     } catch (err) {
-        throw new NoWebGPUError(whyNoDevice(err));
+        throw new GraphicsError(label, whyNoDevice(err));
     }
-    if (!device.isWebGPU) {
+    if (device.deviceType !== requested) {
         const got = device.deviceType;
         device.destroy();
-        throw new NoWebGPUError(`the engine started ${got} instead`);
+        throw new GraphicsError(label, `the engine started ${got} instead`);
     }
     device.maxPixelRatio = Math.min(window.devicePixelRatio || 1, options.maxPixelRatio ?? 2);
 
     const appOptions = new AppOptions();
     appOptions.graphicsDevice = device;
     appOptions.componentSystems = [RenderComponentSystem, CameraComponentSystem, LightComponentSystem, AnimComponentSystem, ScriptComponentSystem, ...(options.extraSystems ?? [])];
-    appOptions.resourceHandlers = [TextureHandler, ContainerHandler, AnimClipHandler, AnimStateGraphHandler, ...(options.extraHandlers ?? [])];
+    appOptions.resourceHandlers = [TextureHandler, options.containerHandler ?? ContainerHandler, AnimClipHandler, AnimStateGraphHandler, ...(options.extraHandlers ?? [])];
 
     const app = new AppBase(canvas);
     app.init(appOptions);

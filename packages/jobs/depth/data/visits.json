@@ -1,0 +1,82 @@
+[
+  {
+    "id": "mill-morning",
+    "mission": "windmill",
+    "storyTime": "morning",
+    "mixed": false,
+    "rounds": ["rack-show", "rack-order", "rack-stone", "pier", "mound", "flume", "brake"]
+  },
+  {
+    "id": "mill-slots",
+    "mission": "windmill",
+    "storyTime": "next day",
+    "mixed": false,
+    "rounds": ["slot-show", "slot-a", "slot-b", "slot-c", "behind-bolt", "over-lip", "slot-alone"]
+  },
+  {
+    "id": "mill-board",
+    "mission": "windmill",
+    "storyTime": "a week later",
+    "mixed": false,
+    "rounds": ["chalk-row", "chalk-number"]
+  },
+  {
+    "id": "bea-weights",
+    "mission": "market-scale",
+    "storyTime": "morning",
+    "mixed": false,
+    "rounds": [
+      "seven-balances",
+      "match-five",
+      "five-is-two-plus",
+      "box-plus-three",
+      "covered-sack",
+      "both-sides"
+    ]
+  },
+  {
+    "id": "bea-slate",
+    "mission": "market-scale",
+    "storyTime": "a week later",
+    "mixed": false,
+    "rounds": ["slate-total-first", "slate-commuted", "slate-unequal", "slate-missing"]
+  },
+  {
+    "id": "surveyor-units",
+    "mission": "surveyors-reach",
+    "storyTime": "later in the year",
+    "mixed": false,
+    "rounds": ["two-unit-sizes"]
+  },
+  {
+    "id": "dock-mixed",
+    "mission": "dock",
+    "storyTime": "return",
+    "mixed": true,
+    "rounds": ["dock-order", "dock-cut", "dock-truth", "dock-balance"]
+  },
+  {
+    "id": "rack-side",
+    "mission": "windmill",
+    "storyTime": "side mission",
+    "mixed": false,
+    "rounds": ["rack-order", "rack-stone"],
+    "sideFor": ["ME1", "ME2"]
+  },
+  {
+    "id": "count-side",
+    "mission": "windmill",
+    "storyTime": "side mission",
+    "mixed": false,
+    "rounds": ["slot-show", "slot-a"],
+    "sideFor": ["CN1", "AS1", "AM1"]
+  },
+  {
+    "id": "balance-side",
+    "mission": "market-scale",
+    "storyTime": "side mission",
+    "mixed": false,
+    "rounds": ["seven-balances", "match-five"],
+    "sideFor": ["EQ1", "EQ2"]
+  }
+]

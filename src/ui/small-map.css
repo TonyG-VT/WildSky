@@ -1,0 +1,98 @@
+/* The small map (small-map.ts): a round window in the top-right corner, under the menu button, with the island
+   from above, the child's arrow in the middle and a gold star on the next place. It takes no taps (touches pass
+   through to the game) and has no words. Its colours are the menu button's and the caption card's: a brass rim
+   (#AD8547), cream and dark ink (#2A2019), gold (#F5C451) for the star. The arrow's and the star's outlines and
+   halos are drawn in their SVG (small-map.ts), not with CSS filters. Only transforms change each frame, so a frame
+   costs a style pass on at most four small elements and no layout or paint. */
+.aw-small-map {
+    /* a quarter of the screen's short side, but held in from the middle of a tall (portrait) screen */
+    --aw-small-map-size: clamp(168px, min(24vmin, 22vw), 248px);
+    /* The child's arrow, as a share of the map's width. Today is 0.13. Change this one line. */
+    --aw-small-map-arrow: 0.13;
+    position: fixed;
+    /* under the menu button (menu.css: top 16px, right 16px, 2 cm round), on the same right edge */
+    top: calc(16px + 2cm + 12px);
+    right: 16px;
+    width: var(--aw-small-map-size);
+    height: var(--aw-small-map-size);
+    z-index: 20;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 160ms ease-out, visibility 0s;
+}
+.aw-small-map[data-shown="false"] {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 160ms ease-out, visibility 0s linear 160ms;
+}
+.aw-small-map-window {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    /* older Safari clips a replaced element on the radius only when a clip path is set too */
+    clip-path: circle(50%);
+    overflow: hidden;
+    /* the sky round the island, the colour the island picture was finished on */
+    background: radial-gradient(circle at 50% 42%, #B3CADC 0%, #A4BED3 62%, #96B2C9 100%);
+    /* its own layer, so the picture turning inside never repaints the page */
+    isolation: isolate;
+}
+.aw-small-map-picture {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: none;
+    transform-origin: 0 0;
+    will-change: transform;
+    pointer-events: none;
+}
+.aw-small-map-rim {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 4px solid #AD8547;
+    box-shadow: 0 6px 18px rgba(20, 14, 8, 0.35), inset 0 0 0 1px rgba(255, 236, 190, 0.35), inset 0 2px 7px rgba(20, 14, 8, 0.28);
+}
+.aw-small-map-child,
+.aw-small-map-place {
+    position: absolute;
+    display: block;
+    overflow: visible;
+    will-change: transform;
+}
+/* the child's arrow sits in the middle and only turns */
+.aw-small-map-child {
+    left: 50%;
+    top: 50%;
+    width: calc(var(--aw-small-map-size) * var(--aw-small-map-arrow));
+    height: calc(var(--aw-small-map-size) * var(--aw-small-map-arrow));
+    margin: calc(var(--aw-small-map-size) * var(--aw-small-map-arrow) / -2) 0 0 calc(var(--aw-small-map-size) * var(--aw-small-map-arrow) / -2);
+    transform-origin: 50% 50%;
+}
+/* the star: moved to its place, its middle on the spot */
+.aw-small-map-place {
+    left: 0;
+    top: 0;
+    width: calc(var(--aw-small-map-size) * 0.19);
+    height: calc(var(--aw-small-map-size) * 0.19);
+}
+.aw-small-map-place[hidden],
+.aw-small-map-toward[hidden] {
+    display: none;
+}
+/* when the place lies past the window's edge: a small gold point on the rim, toward it */
+.aw-small-map-toward {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+    transform-origin: 50% 50%;
+    will-change: transform;
+}

@@ -5,7 +5,7 @@
       "id": "screen.title.name",
       "kind": "title",
       "where": "title screen",
-      "text": "Aetherwild"
+      "text": "WildSky"
     },
     {
       "id": "screen.title.start",
@@ -40,6 +40,20 @@
       "kind": "label",
       "where": "loading picture",
       "text": "Getting the ferry ready"
+    },
+    {
+      "id": "screen.sound-on",
+      "kind": "button",
+      "where": "the turn-your-sound-on picture",
+      "text": "Turn the sound on",
+      "says": "ui.sound-on.01"
+    },
+    {
+      "id": "screen.menu.open",
+      "kind": "button",
+      "where": "menu button, top right",
+      "text": "Menu",
+      "says": "ui.menu.01"
     },
     {
       "id": "screen.menu.resume",
@@ -110,6 +124,27 @@
       "where": "menu",
       "text": "For grown-ups",
       "says": "ui.grown-ups.01"
+    },
+    {
+      "id": "screen.menu.title",
+      "kind": "title",
+      "where": "menu",
+      "text": "Menu",
+      "says": "ui.menu.01"
+    },
+    {
+      "id": "screen.menu.sound",
+      "kind": "button",
+      "where": "menu",
+      "text": "All sound",
+      "says": "ui.sound.01"
+    },
+    {
+      "id": "screen.menu.read-aloud",
+      "kind": "button",
+      "where": "menu",
+      "text": "Read aloud",
+      "says": "ui.read-aloud.01"
     },
     {
       "id": "screen.end.next",
@@ -259,16 +294,51 @@
       "text": "This is copy {copy} of the demo. A teacher has not checked the teaching yet."
     },
     {
+      "id": "screen.save.failed",
+      "kind": "note",
+      "where": "save notice",
+      "text": "The game couldn’t save just now. It will try again soon.",
+      "says": "ui.save.failed.01"
+    },
+    {
+      "id": "screen.save.off",
+      "kind": "note",
+      "where": "save notice",
+      "text": "The game can’t save on this computer.",
+      "says": "ui.save.off.01"
+    },
+    {
+      "id": "screen.save.newer",
+      "kind": "note",
+      "where": "save notice",
+      "text": "A newer copy of the game saved here. This one won’t save over it.",
+      "says": "ui.save.newer.01"
+    },
+    {
+      "id": "screen.save.read-failed",
+      "kind": "note",
+      "where": "save notice",
+      "text": "The game couldn’t open the saved game. Try again.",
+      "says": "ui.save.read-failed.01"
+    },
+    {
+      "id": "screen.save.recovered",
+      "kind": "note",
+      "where": "save notice",
+      "text": "The game couldn’t read part of your save, so that part starts over.",
+      "says": "ui.save.recovered.01"
+    },
+    {
       "id": "screen.browser",
       "kind": "note",
       "where": "the browser message",
-      "text": "This browser can't run Aetherwild yet. Please open it in the newest Chrome or Safari."
+      "text": "This browser can't run WildSky yet. Please open it in the newest Chrome or Safari."
     },
     {
       "id": "screen.load-failed",
       "kind": "note",
       "where": "the loading failure message",
-      "text": "Aetherwild didn't finish loading."
+      "text": "WildSky didn't finish loading."
     },
     {
       "id": "screen.graphics-failed",

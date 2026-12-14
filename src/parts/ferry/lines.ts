@@ -80,16 +80,20 @@ export function ferryLines(shell: Shell, project: Project, touch: boolean) {
         captions.speaker.clear();
     }
 
-    function say(id: string, done?: () => void) {
+    function say(id: string, done?: () => void, started?: () => void) {
         if (disposed) return;
         stopVoice();
         const turn = new AbortController();
         speaker = turn;
         current = id;
         if (id === '1.30') card.classList.add('ferry-named');
+        const off = started ? captions.onLine(line => {
+            if (!turn.signal.aborted && line.line === id) started();
+        }) : undefined;
         void captions.say(id, undefined, turn.signal).catch(error => {
             if (!turn.signal.aborted && !isClockCancelled(error)) shell.onError(`ferry ${id}: ${error}`);
         }).then(() => {
+            off?.();
             if (turn.signal.aborted) return;
             current = null;
             done?.();

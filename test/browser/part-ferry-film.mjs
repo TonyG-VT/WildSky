@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { builtPage } from './built-page.ts';
+import { ceilingCurve } from '../../src/audio/mixer.ts';
 
 function record() {
     const sources = [];
@@ -47,7 +48,7 @@ function record() {
             loop: this.loop, volume, pan, voice, effects, filters });
         return start.call(this, at, offset, ...args);
     };
-    window.finishFerrySound = async seconds => {
+    window.finishFerrySound = async ({ seconds, curve }) => {
         AudioBufferSourceNode.prototype.start = start;
         AudioNode.prototype.connect = connect;
         AudioParam.prototype.linearRampToValueAtTime = ramp;
@@ -61,7 +62,10 @@ function record() {
         limiter.release.value = 0.2;
         const master = ctx.createGain();
         master.gain.value = 10 ** (-2 / 20);
-        limiter.connect(master).connect(ctx.destination);
+        const guard = ctx.createWaveShaper();
+        guard.curve = new Float32Array(curve);
+        guard.oversample = 'none';
+        limiter.connect(master).connect(guard).connect(ctx.destination);
         const duck = (depth, down, up) => {
             const bus = ctx.createGain();
             bus.connect(limiter);
@@ -147,7 +151,8 @@ try {
             if (g.errors.length) throw Error(g.errors.join(', '));
             const s = g.ferry.read();
             if (!s) return null;
-            return [s.task, s.shot, s.ui.line, s.near, s.dock, s.time, s.ui.preview];
+            const caption = g.captions();
+            return [s.task, s.shot, caption.playing && caption.showing ? caption.line : null, s.near, s.dock, s.time];
         }, i ? 1000/fps : 0);
         if (!state) break;
         const [task, shot, line, near, dock, time] = state;
@@ -176,7 +181,9 @@ try {
             const seconds = (i + 1) / fps;
             ff.stdin.end();
             const closed = once(ff,'close');
-            const audio = await page.evaluate(seconds => window.finishFerrySound(seconds), seconds);
+            const audio = await page.evaluate(options => window.finishFerrySound(options), {
+                seconds, curve: [...ceilingCurve()]
+            });
             const played = await page.evaluate(() => window.__game.sound().mixer?.started);
             writeFileSync(file('sound.pcm'), Buffer.concat(clips));
             writeFileSync(file('events.json'), JSON.stringify({ seconds, fps, frames, audio, played, warnings }, null, 2));

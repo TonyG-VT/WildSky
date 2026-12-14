@@ -30,7 +30,14 @@ async function shot(name) {
     await page.screenshot({ path: join(dir, name + '.jpg'), type: 'jpeg', quality: 94 });
 }
 const task = name => until(s => s.task === name);
-const line = id => until(s => s.line === id && s.ui.line === id);
+async function line(id) {
+    await until(s => s.line === id && s.ui.line === id);
+    // Let a requested recording finish decoding before stepping game time.
+    await page.waitForFunction(id => {
+        const c = window.__game.captions();
+        return c.line === id && c.playing && c.showing;
+    }, id, { timeout: 10000 });
+}
 async function hold(key, ms, rest = 350) {
     await page.keyboard.down(key);
     await step(ms);
@@ -77,15 +84,26 @@ try {
     }
     assert.equal(await page.evaluate(() => window.__game.device().isWebGPU), !low);
     await page.waitForFunction(() => !!window.__game.ferry.read(), null, { timeout: 60000 });
+    if (await page.locator('.aw-sound-on').isVisible()) await tap('.aw-sound-on');
+    await page.locator('#aw-loading').waitFor({ state: 'hidden' });
     await step(350);
     await shot('01-helm');
     assert.equal((await read()).ui.prompts.length, touch ? 1 : 2);
+    if (touch && !reload) {
+        await tap('.ferry-skip');
+        await step(100);
+        assert.equal((await read()).shot, 'follow');
+    }
     await step(4100);
     await shot('02-wake');
+    assert.equal((await read()).line, '1.01');
     await task('sleep');
     await step(1350);
     await shot('03-reply');
     await reply('1.04');
+    await line('1.07');
+    await step(740);
+    await shot('03-baker');
     await line('1.08');
     await step(700);
     await shot('04-mara');
@@ -105,6 +123,11 @@ try {
         await step(1000);
         await shot(label);
     }
+    await until(s => s.line === '1.25' || s.shot !== 'loom');
+    assert.equal((await read()).shot, 'loom', 'the Skyloom look continues across the breath');
+    await line('1.26');
+    await step(530);
+    await shot('10-loose-end');
     await task('name');
     assert.equal((await read()).ui.choices.length, 9);
     await shot('11-names');
@@ -124,9 +147,12 @@ try {
         await goHorn(false);
         for (const expected of ['1.10a', '1.10b', '1.10c']) {
             const grip = (await read()).grip;
-            if (grip) await page.mouse.click(grip.x, grip.y);
+            if (expected === '1.10a' && grip) await page.mouse.click(grip.x, grip.y);
+            else if (expected === '1.10b') await tap('.ferry-walk .morning-action[data-act="horn"]');
             else await page.keyboard.press('e');
             await line(expected);
+            await step(420);
+            await shot('early-' + expected);
             assert.equal((await read()).dock, -1);
             await until(s => !s.line);
         }
@@ -162,10 +188,23 @@ try {
     await line('1.37');
     await step(2160);
     await shot('14-mill');
+    assert.equal((await read()).shot, 'haven');
+    if (touch && !reload) {
+        await tap('.ferry-skip');
+        await step(100);
+        assert.equal((await read()).shot, 'follow');
+        assert.equal((await read()).line, '1.37');
+    }
     await line(reload ? '1.39' : '1.40');
     await step(1000);
     await shot('14-callback');
     await task('horn');
+    if (reload) {
+        await line('1.42');
+        await step(800);
+        await shot('14-reminder');
+        await until(s => !s.line);
+    }
     await tap('[data-ferry-help]');
     await step(600);
     assert.ok((await read()).help > 0);
@@ -175,6 +214,8 @@ try {
     await step(560);
     await shot('16-pull');
     await line('1.43');
+    await step(1050);
+    await shot('16-answer');
     await until(s => s.dock > 4);
     await shot('17-dock');
     const last = await until(s => s.open);

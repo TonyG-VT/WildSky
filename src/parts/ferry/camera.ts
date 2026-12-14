@@ -57,14 +57,15 @@ export function rideCamera(shell: Shell, ship: Entity) {
                 fov = 46;
                 break;
             case 'loom':
-                // Look up under the real slack strand between Haven and far.1.
-                eye.set(-73 - elapsed * 1.4, -85, -201);
-                aim.set(-143, -49, -250 - elapsed * 2.3);
-                fov = 52;
+                // The loop in the shared haven.far1 curve peaks around
+                // [-141,-39,-265]. Follow its bend across the sky.
+                eye.set(-110 - elapsed * 0.76, -58, -278 + elapsed * 0.8);
+                aim.set(-142, -47, -260 - elapsed * 1.15);
+                fov = 47;
                 break;
             case 'count':
-                eye = world([3, 1.9, -0.4]);
-                aim = world([50, 4.8, 0]);
+                eye = world([3, 2.22, -0.4]);
+                aim = world([50, 5.1, 0]);
                 fov = 49;
                 break;
             case 'haven': {

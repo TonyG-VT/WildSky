@@ -1,7 +1,7 @@
 // All time is in game seconds. The script waits for an actual line ending or
 // an action. Looking around and previewing a reply never choose an answer.
 export interface RidePort {
-    say(id: string, done: () => void): void;
+    say(id: string, done: () => void, started: () => void): void;
     choices(ids: readonly string[], accept: (id: string) => void): void;
     names(saved: string | null, accept: (name: string) => void): void;
     clearChoices(): void;
@@ -99,17 +99,25 @@ export class Ride {
             this.port.cue('tassel-button-light');
             this.port.help(() => { this.help = 7; });
         }
-        if (id === '1.34') this.fourth = 0;
-        if (id === '1.36') this.haven = 0;
-        if (id === '1.37') {
-            this.mill = 0;
-            this.port.cue('windmill-jerk');
-        }
+        // Decoding can finish later than the request, especially on tablets.
+        // Cue each reveal from the actual caption and voice start.
+        let staged = false;
+        const stage = () => {
+            if (staged) return;
+            staged = true;
+            if (id === '1.34') this.fourth = 0;
+            if (id === '1.36') this.haven = 0;
+            if (id === '1.37') {
+                this.mill = 0;
+                this.port.cue('windmill-jerk');
+            }
+        };
         this.port.say(id, () => {
+            stage();
             this.line = null;
             this.delay = 0.24;
             if (id === '1.41') this.hornReady = true;
-        });
+        }, stage);
     }
 
     private next() {

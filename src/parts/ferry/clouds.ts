@@ -81,12 +81,14 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
         far.enabled = !count && wasEnabled;
         bank.forEach((draw, i) => {
             const s = (time / 22 + i * 0.371) % 1;
-            draw(96 - 102 * s, -7 + Math.sin(i * 5) * 6, (i % 2 ? 1 : -1) * (28 + Math.cos(i) * 12),
+            // Fade out in front of the figurehead. A flat wisp crossing
+            // the deck leaves a hard seam through the rail and the player.
+            draw(114 - 102 * s, -7 + Math.sin(i * 5) * 6, (i % 2 ? 1 : -1) * (28 + Math.cos(i) * 12),
                 (0.15 + haze * 0.68) * Math.sin(Math.PI * s) * (1 - smooth(haven / 2)));
         });
         wave.forEach((draw, i) => {
             const t = smooth((ripple - i * 0.23) / 4);
-            draw(98 - 95 * t, -3.5 + 4 * Math.sin(t * Math.PI), 0, Math.sin(t * Math.PI) * 0.87);
+            draw(106 - 95 * t, -2 + 6 * Math.sin(t * Math.PI), 0, Math.sin(t * Math.PI) * 0.87);
         });
         const apart = smoother(reveal / 1.7);
         const cover = smooth((fourth - 3.8) / 1.8);
@@ -97,13 +99,17 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
         isles.forEach(({ node, mist }, i) => {
             const enter = i === 3 ? smoother((fourth + 0.05) / 1.1) : 1;
             const z = (i - 1.5) * 61 * aspect + (1 - enter) * 24;
-            const y = [29, 17, 32, 20][i] + Math.sin(i + time * 0.36);
+            // The last model has no buildings. Its entire silhouette hangs
+            // below its origin, so lift the rim well clear of its wisp.
+            const y = [29, 21, 32, 48][i] + Math.sin(i + time * 0.36);
             node.enabled = count && enter > 0;
-            node.setLocalPosition(183 + 12 * (i % 2), y, z);
-            node.setLocalScale(aspect, aspect, aspect);
-            mist(170, y - 18 * aspect, z, count ? 0.58 * enter : 0);
+            node.setLocalPosition(183 + (i === 1 ? 8 : 0), y, z);
+            const size = aspect * (i === 2 ? 0.85 : 1);
+            node.setLocalScale(size, size, size);
+            mist(170, y - [25, 26, 39, 46][i] * size, z, count ? 0.40 * enter : 0);
         });
-        fourthCloud(131, 13, 71 * aspect + 91 * smoother(fourth / 1.3), count ? 1 : 0);
+        const part = smoother(fourth / 1.3);
+        fourthCloud(131, 20, 82 * aspect + 92 * part, count ? 1 - part : 0);
     }
     return {
         update,

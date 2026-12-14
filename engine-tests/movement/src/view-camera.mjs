@@ -2104,7 +2104,10 @@ export class ViewCamera {
         const manualAim = held || Math.abs(this.tilt) > 0.01 || Math.abs(this.lookYaw) > 0.01;
         const chest = focus[1] - (manualAim ? 0 : 0.22 * clamp(1 - horizontal / o.distance, 0, 1));
         const torsoPitch = Math.atan2(pos[1] - chest, Math.max(horizontal, 0.001)) / DEG;
-        let lensPitch = manualAim ? pitch0 : torsoPitch;
+        // A wall can stop the arm short of the requested downward angle.
+        // The lens can finish the drag within the framing and turn limits.
+        const requested = !touch && this.tilt > 0 ? base + this.tilt : pitch0;
+        let lensPitch = manualAim ? requested : torsoPitch;
         if (!manualAim && torsoPitch > 20 && !this.pitHold) lensPitch = 20 + 4 * (1 - Math.exp(-(torsoPitch - 20) / 4));
         if (!manualAim && torsoPitch < -5) lensPitch = -5 - 5 * (1 - Math.exp((torsoPitch + 5) / 5));
         if (!manualAim && this.lowMix > 0.001) {

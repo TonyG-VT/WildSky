@@ -4,8 +4,47 @@ import { lerp, lerp3, smoother, type V3 } from '../../core/sky/vec.ts';
 import { GLIDE_TIME, type Ride } from './story.ts';
 import type { FerryFrame } from './walk.ts';
 
+// Keep one outgoing view behind the live captions and controls. Capture at
+// frameend, after WebGPU submits the draw and before the browser clears it.
+// The fade uses the game clock so a pause or a long frame stays in sync.
+function dissolve(shell: Shell) {
+    const source = shell.stage.device.canvas as HTMLCanvasElement;
+    const layer = document.createElement('canvas');
+    layer.setAttribute('aria-hidden', 'true');
+    layer.className = 'ferry-dissolve';
+    const context = layer.getContext('2d');
+    const duration = 0.32;
+    let age = duration;
+    let pending = false;
+    const stop = shell.stage.frames.onFrame(() => {
+        if (!pending || !context) return;
+        pending = false;
+        layer.width = source.width;
+        layer.height = source.height;
+        context.drawImage(source, 0, 0);
+        layer.style.opacity = '1';
+        document.body.append(layer);
+    });
+    function update(dt: number, change: boolean, cancel: boolean) {
+        if (change && context) {
+            age = 0;
+            pending = true;
+        } else age += dt;
+        if (cancel || dt >= duration || age >= duration) {
+            pending = false;
+            age = duration;
+            if (layer.isConnected) layer.remove();
+        } else if (!pending) {
+            layer.style.opacity = String(1 - age / duration);
+        }
+        return pending;
+    }
+    return { update, destroy() { stop(); layer.remove(); } };
+}
+
 export function rideCamera(shell: Shell, ship: Entity) {
     const camera = shell.stage.camera;
+    const transition = dissolve(shell);
     const lens = camera.camera!;
     const saved = { fov: lens.fov, near: lens.nearClip };
     lens.nearClip = 0.045;
@@ -37,8 +76,12 @@ export function rideCamera(shell: Shell, ship: Entity) {
             skipped = '';
         }
         elapsed += dt;
-        if (skip || (walk.skip && view !== 'count')) skipped = view;
+        const interrupt = skip || (walk.skip && view !== 'count');
+        if (interrupt) skipped = view;
+        const previous = shot;
         shot = skipped === view ? 'follow' : view;
+        const cut = previous !== '' && previous !== 'glide' && previous !== shot;
+        if (transition.update(dt, cut, interrupt)) return shot;
         let eye = world(walk.eye), aim = world(walk.aim), fov = walk.frame.camera.fov;
         switch (shot) {
             case 'glide': {
@@ -93,5 +136,10 @@ export function rideCamera(shell: Shell, ship: Entity) {
         lens.fov = fov;
         return shot;
     }
-    return { project, world, update, restore() { lens.fov = saved.fov; lens.nearClip = saved.near; } };
+    function restore() {
+        transition.destroy();
+        lens.fov = saved.fov;
+        lens.nearClip = saved.near;
+    }
+    return { project, world, update, restore };
 }

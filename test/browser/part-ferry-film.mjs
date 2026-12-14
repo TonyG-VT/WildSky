@@ -143,6 +143,7 @@ try {
     ff = spawn('ffmpeg', ['-v','error','-n','-f','image2pipe','-framerate',String(fps),'-vcodec','mjpeg','-i','-',
         '-threads','3','-c:v','libx264','-crf','15','-preset','veryfast','-pix_fmt','yuv420p',file('picture.mp4')], { stdio:['pipe','ignore','inherit'] });
     let phase = '', last = '', since = 0;
+    let explore = -1, back = -1;
     const click = async sel => page.locator(sel).click({timeout:5000});
     for (let i = 0; i < fps*300; i++) {
         const state = await page.evaluate(async step => {
@@ -167,6 +168,28 @@ try {
         const n = i - since;
         if ((task === 'sleep' || task === 'bump') && (n === 68 || n === 151))
             await click('[data-ferry-reply="' + (task === 'sleep' ? '1.04' : '1.18') + '"]');
+        // Look around while Gale talks, try the brass horn once before the
+        // invitation, then retrace the walk to the bow for the gust.
+        if (line === '1.08' && explore < 0) explore = i;
+        if (explore >= 0) {
+            const e = i - explore;
+            if (e === 72) await page.keyboard.down('d');
+            if (e === 104) await page.keyboard.up('d');
+            if (e === 116) await page.keyboard.down('w');
+            if (e === 178) await page.keyboard.up('w');
+        }
+        if (task === 'bow' && n === 25) {
+            assert.ok(near, 'the first walk reached the horn');
+            await page.keyboard.press('e');
+        }
+        if (line === '1.10a' && back < 0) back = i;
+        if (back >= 0) {
+            const b = i - back;
+            if (b === 51) await page.keyboard.down('s');
+            if (b === 113) await page.keyboard.up('s');
+            if (b === 125) await page.keyboard.down('a');
+            if (b === 157) await page.keyboard.up('a');
+        }
         if (task === 'name' && n === 147) await click('[data-ferry-name="sam"]');
         if (task === 'horn') {
             if (n === 54) await click('[data-ferry-help]');

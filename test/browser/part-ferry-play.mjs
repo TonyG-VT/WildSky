@@ -38,6 +38,12 @@ async function line(id) {
         return c.line === id && c.playing && c.showing;
     }, id, { timeout: 10000 });
 }
+async function scene(id, name) {
+    if (low) return;
+    await line(id);
+    await step(560);
+    await shot(name);
+}
 async function hold(key, ms, rest = 350) {
     await page.keyboard.down(key);
     await step(ms);
@@ -107,17 +113,23 @@ try {
     await line('1.08');
     await step(700);
     await shot('04-mara');
+    await scene('1.09', '04-rail');
     await line('1.12');
     await step(700);
     await shot('05-gust');
     await until(s => s.gust >= 0.94);
     await shot('06-knot');
+    await until(s => s.gust >= 1.2);
+    await shot('06-bump');
     await line('1.13');
     await step(520);
     await shot('07-awake');
+    await scene('1.14', '07-gale');
+    await scene('1.15', '07-hello');
     await task('bump');
     await shot('08-bonk');
     await reply('1.18');
+    await scene('1.21', '08-glow');
     for (const [id, label] of [['1.23', '09-gale'], ['1.24', '10-loom']]) {
         await line(id);
         await step(1000);
@@ -154,7 +166,7 @@ try {
             await step(420);
             await shot('early-' + expected);
             assert.equal((await read()).dock, -1);
-            await until(s => !s.line);
+            await until(s => !s.line && s.pull > 2.9);
         }
         await hold('s', 2600);
         await hold('a', 1333.334, 300);
@@ -166,6 +178,9 @@ try {
         await hold('s', 5200);
         assert.equal((await read()).cabin, true);
     }
+    await scene('1.29', '12-tail');
+    await scene('1.30', '12-tassel');
+    await scene('1.31', '12-together');
     await line('1.32');
     await step(610);
     await shot('13-help');
@@ -182,6 +197,7 @@ try {
     await line('1.34');
     await step(1580);
     await shot('14-four');
+    await scene('1.35', '14-count');
     await line('1.36');
     await step(4660);
     await shot('14-fall');
@@ -198,6 +214,7 @@ try {
     await line(reload ? '1.39' : '1.40');
     await step(1000);
     await shot('14-callback');
+    await scene('1.41', '14-horn');
     await task('horn');
     if (reload) {
         await line('1.42');
@@ -208,6 +225,7 @@ try {
     await tap('[data-ferry-help]');
     await step(600);
     assert.ok((await read()).help > 0);
+    await shot('14-guide');
     await goHorn();
     if (touch) await tap('.ferry-walk .morning-action[data-act="horn"]');
     else await page.keyboard.press('e');

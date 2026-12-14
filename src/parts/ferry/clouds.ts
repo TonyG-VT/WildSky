@@ -12,22 +12,47 @@ function mist(shell: Shell, sky: Sky) {
     canvas.width = 512;
     canvas.height = 256;
     const ctx = canvas.getContext('2d')!;
-    // Seen from the deck, the top left of this texture is up and to
-    // starboard. Bias the shaded core away from the low morning sun.
-    for (let i = 0; i < 28; i++) {
+    // Unite the silhouettes first. Lighting every puff separately produces
+    // a stack of bright rings where the billows overlap.
+    function wisp(x: number, y: number, w: number, h: number, colour: string, opacity: number) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(w, h);
+        ctx.globalAlpha = opacity;
+        const fill = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        fill.addColorStop(0, colour);
+        fill.addColorStop(0.53, colour + 'df');
+        fill.addColorStop(1, colour + '00');
+        ctx.fillStyle = fill;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
+    }
+    for (let i = 0; i < 44; i++) {
         const u = Math.sin(i * 17.63), v = Math.cos(i * 47.6);
-        const x = 256 + 164 * u;
-        const y = 130 + 23 * v + 17 * u * u;
-        const r = (49 + 32 * (1 - u * u)) * (1 + 0.17 * Math.sin(i * 8));
-        const g = ctx.createRadialGradient(x + r * 0.22, y + r * 0.44, 0, x, y, r);
-        g.addColorStop(0, cloudDeep);
-        g.addColorStop(0.42, cloudDeep + 'ed');
-        g.addColorStop(0.64, cloudShade + 'cb');
-        g.addColorStop(0.78, horizonSun + '83');
-        g.addColorStop(0.88, cloudLit + '52');
-        g.addColorStop(1, cloudRim + '00');
-        ctx.fillStyle = g;
-        ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+        const x = 256 + 165 * u;
+        const y = 134 + 21 * v + 12 * u * u;
+        const r = (48 + 30 * (1 - u * u)) * (1 + 0.19 * Math.sin(i * 8));
+        wisp(x, y, r * 1.3, r * 0.91, cloudDeep, 0.82);
+    }
+    // The top left of the plane faces the dawn sun off the starboard bow.
+    // Let its peach light run along the crest above a violet underside.
+    ctx.globalCompositeOperation = 'source-in';
+    const light = ctx.createLinearGradient(256, 49, 260, 200);
+    light.addColorStop(0, cloudRim);
+    light.addColorStop(0.22, cloudLit);
+    light.addColorStop(0.32, horizonSun);
+    light.addColorStop(0.44, cloudShade);
+    light.addColorStop(0.54, cloudDeep);
+    light.addColorStop(0.90, cloudDeep);
+    light.addColorStop(1, cloudShade);
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 36; i++) {
+        const u = Math.sin(i * 27.3), v = Math.cos(i * 33.2);
+        wisp(246 + 188 * u, 88 + 16 * v + 28 * u * u, 34 + 17 * v, 14 + 11 * Math.abs(u),
+            i % 3 ? cloudLit : cloudShade, 0.38);
+        wisp(261 + 155 * v, 147 + 31 * u, 73 + 39 * u, 5 + 3 * v, cloudShade, 0.28);
     }
     const texture = new Texture(shell.stage.device, { name: 'ferry.mist', width: 512, height: 256, mipmaps: true });
     texture.setSource(canvas);
@@ -102,7 +127,7 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
             // Fade out in front of the figurehead. A flat wisp crossing
             // the deck leaves a hard seam through the rail and the player.
             draw(x, y, z, (0.12 + haze * 0.84) * Math.sin(Math.PI * s) * (1 - smooth(haven / 2)),
-                0.82 + 0.26 * smooth(facing));
+                0.70 + 0.20 * smooth(facing));
         });
         wave.forEach((draw, i) => {
             const t = smooth((ripple - i * 0.23) / 4);

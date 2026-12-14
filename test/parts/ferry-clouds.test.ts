@@ -25,7 +25,8 @@ it.each([true, false])('hides all islands until the count and restores the origi
     const setIslandSurface = vi.fn();
     const sky = { root, looks: () => ({ dawn: DAWN_AIR }), air: () => ({ toSun: [1, 0, 0] }), setIslandSurface };
     const canvas = { getContext: () => ({
-        createRadialGradient: () => ({ addColorStop() {} }), fillRect() {},
+        createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }),
+        save() {}, restore() {}, translate() {}, scale() {}, fillRect() {},
     }) };
     vi.stubGlobal('document', { createElement: () => canvas });
     vi.stubGlobal('window', { innerWidth: 1920, innerHeight: 1080 });

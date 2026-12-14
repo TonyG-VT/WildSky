@@ -131,7 +131,8 @@ const site = await builtPage({ viewport: { width: 1280, height: 720 } });
 const frames = [], clips = [], warnings = [];
 let ff;
 try {
-    const page = await site.open('?still=1&fresh=1&seed=41&tier=high', { init: '(' + record + ')()' });
+    const page = await site.open('?still=1&fresh=1&seed=41&tier=high&graphics=webgpu', { init: '(' + record + ')()' });
+    assert.ok(await page.evaluate(() => window.__game.device().isWebGPU), 'film needs WebGPU high');
     await page.exposeFunction('ferryAudio', data => clips.push(Buffer.from(data, 'base64')));
     page.on('console', msg => { if (['warning','error'].includes(msg.type()) && warnings.length < 6) warnings.push(msg.text().slice(0,240)); });
     await page.getByRole('button', {name:'Start', exact:true}).click();
@@ -153,6 +154,8 @@ try {
             if (g.errors.length) throw Error(g.errors.join(', '));
             const s = g.ferry.read();
             if (!s) return null;
+            if (s.shot !== 'follow' && (s.ui.prompts.length || s.line?.startsWith('0.')))
+                throw Error('Device prompt during ' + s.shot);
             const caption = g.captions();
             return [s.task, s.shot, caption.playing && caption.showing ? caption.line : null, s.near, s.dock, s.time];
         }, i ? 1000/fps : 0);

@@ -173,6 +173,12 @@ async function play(tier) {
         assert.equal(await reply.getAttribute('data-armed'), 'true');
         assert.equal(await read(() => window.__game.wayIn.state().save.bankReply.status), 'open');
         for (let i = 0; i < 12; i++) await advance(250);
+        // Releasing W leaves the boy braking on the bank. Measure from the
+        // settled choice, immediately before the tap that commits the reply.
+        const settled = await read(() => window.__game.morning.read().movement.child);
+        assert.ok(settled.grounded, 'reply offered off the bank');
+        console.log(tier, 'braking before reply (m)', Math.hypot(settled.position[0] - bank[0], settled.position[2] - bank[2]));
+        bank = settled.position;
         await reply.tap();
         await until('Rafi leaving for town', () => window.__game.run.state().current === 'town');
         const saved = await read(async () => (await window.__game.save.stored()).sections['way-in']);
@@ -347,7 +353,15 @@ async function play(tier) {
             await here('town');
         });
         await step('Town', async () => {
-            assert.equal(await read(() => window.__game.morning.read().nextPlace.id), 'roost');
+            const town = await read(() => {
+                const m = window.__game.morning.read();
+                return { next: m.nextPlace?.id, generation: m.generation, position: m.movement.child.position };
+            });
+            assert.equal(town.next, 'roost');
+            assert.equal(town.generation, generation);
+            const delta = Math.hypot(town.position[0] - bank[0], town.position[2] - bank[2]);
+            console.log(tier, 'live displacement during Rafi handoff (m)', delta);
+            assert.ok(delta < 0.15, 'live position changed during Rafi handoff');
             const safe = await read(() => window.__game.safeSpot.last());
             assert.ok(Math.hypot(safe.x - 5.5673, safe.z - 13) <= 3.51, 'safe ground is not on the bank');
             assert.ok(Math.hypot(safe.x - bank[0], safe.z - bank[2]) < 0.15, 'boy moved during Rafi handoff');

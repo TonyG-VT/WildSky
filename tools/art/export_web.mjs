@@ -173,13 +173,14 @@ const TOOL_DIR = path.dirname(TOOL_FILE);
 const REPO_ROOT = path.resolve(TOOL_DIR, '..', '..');
 const requireRepo = createRequire(path.join(REPO_ROOT, 'package.json'));
 const HOME = os.homedir();
+const BLENDER_APP = '/Applications/Blender.app/Contents';
 const TOOLS = {
   ktx: firstExisting([path.join(HOME, '.local/bin/ktx'), '/opt/homebrew/bin/ktx', '/usr/local/bin/ktx']),
   ffmpeg: firstExisting(['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg']),
   ffprobe: firstExisting(['/opt/homebrew/bin/ffprobe', '/usr/local/bin/ffprobe']),
   afconvert: firstExisting(['/usr/bin/afconvert']),
   lame: firstExisting(['/opt/homebrew/bin/lame', '/usr/local/bin/lame']),
-  blender: firstExisting(['/Applications/Blender.app/Contents/MacOS/Blender']),
+  blender: firstExisting([process.env.AETHERWILD_BLENDER || path.join(BLENDER_APP, 'MacOS', 'Blender')]),
   gltfTransform: firstExisting([path.join(REPO_ROOT, 'node_modules/.bin/gltf-transform')]),
 };
 const NCPU = os.availableParallelism ? os.availableParallelism() : os.cpus().length;
@@ -3210,7 +3211,8 @@ print('RENDER-DONE')
 // Blender's own bundled outdoor HDRI (studiolights/world/courtyard.exr), wherever this Blender keeps it.
 function findHdri() {
   if (!TOOLS.blender) return null;
-  const res = path.join(path.dirname(path.dirname(TOOLS.blender)), 'Resources');
+  // The studio launcher lives outside the app bundle and uses the same bundled lighting data.
+  const res = path.join(BLENDER_APP, 'Resources');
   try {
     const versions = fs.readdirSync(res).filter((d) => /^\d+\.\d+$/.test(d)).sort((a, b) => b.split('.').map(Number).reduce((s, v, i) => s || v - a.split('.').map(Number)[i], 0));
     for (const v of versions) {

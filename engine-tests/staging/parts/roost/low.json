@@ -1,0 +1,1475 @@
+{
+  "elapsedMs": 589560.4217102153,
+  "timings": [
+    {
+      "name": "01-count",
+      "phase": "count",
+      "atMs": 28525,
+      "now": 28525,
+      "position": [
+        -1.98,
+        0.017192412018868453,
+        1.53
+      ]
+    },
+    {
+      "name": "02-bells",
+      "phase": "first",
+      "atMs": 46500,
+      "now": 46500,
+      "position": [
+        -1.98,
+        0.0171924110652526,
+        1.53
+      ]
+    },
+    {
+      "name": "03-yard",
+      "phase": "searchReply",
+      "atMs": 75500,
+      "now": 75500,
+      "position": [
+        -1.98,
+        0.017192422509438643,
+        1.53
+      ]
+    },
+    {
+      "name": "04-trellis",
+      "phase": "hunt",
+      "atMs": 113876.16253631668,
+      "now": 113876.16253631668,
+      "position": [
+        -20.49,
+        1.2336571428571432,
+        -2.6
+      ]
+    },
+    {
+      "name": "05-plums-roof",
+      "phase": "hunt",
+      "atMs": 124751.16253631668,
+      "now": 124751.16253631668,
+      "position": [
+        -21.215,
+        3.6169516070566488,
+        -2.6
+      ]
+    },
+    {
+      "name": "06-four",
+      "phase": "roof",
+      "atMs": 178217.43967580283,
+      "now": 178217.43967580283,
+      "position": [
+        -2.030943017130537,
+        0.017196455097016727,
+        1.5691259721017805
+      ]
+    },
+    {
+      "name": "07-five",
+      "phase": "roof",
+      "atMs": 185342.43967580283,
+      "now": 185342.43967580283,
+      "position": [
+        -2.030943017130537,
+        0.017196440672715863,
+        1.5691259721017805
+      ]
+    },
+    {
+      "name": "08-pier",
+      "phase": "hunt",
+      "atMs": 209918.48693459676,
+      "now": 209918.48693459676,
+      "position": [
+        25.528541766896705,
+        1.0328341845806408,
+        13.052704374921138
+      ]
+    },
+    {
+      "name": "09-spring",
+      "phase": "hunt",
+      "atMs": 215368.48693459676,
+      "now": 215368.48693459676,
+      "position": [
+        25.528541766896705,
+        1.0328342003162898,
+        13.052704374921138
+      ]
+    },
+    {
+      "name": "10-grip",
+      "phase": "hunt",
+      "atMs": 217258.48693459676,
+      "now": 217258.48693459676,
+      "position": [
+        25.528541766896705,
+        1.032834205084669,
+        13.052704374921138
+      ]
+    },
+    {
+      "name": "10a-bank",
+      "phase": "hunt",
+      "atMs": 222608.48693459676,
+      "now": 222608.48693459676,
+      "position": [
+        25.528541766896705,
+        1.0328342215355728,
+        13.052704374921138
+      ]
+    },
+    {
+      "name": "10b-crates",
+      "phase": "hunt",
+      "atMs": 228833.48693459676,
+      "now": 228833.48693459676,
+      "position": [
+        15.089240474149493,
+        0.6589672010427299,
+        13.050512651402224
+      ]
+    },
+    {
+      "name": "11-count-on",
+      "phase": "hopper",
+      "atMs": 250680.17150274364,
+      "now": 250680.17150274364,
+      "position": [
+        -1.8449005593727639,
+        0.017076309914140664,
+        1.5904776669725562
+      ]
+    },
+    {
+      "name": "12-covered",
+      "phase": "hopper",
+      "atMs": 269730.1715027436,
+      "now": 269730.1715027436,
+      "position": [
+        -1.8449005593727639,
+        0.01707631957007072,
+        1.5904776669725562
+      ]
+    },
+    {
+      "name": "13-furrow",
+      "phase": "hunt",
+      "atMs": 295224.403162754,
+      "now": 295224.403162754,
+      "position": [
+        -0.10217445940124065,
+        0.134128613552306,
+        -19.06229169940746
+      ]
+    },
+    {
+      "name": "14-watchers",
+      "phase": "pair",
+      "atMs": 356095.4217102152,
+      "now": 356095.4217102152,
+      "position": [
+        -1.9944213298083782,
+        0.017201178244707904,
+        1.5879756276040222
+      ]
+    },
+    {
+      "name": "15-rusty",
+      "phase": "pair",
+      "atMs": 370700.4217102152,
+      "now": 370700.4217102152,
+      "position": [
+        -1.9944213298083782,
+        0.017201164893315024,
+        1.5879756276040222
+      ]
+    },
+    {
+      "name": "16-last-pair",
+      "phase": "last",
+      "atMs": 411075.4217102152,
+      "now": 411075.4217102152,
+      "position": [
+        -1.9944213298083782,
+        0.017201186231909138,
+        1.5879756276040222
+      ]
+    },
+    {
+      "name": "17-grabber",
+      "phase": "last",
+      "atMs": 425330.4217102152,
+      "now": 425330.4217102152,
+      "position": [
+        -1.9944213298083782,
+        0.017201193742140686,
+        1.5879756276040222
+      ]
+    },
+    {
+      "name": "18-full-rows",
+      "phase": "recount",
+      "atMs": 490905.4217102152,
+      "now": 490905.4217102152,
+      "position": [
+        -1.9944213298083782,
+        0.017201180629331958,
+        1.5879756276040222
+      ]
+    },
+    {
+      "name": "19-drawing",
+      "phase": "drawReply",
+      "atMs": 538780.4217102153,
+      "now": 538780.4217102153,
+      "position": [
+        -1.9944213298083782,
+        0.017201203040834057,
+        1.5879756276040222
+      ]
+    },
+    {
+      "name": "20-whistle",
+      "phase": "loan",
+      "atMs": 562285.4217102153,
+      "now": 562285.4217102153,
+      "position": [
+        -1.9944213298083782,
+        0.017201180748773304,
+        1.5879756276040222
+      ]
+    },
+    {
+      "name": "21-road",
+      "phase": "leave",
+      "atMs": 584485.4217102153,
+      "now": 584485.4217102153,
+      "position": [
+        -1.9944213298083782,
+        0.0172011861132636,
+        1.5879756276040222
+      ]
+    }
+  ],
+  "cuts": [],
+  "log": [
+    {
+      "id": "4.01",
+      "key": "roost.4.01.0",
+      "speaker": "rafi",
+      "words": "Hey you! Over here! Come check out my roost.",
+      "variant": 0,
+      "at": 0
+    },
+    {
+      "id": "4.02",
+      "key": "tassel-0026",
+      "speaker": "tassel",
+      "words": "Something's growling.",
+      "variant": 0,
+      "at": 7700
+    },
+    {
+      "id": "4.03",
+      "key": "roost.4.03.0",
+      "speaker": "rafi",
+      "words": "Ha! That's snoring. This one slept right through the whole thing. I'm Rafi by the way!",
+      "variant": 0,
+      "at": 10325
+    },
+    {
+      "id": "4.04",
+      "key": "rafi-0013",
+      "speaker": "rafi",
+      "words": "These ones held on! But the wind came before I could write them on my board.",
+      "variant": 0,
+      "at": 20125
+    },
+    {
+      "id": "4.05",
+      "key": "rafi-0014",
+      "speaker": "rafi",
+      "words": "Can you count them with me?",
+      "variant": 0,
+      "at": 26075
+    },
+    {
+      "id": "4.06",
+      "key": "you-0011",
+      "speaker": "boy",
+      "words": "One.",
+      "n": 1,
+      "variant": 0,
+      "at": 30900
+    },
+    {
+      "id": "4.06",
+      "key": "you-0012",
+      "speaker": "boy",
+      "words": "Two.",
+      "n": 2,
+      "variant": 0,
+      "at": 34500
+    },
+    {
+      "id": "4.06",
+      "key": "you-0013",
+      "speaker": "boy",
+      "words": "Three.",
+      "n": 3,
+      "variant": 0,
+      "at": 38275
+    },
+    {
+      "id": "4.07",
+      "key": "rafi-0015",
+      "speaker": "rafi",
+      "words": "So how many do I write? Ring the bell for that many!",
+      "variant": 0,
+      "at": 40025
+    },
+    {
+      "id": "4.08",
+      "key": "you-0014",
+      "speaker": "boy",
+      "words": "Three?",
+      "n": 3,
+      "variant": 0,
+      "at": 48900
+    },
+    {
+      "id": "4.09",
+      "key": "you-0015",
+      "speaker": "boy",
+      "words": "Three!",
+      "n": 3,
+      "variant": 0,
+      "at": 52900
+    },
+    {
+      "id": "4.10",
+      "key": "rafi-0016",
+      "speaker": "rafi",
+      "words": "Three! Thanks.",
+      "n": 3,
+      "variant": 0,
+      "at": 58700
+    },
+    {
+      "id": "4.12",
+      "key": "roost.4.12.0",
+      "speaker": "rafi",
+      "words": "That's everybody who held on. Will you help me get the rest home? I have to stay here, in case one comes back by itself.",
+      "variant": 0,
+      "at": 61150
+    },
+    {
+      "id": "4.13",
+      "key": "you-0016",
+      "speaker": "boy",
+      "words": "Where should I look?",
+      "variant": 0,
+      "at": 76340
+    },
+    {
+      "id": "4.16",
+      "key": "roost.4.16.0",
+      "speaker": "rafi",
+      "words": "I don't know!? You should listen for them. They're pretty noisy when they're having fun.",
+      "variant": 0,
+      "at": 79780
+    },
+    {
+      "id": "5.01",
+      "key": "plum-0001",
+      "speaker": "plum",
+      "words": "My oven's stone cold! See that thread? It's gone dark. And my buns are waiting to go in.",
+      "variant": 0,
+      "at": 100554.24303324938
+    },
+    {
+      "id": "5.03",
+      "key": "roost.5.03.0",
+      "speaker": "plum",
+      "words": "So that's what was thumping on my roof! I thought it was pigeons again!",
+      "variant": 0,
+      "at": 141026.16253631667
+    },
+    {
+      "id": "4.19",
+      "key": "rafi-0022",
+      "speaker": "rafi",
+      "words": "You got them off Plum's roof! How did they even get up there?",
+      "variant": 0,
+      "at": 165071.13440459786
+    },
+    {
+      "id": "4.22",
+      "key": "roost.4.22.0",
+      "speaker": "rafi",
+      "words": "Watch. My board says how many.",
+      "variant": 0,
+      "at": 170027.43967580283
+    },
+    {
+      "id": "4.23",
+      "key": "rafi-0026",
+      "speaker": "rafi",
+      "words": "Four.",
+      "n": 4,
+      "variant": 0,
+      "at": 178217.43967580283
+    },
+    {
+      "id": "4.23",
+      "key": "rafi-0027",
+      "speaker": "rafi",
+      "words": "Five.",
+      "n": 5,
+      "variant": 0,
+      "at": 182592.43967580283
+    },
+    {
+      "id": "4.24",
+      "key": "rafi-0028",
+      "speaker": "rafi",
+      "words": "So that's five home now.",
+      "n": 5,
+      "variant": 0,
+      "at": 184342.43967580283
+    },
+    {
+      "id": "4.20",
+      "key": "rafi-0023",
+      "speaker": "rafi",
+      "words": "It was in the barrel? So that's what was banging around!",
+      "variant": 0,
+      "at": 242584.6475534754
+    },
+    {
+      "id": "4.25",
+      "key": "rafi-0029",
+      "speaker": "rafi",
+      "words": "Your turn! Start from my board.",
+      "variant": 0,
+      "at": 247355.17150274364
+    },
+    {
+      "id": "4.26",
+      "key": "roost.4.26.0.5",
+      "speaker": "boy",
+      "words": "Five.",
+      "n": 5,
+      "variant": 0,
+      "at": 254605.17150274364
+    },
+    {
+      "id": "4.26",
+      "key": "roost.4.26.0.6",
+      "speaker": "boy",
+      "words": "Six.",
+      "n": 6,
+      "variant": 0,
+      "at": 259930.17150274364
+    },
+    {
+      "id": "4.30",
+      "key": "roost.4.30.0",
+      "speaker": "rafi",
+      "words": "Not again. That windmill! Stay put, you lot.",
+      "variant": 0,
+      "at": 263605.1715027436
+    },
+    {
+      "id": "+707",
+      "key": "roost.extra707.0",
+      "speaker": "rafi",
+      "words": "Remember we have five under here.",
+      "variant": 0,
+      "at": 269730.1715027436
+    },
+    {
+      "id": "4.21",
+      "key": "roost.4.21.0",
+      "speaker": "rafi",
+      "words": "So that's where they went. Just look at how dirty they got, grass seeds all over them!",
+      "variant": 0,
+      "at": 320988.95823935344
+    },
+    {
+      "id": "4.32",
+      "key": "roost.4.32.0",
+      "speaker": "rafi",
+      "words": "Oh no, it's doing it again. Hold on, guys!",
+      "variant": 0,
+      "at": 330370.4217102152
+    },
+    {
+      "id": "4.33",
+      "key": "rafi-0036",
+      "speaker": "rafi",
+      "words": "Those two just want to watch. Leave them, they're all right there.",
+      "variant": 0,
+      "at": 336145.4217102152
+    },
+    {
+      "id": "4.34",
+      "key": "roost.4.34.0",
+      "speaker": "rafi",
+      "words": "These two won't stand still! Let's try the bells. Five under the cover, one on pad six. How many will be home when these two park?",
+      "variant": 0,
+      "at": 340695.4217102152
+    },
+    {
+      "id": "4.35",
+      "key": "roost.4.35.0.7",
+      "speaker": "boy",
+      "words": "Seven?",
+      "n": 7,
+      "variant": 0,
+      "at": 358495.4217102152
+    },
+    {
+      "id": "4.36",
+      "key": "roost.4.36.0.7",
+      "speaker": "boy",
+      "words": "Seven!",
+      "n": 7,
+      "variant": 0,
+      "at": 362845.4217102152
+    },
+    {
+      "id": "4.38",
+      "key": "rafi-0039",
+      "speaker": "rafi",
+      "words": "Somebody's still down there.",
+      "variant": 0,
+      "at": 370700.4217102152
+    },
+    {
+      "id": "4.42",
+      "key": "rafi-0043",
+      "speaker": "rafi",
+      "words": "Look, here they are. How many will be home when these are up too?",
+      "variant": 0,
+      "at": 375075.4217102152
+    },
+    {
+      "id": "4.35",
+      "key": "roost.4.35.0.8",
+      "speaker": "boy",
+      "words": "Eight?",
+      "n": 8,
+      "variant": 0,
+      "at": 382725.4217102152
+    },
+    {
+      "id": "4.36",
+      "key": "roost.4.36.0.8",
+      "speaker": "boy",
+      "words": "Eight!",
+      "n": 8,
+      "variant": 0,
+      "at": 387075.4217102152
+    },
+    {
+      "id": "4.43",
+      "key": "rafi-0044",
+      "speaker": "rafi",
+      "words": "That time every one of them landed!",
+      "variant": 0,
+      "at": 397075.4217102152
+    },
+    {
+      "id": "4.44",
+      "key": "rafi-0045",
+      "speaker": "rafi",
+      "words": "It's stopped! Come on, you two. Back in line.",
+      "variant": 0,
+      "at": 400925.4217102152
+    },
+    {
+      "id": "4.45",
+      "key": "rafi-0046",
+      "speaker": "rafi",
+      "words": "Now these two. How many will be home when they're up?",
+      "variant": 0,
+      "at": 405125.4217102152
+    },
+    {
+      "id": "4.35",
+      "key": "roost.4.35.0.9",
+      "speaker": "boy",
+      "words": "Nine?",
+      "n": 9,
+      "variant": 0,
+      "at": 413475.4217102152
+    },
+    {
+      "id": "4.36",
+      "key": "roost.4.36.0.9",
+      "speaker": "boy",
+      "words": "Nine!",
+      "n": 9,
+      "variant": 0,
+      "at": 417650.4217102152
+    },
+    {
+      "id": "4.38",
+      "key": "roost.4.38.1",
+      "speaker": "rafi",
+      "words": "Look, there's still somebody waiting on the ground.",
+      "variant": 1,
+      "at": 425330.4217102152
+    },
+    {
+      "id": "4.42",
+      "key": "roost.4.42.1",
+      "speaker": "rafi",
+      "words": "Try the bells again?",
+      "variant": 1,
+      "at": 432505.4217102152
+    },
+    {
+      "id": "4.35",
+      "key": "roost.4.35.0.10",
+      "speaker": "boy",
+      "words": "Ten?",
+      "n": 10,
+      "variant": 0,
+      "at": 438055.4217102152
+    },
+    {
+      "id": "4.36",
+      "key": "roost.4.36.0.10",
+      "speaker": "boy",
+      "words": "Ten!",
+      "n": 10,
+      "variant": 0,
+      "at": 442055.4217102152
+    },
+    {
+      "id": "4.43",
+      "key": "roost.4.43.1",
+      "speaker": "rafi",
+      "words": "There! No bumps, and everybody's up.",
+      "variant": 1,
+      "at": 453105.4217102152
+    },
+    {
+      "id": "4.46",
+      "key": "rafi-0047",
+      "speaker": "rafi",
+      "words": "Ten! That's the big bell! They're all home!",
+      "variant": 0,
+      "at": 457830.4217102152
+    },
+    {
+      "id": "4.47",
+      "key": "roost.4.47.0",
+      "speaker": "rafi",
+      "words": "Cover off. I want to see them all. You climbed right up on Plum's roof for them! I'd never have thought to look in that barrel.",
+      "variant": 0,
+      "at": 462380.4217102152
+    },
+    {
+      "id": "3.09",
+      "key": "roost.3.09.0",
+      "speaker": "orin",
+      "words": "Now that is how a bell should sound.",
+      "variant": 0,
+      "at": 476205.4217102152
+    },
+    {
+      "id": "3.12",
+      "key": "roost.3.12.0",
+      "speaker": "bea",
+      "words": "Look at that roost. Two perfect rows! Wish my scale would sit still like that.",
+      "variant": 0,
+      "at": 480930.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "you-0011",
+      "speaker": "boy",
+      "words": "One.",
+      "n": 1,
+      "variant": 0,
+      "at": 492805.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "you-0012",
+      "speaker": "boy",
+      "words": "Two.",
+      "n": 2,
+      "variant": 0,
+      "at": 496105.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "you-0013",
+      "speaker": "boy",
+      "words": "Three.",
+      "n": 3,
+      "variant": 0,
+      "at": 499405.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "roost.4.06.0.4",
+      "speaker": "boy",
+      "words": "Four.",
+      "n": 4,
+      "variant": 0,
+      "at": 503405.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "roost.4.06.0.5",
+      "speaker": "boy",
+      "words": "Five.",
+      "n": 5,
+      "variant": 0,
+      "at": 508105.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "roost.4.06.0.6",
+      "speaker": "boy",
+      "words": "Six.",
+      "n": 6,
+      "variant": 0,
+      "at": 511755.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "roost.4.06.0.7",
+      "speaker": "boy",
+      "words": "Seven.",
+      "n": 7,
+      "variant": 0,
+      "at": 515580.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "roost.4.06.0.8",
+      "speaker": "boy",
+      "words": "Eight.",
+      "n": 8,
+      "variant": 0,
+      "at": 519580.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "roost.4.06.0.9",
+      "speaker": "boy",
+      "words": "Nine.",
+      "n": 9,
+      "variant": 0,
+      "at": 524105.4217102152
+    },
+    {
+      "id": "4.06",
+      "key": "roost.4.06.0.10",
+      "speaker": "boy",
+      "words": "Ten.",
+      "n": 10,
+      "variant": 0,
+      "at": 528805.4217102153
+    },
+    {
+      "id": "4.51",
+      "key": "rafi-0052",
+      "speaker": "rafi",
+      "words": "Hold still. I'm drawing you.",
+      "variant": 0,
+      "at": 530555.4217102153
+    },
+    {
+      "id": "4.52",
+      "key": "rafi-0053",
+      "speaker": "rafi",
+      "words": "Look! That's you, climbing. I'm keeping it forever.",
+      "variant": 0,
+      "at": 533530.4217102153
+    },
+    {
+      "id": "4.55",
+      "key": "you-0021",
+      "speaker": "boy",
+      "words": "Is Tassel in it?",
+      "variant": 0,
+      "at": 539620.4217102153
+    },
+    {
+      "id": "4.58",
+      "key": "rafi-0056",
+      "speaker": "rafi",
+      "words": "That squiggle there. That's Tassel.",
+      "variant": 0,
+      "at": 542710.4217102153
+    },
+    {
+      "id": "4.59",
+      "key": "roost.4.59.0",
+      "speaker": "tassel",
+      "words": "I'm a little squiggle! Who knew!?",
+      "variant": 0,
+      "at": 546185.4217102153
+    },
+    {
+      "id": "4.60",
+      "key": "roost.4.60.0",
+      "speaker": "rafi",
+      "words": "Here, take my whistle. At the bridge, give it a blow. That's how you tell our friend to start the belt.",
+      "variant": 0,
+      "at": 550735.4217102153
+    },
+    {
+      "id": "4.61",
+      "key": "roost.4.61.0",
+      "speaker": "rafi",
+      "words": "Take some up to Mara. They love to work!",
+      "variant": 0,
+      "at": 567335.4217102153
+    },
+    {
+      "id": "4.62",
+      "key": "tassel-0028",
+      "speaker": "tassel",
+      "words": "That thread's gone dark. Is it asleep?",
+      "variant": 0,
+      "at": 572935.4217102153
+    },
+    {
+      "id": "4.63",
+      "key": "rafi-0059",
+      "speaker": "rafi",
+      "words": "No. It's dark because the windmill's broken. Plum's oven won't warm up till that's fixed.",
+      "variant": 0,
+      "at": 577135.4217102153
+    },
+    {
+      "id": "4.64",
+      "key": "rafi-0060",
+      "speaker": "rafi",
+      "words": "Mara's been trying all morning. But now she's got you.",
+      "variant": 0,
+      "at": 584485.4217102153
+    }
+  ],
+  "sounds": [
+    {
+      "name": "gearling-idle",
+      "at": 6125,
+      "gain": 0.42,
+      "rate": 0.66
+    },
+    {
+      "name": "gearling-tap",
+      "at": 30900,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 34500,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 38275,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "rope-slide",
+      "at": 56600,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "mark-01",
+      "at": 58700,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "roof-gearling-thump",
+      "at": 99674.24303324938,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "roof-gearling-thump",
+      "at": 105576.16253631668,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "roof-gearling-thump",
+      "at": 111501.16253631668,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "roof-gearling-thump",
+      "at": 117376.16253631668,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "roof-gearling-thump",
+      "at": 123251.16253631668,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "gearling-roof-down",
+      "at": 127001.16253631668,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "roof-gearling-thump",
+      "at": 129076.16253631668,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "gearling-roof-down",
+      "at": 129251.16253631668,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-fold",
+      "at": 174347.43967580283,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "chime-04",
+      "at": 178217.43967580283,
+      "gain": 0.55,
+      "rate": 1
+    },
+    {
+      "name": "gearling-fold",
+      "at": 179967.43967580283,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "chime-05",
+      "at": 182592.43967580283,
+      "gain": 0.55,
+      "rate": 1
+    },
+    {
+      "name": "number-01",
+      "at": 184342.43967580283,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "help-offer",
+      "at": 207818.48693459676,
+      "gain": 1,
+      "rate": 1
+    },
+    {
+      "name": "barrel-bang",
+      "at": 207968.48693459676,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "barrel-bang",
+      "at": 212138.48693459676,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "barrel-climb-out",
+      "at": 212618.48693459676,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "spring-02",
+      "at": 215098.48693459676,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 216838.48693459676,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 218258.48693459676,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 219658.48693459676,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "mark-02",
+      "at": 254605.17150274364,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "spring-02",
+      "at": 261680.17150274364,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "chime-06",
+      "at": 263255.1715027436,
+      "gain": 0.55,
+      "rate": 1
+    },
+    {
+      "name": "wind-gust",
+      "at": 263605.1715027436,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "cover-throw",
+      "at": 269730.1715027436,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "long-grass-push",
+      "at": 289256.02352462127,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "help-offer",
+      "at": 294096.02352462127,
+      "gain": 1,
+      "rate": 1
+    },
+    {
+      "name": "long-grass-push",
+      "at": 295224.403162754,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "long-grass-push",
+      "at": 296674.403162754,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "long-grass-push",
+      "at": 298274.403162754,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "long-grass-push",
+      "at": 299874.403162754,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "long-grass-push",
+      "at": 301474.403162754,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "long-grass-push",
+      "at": 301474.403162754,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "windmill-jerk",
+      "at": 330370.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "rope-slide",
+      "at": 366860.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-fold",
+      "at": 368780.4217102152,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "chime-07",
+      "at": 370340.4217102152,
+      "gain": 0.55,
+      "rate": 1
+    },
+    {
+      "name": "rope-slide",
+      "at": 391125.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-fold",
+      "at": 393225.4217102152,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "chime-07",
+      "at": 394800.4217102152,
+      "gain": 0.55,
+      "rate": 1
+    },
+    {
+      "name": "gearling-fold",
+      "at": 395150.4217102152,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "chime-08",
+      "at": 396725.4217102152,
+      "gain": 0.55,
+      "rate": 1
+    },
+    {
+      "name": "number-02",
+      "at": 397075.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "rope-slide",
+      "at": 421490.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-fold",
+      "at": 423410.4217102152,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "chime-09",
+      "at": 424970.4217102152,
+      "gain": 0.55,
+      "rate": 1
+    },
+    {
+      "name": "help-offer",
+      "at": 435655.4217102152,
+      "gain": 1,
+      "rate": 1
+    },
+    {
+      "name": "rope-slide",
+      "at": 445930.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-fold",
+      "at": 448030.4217102152,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "chime-09",
+      "at": 449605.4217102152,
+      "gain": 0.55,
+      "rate": 1
+    },
+    {
+      "name": "gearling-fold",
+      "at": 449955.4217102152,
+      "gain": 0.32,
+      "rate": 1
+    },
+    {
+      "name": "bell-ten",
+      "at": 451530.4217102152,
+      "gain": 0.7,
+      "rate": 1
+    },
+    {
+      "name": "horn-toot",
+      "at": 452755.4217102152,
+      "gain": 0.31,
+      "rate": 1
+    },
+    {
+      "name": "number-02",
+      "at": 453105.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "cover-throw",
+      "at": 462380.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 492805.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 496105.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 499405.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 503405.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 508105.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 511755.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 515580.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 519580.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 524105.4217102152,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "gearling-tap",
+      "at": 528805.4217102153,
+      "gain": 0.38,
+      "rate": 1
+    },
+    {
+      "name": "mark-02",
+      "at": 530555.4217102153,
+      "gain": 0.38,
+      "rate": 1
+    }
+  ],
+  "trace": [
+    {
+      "t": 5.551115123125783e-17,
+      "point": [
+        26.2624,
+        1.5070000000000001,
+        13.0421
+      ],
+      "action": "free"
+    },
+    {
+      "t": 0.72,
+      "point": [
+        24.81516393442623,
+        0.9680737704918032,
+        13
+      ],
+      "action": ""
+    },
+    {
+      "t": 1.9200000000000008,
+      "point": [
+        22.457407407407405,
+        0,
+        13
+      ],
+      "action": "run"
+    },
+    {
+      "t": 2.4800000000000013,
+      "point": [
+        20.8628947368421,
+        0.23748614958449177,
+        13
+      ],
+      "action": "spring"
+    },
+    {
+      "t": 3.1700000000000004,
+      "point": [
+        18.92,
+        0,
+        13
+      ],
+      "action": ""
+    },
+    {
+      "t": 4.220000000000002,
+      "point": [
+        16.21785714285714,
+        0.05030612244898322,
+        13
+      ],
+      "action": "grip"
+    },
+    {
+      "t": 4.640000000000004,
+      "point": [
+        16.06,
+        0.3990625000000038,
+        13
+      ],
+      "action": "lift"
+    },
+    {
+      "t": 4.940000000000003,
+      "point": [
+        16.04523809523809,
+        0.6873922902494352,
+        13
+      ],
+      "action": "clear"
+    },
+    {
+      "t": 5.440000000000001,
+      "point": [
+        15.287391304347823,
+        0.6,
+        13
+      ],
+      "action": ""
+    },
+    {
+      "t": 5.640000000000001,
+      "point": [
+        15.022857142857143,
+        0.696938775510205,
+        13
+      ],
+      "action": "grip"
+    },
+    {
+      "t": 6.039999999999999,
+      "point": [
+        14.86,
+        1.0087499999999994,
+        13
+      ],
+      "action": "lift"
+    },
+    {
+      "t": 6.339999999999998,
+      "point": [
+        14.830476190476192,
+        1.294331065759636,
+        13
+      ],
+      "action": "clear"
+    },
+    {
+      "t": 6.839999999999996,
+      "point": [
+        14.0704347826087,
+        1.2,
+        13
+      ],
+      "action": ""
+    },
+    {
+      "t": 7.039999999999996,
+      "point": [
+        13.818333333333335,
+        1.3116666666666608,
+        13
+      ],
+      "action": "grip"
+    },
+    {
+      "t": 7.439999999999994,
+      "point": [
+        13.66,
+        1.6184374999999946,
+        13
+      ],
+      "action": "lift"
+    },
+    {
+      "t": 7.739999999999993,
+      "point": [
+        13.615714285714295,
+        1.9008163265306082,
+        13
+      ],
+      "action": "clear"
+    },
+    {
+      "t": 8.139999999999992,
+      "point": [
+        13.023043478260881,
+        1.7999999999999998,
+        13
+      ],
+      "action": ""
+    },
+    {
+      "t": 9.539999999999987,
+      "point": [
+        10.208833548387126,
+        1.7535483870967887,
+        13
+      ],
+      "action": "slide"
+    }
+  ],
+  "device": {
+    "gpu": false,
+    "tier": "low",
+    "db": "memory"
+  }
+}

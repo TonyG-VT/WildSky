@@ -1,0 +1,14 @@
+READY — 08-sunset-bridge
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- Three flat-belt stations at town bank (-117.2, -0.70), Stone 1 (-141.6, 6.0), and Stone 2 (-162.6, 6.0). Leave the flat-belt frame size as the belt lane's proved envelope until that lane reports; the check's target beside it is about 120 by 60 cm, roller centres about 80 cm, 10 cm radii, and 56 cm belt width. No curved drum.
+- Three 15 m bridge spans centred on z 8.80 (deck top y -0.40), each made of ten 1.50 m leaves with 1.80 m clear path between 90 cm rails, connecting 6 by 7 m Stones 1 and 2 to the 9 by 10 m landing.
+- Station 1 (sunset): open ten-cup rack (seven original blue beads plus three new amber beads and one tangled extra outside on setting 4, lock open), collecting tipping tray, purple tractor on the flat belt, and Tassel.
+- Station 2 (dusk): opaque sailcloth hood flush over the rack (boy lifts the cloth himself at 37.9 cm lean reach), two incoming beads in the chute, Sunny casting one broad even warm light pool over the boy's hands and the whole control (no narrow cue, no fan), purple tractor waiting beside the belt, zero numerals.
+- Station 3: covered main rack with distinct three then three incoming beads, flat belt, and a separate resettable test strip of up to nine reusable wooden sample beads placed clearly off the main racks on Stone 2.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags)
+- frames/01-station1-tractor-tangle.jpg, frames/02-station2-sunny-dusk.jpg, frames/03-station3-test-strip.jpg (clean 1920x1080, no survey marks)

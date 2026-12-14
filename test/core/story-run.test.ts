@@ -645,7 +645,7 @@ describe('story run progression and saving', () => {
         expect(run.state().current).toBe('mill-1');
         expect(run.state().resumed).toBe(false);
         expect(run.state().done).toEqual(['pick']);
-        expect(run.state().nextPlace).toMatchObject({ id: 'bakery-2', pos: [-26.8, 0.15, 2.6], yaw: -90, radius: 3 });
+        expect(run.state().nextPlace).toMatchObject({ id: 'bakery-2', pos: [-18.2, 0.03, 3.95], yaw: -90, radius: 3 });
 
         await expect(run.jump('no-such-part')).rejects.toThrow(/unknown part/);
         expect(run.state().current).toBe('mill-1');
@@ -883,5 +883,38 @@ describe('WildSky opening through the clock', () => {
         await run.startNew();
         expect(run.state()).toMatchObject({ current: 'pick', saved: 'pick', done: [] });
         expect(h.errors).toEqual([]);
+    });
+});
+
+describe('the last available story part', () => {
+    it('holds a finished mill until the next part is installed, then opens it once', async () => {
+        const h = makeHarness();
+        const ending = { after: 'mill-1', async show() {} };
+        const run = await h.open({ includeUnready: false, ending });
+        await run.jump('mill-1');
+        await h.handles.get('mill-1')!.finished();
+        const gap = await h.open({ ending, hasPart: id => id !== 'bakery-2' });
+        await gap.keepPlaying();
+        expect(gap.state().current).toBeNull();
+        expect(gap.state().done).toEqual(['mill-1']);
+        const longer = await h.open({ ending });
+        await longer.keepPlaying();
+        expect(longer.state()).toMatchObject({ current: 'bakery-2', done: ['mill-1'] });
+        expect(h.handles.get('bakery-2')!.continued).toBe(false);
+        await h.handles.get('bakery-2')!.finished();
+        expect(h.handles.get('bea-1')!.continued).toBe(true);
+        expect(h.started.map(row => row.id)).toEqual(['mill-1', 'bakery-2', 'bea-1']);
+    });
+
+    it('a presenter rewind reopens each following part in order', async () => {
+        const h = makeHarness();
+        const run = await h.open();
+        await run.startNew();
+        for (const id of ['pick', 'ferry', 'way-in']) await h.handles.get(id)!.finished();
+        expect(run.state().current).toBe('town');
+        await run.jump('ferry', { replayFromHere: true });
+        expect(run.state().done).toEqual(['pick']);
+        await h.handles.get('ferry')!.finished();
+        expect(run.state().current).toBe('way-in');
     });
 });

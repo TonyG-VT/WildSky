@@ -198,6 +198,9 @@ describe('saves that must not be written over', () => {
         await page.click('.aw-menu-button');
         await page.evaluate('window.__failPuts = 1');
         await page.keyboard.press('Control+Alt+KeyN');
+        await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).waitFor();
+        expect(await stored(page)).toEqual(FIVE);
+        await page.locator('.aw-restart').getByRole('button', { name: 'Start over' }).click();
         await page.waitForSelector('.aw-save-notice', { state: 'visible' });
         expect(await game(page, '(g) => g.menu.state().open')).toBe(true);
         expect(await game(page, '(g) => g.place()')).toBe('shell-view');

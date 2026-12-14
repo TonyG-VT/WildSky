@@ -1,0 +1,12 @@
+READY — 05-water-wheel
+
+This spot layout is verified and ready for the world lead.
+
+What is laid out:
+- Next-morning hilltop work area beside the separate flour wheel (y 12 m), with NO Gearling helper at any choice.
+- Wind-driven open wooden basket stop (80 by 115 by 106 cm) on the north bank with wind hoist rope (no tractor), and a reachable red flour-wheel lock lever at the stone wheel pier (-79.25, 12.94, -46.85).
+- Seated cleanly on the dry green terrace south of the tailrace stream: three private string-measure bays at 72 cm bench height (85 cm taut, 95 cm slack string, and 80 cm with removable cloth over the far bolt — zero numerals), a six-bar unlabelled choice rack with common west alignment stop (5 cm steps: 75 to 100, 90 to 115, and 60 to 85 cm), and a covered private-hold box that keeps all fits, sounds and looks hidden until all three selections are saved.
+
+Files verified:
+- layout.md, top-down.jpg, asks.json, layout-check.json (check_frame_layout.py exit 0, 0 flags)
+- frames/01-wind-basket-and-flour-wheel.jpg, frames/02-private-string-choices.jpg (clean 1920x1080, no survey marks)

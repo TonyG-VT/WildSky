@@ -101,6 +101,9 @@ export interface PlantResult {
 
 // ------------------------------------------------------------------------------------------------ random
 
+/** Each ground of a list grows from a seed of its own. */
+export const seedOf = (seed: number, place: number): number => seed + place * 7919;
+
 /** A small seeded random generator (mulberry32): the same blades every run. */
 export function seeded(seed: number): () => number {
     let a = seed >>> 0;

@@ -27,6 +27,9 @@ export async function loadPlants(shell: Shell, root: Entity, springTree: Entity,
             material.update();
         }
     }
+    // Every list of copies gets its buffer now, the ones nobody is near yet too, so the town's first look can draw them all.
+    plants.showAllForWarmup(true);
+    plants.showAllForWarmup(false);
     springTree.translate(0, seats.treeOffsets.AWST_YoungSpring, 0);
     const update = () => plants.update(camera.getPosition(), shell.clock.now / 1000);
     app.on('prerender', update);

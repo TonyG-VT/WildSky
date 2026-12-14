@@ -1,0 +1,57 @@
+{
+  "id": "hopper",
+  "what": "The Look C spring-legged hopper at rest, standing on its four pads.",
+  "size_m": {
+    "width": 0.4035,
+    "height": 0.3264,
+    "depth": 0.3701
+  },
+  "tolerance": {
+    "relative": 0.01,
+    "absolute_m": 0.002
+  },
+  "pivot": "floor",
+  "pivot_note": "The root is on the floor at the middle of the four pads, beneath the middle of the folded block. The cover's middle is 6 mm behind it.",
+  "sources": [
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "height",
+        "depth"
+      ],
+      "what": "Look C draws all ten bodies to one scale. The digger as built, measured against '2 . Digs' in Look C's top panel, gives 1.040 mm for each pixel of the 3840-wide picture. Never taken from the digger in 'The one fold' panel or beside Rafi.",
+      "source": "engine-tests/gearlings/models/digger/digger.size.json and the digger's built model, against ~/ai-runs/aetherwild-demo/look/gearlings-v2/big/look-C.png, panel 'The ten working bodies' (the job's words, 11 December 2026: take metres per pixel from the digger as built and the digger in Look C's top panel)"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "width",
+        "depth"
+      ],
+      "what": "The four pads in the picture, read through the fitted camera (worst pad 2.07 pixels off), stand 337 mm apart side to side and 303.6 mm apart front to back. Each pad is 66.5 mm across.",
+      "source": "tools/art/gearling-crew/run/examples/hopper/camera.json, landmarks4.json and fit_camera4.py (the camera fitted to '5 . Jumps'); STANCE and PAD_R in tools/art/gearling-crew/hopper.py"
+    },
+    {
+      "kind": "game-scale",
+      "covers": [
+        "height"
+      ],
+      "what": "The cover's outline in the picture (fitted within 1.5 pixels) puts the cover's top 312 mm above the line the pads stand on.",
+      "source": "tools/art/gearling-crew/run/examples/hopper/outline.py, dome_fit.py and fit_d.json; COWL_C and COWL_H in tools/art/gearling-crew/hopper.py"
+    },
+    {
+      "kind": "choice",
+      "covers": [
+        "height"
+      ],
+      "what": "The socket ring on top is the kit's own part at the digger's size (60 mm across). It stands 14.4 mm above the cover's top. Look C draws this body's ring about 52 mm across.",
+      "why": "All ten bodies share the kit's socket so their blocks stack (gearlings-v2/README.md). It is listed for the user in FRAMES-PENDING.md, item 4."
+    }
+  ],
+  "derivation": "Width: 337 mm between pad centres plus one 66.5 mm pad is 403.5 mm. Depth: 303.6 mm between pad centres plus one 66.5 mm pad is 370.1 mm. Height: the cover's top at 312 mm (the dome's middle 265 mm up plus its 47 mm half height) plus 14.4 mm of socket ring is 326.4 mm.",
+  "reference": {
+    "height_m": 1.1,
+    "what": "Rafi (library aw-rafi 1.0.0), 1.10 m"
+  }
+}

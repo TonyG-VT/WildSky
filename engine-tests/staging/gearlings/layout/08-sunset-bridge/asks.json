@@ -1,0 +1,328 @@
+{
+  "spot": "08-sunset-bridge",
+  "title": "08 · Sunset Bridge (Three Flat-Belt Stations, Sunny Dusk Pool & Off-Rack Test Strip)",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-station1-tractor-tangle",
+      "title": "Station 1 · Purple tractor on flat belt, setting 4 tangles extra bead, 7 of 10 leaves firm (Picture 03)",
+      "beat": "Looking west at sunset from Town bank (-117.2, -0.70). Purple tractor stands on flat-belt station (belt lane proved envelope; check target ~120x60 cm, 80 cm roller centres, 56 cm belt — NO drum). Ten cups hold 7 original blue + 3 new amber beads; 1 extra amber bead tangles outside; lock stays open; dial reads 4; 7 leaves (10.50 m) firm on span 1.",
+      "frame": "frames/01-station1-tractor-tangle.jpg",
+      "caption": "Seven cups were full and you ordered four — all ten filled and the extra tangled outside.",
+      "camera": {
+        "eye": [
+          -112.9,
+          2.65,
+          2.35
+        ],
+        "aim": [
+          -116.55,
+          0.42,
+          0.05
+        ],
+        "vfov": 44
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -114.62,
+          0,
+          0.05
+        ],
+        "yaw": -115,
+        "pose": "reach-left"
+      },
+      "friends": [
+        {
+          "id": "st1.tractor",
+          "slug": "tractor",
+          "pos": [
+            -117.15,
+            0.23,
+            -0.45
+          ],
+          "yaw": -18,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "st1.rack.table",
+          "label": "Ten-cup rack (7 original + 3 new)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -115.48,
+            0.58,
+            -0.35
+          ],
+          "dist3d": 0.982,
+          "distHoriz": 0.943,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "st1.dial",
+          "label": "Setting dial (4)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -115.28,
+            0.44,
+            -0.06
+          ],
+          "dist3d": 0.762,
+          "distHoriz": 0.641,
+          "kind": "tap",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "st1.tray",
+          "label": "Collecting tipping tray (boy tips)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -114.95,
+            0.62,
+            -0.4
+          ],
+          "dist3d": 0.578,
+          "distHoriz": 0.529,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "st1.flat.belt",
+          "overlapPx": [
+            133,
+            227
+          ],
+          "boyDepth": 2.608,
+          "targetDepth": 4.704
+        },
+        {
+          "id": "st1.tractor",
+          "overlapPx": [
+            14,
+            129
+          ],
+          "boyDepth": 2.608,
+          "targetDepth": 5.159
+        },
+        {
+          "id": "st1.rack.table",
+          "overlapPx": [
+            320,
+            346
+          ],
+          "boyDepth": 2.608,
+          "targetDepth": 3.89
+        },
+        {
+          "id": "st1.dial",
+          "overlapPx": [
+            55,
+            83
+          ],
+          "boyDepth": 2.608,
+          "targetDepth": 3.829
+        }
+      ]
+    },
+    {
+      "id": "02-station2-sunny-dusk",
+      "title": "Station 2 · Dusk on Stone 1: Sunny lights hands & whole control; boy lifts sailcloth (Picture 04)",
+      "beat": "Stone 1 (-141.6, 6.0) at dusk. Opaque sailcloth hood hides all 10 cups (boy lifts cloth himself). Two incoming blue beads sit together in feed chute short of cover. Sunny casts one broad, even warm light pool over boy's hands and whole control (never aimed at a setting). Tractor waits beside flat belt. No numerals.",
+      "frame": "frames/02-station2-sunny-dusk.jpg",
+      "caption": "Watch two beads pass under the cover. Lift the sailcloth yourself when you check.",
+      "camera": {
+        "eye": [
+          -139.65,
+          2.25,
+          10.65
+        ],
+        "aim": [
+          -140.55,
+          -0.050000000000000044,
+          6.55
+        ],
+        "vfov": 43
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -140.42,
+          -0.4,
+          7.02
+        ],
+        "yaw": -165,
+        "pose": "reach-both"
+      },
+      "friends": [
+        {
+          "id": "st2.sunny",
+          "slug": "lamp",
+          "pos": [
+            -139.35,
+            -0.4,
+            6.98
+          ],
+          "yaw": -115,
+          "folded": false
+        },
+        {
+          "id": "st2.tractor",
+          "slug": "tractor",
+          "pos": [
+            -142.02,
+            -0.4,
+            7.22
+          ],
+          "yaw": 25,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "st2.sailcloth.hood",
+          "label": "Opaque sailcloth cover (boy lifts himself)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -140.3,
+            0.45,
+            6.6
+          ],
+          "dist3d": 0.379,
+          "distHoriz": 0.379,
+          "kind": "grip",
+          "status": "fits (lean)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "st2.flat.belt",
+          "overlapPx": [
+            89,
+            371
+          ],
+          "boyDepth": 3.619,
+          "targetDepth": 4.268
+        }
+      ]
+    },
+    {
+      "id": "03-station3-test-strip",
+      "title": "Station 3 · Stone 2 covered 3+3 rack plus resettable 9-bead sample test strip off main racks",
+      "beat": "Stone 2 (-162.6, 6.0) at sunset. Main covered rack shows distinct 3 then 3 incoming beads in chute beside flat belt and tractor. Separate resettable test strip holding up to 9 reusable wooden sample beads sits clearly off the main racks for extra practice.",
+      "frame": "frames/03-station3-test-strip.jpg",
+      "caption": "Watch three then three arrive under the cover; extra practice uses the separate wooden test strip.",
+      "camera": {
+        "eye": [
+          -157.05,
+          3.5500000000000003,
+          12.75
+        ],
+        "aim": [
+          -160.55,
+          -0.10000000000000003,
+          7.45
+        ],
+        "vfov": 46
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          -160.25,
+          -0.4,
+          7.55
+        ],
+        "yaw": -160,
+        "pose": "step-work"
+      },
+      "friends": [
+        {
+          "id": "st3.tractor",
+          "slug": "tractor",
+          "pos": [
+            -162.45,
+            -0.17,
+            6.35
+          ],
+          "yaw": 12,
+          "folded": false
+        }
+      ],
+      "reaches": [
+        {
+          "id": "st3.sailcloth.hood",
+          "label": "Main covered rack (3 then 3 arriving)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            -161.3,
+            0.45,
+            6.6
+          ],
+          "dist3d": 1.369,
+          "distHoriz": 1.369,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "test.strip.bench",
+          "label": "Resettable test strip (9 wooden sample beads, off main rack)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            -159.05,
+            0.2,
+            8.4
+          ],
+          "dist3d": 1.447,
+          "distHoriz": 1.425,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "st3.sailcloth.hood",
+          "overlapPx": [
+            184,
+            105
+          ],
+          "boyDepth": 6.272,
+          "targetDepth": 7.637
+        },
+        {
+          "id": "st3.flat.belt",
+          "overlapPx": [
+            21,
+            138
+          ],
+          "boyDepth": 6.272,
+          "targetDepth": 8.114
+        }
+      ]
+    }
+  ]
+}

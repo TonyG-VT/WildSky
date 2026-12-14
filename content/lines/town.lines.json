@@ -3,433 +3,243 @@
  "scene": "town",
  "lines": [
   {
-   "id": "rafi.waving.01",
-   "speaker": "rafi",
-   "intent": "answer",
+   "id": "3.01",
+   "speaker": "tassel",
+   "intent": "dialogue",
    "scene": "town",
-   "text": "It's not waving. It's broken! Bits came off it this morning. Now it wobbles, and the wind goes crazy.",
+   "text": "Is that windmill waving at us?",
    "example": {},
-   "note": "Tassel has waved its tail back at the jerking windmill, without a word. Rafi puts it right, and the child hears why the windmill wobbles.",
-   "facts": [
-    "windmill.braces",
-    "p.tassel.mixups",
-    "p.windmill.order",
-    "town.windmill-felt"
-   ],
+   "note": "source: 9 Dec script; aliases: town.3.01",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.waving",
-   "rev": 3,
+   "group": "3.01",
+   "rev": 1,
    "direction": {
-    "to": "Tassel",
-    "distance": "close",
-    "feeling": "patient, a bit glum",
-    "after": "the windmill jerked and Tassel waved its tail at it",
-    "onScreen": "the windmill jerking; Tassel waving its tail",
-    "next": "Mara calls down",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "puzzled"
    }
   },
   {
-   "id": "mara.call.01",
+   "id": "3.02",
+   "speaker": "rafi",
+   "intent": "dialogue",
+   "scene": "town",
+   "text": "It's not waving. It's broken! The wind knocked bits off it this morning. Now it wobbles, and it shakes the whole town.",
+   "example": {},
+   "note": "source: 9 Dec script; aliases: town.3.02",
+   "facts": [],
+   "source": "writer",
+   "group": "3.02",
+   "rev": 1,
+   "direction": {
+    "feeling": "patient, a bit glum"
+   }
+  },
+  {
+   "id": "3.03",
    "speaker": "mara",
-   "intent": "greet",
+   "intent": "dialogue",
    "scene": "town",
    "text": "Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose!",
    "example": {},
-   "note": "Shouted across the rooftops from the scaffold; the camera turns to show her. Both her hands are on a rope.",
-   "facts": [
-    "p.mara.call",
-    "town.mara-scaffold",
-    "mara.far",
-    "child.new",
-    "windmill.drawn"
-   ],
+   "note": "source: 9 Dec script; aliases: town.3.03",
+   "facts": [],
    "source": "writer",
-   "group": "mara.call",
-   "rev": 3,
+   "group": "3.03",
+   "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "far: across the rooftops",
-    "feeling": "glad to see them, hands full",
-    "after": "she saw the child with Rafi below",
-    "onScreen": "Mara on the scaffold, holding a rope",
-    "next": "Rafi shouts up",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "glad to see them, hands full"
    }
   },
   {
-   "id": "rafi.mara.01",
+   "id": "3.04",
    "speaker": "rafi",
-   "intent": "tell",
+   "intent": "dialogue",
    "scene": "town",
    "text": "Mara! My Gearlings blew away!",
    "example": {},
-   "note": "Rafi shouts up to her.",
-   "facts": [
-    "dock.rafi-runs",
-    "p.mara.call"
-   ],
+   "note": "source: 9 Dec script; aliases: town.3.04",
+   "facts": [],
    "source": "writer",
-   "group": "rafi.mara",
-   "rev": 2,
+   "group": "3.04",
+   "rev": 1,
    "direction": {
-    "to": "Mara",
-    "distance": "shouted up to the scaffold",
-    "feeling": "upset",
-    "after": "Mara greeted the child",
-    "onScreen": "Rafi, hands cupped round his mouth",
-    "next": "Mara answers",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "upset"
    }
   },
   {
-   "id": "mara.call.02",
+   "id": "3.05",
    "speaker": "mara",
-   "intent": "ask",
+   "intent": "dialogue",
    "scene": "town",
-   "text": "Then go on, help Rafi first! The windmill's not going anywhere. And I'm not either!",
+   "text": "Then go on, you should help Rafi first! The windmill's not going anywhere. And I'm not either!",
    "example": {},
-   "note": "Her send-off. She asks one thing and makes no promise.",
-   "facts": [
-    "p.mara.call",
-    "mara.who"
-   ],
+   "note": "Owner edit; source: doc-now.xml .9932; aliases: town.3.05",
+   "facts": [],
    "source": "writer",
-   "group": "mara.call",
-   "rev": 3,
+   "group": "3.05",
+   "rev": 1,
    "direction": {
-    "to": "the child and Rafi",
-    "distance": "far: across the rooftops",
-    "feeling": "cheerful, stuck",
-    "after": "Rafi told her his Gearlings blew away",
-    "onScreen": "Mara, elbow raised in a wave",
-    "next": "they go on to the roost",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "cheerful, stuck"
    }
   },
   {
-   "id": "mara.call.alone.01",
+   "id": "3.06",
    "speaker": "mara",
-   "intent": "ask",
+   "intent": "dialogue",
    "scene": "town",
-   "text": "I saw Rafi's Gearlings blow away. Go on, help him first! He's down at his roost. I'm not going anywhere!",
+   "text": "I saw Rafi's Gearlings blow away. Go on, help her first! She's down at her roost. I'm not going anywhere.",
    "example": {},
-   "note": "Her send-off when the child comes in sight of the scaffold without Rafi beside them. She saw the gust take the Gearlings from up there.",
-   "facts": [
-    "p.mara.call",
-    "mara.who"
-   ],
+   "note": "source: 9 Dec script; aliases: town.3.06, mara-0003",
+   "facts": [],
    "source": "writer",
-   "group": "mara.call.alone",
-   "rev": 3,
+   "group": "3.06",
+   "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "far: across the rooftops",
-    "feeling": "cheerful, stuck",
-    "after": "she welcomed the child",
-    "onScreen": "Mara, elbow raised in a wave",
-    "next": "the child goes to find Rafi at his roost",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "cheerful, stuck"
    }
   },
   {
-   "id": "mara.after.01",
+   "id": "3.07",
+   "speaker": "orin",
+   "intent": "dialogue",
+   "scene": "town",
+   "text": "Listen. There! Just a click. The windmill is meant to go bong!",
+   "example": {},
+   "note": "Owner edit; flag windmill/clock attribution for owner review; source: doc-now.xml .10193; aliases: town.3.07",
+   "facts": [],
+   "source": "writer",
+   "group": "3.07",
+   "rev": 1,
+   "direction": {
+    "feeling": "dry, listening hard"
+   }
+  },
+  {
+   "id": "3.08",
+   "speaker": "orin",
+   "intent": "dialogue",
+   "scene": "town",
+   "text": "Now what's that ticking? I don't think it's my clock. It might be your little friends there!",
+   "example": {},
+   "note": "Owner edit (normalized apostrophes); source: doc-now.xml .10318; aliases: town.3.08",
+   "facts": [],
+   "source": "writer",
+   "group": "3.08",
+   "rev": 1,
+   "direction": {
+    "feeling": "dry, amused"
+   }
+  },
+  {
+   "id": "3.09",
+   "speaker": "orin",
+   "intent": "dialogue",
+   "scene": "town",
+   "text": "Now that is how a bell should sound.",
+   "example": {},
+   "note": "Owner edit (also replaces clipped 11 Dec take); source: doc-now.xml .10431 + roost NEEDS-RECORDING; aliases: town.3.09",
+   "facts": [],
+   "source": "writer",
+   "group": "3.09",
+   "rev": 1,
+   "direction": {
+    "feeling": "quiet admiration"
+   }
+  },
+  {
+   "id": "3.10a",
+   "speaker": "bea",
+   "intent": "dialogue",
+   "scene": "town",
+   "text": "Sit still!",
+   "example": {},
+   "note": "Part 1 of split 3.10 exchange before boy reply; source: doc-now.xml .10518 + town NEEDS-RECORDING; aliases: town.3.10a",
+   "facts": [],
+   "source": "writer",
+   "group": "3.10a",
+   "rev": 1,
+   "direction": {
+    "feeling": "telling the scale off"
+   }
+  },
+  {
+   "id": "3.10.boy",
+   "speaker": "child",
+   "intent": "dialogue",
+   "scene": "town",
+   "text": "Who, me?",
+   "example": {},
+   "note": "Boy tap reply inside 3.10 (owner edit); source: doc-now.xml .10518 + town NEEDS-RECORDING; aliases: town.3.10b",
+   "facts": [],
+   "source": "writer",
+   "group": "3.10.boy",
+   "rev": 1,
+   "direction": {
+    "feeling": "surprised"
+   }
+  },
+  {
+   "id": "3.10b",
+   "speaker": "bea",
+   "intent": "dialogue",
+   "scene": "town",
+   "text": "No, not you... The scale. Every time that windmill wobbles, it tips.",
+   "example": {},
+   "note": "Part 2 of split 3.10 exchange after boy reply; source: doc-now.xml .10518 + town NEEDS-RECORDING; aliases: town.3.10c",
+   "facts": [],
+   "source": "writer",
+   "group": "3.10b",
+   "rev": 1,
+   "direction": {
+    "feeling": "amused, then explaining"
+   }
+  },
+  {
+   "id": "3.11",
+   "speaker": "bea",
+   "intent": "dialogue",
+   "scene": "town",
+   "text": "Oh! Look at them all, in a row behind you. Like cute little ducklings.",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .10646; aliases: town.3.11",
+   "facts": [],
+   "source": "writer",
+   "group": "3.11",
+   "rev": 1,
+   "direction": {
+    "feeling": "delighted"
+   }
+  },
+  {
+   "id": "3.12",
+   "speaker": "bea",
+   "intent": "dialogue",
+   "scene": "town",
+   "text": "Look at that roost. Two perfect rows! Wish my scale would sit still like that.",
+   "example": {},
+   "note": "Owner edit; source: doc-now.xml .10756 + roost NEEDS-RECORDING; aliases: town.3.12",
+   "facts": [],
+   "source": "writer",
+   "group": "3.12",
+   "rev": 1,
+   "direction": {
+    "feeling": "pleased, a little wistful"
+   }
+  },
+  {
+   "id": "3.13",
    "speaker": "mara",
-   "intent": "react",
+   "intent": "dialogue",
    "scene": "town",
-   "text": "Ten home! I heard the bell from up here. This windmill's next, Skywright.",
+   "text": "All ten Gearlings are back home! I heard the bell from up here. This windmill's next, Skywright.",
    "example": {},
-   "note": "Only after the end, if the child walks up the hill to the windmill. She calls down from the scaffold and asks for nothing.",
-   "facts": [
-    "p.mara.after",
-    "end.card",
-    "mara.day"
-   ],
+   "note": "Owner edit (normalized capitalization); source: doc-now.xml .10886; aliases: town.3.13, mara.after.01",
+   "facts": [],
    "source": "writer",
-   "group": "mara.after",
-   "rev": 2,
-   "direction": {
-    "to": "the child",
-    "distance": "shouted down from the scaffold",
-    "feeling": "glad, still stuck",
-    "after": "the child came back up the hill after the end",
-    "onScreen": "Mara on the scaffold, both hands on her rope",
-    "next": "the child explores on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "plum.alone.01",
-   "speaker": "plum",
-   "intent": "react",
-   "scene": "town",
-   "text": "My oven's stone cold! See that thread? It's gone dark. And my buns are waiting to go in.",
-   "example": {},
-   "note": "Plum is at his oven with a tray of risen buns on his hip. He holds the oven door open for the child to feel. Through his window the thread from the windmill sags dark to his chimney.",
-   "facts": [
-    "p.plum.doing",
-    "plum.want",
-    "p.town.three-lines",
-    "windmill.thread"
-   ],
-   "source": "writer",
-   "group": "plum.alone",
-   "rev": 3,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "patient, mildly fed up",
-    "after": "the child came close for the first time, with no Gearlings behind them",
-    "onScreen": "Plum at the cold oven, tray on his hip",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "plum.followers.01",
-   "speaker": "plum",
-   "intent": "react",
-   "scene": "town",
-   "text": "Look who's following you! Rafi's been hunting everywhere for those.",
-   "example": {},
-   "note": "The child comes by with Gearlings trailing behind. Plum looks down past his tray.",
-   "facts": [
-    "p.town.three-lines",
-    "rafi.want"
-   ],
-   "source": "writer",
-   "group": "plum.followers",
-   "rev": 2,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "pleased for Rafi",
-    "after": "the child came close with Gearlings following",
-    "onScreen": "a Gearling or two trailing behind the child",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "plum.roof.01",
-   "speaker": "plum",
-   "intent": "react",
-   "scene": "town",
-   "text": "So that's what was thumping on my roof! I thought it was pigeons.",
-   "example": {},
-   "note": "Only once the two from his roof are following the child, or are home. He looks up at his ceiling.",
-   "facts": [
-    "p.town.three-lines",
-    "roost.groups"
-   ],
-   "source": "writer",
-   "group": "plum.roof",
+   "group": "3.13",
    "rev": 1,
    "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "amused",
-    "after": "he saw the two that were on his roof",
-    "onScreen": "Plum looking up at his ceiling",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "plum.after.01",
-   "speaker": "plum",
-   "intent": "remember",
-   "scene": "town",
-   "text": "I heard the bell! All home, then. And my roof's gone quiet.",
-   "example": {},
-   "note": "Only once all ten are home for good, after the last two.",
-   "facts": [
-    "p.town.three-lines",
-    "end.earned",
-    "town.stuck"
-   ],
-   "source": "writer",
-   "group": "plum.after",
-   "rev": 1,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "glad",
-    "after": "all ten are home for good",
-    "onScreen": "Plum, tray still on his hip",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "orin.alone.01",
-   "speaker": "orin",
-   "intent": "react",
-   "scene": "town",
-   "text": "Listen. There! Just a click. It's meant to go bong. That windmill.",
-   "example": {},
-   "note": "Orin is at the foot of his clock tower, by the rope that lets the hammer go. Each time the windmill jerks, the hammer stops short of the bell, in plain view.",
-   "facts": [
-    "p.orin.doing",
-    "orin.want",
-    "p.town.three-lines"
-   ],
-   "source": "writer",
-   "group": "orin.alone",
-   "rev": 3,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "dry, listening hard",
-    "after": "the child came close for the first time, with no Gearlings behind them",
-    "onScreen": "the hammer stopping short of the bell as the windmill jerks",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "orin.followers.01",
-   "speaker": "orin",
-   "intent": "react",
-   "scene": "town",
-   "text": "Now what's that ticking? Not my clock. It's your little friends.",
-   "example": {},
-   "note": "The child comes by with Gearlings trailing behind, keys turning. Orin's head turns after the sound.",
-   "facts": [
-    "p.town.three-lines",
-    "gearlings.what"
-   ],
-   "source": "writer",
-   "group": "orin.followers",
-   "rev": 2,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "dry, amused",
-    "after": "the child came close with Gearlings following",
-    "onScreen": "Gearlings trailing behind the child, keys turning",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "orin.after.01",
-   "speaker": "orin",
-   "intent": "remember",
-   "scene": "town",
-   "text": "Now that is how a bell should ring.",
-   "example": {},
-   "note": "Only once all ten are home for good. He heard the roost's bell from the square.",
-   "facts": [
-    "p.town.three-lines",
-    "end.earned",
-    "orin.want"
-   ],
-   "source": "writer",
-   "group": "orin.after",
-   "rev": 1,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "quiet admiration",
-    "after": "all ten are home for good",
-    "onScreen": "Orin tipping his cap toward the roost",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "bea.alone.01",
-   "speaker": "bea",
-   "intent": "react",
-   "scene": "town",
-   "text": "Sit still! Not you. The scale. Every time that windmill wobbles, it tips.",
-   "example": {},
-   "note": "Bea holds an apple over the empty pan of her scale; the windmill jerks and the pan dips before she has put the apple down.",
-   "facts": [
-    "p.bea.doing",
-    "bea.want",
-    "p.town.three-lines"
-   ],
-   "source": "writer",
-   "group": "bea.alone",
-   "rev": 2,
-   "direction": {
-    "to": "her scale, then the child",
-    "distance": "close",
-    "feeling": "telling the scale off, then a laugh",
-    "after": "the child came close for the first time, with no Gearlings behind them",
-    "onScreen": "Bea at her counter, an apple held over the tipping scale",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "bea.followers.01",
-   "speaker": "bea",
-   "intent": "react",
-   "scene": "town",
-   "text": "Oh! Look at them all, in a line behind you. Like ducklings.",
-   "example": {},
-   "note": "The child comes by with Gearlings trailing behind. Bea has to lean right over her counter to see them.",
-   "facts": [
-    "p.town.three-lines",
-    "gearlings.act"
-   ],
-   "source": "writer",
-   "group": "bea.followers",
-   "rev": 1,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "delighted",
-    "after": "the child came close with Gearlings following",
-    "onScreen": "Bea leaning over her counter; Gearlings in a line behind the child",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
-   }
-  },
-  {
-   "id": "bea.after.01",
-   "speaker": "bea",
-   "intent": "remember",
-   "scene": "town",
-   "text": "Look at that roost. Every perch full! Wish my scale would sit still like that.",
-   "example": {},
-   "note": "Only once all ten are home for good. From her counter Bea can see the roost across the square.",
-   "facts": [
-    "p.town.three-lines",
-    "end.earned",
-    "bea.want",
-    "roost.what"
-   ],
-   "source": "writer",
-   "group": "bea.after",
-   "rev": 2,
-   "direction": {
-    "to": "the child",
-    "distance": "close",
-    "feeling": "pleased, a little wistful",
-    "after": "all ten are home for good",
-    "onScreen": "Bea holding her hand flat and level",
-    "next": "the child goes on",
-    "ifInterrupted": "the line finishes; nothing waits on it",
-    "leadIn": ""
+    "feeling": "glad, still stuck"
    }
   }
  ]

@@ -1,0 +1,26 @@
+{
+  "about": "Where the staged proof gets each friend's model files, by the id the roster gives. Test sources only: the game's own list of followers (FOLLOWERS in src/companions/footprints.mjs) is not read. An id the roster names with no line here stops the film with a message.",
+  "crawler": {
+    "from": "git",
+    "commit": "3d323b23f3aed2c016e49ff76a4a78b8401afbf0",
+    "branch": "lane/gearling-crawler",
+    "dir": "engine-tests/gearlings/models/crawler",
+    "files": { "glb": "crawler.glb", "rig": "rig-map.json" }
+  },
+  "grabber": {
+    "from": "library",
+    "entry": "aw-gearling-grabber",
+    "version": "1.0.0",
+    "lock": "library.lock.json",
+    "files": { "glb": "library/aw-gearling-grabber/grabber.glb", "rig": "library/aw-gearling-grabber/rig-map.json" }
+  },
+  "boy": {
+    "from": "file",
+    "path": "dist/morning-assets/child.glb",
+    "entry": "aw-skywright",
+    "version": "1.0.0",
+    "lock": "engine-tests/walkin-device/library.lock.json",
+    "lock_path": "library/aw-skywright/skywright.glb",
+    "note": "The game's own boy file at this commit (src/game/morning/workshop.ts loads child.glb), the same bytes as aw-skywright 1.0.0. A newer outfit is on another branch that has not reached the game yet; pass --boy FILE to film with another file."
+  }
+}

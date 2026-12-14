@@ -1405,6 +1405,162 @@
     "ifInterrupted": "the line finishes; nothing waits on it",
     "leadIn": ""
    }
+  },
+  {
+   "id": "0.09",
+   "speaker": "voice",
+   "intent": "hint",
+   "scene": "screens",
+   "text": "Use WASD or the arrows. Hold Shift as you walk forward to run. Space jumps. Hold a mouse button and drag to look.",
+   "example": {},
+   "note": "Optional reader control hint on Mac (decisions 12 Dec + ferry NEEDS-RECORDING).",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.controls",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "optional reader cue",
+    "onScreen": "controls hint, Mac",
+    "next": "plays once",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "0.10",
+   "speaker": "voice",
+   "intent": "hint",
+   "scene": "screens",
+   "text": "Press E or click to use things.",
+   "example": {},
+   "note": "Optional reader interact hint on Mac (decisions 12 Dec + ferry NEEDS-RECORDING).",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.controls",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "optional reader cue",
+    "onScreen": "interact hint, Mac",
+    "next": "plays once",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "0.11",
+   "speaker": "voice",
+   "intent": "hint",
+   "scene": "screens",
+   "text": "Push the stick to walk. Push farther to run. Tap Jump. Drag on the right to look. Tap things to use them.",
+   "example": {},
+   "note": "Optional reader control hint on iPad (decisions 12 Dec + ferry NEEDS-RECORDING).",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.controls",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "optional reader cue",
+    "onScreen": "controls hint, iPad",
+    "next": "plays once",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.cancel.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "screens",
+   "text": "Cancel.",
+   "example": {},
+   "note": "Said when tapped once: Cancel button keeping the existing save (shared NEEDS-RECORDING).",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.cancel",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the first tap",
+    "onScreen": "start-over confirmation",
+    "next": "a second tap does it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.start-over.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "screens",
+   "text": "Start over.",
+   "example": {},
+   "note": "Said when tapped once: Start over button on confirmation and end card (shared NEEDS-RECORDING).",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.start-over",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the first tap",
+    "onScreen": "start-over confirmation and end card",
+    "next": "a second tap does it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
+  },
+  {
+   "id": "ui.continue-card.01",
+   "speaker": "voice",
+   "intent": "button",
+   "scene": "screens",
+   "text": "Continue.",
+   "example": {},
+   "note": "Said when tapped once: Continue button on temporary summary cards (shared NEEDS-RECORDING).",
+   "facts": [
+    "screens.buttons",
+    "p.voice.plain"
+   ],
+   "source": "writer",
+   "group": "ui.continue-card",
+   "rev": 1,
+   "direction": {
+    "to": "the player",
+    "distance": "close",
+    "feeling": "plain and friendly",
+    "after": "the first tap",
+    "onScreen": "temporary summary card",
+    "next": "a second tap does it",
+    "ifInterrupted": "the line finishes; nothing waits on it",
+    "leadIn": ""
+   }
   }
  ]
 }

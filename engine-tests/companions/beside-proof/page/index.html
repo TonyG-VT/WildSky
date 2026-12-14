@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One beside: staged proof</title>
+<link rel="icon" href="data:,">
+<script>
+  // Caught before any module loads, so an error while the page starts is reported too (film.mjs reads window.__bp).
+  (() => {
+    const B = (window.__bp = { errors: [], warnings: [], ready: false, failed: false, device: null });
+    addEventListener('error', (e) => B.errors.push('page error: ' + String(e.message)));
+    addEventListener('unhandledrejection', (e) => B.errors.push('unhandled: ' + String((e.reason && e.reason.message) || e.reason)));
+    const keepError = console.error.bind(console);
+    console.error = (...a) => { B.errors.push('console.error: ' + a.map(String).join(' ').slice(0, 500)); keepError(...a); };
+    const keepWarn = console.warn.bind(console);
+    console.warn = (...a) => { B.warnings.push(a.map(String).join(' ').slice(0, 300)); keepWarn(...a); };
+  })();
+</script>
+<script type="importmap">{ "imports": { "playcanvas": "/engine/playcanvas.mjs", "meshoptimizer/decoder": "/meshopt/meshopt_decoder.mjs" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  /* The stand-in caption: a band along the bottom, sized to the window's height so it reads the same in the
+     1920x1080 film and the larger picture. */
+  #caption { position: fixed; left: 0; right: 0; bottom: 0; display: none; padding: 1.5vh 2.4vh 1.8vh;
+             background: rgba(18, 20, 24, 0.72); color: #fff; font-family: -apple-system, Helvetica, Arial, sans-serif;
+             pointer-events: none; }
+  #caption .head { font-weight: 700; font-size: 3.6vh; line-height: 1.25; color: #ffd36b; }
+  #caption .who { font-weight: 600; font-size: 2.7vh; line-height: 1.35; margin-top: 0.4vh; }
+  #caption .what { font-weight: 500; font-size: 2.2vh; line-height: 1.35; margin-top: 0.3vh; color: #dfe6ee; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="caption"><div class="head"></div><div class="who"></div><div class="what"></div></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

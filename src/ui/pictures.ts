@@ -5,6 +5,7 @@
 const LINE = 'fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"';
 
 export const PICTURES = {
+    settings: `<path ${LINE} d="M7 14h7m10 0h17M7 34h17m10 0h7"/><circle ${LINE} cx="19" cy="14" r="5"/><circle ${LINE} cx="29" cy="34" r="5"/>`,
     /** Three short bars: the menu. */
     menu: `<path ${LINE} d="M11 15h26M11 24h26M11 33h26"/>`,
     /** A play triangle: keep playing. */

@@ -1,0 +1,223 @@
+{
+  "spot": "01-dock",
+  "title": "01 · Dock (Arrival Gap & Week-Later Stick)",
+  "width": 1920,
+  "height": 1080,
+  "asks": [
+    {
+      "id": "01-arrival-jump",
+      "title": "Arrival · Run and jump the 1.40 m gap (no Gearling, no jump help)",
+      "beat": "Arrival at dock. Boy runs from east boardwalk (x 22.00..20.70) and jumps 1.40 m open gap (x 19.30..20.70, z 12..14). No Gearling, no jump help.",
+      "frame": "frames/01-arrival-jump.jpg",
+      "caption": "Run and jump across the 1.40 m gap on your own.",
+      "camera": {
+        "eye": [
+          22.85,
+          4.45,
+          16.45
+        ],
+        "aim": [
+          19.8,
+          0.05,
+          12.9
+        ],
+        "vfov": 38
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          21.05,
+          0,
+          13
+        ],
+        "yaw": -90,
+        "pose": "run-ready"
+      },
+      "friends": [],
+      "reaches": [],
+      "occlusions": [
+        {
+          "id": "gap.east-lip",
+          "overlapPx": [
+            98,
+            91
+          ],
+          "boyDepth": 4.692,
+          "targetDepth": 6.105
+        },
+        {
+          "id": "lost.panels",
+          "overlapPx": [
+            126,
+            153
+          ],
+          "boyDepth": 4.692,
+          "targetDepth": 6.661
+        }
+      ]
+    },
+    {
+      "id": "02-week-later-stick",
+      "title": "Week later · Align bare 2.00 m stick start with near lip (Picture 14)",
+      "beat": "Returning to dock alone with Tassel. Boy crouches at west boards (x=18.96), aligning bare zero end of notched 2 m stick at x=19.30; 7th notch hits far lip x=20.70, 3 intervals overhang to x=21.30. No crew, no numerals, no jump help.",
+      "frame": "frames/02-week-later-stick.jpg",
+      "caption": "Line the bare start of the stick up with the near lip and count the notches.",
+      "camera": {
+        "eye": [
+          17.15,
+          3.65,
+          14.95
+        ],
+        "aim": [
+          20.15,
+          -0.08,
+          12.95
+        ],
+        "vfov": 38
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          18.98,
+          0,
+          13.48
+        ],
+        "yaw": 132,
+        "pose": "hold-stick"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "stick.zero",
+          "label": "Bare stick zero end (x=19.30)",
+          "owner": "boy",
+          "side": "L",
+          "point": [
+            19.3,
+            0.03,
+            12.98
+          ],
+          "dist3d": 0.799,
+          "distHoriz": 0.472,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "stick.notch7",
+          "overlapPx": [
+            54,
+            47
+          ],
+          "boyDepth": 3.245,
+          "targetDepth": 5.328
+        }
+      ]
+    },
+    {
+      "id": "03-week-later-planks",
+      "title": "Week later · Three 0.80 m plank choices laid clear of the walk on west landing",
+      "beat": "After chalking 7, boy inspects the three 0.80 m wide plank choices (1.40, 1.60, 1.00 m — labels 7, 8, 5 revealed after chalk) laid flat with 0.95 m spacing on the west gravel landing clear of posts, walls and gap.",
+      "frame": "frames/03-week-later-planks.jpg",
+      "caption": "Pick the plank that matches your chalk mark.",
+      "camera": {
+        "eye": [
+          14.2,
+          3.85,
+          12.82
+        ],
+        "aim": [
+          18.15,
+          0.05,
+          12.88
+        ],
+        "vfov": 44
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      },
+      "boy": {
+        "pos": [
+          18.3,
+          0,
+          13.68
+        ],
+        "yaw": -78,
+        "pose": "step-work"
+      },
+      "friends": [],
+      "reaches": [
+        {
+          "id": "plank.choice.8",
+          "label": "Plank 8 (1.60 x 0.80 m)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            17.75,
+            0.08,
+            12
+          ],
+          "dist3d": 1.844,
+          "distHoriz": 1.674,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "plank.choice.7",
+          "label": "Plank 7 (1.40 x 0.80 m)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            17.85,
+            0.155,
+            12.9
+          ],
+          "dist3d": 1.069,
+          "distHoriz": 0.81,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        },
+        {
+          "id": "plank.choice.5",
+          "label": "Plank 5 (1.00 x 0.80 m)",
+          "owner": "boy",
+          "side": "R",
+          "point": [
+            17.75,
+            0.08,
+            13.7
+          ],
+          "dist3d": 0.94,
+          "distHoriz": 0.536,
+          "kind": "grip",
+          "status": "no (step or friend)"
+        }
+      ],
+      "occlusions": [
+        {
+          "id": "plank.choice.5",
+          "overlapPx": [
+            160,
+            56
+          ],
+          "boyDepth": 4.194,
+          "targetDepth": 4.531
+        }
+      ]
+    }
+  ]
+}

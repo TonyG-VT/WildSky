@@ -28,14 +28,14 @@ import type { GameClock } from '../../../library/rh-game-clock/index.ts';
 import { START_PLACE, type Places } from '../../core/places.ts';
 import type { SafeSpots } from '../../core/safe-spot.ts';
 import type { Settings, SettingsHandle } from '../../core/settings.ts';
-import type { WordId } from '../../core/words.ts';
+
 import type { FullScreen } from '../../page/full-screen.ts';
 import { el, picture, setShown } from '../dom.ts';
 import type { GrownUpPanel } from '../grown-up/grown-up.ts';
 import { problemShown } from '../problem.ts';
 import { PICTURES } from '../pictures.ts';
 import { sayFirstGroup } from '../say-first.ts';
-import { words } from '../words.ts';
+import { words, type WordId } from '../words.ts';
 import { mountSlider, type Slider } from './slider.ts';
 import './menu.css';
 
@@ -81,6 +81,7 @@ export interface Menu {
     readonly element: HTMLElement;
     readonly button: HTMLButtonElement;
     open(): void;
+    openSettings(): void;
     close(): void;
     isOpen(): boolean;
     /** Call when the place changes. */
@@ -192,6 +193,8 @@ export function mountMenu(deps: MenuDeps): Menu {
     let isOpen = false;
     let available = false;
     let openedForPage = false;
+    let atTitle = false;
+    let returnFocus: HTMLElement | null = null;
 
     function draw(): void {
         const s = settings.current();
@@ -207,7 +210,11 @@ export function mountMenu(deps: MenuDeps): Menu {
         sliders.music.show(s.music);
         sliders.voices.show(s.voices);
         sliders.sounds.show(s.sounds);
-        safe.hidden = !safeSpots.canReturn();
+        title.textContent = words(atTitle ? 'title.settings' : 'menu.title');
+        wordOf.resume = atTitle ? 'end.title' : 'menu.resume';
+        resume.querySelector('.aw-menu-word')!.textContent = words(wordOf.resume);
+        quit.hidden = atTitle;
+        safe.hidden = atTitle || !safeSpots.canReturn();
         html.dataset['awSound'] = s.sound ? 'on' : 'off';
         html.dataset['awReadAloud'] = s.readAloud ? 'on' : 'off';
         html.dataset['awCaptions'] = s.captions ? 'on' : 'off';
@@ -219,8 +226,11 @@ export function mountMenu(deps: MenuDeps): Menu {
         card.hidden = !shown;
     }
 
-    function open(): void {
-        if (isOpen || !available || problemShown()) return;
+    function open(settingsOnly = false): void {
+        if (isOpen || problemShown()) return;
+        if (settingsOnly ? places.current() !== START_PLACE : !available) return;
+        atTitle = settingsOnly;
+        returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         isOpen = true;
         deps.onOpen?.();
         clock.pause(MENU_PAUSE);
@@ -238,11 +248,14 @@ export function mountMenu(deps: MenuDeps): Menu {
         openedForPage = false;
         group.disarm();
         if (grownUp.isOpen()) grownUp.close();
+        atTitle = false;
         setShown(veil, false);
         html.dataset['awMenu'] = 'closed';
         clock.resume(MENU_PAUSE);
         update();
         deps.onClose?.();
+        returnFocus?.focus({ preventScroll: true });
+        returnFocus = null;
     }
 
     function openGrownUp(): void {
@@ -271,7 +284,7 @@ export function mountMenu(deps: MenuDeps): Menu {
 
     // ---------- the keys ----------
     const onKey = (e: KeyboardEvent): void => {
-        if (problemShown()) return;
+        if (problemShown() || document.querySelector('dialog[open]')) return;
         if (isOpen && !grownUp.isOpen() && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Tab')) {
             const list = order();
             const at = list.indexOf(document.activeElement as HTMLElement);
@@ -307,7 +320,7 @@ export function mountMenu(deps: MenuDeps): Menu {
         available = places.menuHere();
         button.dataset['shown'] = String(available && !isOpen);
         button.hidden = !available;
-        if (!available && isOpen && !openedForPage) close();
+        if (isOpen && !openedForPage && (atTitle ? places.current() !== START_PLACE : !available)) close();
         if (isOpen) draw();
     }
     const stopPlaces = places.onChange(() => update());
@@ -323,6 +336,7 @@ export function mountMenu(deps: MenuDeps): Menu {
         element: veil,
         button,
         open,
+        openSettings: () => open(true),
         close,
         isOpen: () => isOpen,
         update,
@@ -337,7 +351,7 @@ export function mountMenu(deps: MenuDeps): Menu {
         press(which) {
             const b = buttons.get(which);
             if (!b) return;
-            if (group.armed() !== b) group.tap(b);
+            if (settings.current().readAloud && group.armed() !== b) group.tap(b);
             group.tap(b);
         },
         slide(which, place) {

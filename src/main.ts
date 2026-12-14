@@ -13,7 +13,7 @@ import { createSound } from './audio/sound.ts';
 import { mountCaptions } from './captions/captions.ts';
 import { BUILD } from './core/build.ts';
 import { createEvents } from './core/events.ts';
-import { startOverAsNewPlayer } from './core/fresh-player.ts';
+import { hasPriorSave, startOverAsNewPlayer } from './core/fresh-player.ts';
 import { PRESENTER_KEYS, presenterKeyOf, type PresenterKeyId } from './core/keys.ts';
 import { readParams } from './core/params.ts';
 import { START_PLACE, createPlaces } from './core/places.ts';
@@ -32,6 +32,7 @@ import { raiseCover, type Cover } from './stage/cover.ts';
 import { recoverDevice, type DeviceRecovery } from './stage/device-recovery.ts';
 import { askAgain, MOST_REOPENS, reopenPage, reopenWhenBack, takeReopened, waitMs } from './page/gpu-reopen.ts';
 import { removeFreshFromAddress } from './page/retry.ts';
+import { pipelinesAside } from './stage/pipelines.ts';
 import { startStage } from './stage/stage.ts';
 import { mountGrownUp } from './ui/grown-up/grown-up.ts';
 import { mountMenu } from './ui/menu/menu.ts';
@@ -40,15 +41,14 @@ import { mountSaveNotice } from './ui/save-notice.ts';
 import { mountStart } from './ui/start.ts';
 import { mountSoundOn } from './ui/sound-on.ts';
 import { musicArea } from './audio/music-places.ts';
-import { lineFor, words } from './ui/words.ts';
-import type { WordId } from './core/words.ts';
-import screenVoices from '../content/voice/screen/index.json';
+import { lineFor, words, type WordId } from './ui/words.ts';
+import { bindStoryCaptions, screenClipUrls, storyVoices, storyVoiceSource } from './ui/story-voices.ts';
+import { bindStoryNames } from './ui/story-controls.ts';
+import { confirmRestart } from './parts/ending.ts';
+import { storyPart } from './parts/card.ts';
 
 /** The game clock's pause reason while the page is hidden (the menu's is "menu"). */
 export const HIDDEN_PAUSE = 'hidden';
-
-/** The plain voice's recordings (voice A, every word read aloud: content/voice/screen/, tools/voice/import_voice.mjs). */
-const SCREEN_CLIPS = import.meta.glob<string>('../content/voice/screen/clips/**/*.ogg', { query: '?url', import: 'default', eager: true });
 
 const errors = captureErrors();
 const params = readParams(window.location.search);
@@ -168,7 +168,7 @@ async function start(): Promise<void> {
     // ---------- sound, captions, places ----------
     const sound = createSound({ clock, audible: !params.bot, onError, look: () => save.current().look });
     sound.apply(settings.current());
-    sound.useVoices({ index: screenVoices, fileUrl: (file) => SCREEN_CLIPS[`../content/voice/screen/${file}`] });
+    sound.useVoices(storyVoices);
     // the cue table (BUILD-LIST 1.7): seeded by the page's seed, so a check replays the same takes
     const cues = createCues(sound, clock, { seed: params.seed });
     sound.useCues((command) => { void cues.play(command, { offClock: true }); });
@@ -198,7 +198,9 @@ async function start(): Promise<void> {
         if (sound.running()) clock.resume(HIDDEN_PAUSE);
     });
     sound.onRunning(() => { if (hidden() && document.visibilityState === 'visible') clock.resume(HIDDEN_PAUSE); });
-    const captions = mountCaptions({ clock, voice: sound.voice, settings, onError });
+    const captions = mountCaptions({ clock, voice: storyVoiceSource(sound.voice), settings, onError });
+    bindStoryCaptions(captions, sound.voice);
+    bindStoryNames(captions, save);
     const places = createPlaces(onError);
     places.add({ id: START_PLACE, menu: false });
     const safeSpots = createSafeSpots(() => save.safeSpot());
@@ -221,7 +223,7 @@ async function start(): Promise<void> {
         hook(name, value) { laneHooks[name] = value; if (hooks) (hooks as unknown as Record<string, unknown>)[name] = value; }
     };
     // ---------- the game's parts ----------
-    await mountGame(shell);
+    const story = await mountGame(shell);
 
     /** Where Start carries on: the place the save says, or where a new player starts. */
     function resumePlace(): string {
@@ -269,10 +271,11 @@ async function start(): Promise<void> {
             leaveOpenPlace: () => places.go(START_PLACE),
         });
     }
-    async function toRoost(): Promise<void> {
-        if (!places.has('roost')) return;
-        await events.emit('skip-to-roost');
-        await enterOrSay('roost');
+    const presenterParts = params.visits ? [] : story.playable().map(storyPart);
+    async function jump(id: string): Promise<void> {
+        if (!presenterParts.some(p => p.id === id)) return;
+        menu.close();
+        await runOrSay('presenter', () => story.jump(id, { replayFromHere: true }));
     }
     const keyList = Object.values(PRESENTER_KEYS).map((k) => ({ name: k.name, does: words(k.does) }));
 
@@ -280,12 +283,14 @@ async function start(): Promise<void> {
     startView = mountStart({
         places, fullScreen,
         say: sayWord, reading: () => settings.current().readAloud, tap: () => sound.tap(),
+        onSettings: () => menu.openSettings(),
         onStart: async () => {
             sound.wake();
             await enterOrSay(resumePlace());
         },
         run: {
             active: () => runStart?.active ?? false,
+            hasPlayer: () => hasPriorSave(save.current()),
             canContinue: () => runStart?.canContinue() ?? false,
             onNewGame: async () => {
                 sound.wake();
@@ -307,20 +312,30 @@ async function start(): Promise<void> {
         clock, settings, places, safeSpots, fullScreen,
         say: sayWord, tap: () => sound.tap(),
         grownUp: (veil, onClose) => mountGrownUp({
-            random, build: BUILD, newPlayer, roost: toRoost, canRoost: () => places.has('roost'),
+            random, build: BUILD, newPlayer, parts: presenterParts, jump,
+            roost: () => jump('roost'), canRoost: () => presenterParts.some(p => p.id === 'roost'),
             facts: () => factSources.flatMap((f) => { try { return [...f()]; } catch (err) { onError(`grown-up page: ${text(err)}`); return []; } }),
             keys: keyList, onClose
         }, veil),
         onOpen: () => { void events.emit('menu-open'); },
         onClose: () => { void events.emit('menu-close'); }
     });
-    places.onChange((id) => { if (id === START_PLACE) void events.emit('quit'); });
+    places.onChange((id) => {
+        if (id === START_PLACE && story.state().current !== null) void events.emit('quit');
+    });
 
     // ---------- the presenter's keys ----------
     async function presenterKey(key: PresenterKeyId): Promise<void> {
-        if (problemShown()) return;
-        if (key === 'newPlayer') await newPlayer();
-        else if (key === 'roost') { if (menu.isOpen()) menu.close(); await toRoost(); }
+        if (problemShown() || document.querySelector('dialog[open]') || story.state().busy) return;
+        if (key === 'newPlayer') {
+            clock.pause('restart');
+            try {
+                if (await confirmRestart(shell)) await newPlayer();
+            } finally {
+                clock.resume('restart');
+            }
+        }
+        else if (key === 'roost') await jump('roost');
         else menu.openGrownUpPage();
     }
     window.addEventListener('keydown', (e) => {
@@ -364,7 +379,7 @@ async function start(): Promise<void> {
     // A browser reload during play returns to the last committed part. A fresh visit opens
     // the title with Keep playing. Explicit test starts and the full-script test keep their routes.
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    const reload = navigation?.type === 'reload' && !params.standins && !params.part && !params.place;
+    const reload = navigation?.type === 'reload' && !params.standins && (!params.part || params.part === 'pick') && !params.place;
     if ((reopened > 0 || reload) && initialRun?.active && initialRun.canContinue()) {
         await runOrSay('story-run', () => initialRun.keepPlaying());
         openedInitial = true;
@@ -376,12 +391,15 @@ async function start(): Promise<void> {
         const at = reopened > 0 && savedPlace && savedPlace !== START_PLACE && places.has(savedPlace) ? savedPlace
             : params.place && params.place !== START_PLACE && places.has(params.place) ? params.place : START_PLACE;
         // a ?place= that doesn't open leaves play at the title, with the plain message and Try again
-        await enterOrSay(at);
+        // (Behind the cover everything may wait for its pipelines at once, and time stands still: nothing plays unseen.)
+        clock.pause('cover');
+        await pipelinesAside(stage, () => enterOrSay(at), { covers: true });
+        clock.resume('cover');
     }
     startView.update();
     menu.update();
     // every sound, read behind the title in play order (BUILD-LIST 1.15): taps, beds, steps, the rest, then the plain voice
-    for (const url of [...playOrder(), ...Object.values(SCREEN_CLIPS)]) void sound.prefetch(url);
+    for (const url of [...playOrder(), ...screenClipUrls]) void sound.prefetch(url);
     stage.cover.lift();
     await stage.frames.waitFrames(2);
     hooks.ready = true;

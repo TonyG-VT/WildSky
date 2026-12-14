@@ -1,0 +1,43 @@
+# The hopper through tools/art/export_web.mjs: the web copy and the light copy, each with its clips
+# (from the digger's export.yaml: the names, expect_markers and expect_nodes changed). Run by:
+#   zsh tools/art/gearling-crew/run/build.zsh hopper WORK
+schema: aetherwild-web-export/1
+note: The hopper, Look C body 5 (job gearling-hopper); waits for the user's pass before it is final.
+
+out_dir: ./out
+plain_dir: plain
+manifest: manifest.json
+evidence_dir: ./evidence
+
+render: { capture_height_px: 1800, fov_deg: 45 }
+
+model_defaults:
+  geometry: { meshopt: true, position_bits: 16, position_grid: file, texcoord_bits: 16, color_bits: 12, weight_bits: 8 }
+
+presets:
+  gearling:
+    note: The stand-in export's gearling preset (engine-tests/gearlings/tools/export-standin.yaml), as it is.
+    seen_from_m: 1.5
+    detail_views: [eye.L]
+    textures:
+      baseColor: { max_size: auto, codec: uastc, level: 3, rdo: false, zstd: 20, drop: if_flat }
+      normal: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      metallicRoughness: { max_size: 1024, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      occlusion: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+      emissive: { max_size: auto, codec: uastc, level: 2, rdo: false, zstd: 20, drop: if_flat }
+
+models:
+  - id: hopper
+    source: ../build/hopper.clips.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.05, core, cowl, works, "thigh.{fl,fr,rl,rr}", "shin.{fl,fr,rl,rr}", "foot.{fl,fr,rl,rr}", "pad.{fl,fr,rl,rr}", "spring.{fl,fr,rl,rr}", "eye-mount.{L,R}", "eye.{L,R}", "eyelid.{L,R}", "eyelid.low.{L,R}", "clasp.{L,R}", "hook.{L,R}", hopper-body, hopper-shell, hopper.collision, hopper-glass]
+  - id: hopper.lite
+    source: ../build/hopper.lite.clips.glb
+    preset: gearling
+    before_first_play: true
+    manifest_extras: all
+    expect_markers: [carry-spot, chirp]
+    expect_nodes: [gearling.05, core, cowl, works, "thigh.{fl,fr,rl,rr}", "shin.{fl,fr,rl,rr}", "foot.{fl,fr,rl,rr}", "pad.{fl,fr,rl,rr}", "spring.{fl,fr,rl,rr}", "eye-mount.{L,R}", "eye.{L,R}", "eyelid.{L,R}", "eyelid.low.{L,R}", "clasp.{L,R}", "hook.{L,R}", hopper-body, hopper-shell, hopper.collision, hopper-glass]

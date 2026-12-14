@@ -1,0 +1,21 @@
+{
+ "frames": [
+  {
+   "frame": "01-bread-window-flyer",
+   "picture": "frames/01-bread-window-flyer.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "02-interior-oven-lever",
+   "picture": "frames/02-interior-oven-lever.jpg",
+   "things": 4,
+   "flags": []
+  }
+ ],
+ "counts": {},
+ "picture": [
+  1920,
+  1080
+ ]
+}

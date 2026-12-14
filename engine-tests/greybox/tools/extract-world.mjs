@@ -11,6 +11,7 @@ import { patchPosts, overhead } from './posts.mjs';
 import { outsideCove } from './cove.mjs';
 import { millCollisions } from './mill-collision.mjs';
 import { riverCollisions } from './river-collision.mjs';
+import { olderMeshoptName } from './meshopt-name.mjs';
 import { WORLD_PIECES, displayFiles } from '../src/world-pieces.mjs';
 
 import { spotsOf } from '../src/spots.mjs';
@@ -289,6 +290,8 @@ async function extractIsland(io, root, file, tier, spots, trunks, plants, scatte
 export async function extractWorld(root, lock) {
     await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]);
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+    const readBinary = io.readBinary.bind(io);
+    io.readBinary = (bytes) => readBinary(olderMeshoptName(bytes));
     const pieces = {}, meshes = [], shared = binaryPack(), islandTiers = {};
     const append = shared.append;
     const trunks = [], houses = [];

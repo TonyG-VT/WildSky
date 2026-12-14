@@ -2,7 +2,9 @@
 // Haven structural collision package, and the fixtures created by this visit's scene.
 import { Entity, Vec3, type RenderComponent } from 'playcanvas';
 import type { TierId } from '../../core/params.ts';
-import { buildIslandWorld, type Ladder, type MorningWorld, type Rotation, type Surface } from './island-world.mjs';
+import { download } from '../../stage/download.ts';
+import { breathe, inSlices } from '../../stage/slices.ts';
+import { islandWorldSteps, type Ladder, type MorningWorld, type Rotation, type Surface } from './island-world.mjs';
 import { shapes, brass, wood } from './props.ts';
 import { meshPositions } from './mesh-positions.ts';
 import structureIndex from '../../../engine-tests/greybox/data/built-pieces.json';
@@ -154,24 +156,25 @@ function fixtures(root: Entity, world: MorningWorld) {
 }
 
 export async function createMorningWorld(root: Entity, installed: Entity[], tier: TierId, people: Entity[]) {
-    const [factory, response, walk, routes] = await Promise.all([
+    const [factory, bytes, walk, routes] = await Promise.all([
         loadFactory(),
-        fetch(structureUrl),
+        download(structureUrl),
         fetch(import.meta.env.BASE_URL + 'morning-assets/plants-walking-v34.json'),
         fetch(import.meta.env.BASE_URL + 'morning-assets/return-' + tier + '.bin'),
     ]);
-    if (!response.ok) throw new Error('The island buildings could not load');
     if (!walk.ok) throw new Error('The plant walking surfaces could not load');
     if (!routes.ok) throw new Error('The island return routes could not load');
-    const [ammo, bytes, plantWalk, levels] = await Promise.all([
+    const [ammo, plantWalk, levels] = await Promise.all([
         factory.call({}, { locateFile: () => ammoWasm }),
-        response.arrayBuffer(),
         walk.json(),
         routes.arrayBuffer(),
     ]);
     const island = installed[0].findComponents('render') as RenderComponent[];
-    const terrain = island.filter((r) => r.entity.name.endsWith('.collision') || r.entity.name === 'island.beds.soil')
-        .flatMap((r) => surfaces(r));
+    const terrain: Surface[] = [];
+    for (const r of island.filter((r) => r.entity.name.endsWith('.collision') || r.entity.name === 'island.beds.soil')) {
+        terrain.push(...surfaces(r));
+        await breathe();
+    }
     // The tier's visual root offsets also seat all authored solids and walkable roots.
     // The greybox's simplified cylinders are deliberately absent from the morning.
     const trees = plantCollision(plantWalk, structureIndex.collision.islandTiers[tier]);
@@ -207,14 +210,14 @@ export async function createMorningWorld(root: Entity, installed: Entity[], tier
     const oak = root.findByName(tier === 'low' ? 'AWP_Tree_H08_Leaves_L1' : 'AWP_Tree_H08_Leaves') as Entity | null;
     if (oak?.render) trim.push(...surfaces(oak.render).map((part) => ({ ...part, cameraOnly: true })));
     const lanes = ['windmill', 'clock-tower', 'houses', 'square', 'water', 'bakery', 'way-in', 'map-room'];
-    const world = buildIslandWorld(
+    const world = await inSlices(islandWorldSteps(
         ammo,
         structureIndex.collision,
         new Uint8Array(bytes),
         terrain,
         [...trees, ...trim, ...lampParts],
         lanes,
-    );
+    ));
     fixtures(root, world);
     const peopleBodies = people.map((person) => {
         const stature = person.getLocalScale().y,

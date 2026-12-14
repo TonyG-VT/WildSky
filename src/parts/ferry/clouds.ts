@@ -107,8 +107,10 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
     });
     const fourthCloud = puff(132, 86);
     const sun = new Vec3();
-    function update(ride: Ride) {
-        const { time, gust, ripple, reveal, fourth, haven } = ride;
+    function update(ride: Ride, holdCount = false) {
+        const { time, gust, ripple, reveal, fourth } = ride;
+        // Keep the bank moving with the ship while the count fades out.
+        const haven = holdCount ? -1 : ride.haven;
         const count = reveal >= 0 && haven < 0;
         const haze = 1 - smooth(gust / 2);
         root.setPosition(ship.getPosition());

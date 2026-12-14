@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { builtPage } from './built-page.ts';
+import { DOCK_TIME } from '../../src/parts/ferry/story.ts';
 
 const [tier = 'high', dir, mode = 'play'] = process.argv.slice(2);
 const low = tier === 'low';
@@ -9,6 +10,7 @@ const reload = mode === 'reload';
 const touch = low;
 const site = await builtPage({ touch, viewport: { width: 1920, height: 1080 } });
 const issues = [];
+const pictures = [];
 site.context.on('console', m => { if (['warning', 'error'].includes(m.type()) && issues.length < 8) issues.push(m.text().slice(0, 380)); });
 if (dir) mkdirSync(dir, { recursive: true });
 let page;
@@ -28,6 +30,7 @@ async function shot(name) {
     if (!dir) return;
     await page.evaluate(() => window.__game.waitFrames(3));
     await page.screenshot({ path: join(dir, name + '.jpg'), type: 'jpeg', quality: 94 });
+    pictures.push({ name, time: s.time, shot: s.shot, dock: s.dock, head: s.framing.head, feet: s.framing.feet });
 }
 const task = name => until(s => s.task === name);
 async function line(id) {
@@ -39,7 +42,7 @@ async function line(id) {
     }, id, { timeout: 10000 });
 }
 async function scene(id, name) {
-    if (low) return;
+    if (reload) return;
     await line(id);
     await step(560);
     await shot(name);
@@ -209,7 +212,11 @@ try {
     await shot('14-four');
     await scene('1.35', '14-count');
     await line('1.36');
-    await step(4660);
+    // The audio start stages 1.36. The first simulation tick then requests
+    // the outgoing shot, which needs a draw before we advance to the falls.
+    await step(50);
+    await page.evaluate(() => window.__game.waitFrames(2));
+    await step(4610);
     await shot('14-fall');
     await line('1.37');
     await step(2160);
@@ -246,9 +253,18 @@ try {
     await shot('16-answer');
     await until(s => s.dock > 4);
     await shot('17-dock');
-    const last = await until(s => s.open);
+    const gate = await until(s => s.open);
     await shot('18-gate');
-    if (dir) writeFileSync(join(dir, 'run.json'), JSON.stringify(last, null, 2));
+    // The gate opens before the handover. Keep the last 60 Hz game tick
+    // before the runner takes the ferry away, on both graphics backends.
+    await step(1000 * (DOCK_TIME - 1 / 60 - gate.dock));
+    const last = await read();
+    assert.ok(last.open && last.dock >= DOCK_TIME - 1 / 60 - 1e-6 && last.dock < DOCK_TIME);
+    await shot('18-last');
+    if (dir) {
+        writeFileSync(join(dir, 'run.json'), JSON.stringify(last, null, 2));
+        writeFileSync(join(dir, 'pictures.json'), JSON.stringify(pictures, null, 2));
+    }
     assert.ok(last.spoken.includes(reload ? '1.20' : '1.21'));
     assert.equal(last.earlyPulls, reload ? 3 : 0);
     assert.equal(last.progress, 1);

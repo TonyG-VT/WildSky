@@ -121,6 +121,29 @@ async function check(tier) {
         return c.playing && c.showing && c.line === '0.11';
     });
     await shot('reader');
+    // Check the plain head from both sides, straight on,
+    // and up from the scarf. Back off the bow rail first. Use a real drag
+    // so every angle is reachable with the shipping camera.
+    await page.keyboard.down('s');
+    await sample(1750);
+    await page.keyboard.up('s');
+    await sample(500);
+    await page.mouse.move(270, 560);
+    await page.mouse.down({ button: 'right' });
+    const views = [];
+    for (const [name, x, y] of [
+        ['profile-a', 679, 560], ['quarter-a', 884, 468], ['front', 1088, 468],
+        ['under', 1088, 295], ['above', 1088, 660], ['quarter-b', 1293, 468], ['profile-b', 1497, 560],
+    ]) {
+        await page.mouse.move(x, y, { steps: 5 });
+        const view = await sample(1000);
+        assert.equal(view.shot, 'follow');
+        assert.ok(view.head, 'head in view for ' + name);
+        await shot('head-' + name);
+        views.push({ name, ...view });
+    }
+    await page.mouse.up({ button: 'right' });
+    writeFileSync(join(dir, 'heads.json'), JSON.stringify(views, null, 2));
     console.log('PASS', tier);
 }
 try {

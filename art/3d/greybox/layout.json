@@ -52,8 +52,8 @@
    "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09"
   },
   "aw-haven-island-v25": {
-   "version": "40.3.0",
-   "sha256": "90d7538c9a05d5398a3d871ed73ea54c3bce760307a26efe87c1fa4c2e47ba5f",
+   "version": "41.0.0",
+   "sha256": "ef1217cf4ebfab0f3c7fb8b3d9ea0a0bee8474380d02e791087166c256c8d77c",
    "drawn": {
     "place": "anchor.roost",
     "lane": "island",
@@ -67,8 +67,8 @@
    }
   },
   "aw-haven-way-in": {
-   "version": "25.2.0",
-   "sha256": "5c25bfee9b7f2c17b8df29548e3c1dc4940bef23278238a646576e58df5683ac",
+   "version": "26.0.0",
+   "sha256": "d60039bdec74ca1bcf11b873ab01cf265c283103ef067068c105d5f2cfdd7a1d",
    "drawn": {
     "place": "anchor.roost",
     "lane": "way-in",
@@ -86,8 +86,8 @@
    }
   },
   "aw-haven-bakery-v6": {
-   "version": "8.0.0",
-   "sha256": "1146b4c1c52962c395ed329e42ba5ceb33af3c4c6945d2889960612d2e9677a5",
+   "version": "9.0.0",
+   "sha256": "4782e0c12ba2abaa148e307cff00feaf52449803843ab7131b1befba1a0ff681",
    "drawn": {
     "place": "anchor.roost",
     "lane": "bakery",
@@ -104,8 +104,8 @@
    }
   },
   "aw-haven-square-v16": {
-   "version": "38.0.0",
-   "sha256": "8655409c437b56a52d0609f85e533715cb1f18739966c4d368dc60f464a28378",
+   "version": "39.0.0",
+   "sha256": "0e3d98c2eae53d693368ee0a8bf47ea590428b86f35762f69a4faee7b93d7db5",
    "drawn": {
     "place": "anchor.roost",
     "lane": "square",
@@ -118,8 +118,8 @@
    }
   },
   "aw-haven-houses-v19": {
-   "version": "24.0.0",
-   "sha256": "37e2c837df94a42f092bac34bb6a898e1d2231f90564cdb81a51216d6b50d496",
+   "version": "25.0.0",
+   "sha256": "f1bb5eb1e33434173c7436b2ff6b1175e23a52907e98ed210a007e9a1dd5119d",
    "drawn": {
     "place": "anchor.roost",
     "lane": "houses",
@@ -132,8 +132,8 @@
    }
   },
   "aw-haven-clock-tower": {
-   "version": "23.0.0",
-   "sha256": "6b69d5e61c1fb8c2deecc478fea47f7229eb8a301894b75b5403af1c1310d611",
+   "version": "24.0.0",
+   "sha256": "b0f9bd46b68143b28439843c28f72564740c4b928a95f11b73348ede97a54d64",
    "drawn": {
     "place": "anchor.roost",
     "lane": "clock-tower",
@@ -146,8 +146,8 @@
    }
   },
   "aw-haven-map-room": {
-   "version": "15.0.0",
-   "sha256": "290bce542d31cdaf0e1f87ce49b488b3bc4c76c0e443b4a5897f95a426c8a397",
+   "version": "16.0.0",
+   "sha256": "b6078c923f8ac62d1b8e671e7c2e80a65524f416a271c88415c76a5eed0133ce",
    "drawn": {
     "place": "anchor.roost",
     "lane": "map-room",
@@ -160,8 +160,8 @@
    }
   },
   "aw-haven-windmill-v2": {
-   "version": "32.0.0",
-   "sha256": "3a96ac06cce5657ea7decef1e01626f91ef5b52fbb34f121b5aa7780124139a5",
+   "version": "33.0.0",
+   "sha256": "219b8cb3708688bc9774d2d9f8d81761101386ae3fae79e4c5645462de64c1b7",
    "drawn": {
     "place": "anchor.roost",
     "lane": "windmill",
@@ -174,8 +174,8 @@
    }
   },
   "aw-haven-water-v10": {
-   "version": "10.0.3",
-   "sha256": "d8cab5043c43cfa5d08a40c1febdc7ea644f45d6f2370f000930d4f1cec95926",
+   "version": "11.0.0",
+   "sha256": "781d874a5f9346834ad1e3bbf5874465672eb2963d260754d8a0a57b7e29392e",
    "drawn": {
     "place": "anchor.roost",
     "lane": "water",
@@ -188,8 +188,8 @@
    }
   },
   "aw-haven-plants": {
-   "version": "34.0.0",
-   "sha256": "f5ca7665015a86176c664e246b5dc061b95cdab78e9553a4477cd96dde442a33",
+   "version": "34.1.0",
+   "sha256": "ea18f1e412e81e4bf48ccff0e221b70b6f14bc3140fe6f25a6fada8d294b605e",
    "drawn": {
     "place": "anchor.roost",
     "lane": "plants",
@@ -203,8 +203,8 @@
    }
   },
   "aw-haven-spring-tree": {
-   "version": "4.0.0",
-   "sha256": "b57a0b9dc3906a3f4563ac20ce12c05ce090ce1e4f92e35cdb95922f414c2f44",
+   "version": "5.0.0",
+   "sha256": "e14818e67f74cc20baa99f397f525903d319d95220100c8b7d875e2bc4487044",
    "drawn": {
     "place": "anchor.roost",
     "lane": "spring-tree",

@@ -32,6 +32,7 @@ import { raiseCover, type Cover } from './stage/cover.ts';
 import { recoverDevice, type DeviceRecovery } from './stage/device-recovery.ts';
 import { askAgain, MOST_REOPENS, reopenPage, reopenWhenBack, takeReopened, waitMs } from './page/gpu-reopen.ts';
 import { removeFreshFromAddress } from './page/retry.ts';
+import { pipelinesAside } from './stage/pipelines.ts';
 import { startStage } from './stage/stage.ts';
 import { mountGrownUp } from './ui/grown-up/grown-up.ts';
 import { mountMenu } from './ui/menu/menu.ts';
@@ -376,7 +377,10 @@ async function start(): Promise<void> {
         const at = reopened > 0 && savedPlace && savedPlace !== START_PLACE && places.has(savedPlace) ? savedPlace
             : params.place && params.place !== START_PLACE && places.has(params.place) ? params.place : START_PLACE;
         // a ?place= that doesn't open leaves play at the title, with the plain message and Try again
-        await enterOrSay(at);
+        // (Behind the cover everything may wait for its pipelines at once, and time stands still: nothing plays unseen.)
+        clock.pause('cover');
+        await pipelinesAside(stage, () => enterOrSay(at), { covers: true });
+        clock.resume('cover');
     }
     startView.update();
     menu.update();

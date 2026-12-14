@@ -12,7 +12,8 @@ export async function browserModel(file, hash, cache, textureLimit = 512) {
     const source = readFileSync(file),
         jsonLength = source.readUInt32LE(12);
     const gltf = JSON.parse(source.subarray(20, 20 + jsonLength));
-    if (!gltf.extensionsUsed?.includes('KHR_texture_basisu')) return file;
+    // The places' slim files (KHR_meshopt_compression) are served as they are: the shell's own Basis worker reads their KTX2.
+    if (!gltf.extensionsUsed?.includes('KHR_texture_basisu') || gltf.extensionsUsed.includes('KHR_meshopt_compression')) return file;
     const bin = source.subarray(28 + jsonLength),
         parts = [],
         ranges = [];

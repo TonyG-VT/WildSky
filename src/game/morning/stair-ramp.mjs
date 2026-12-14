@@ -1,12 +1,21 @@
+import { finish } from '../../core/slices.ts';
+
 // Build the capsule surface from the upward faces of the actual treads. A moving plane fitted
 // over several steps follows the curve of each flight without reproducing chipped noses or risers.
 export function stairRamp(meshes) {
+    return finish(stairRampSteps(meshes));
+}
+
+// The same work, yielding after each tread triangle and each point, so the game can do it in slices.
+export function* stairRampSteps(meshes) {
     const spacing = 0.16,
         radius = 3.5;
-    const key = (i, j) => i + ',' + j;
+    // A number for each grid point, good for 2 km each way. A string took far longer to look up.
+    const key = (i, j) => i * 0x8000 + j;
     const tops = new Map();
     for (const { positions: p, indices } of meshes) {
         for (let k = 0; k < indices.length; k += 3) {
+            yield;
             const a = 3 * indices[k],
                 b = 3 * indices[k + 1],
                 c = 3 * indices[k + 2];
@@ -60,6 +69,7 @@ export function stairRamp(meshes) {
             if (r2 < 1) kernels.push({ di, dj, x, z, w: (1 - r2) ** 2 });
         }
     for (const point of surface.values()) {
+        yield;
         const { i, j } = point;
         let highest = -Infinity,
             mass = 0,

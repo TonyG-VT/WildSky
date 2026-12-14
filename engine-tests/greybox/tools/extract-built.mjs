@@ -21,6 +21,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { olderMeshoptName } from './meshopt-name.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
@@ -45,7 +46,8 @@ function accessor(glb, index) {
     return out;
 }
 /** A GLB whose geometry anyone can read: a meshopt-compressed web copy is decoded (gltf-transform), others pass. */
-async function plainGlb(bytes) {
+async function plainGlb(file) {
+    const bytes = olderMeshoptName(file);
     const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
     if (!(json.extensionsUsed ?? []).includes('EXT_meshopt_compression')) return bytes;
     await MeshoptDecoder.ready;

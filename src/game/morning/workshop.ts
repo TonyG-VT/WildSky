@@ -33,6 +33,7 @@ import {
     type AnimTrack,
     type RenderComponent,
 } from 'playcanvas';
+import { inSlices } from '../../stage/slices.ts';
 import type { Shell } from '../shell.ts';
 import {
     actor,
@@ -41,7 +42,7 @@ import {
     brass,
     containerFor,
     cream,
-    floorOf,
+    floorSteps,
     group,
     iron,
     sea,
@@ -50,7 +51,7 @@ import {
     wood,
 } from './props.ts';
 import { stock, type Morning } from './play.ts';
-import { sightGeometry } from './sight.ts';
+import { sightSteps } from './sight.ts';
 import type { Haven } from './haven.ts';
 import { stops, weightPlaces, type Stop } from './route.ts';
 import type { VisitId } from './adapter.ts';
@@ -64,8 +65,8 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
     const base = import.meta.env.BASE_URL + 'morning-assets/';
     const companionSettings = morningCompanionSettings(window.location.search);
     const createFriend = await prepareFriends(app, shell.params.tier, companionSettings.gearlingCount);
-    const floor = floorOf(installed[0]);
-    const sight = sightGeometry(installed.slice(1), mill);
+    const floor = await inSlices(floorSteps(installed[0]));
+    const sight = await inSlices(sightSteps(installed.slice(1), mill));
     if (mill) {
         // Give the open underside of the spring trail a recessed soil surface. All treads
         // and collision heights still come from the authored island.

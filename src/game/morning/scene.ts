@@ -13,7 +13,7 @@ import { route, stops, weightPlaces, type Stop } from './route.ts';
 import { playMorning, type Morning, type Checkpoint, type Action } from './play.ts';
 import type { Ledger, VisitId } from './adapter.ts';
 import { createMorningExit, notifyMorningFinish } from './finish.ts';
-import type { Haven } from './haven.ts';
+import { joinShadows, type Haven } from './haven.ts';
 import { workshop } from './workshop.ts';
 import words from './lines.json';
 import { speakAmounts } from './narration.ts';
@@ -39,10 +39,14 @@ const CUE_DELAY_MS: Readonly<Record<string, number>> = {
 const levels = ['world', 'attention', 'strategy', 'scaffold', 'steps', 'together'];
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 
-export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven: Haven, entry?: MorningEntry, story?: StoryMode) {
+export interface Opening { hold(): Promise<void>; over: boolean }
+
+export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven: Haven, entry?: MorningEntry, story?: StoryMode, opening?: Opening) {
     const walking = story === 'walk' || story === 'explore';
     const view = await workshop(shell, visit, sky, haven, story === 'explore'),
         mill = visit === 'mill-morning';
+    await joinShadows(shell, sky, haven.root);
+    await opening?.hold();
     const ui = document.createElement('section');
     ui.className = 'morning-ui';
     function element<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: HTMLElement = ui) {
@@ -608,6 +612,7 @@ export async function morningScene(shell: Shell, visit: VisitId, sky: Sky, haven
     let remainder = 0;
     const fixedStep = 1 / 60;
     const off = shell.clock.on('tick', ({ dt }) => {
+        if (opening?.over === false) return;
         let jumped = false;
         remainder += dt / 1000;
         while (remainder + 1e-10 >= fixedStep) {

@@ -2,7 +2,8 @@
 import { buildColliders, GreyWorld, trellisOf } from '../../../engine-tests/greybox/src/world.mjs';
 import { structureCollision } from '../../../engine-tests/greybox/src/world-collision.mjs';
 import { G } from '../../../engine-tests/movement/src/ammo-world.mjs';
-import { stairRamp } from './stair-ramp.mjs';
+import { finish } from '../../core/slices.ts';
+import { stairRampSteps } from './stair-ramp.mjs';
 
 // Find each disconnected piece of a batched mesh. The soil also needs the
 // duplicate vertices at its texture seams joined before the flood.
@@ -105,7 +106,12 @@ function cameraGroups(part) {
     return [part];
 }
 
-export function buildIslandWorld(Ammo, collision, bytes, island, extra, lanes) {
+export function buildIslandWorld(...args) {
+    return finish(islandWorldSteps(...args));
+}
+
+// The same work, yielding after each solid so the game can build the world in slices.
+export function* islandWorldSteps(Ammo, collision, bytes, island, extra, lanes) {
     // The morning allows entry into the stream (11 Dec decision). Omit only
     // the water access barriers. Keep the banks, well cover and other guards.
     const parts = structureCollision(collision, bytes).filter(
@@ -117,7 +123,7 @@ export function buildIslandWorld(Ammo, collision, bytes, island, extra, lanes) {
         if (!steps.includes(p) && !ramps.includes(p) && p.name !== 'island.beds.soil')
             parts.push({ ...p, col: 'trimesh', place: 'island', tag: 'ground' });
     }
-    if (!ramps.length && steps.length) ramps.push(stairRamp(steps));
+    if (!ramps.length && steps.length) ramps.push(yield* stairRampSteps(steps));
     for (const surface of ramps) {
         parts.push({ ...surface, name: 'island.steps.ramp', col: 'trimesh', place: 'island', tag: 'stairs' });
     }
@@ -126,9 +132,14 @@ export function buildIslandWorld(Ammo, collision, bytes, island, extra, lanes) {
         /^windmill_scaffold_(?:hewn_rope|v4_(?:pine|rope))$/.test(part.name) ||
         /^(?:square\.lamp\.|dock\.lamp-|map_room\.lamp_post$)|_sign_board$/.test(part.name)
             ? { ...part, group: 'thin' } : part);
+    yield;
     const world = new GreyWorld(Ammo);
-    const { ids } = buildColliders(world, obstacles, { trellis: trellisOf() });
-    world.ids = ids;
+    const trellis = trellisOf();
+    world.ids = new Map();
+    for (const part of obstacles) {
+        for (const [name, id] of buildColliders(world, [part], { trellis }).ids) world.ids.set(name, id);
+        yield;
+    }
     if (!island.some(p => p.name === 'island.beds.collision')) {
         for (const soil of island.filter(p => p.name === 'island.beds.soil')) addPlantedBeds(world, soil);
     }
@@ -136,6 +147,7 @@ export function buildIslandWorld(Ammo, collision, bytes, island, extra, lanes) {
     for (const part of extra.filter(p => p.cameraOnly)) {
         world.add(world.trimesh(part), { group: G.CAMERA_ONLY, info: { part: part.name } });
         world.hasCameraFaces = true;
+        yield;
     }
     return world;
 }

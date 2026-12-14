@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { olderMeshoptName } from '../../greybox/tools/meshopt-name.mjs';
 import { AmmoCompanionWorld } from '../../../src/companions/ammo-adapter.mjs';
 import { AmmoWorld, glbNodes, readGlb } from '../../movement/src/ammo-world.mjs';
 import { loadAmmo } from '../../movement/src/load-ammo-node.mjs';
@@ -22,7 +24,8 @@ const COMPONENT_TYPES = {
 };
 const INDEX_TYPES = new Set([5121, 5123, 5125]);
 
-async function plainGlb(bytes) {
+async function plainGlb(file) {
+    const bytes = olderMeshoptName(file);
     const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
     if (!(json.extensionsUsed ?? []).includes('EXT_meshopt_compression')) return bytes;
     await MeshoptDecoder.ready;
@@ -150,6 +153,8 @@ export async function loadIsland({ file = process.env.AW_ISLAND_GLB ?? DEFAULT_I
     } catch (cause) {
         throw new Error(`Unable to read island GLB at ${file}. Set AW_ISLAND_GLB to a readable island.glb.`, { cause });
     }
+    // A finished build's models are gzipped (tools/morning/world-assets.mjs).
+    if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = gunzipSync(bytes);
     const glb = readGlb(await plainGlb(bytes));
     const nodes = glbNodes(glb).filter((node) => node.name.endsWith('.collision') && node.node.mesh !== undefined);
     if (nodes.length !== 4) throw new Error(`${file}: expected four .collision meshes, found ${nodes.length}`);

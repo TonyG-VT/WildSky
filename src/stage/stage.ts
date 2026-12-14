@@ -8,6 +8,7 @@ import { raiseCover, type Cover } from './cover.ts';
 import { initDecoders } from './decoders.ts';
 import { watchDevice } from './device-watch.ts';
 import { driveClock } from './frame.ts';
+import { linkedFirst, pipelinesAside } from './pipelines.ts';
 import { rendererName } from './renderer.ts';
 import { ShaderWarmup, type WarmupReport } from './warmup.ts';
 import { rehearse, type Rehearsal, type RehearsalReport } from './walkin-warmup.ts';
@@ -55,8 +56,7 @@ export async function startStage(canvas: HTMLCanvasElement, clock: GameClock, op
             states.push(...more);
         },
         warmUp() {
-            // one warm-up at a time: a lost device's recovery warms again, maybe while the first load still is
-            const run = warming.then(async () => {
+            const warmAll = async () => {
                 const warm = new ShaderWarmup(app, camera);
                 warm.addMaterials(toWarm);
                 for (const e of hidden) warm.addHidden(e);
@@ -64,6 +64,11 @@ export async function startStage(canvas: HTMLCanvasElement, clock: GameClock, op
                 // each state a walk-in can be seen in, with its real meshes (engine proof 3)
                 const rehearsals = await rehearse(frames, states, { now: () => performance.now() });
                 return { ...report, rehearsals };
+            };
+            // one warm-up at a time: a lost device's recovery warms again, maybe while the first load still is
+            const run = warming.then(async () => {
+                await linkedFirst({ device, frames }, warmAll);
+                return pipelinesAside({ device, frames }, warmAll);
             });
             warming = run.catch(() => undefined);
             return run;

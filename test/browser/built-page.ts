@@ -72,8 +72,9 @@ export async function builtPage(options: BuiltPageOptions = {}): Promise<BuiltPa
     const origin = `http://127.0.0.1:${address.port}`;
     await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());
+        // Before the origin: a blob's origin is the page's own. The engine's picture workers start from one, and WebKit asks for it here.
+        if (url.protocol === 'data:' || url.protocol === 'blob:') { await route.continue(); return; }
         if (url.origin !== origin) {
-            if (url.protocol === 'data:' || url.protocol === 'blob:') { await route.continue(); return; }
             outside.push(url.href);
             await route.abort('blockedbyclient');
             return;

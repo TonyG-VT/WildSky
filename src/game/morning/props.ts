@@ -8,6 +8,9 @@ import {
     type ContainerResource,
     type RenderComponent,
 } from 'playcanvas';
+import { transcoderHere } from '../../stage/decoders.ts';
+import { download } from '../../stage/download.ts';
+import { fetchAhead, fetchedAhead } from '../../stage/fetch-ahead.ts';
 import { applyWorldAnisotropy } from '../../world/texture-filtering.ts';
 import type { TierId } from '../../core/params.ts';
 import { meshPositions } from './mesh-positions.ts';
@@ -121,26 +124,73 @@ export function gearling(parent: Entity, make: Shapes) {
     return e;
 }
 
+interface Gltf {
+    bufferViews: object[];
+    images?: { bufferView: number }[];
+}
 const caches = new WeakMap<AppBase, Map<string, Promise<ContainerResource>>>();
+let opened: Promise<unknown> = Promise.resolve();
 export function containerFor(app: AppBase, url: string): Promise<ContainerResource> {
     const cache = caches.get(app) ?? new Map<string, Promise<ContainerResource>>();
     caches.set(app, cache);
     let loaded = cache.get(url);
     if (!loaded) {
-        loaded = new Promise<ContainerResource>((ok, bad) => {
-            const asset = new Asset(url, 'container', { url });
+        // Several files may be opened at once: their pictures are unpacked as they come, but all the rest of them, and with it
+        // their shapes and materials, in the order they were asked for. What is seen where two things lie equally deep goes by it.
+        const before = opened;
+        let known!: (pictures: Set<object>) => void;
+        const pictures = new Promise<Set<object>>((ok) => (known = ok));
+        const inTurn = {
+            global: { preprocess: ({ bufferViews, images = [] }: Gltf) => known(new Set(images.map((i) => bufferViews[i.bufferView]))) },
+            bufferView: {
+                async processAsync(view: object, _: unknown, go: (error: null, bytes: null) => void) {
+                    if (!(await pictures).has(view)) await before;
+                    go(null, null);
+                },
+            },
+        };
+        const bytes = fetchedAhead(url).then((ahead) => ahead ?? download(url));
+        loaded = Promise.all([bytes, transcoderHere()]).then(([contents]) => new Promise<ContainerResource>((ok, bad) => {
+            const file: { url: string; contents?: ArrayBuffer } = { url, contents };
+            const asset = new Asset(url, 'container', file, {}, inTurn as object);
             app.assets.add(asset);
-            asset.once('load', () => ok(asset.resource as ContainerResource));
+            asset.once('load', () => {
+                // Unpacked: the asset would keep the whole file otherwise.
+                (asset.file as typeof file).contents = undefined;
+                ok(asset.resource as ContainerResource);
+            });
             asset.once('error', (reason: unknown) => {
-                cache.delete(url);
                 app.assets.remove(asset);
                 bad(reason);
             });
             app.assets.load(asset);
-        });
+        }));
+        opened = loaded.catch(() => cache.delete(url));
         cache.set(url, loaded);
     }
     return loaded;
+}
+/** So many files may be on their way or being opened at once. */
+const AT_ONCE = 3;
+/**
+ * Opens these files before they are asked for, in this order, and then fetches the `later` ones without opening them.
+ * What it gives back ends that.
+ */
+export function containersAhead(app: AppBase, urls: readonly string[], later: readonly string[]): () => void {
+    let end = (): void => { ended = true; }, ended = false;
+    void (async () => {
+        const opening = new Set<Promise<unknown>>();
+        for (const url of urls) {
+            while (opening.size >= AT_ONCE) await Promise.race(opening);
+            if (ended) return;
+            const one: Promise<unknown> = containerFor(app, url).catch(() => undefined).then(() => opening.delete(one));
+            opening.add(one);
+        }
+        await Promise.all(opening); // The later ones must not share a slow line with the town's own.
+        if (ended) return;
+        end = fetchAhead(later, (url) => !caches.get(app)?.has(url));
+    })();
+    return () => end();
 }
 export async function loadModel(app: AppBase, url: string, tier: TierId): Promise<Entity> {
     const container = await containerFor(app, url);
@@ -153,7 +203,8 @@ export async function loadModel(app: AppBase, url: string, tier: TierId): Promis
 }
 
 // Whole-island terrain height for placing scenery and feet. Capsule support comes from swept collision.
-export function floorOf(island: Entity) {
+// It yields at each mesh and every thousand triangles, so the game can do it in slices.
+export function* floorSteps(island: Entity): Generator<void, (x: number, z: number) => number> {
     const p: number[] = [],
         indices: number[] = [];
     const v = new Vec3();
@@ -161,6 +212,7 @@ export function floorOf(island: Entity) {
         const surface = island.findByName(name) as Entity;
         for (const instance of surface.render!.meshInstances) {
             if (!instance.mesh) continue;
+            yield;
             const positions = meshPositions(instance.mesh),
                 triangles: number[] = [];
             instance.mesh.getIndices(triangles);
@@ -176,6 +228,7 @@ export function floorOf(island: Entity) {
     }
     const cells = new Map<string, number[]>();
     for (let i = 0; i < indices.length; i += 3) {
+        if (i % 3000 === 0) yield;
         const a = indices[i] * 3,
             b = indices[i + 1] * 3,
             c = indices[i + 2] * 3;

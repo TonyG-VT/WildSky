@@ -15,9 +15,10 @@ import {
     type AppBase, type GraphicsDevice, type RenderComponent
 } from 'playcanvas';
 import type { TierId } from '../../core/params.ts';
+import { finish } from '../../core/slices.ts';
 import { GUST_SPEED, STREAK_ACROSS, STREAK_ALONG, STREAK_HIGH, STREAK_LOW, Wind, type WindCurveFile } from '../wind.ts';
 import havenWind from '../haven-wind.json';
-import { BLADE_BYTES, plantGround, type GroundData, type KeepOut, type PlantResult, type Shapes } from './plant.ts';
+import { BLADE_BYTES, plantGround, seedOf, type GroundData, type KeepOut, type PlantResult, type Shapes } from './plant.ts';
 import { planRipple, rippleAt, RIPPLE_POINTS, type Ripple, type RippleOptions, type XZ } from './ripple.ts';
 import { applyGrassChunks } from './shader.ts';
 import { GRASS_TIERS, keepAt, type GrassTier } from './tiers.ts';
@@ -161,6 +162,13 @@ export function groundDataOf(entity: Entity): GroundData[] {
         }
     }
     return out;
+}
+
+interface PlantingOptions {
+    keepOut?: readonly KeepOut[];
+    filterPlanted?: (result: PlantResult) => PlantResult;
+    /** What a worker planted already, one for each ground: only the GPU buffers are still to be made. */
+    planted?: readonly PlantResult[];
 }
 
 export class Grass {
@@ -316,13 +324,19 @@ export class Grass {
      * Grows grass on a ground: an entity (its meshes with COLOR_0) or ground data already in world space.
      * Each call plants on its own triangles. A piece may filter seeded tufts before their GPU buffers are allocated.
      */
-    plant(ground: Entity | GroundData | readonly GroundData[], options: { keepOut?: readonly KeepOut[]; filterPlanted?: (result: PlantResult) => PlantResult } = {}): PlantResult[] {
+    plant(ground: Entity | GroundData | readonly GroundData[], options: PlantingOptions = {}): PlantResult[] {
+        return finish(this.plantSteps(ground, options));
+    }
+
+    /** The same work, yielding after each tile, so a game can do it in slices. No grass is drawn until its last step. */
+    *plantSteps(ground: Entity | GroundData | readonly GroundData[], options: PlantingOptions = {}): Generator<void, PlantResult[]> {
         const list = ground instanceof Entity ? groundDataOf(ground) : Array.isArray(ground) ? (ground as readonly GroundData[]) : [ground as GroundData];
         const results: PlantResult[] = [];
         const meshInstances: MeshInstance[] = [];
         const start = performance.now();
         for (const g of list) {
-            const raw = plantGround(g, { tier: this.tier, seed: this.seed + results.length * 7919, keepOut: options.keepOut ?? [], ...(this.shapes ? { shapes: this.shapes } : {}) });
+            const raw = options.planted?.[results.length]
+                ?? plantGround(g, { tier: this.tier, seed: seedOf(this.seed, results.length), keepOut: options.keepOut ?? [], ...(this.shapes ? { shapes: this.shapes } : {}) });
             const r = options.filterPlanted ? options.filterPlanted(raw) : raw;
             results.push(r);
             this.planted += r.blades;
@@ -348,6 +362,7 @@ export class Grass {
                     mi.setParameter('aw_lod2', lod2);
                     this.groups.push({ mi, box, full: group.count, tall: group.tall, vb, lod2 });
                 }
+                yield;
             }
         }
         this.plantMs += performance.now() - start;

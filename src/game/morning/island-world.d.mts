@@ -47,3 +47,4 @@ export function buildIslandWorld(
     extra: Surface[],
     lanes: string[],
 ): MorningWorld;
+export function islandWorldSteps(...args: Parameters<typeof buildIslandWorld>): Generator<void, MorningWorld>;

@@ -13,6 +13,7 @@
 import {
     Color, Entity, Mat4, MeshInstance, Quat, StandardMaterial, Vec3, Asset, type ContainerResource, type RenderComponent
 } from 'playcanvas';
+import { pipelinesAside } from '../../../src/stage/pipelines.ts';
 import { GameClock } from '../../../library/rh-game-clock/index.ts';
 import { startStage, type StartedStage } from '../../../src/stage/stage.ts';
 import { worldContainerHandler } from '../../../src/world/texture-filtering.ts';
@@ -127,6 +128,12 @@ async function main(): Promise<void> {
     sky.show();
     if (hidden.has('sky')) sky.root.enabled = false;
     if (hidden.has('sea')) for (const e of sky.root.find((n) => /^aw-sky-sea/.test(n.name)) as Entity[]) e.enabled = false;
+
+    // Loading each model into the active camera builds shaders for incomplete scenery.
+    // Keep only the UI layer until the opening materials, shadows and lighting are final.
+    const coverOpening = q.get('opening') === '1' && q.get('walk') !== '1';
+    const drawnLayers = cam.camera!.layers.slice();
+    if (coverOpening) cam.camera!.layers = [4];
 
     // ---------------------------------------------------------------------------------- the grey box itself
     const ferryUrl = `/engine-tests/greybox/library/aw-haven-ferry/ferry-${tier}.glb`;
@@ -335,7 +342,22 @@ async function main(): Promise<void> {
         hook['grassPlant'] = { ms: Math.round(performance.now() - t0), blades: result.map(r => r.blades), porchBladesRemoved: removed, ...islandLook };
     }
     // As in loadHaven, translate Haven's chunks before the sky adds its leaf shaders.
-    if (graphics === 'webgl2' && grass) installHavenGL(device, app.root, grass);
+    if (graphics === 'webgl2' && grass) {
+        installHavenGL(device, app.root, grass);
+        // The spring tree needs select even without grass's vertex helper.
+        for (const rc of app.root.findComponents('render') as import('playcanvas').RenderComponent[]) {
+            for (const mi of rc.meshInstances) {
+                const gl = mi.material!.getShaderChunks('glsl');
+                const end = gl.get('litUserMainEndVS');
+                if (!end?.includes('awSpringLeaf = awSelect(')) continue;
+                gl.set('litUserMainEndVS', end.replace(
+                    'awSelect(0.0, 1.0, vertex_texCoord0.x > 0.50 && vertex_texCoord0.x < 0.989)',
+                    '((vertex_texCoord0.x > 0.50 && vertex_texCoord0.x < 0.989) ? 1.0 : 0.0)'
+                ));
+                mi.material!.update();
+            }
+        }
+    }
     for (const display of installed.values()) sky.addWorldMaterials(display);
 
     // ------------------------------------------------------------------------------------------- figures
@@ -845,8 +867,23 @@ async function main(): Promise<void> {
     // ------------------------------------------------------------------------------- warm up, then show
     plants?.showAllForWarmup(true);
     stage.warm([...sky.materials, ...water.materials, ...(plants?.materials ?? []), ...(grass ? grass.materials : [])], [sky.root]);
-    (hook['shot'] as (n: string) => boolean)('eye-roost');
-    const warm = await stage.warmUp();
+    // Only the opening film needs the deck at dawn. Its meshes and shadow passes first appear
+    // when we look from the ferry. Rehearse them under the cover and leave the camera at frame zero.
+    if (q.get('opening') === '1' && q.get('walk') !== '1') {
+        (hook['openingSetup'] as () => boolean)();
+        const show = hook['openingFrame'] as (i: number, fps: number, seconds: number) => unknown;
+        stage.warmStates([0, 5, 10].map(second => ({
+            name: 'Ferry at ' + second + ' s',
+            enter() { show(second * 30, 30, 10); },
+            leave() { show(0, 30, 10); }
+        })));
+    } else {
+        (hook['shot'] as (n: string) => boolean)('eye-roost');
+    }
+    if (coverOpening) cam.camera!.layers = drawnLayers;
+    const warm = coverOpening && !(graphics === 'webgl2' && tier === 'high')
+        ? await pipelinesAside(stage, () => stage.warmUp(), { covers: true, smooth: true })
+        : await stage.warmUp();
     hook['warmup'] = { ms: Math.round((warm as unknown as { ms?: number }).ms ?? 0) };
     plants?.showAllForWarmup(false);
     if (q.get('walk') === '1') {

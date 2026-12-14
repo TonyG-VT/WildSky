@@ -66,23 +66,48 @@ export function folded(meshes, rig) {
     return result;
 }
 
-// A vertical jump cannot pass through a solid slab. This test fixture has
-// a permanent open rim. Two leaves move *horizontally* under the entire body
-// while it is clear of the top. No change to flight height or to any clip.
-export function placement(raw, frame, jump) {
+// The clip lands on its launch floor. For this higher support, play the
+// same descent poses over the shorter fall, so the legs finish extending
+// *at* contact. Fall time from rest is proportional to sqrt(drop).
+export function padPhase(frame, jump) {
     const apex = (jump.takeoff_s + jump.land_s) * fps / 2;
-    const u = Math.max(0, Math.min(1, (frame - apex + 3) / 4));
+    const land = jump.land_s * fps;
+    const fall = Math.round((land - apex) * Math.sqrt(1 - pad.top / jump.jump_height_m));
+    if (!(fall > 0)) throw Error('No descent onto pad');
+    const touchdown = apex + fall;
+    const elapsed = frame - touchdown;
+    if (frame <= apex) return { apex, touchdown, clipTime: frame / fps, offset: 0 };
+    if (elapsed < 0) {
+        const u = (frame - apex) / fall;
+        // The original arc falls by jump_height_m * u². Remove exactly
+        // the extra fall to the old floor. The world-space body descends.
+        return { apex, touchdown, clipTime: (apex + (land - apex) * u) / fps, offset: pad.top * u * u };
+    }
+    // Less impact speed on this pad. Ease through the clip's first 63 mm
+    // compression stroke over four frames, then let the rebound play and
+    // blend back to the normal clock before the blink.
+    const stroke = 4;
+    const k = elapsed / stroke;
+    const v = Math.max(0, Math.min(1, (elapsed - stroke) / (.6 * fps)));
+    const lead = land + 1 - (touchdown + stroke);
+    const clipFrame = k < 1 ? land + k * (1.5 - .5 * k) : frame + lead * (1 - v * v * (3 - 2 * v));
+    return { apex, touchdown, clipTime: clipFrame / fps, offset: pad.top };
+}
+
+// Two leaves move horizontally under the body while it clears the rim.
+export function placement(raw, frame, jump) {
+    const { apex, touchdown, clipTime, offset } = padPhase(frame, jump);
+    const u = Math.max(0, Math.min(1, (frame - apex + 3) / 3));
     const closed = u * u * (3 - 2 * u);
     const descending = frame > apex;
     const floor = descending ? pad.top : 0;
-    // Only arrest downward motion. The unmodified clip keeps playing, including
-    // its spring compression, settle and blink, relative to the new support.
-    const y = Math.max(0, floor - raw.min);
+    // Correct tiny sole-height errors from interpolating the planted poses.
+    const y = frame >= touchdown ? pad.top - raw.min : Math.max(offset, -raw.min);
     const gap = Object.fromEntries(Object.entries(raw.low).map(([joint, height]) => [joint, height + y - floor]));
     if (raw.x >= pad.halfX || raw.z >= pad.halfZ) throw Error('Outside rim at frame ' + frame);
     if (closed > 0 && (Math.min(raw.min, raw.other) + y < pad.top - 1e-8 || raw.other + y <= pad.top)) {
         throw Error('Top intersection at frame ' + frame);
     }
-    if (closed < 1 && descending && raw.min <= pad.top) throw Error('Top still open at contact');
-    return { frame, closed, y, gap, minBodyY: raw.other + y };
+    if (closed < 1 && descending && raw.min + y <= pad.top) throw Error('Top still open at contact');
+    return { frame, clipTime, closed, y, gap, minBodyY: raw.other + y };
 }

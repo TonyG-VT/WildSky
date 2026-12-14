@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseGlb } from '../page/lib/glb.js';
 import { skinFile, skinnedParts } from '../page/lib/skin.js';
-import { contactTolerance, folded, fps, pad, placement, soles } from './geometry.mjs';
+import { contactTolerance, folded, fps, pad, padPhase, placement, soles } from './geometry.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = resolve(process.argv[2] ?? join(here, '../models/hopper'));
@@ -71,13 +71,21 @@ const pier = { layoutPath, boards, gap: east - west, steps, trials,
     result: possible ? 'Requires a crossing film' : 'STOP. Review a town-side barrel before using this route. Barrel unchanged.' };
 
 // Pair every captured frame with file geometry. Check the moving supports
-// between frames as well. No corrections to the jump's airborne trajectory.
+// between frames as well. The pier trials above always use the original clock.
 const frames = [], contacts = {};
+const core = file.byName.get('core').index;
+const { touchdown } = padPhase(0, jump);
 let peakClearance = -Infinity, minBodyClearance = Infinity, minMargin = Infinity;
 for (let tick = 0; tick <= Math.round(jump.length * fps) * 4; tick++) {
     const f = tick / 4;
-    const raw = soles(sample('jump', f), rig);
+    const pose = file.pose('jump', padPhase(f, jump).clipTime);
+    const raw = soles(skinFile(file, parts, pose, root), rig);
     const placed = placement(raw, f, jump);
+    const coreY = pose.world[core][13] + placed.y;
+    if (f >= touchdown) {
+        assert.ok(Math.abs(placed.y - pad.top) < .001, 'Excessive support adjustment at ' + f);
+        assert.ok(Math.max(...Object.values(placed.gap)) <= contactTolerance, 'Floating foot at ' + f);
+    }
     minMargin = Math.min(minMargin, pad.halfX - raw.x, pad.halfZ - raw.z);
     peakClearance = Math.max(peakClearance, raw.min - pad.top);
     if (placed.closed > 0) minBodyClearance = Math.min(minBodyClearance, placed.minBodyY - pad.top);
@@ -87,14 +95,21 @@ for (let tick = 0; tick <= Math.round(jump.length * fps) * 4; tick++) {
             if (gap <= contactTolerance) contacts[id] ??= f;
         }
     }
-    if (tick % 4 === 0) frames.push({ ...placed, raw });
+    if (tick % 4 === 0) frames.push({ ...placed, raw, coreY });
 }
 assert.ok(peakClearance >= 0 && jump.jump_height_m >= pad.top);
+assert.equal(frames[apex].closed, 1);
 assert.equal(Object.keys(contacts).length, 4);
-assert.ok(Math.max(...Object.values(contacts)) <= land);
+assert.ok(touchdown <= land && Object.values(contacts).every(f => f === touchdown));
+const compression = frames.slice(touchdown).reduce((a, b) => a.coreY < b.coreY ? a : b).frame;
+assert.ok(compression > touchdown && compression <= land);
+for (let f = apex + 1; f <= compression; f++) {
+    const drop = frames[f - 1].coreY - frames[f].coreY;
+    assert.ok(drop > 0 && drop < .035, 'Reversal or abrupt landing at ' + f);
+}
 const result = {
     webSha256: createHash('sha256').update(bytes).digest('hex'), foldTime, fold, pier,
-    landing: { pad, takeoff, apex, land, nominalClearance: jump.jump_height_m - pad.top,
+    landing: { pad, takeoff, apex, land, touchdown, compression, nominalClearance: jump.jump_height_m - pad.top,
         peakClearance, minBodyClearance, minMargin, contacts, contactTolerance, frames }
 };
 console.log(JSON.stringify(result, null, 2));

@@ -1,6 +1,6 @@
 // Imported from a Playwright route on the kit page. A measurement fixture only.
 import * as pc from 'playcanvas';
-import { pad, soles, placement, fps } from './geometry.mjs';
+import { pad, soles, placement, padPhase } from './geometry.mjs';
 import { evenSkinCounts, loadContainer } from '/page/lib/gearling.js';
 
 const { app, gs: [hopper], rig, skinEngine, parts, ground } = window.__gt.internals();
@@ -71,9 +71,9 @@ for (let i = 0; i < 5; i++) {
 }
 
 export async function step(frame, cam) {
-    // Measure the current clip with the engine palette before placing the
-    // parent. The child, keys, horizontal position and flight stay untouched.
-    hopper.hold('jump', frame / fps);
+    // Sample the same phase as the file check, then measure the engine's
+    // own feet before applying support. No changes to the clip or the rig.
+    hopper.hold('jump', padPhase(frame, rig.clips.jump).clipTime);
     hopper.setStill(true, hopper.T);
     hopper.update(hopper.T);
     const raw = soles(skinEngine(hopper, parts), rig);
@@ -84,7 +84,8 @@ export async function step(frame, cam) {
     const drawn = soles(skinEngine(hopper, parts), rig);
     const offset = hopper.entity.getPosition();
     if (offset.x !== 0 || offset.z !== 0) throw Error('Horizontal travel');
-    return { ...result, frame, raw: drawn, offset: offset.y, closed: p.closed, state: hopper.state() };
+    const coreY = hopper.need('core').getPosition().y;
+    return { ...result, frame, raw: drawn, offset: offset.y, coreY, closed: p.closed, state: hopper.state() };
 }
 
 // Separate, static scale view. Keep the original metric scale and standing feet.

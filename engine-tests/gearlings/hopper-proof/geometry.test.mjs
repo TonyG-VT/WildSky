@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { folded, soles, placement } from './geometry.mjs';
+import { folded, soles, placement, padPhase, fps, pad } from './geometry.mjs';
 
-const jump = { takeoff_s: .8, land_s: 1.4 };
+const jump = { takeoff_s: .8, land_s: 1.4, jump_height_m: .4415 };
 const feet = ['fl', 'fr', 'rl', 'rr'];
 const rig = {
     legs: { each: feet.map(pad => ({ pad })) },
@@ -53,4 +53,28 @@ test('reject a missing pad, early closure, an overhanging foot or a sunken body'
     const low = body(.4);
     low[4].pos[1] = .395;
     assert.throws(() => placement(soles(low, rig), 37, jump), /intersection/);
+});
+
+test('the leaves close only after clearance, and are flush at the apex', () => {
+    const poses = [30, 31, 32, 33].map(f => placement(soles(body(.46), rig), f, jump));
+    assert.equal(poses[0].closed, 0);
+    assert.equal(poses[3].closed, 1);
+    for (let i = 1; i < poses.length; i++) assert.ok(poses[i].closed > poses[i - 1].closed);
+});
+
+test('the landing pose reaches the higher pad before the floor impact, then compresses once', () => {
+    const phase = f => padPhase(f, jump);
+    const { touchdown, apex } = phase(0);
+    assert.equal(touchdown, 36);
+    assert.equal(phase(apex).clipTime, apex / fps);
+    assert.equal(phase(apex).offset, 0);
+    assert.equal(phase(touchdown).clipTime, jump.land_s);
+    assert.equal(phase(touchdown).offset, pad.top);
+    // A missed pad must fail even between two filmed poses.
+    assert.throws(() => placement(soles(body(0), rig), touchdown - .25, jump), /intersection/);
+    for (let f = apex; f < 80; f += .25) {
+        assert.ok(phase(f + .25).clipTime > phase(f).clipTime);
+    }
+    assert.ok(phase(touchdown + 1).clipTime < jump.land_s + .5 / fps);
+    assert.equal(phase(63).clipTime, 63 / fps); // settled blink on the original clock
 });

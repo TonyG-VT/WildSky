@@ -21,13 +21,14 @@ const films = join(media, 'films');
 const stills = join(work, '../pictures');
 const source = join(work, 'jump-frames');
 const proof = JSON.parse(readFileSync(join(work, 'measure.json')));
-const { pad, frames, apex, land } = proof.landing;
+const { pad, frames, apex, touchdown, compression } = proof.landing;
 const bytes = readFileSync(join(modelDir, 'hopper.glb'));
 assert.equal(proof.webSha256, createHash('sha256').update(bytes).digest('hex'));
 for (const dir of [films, stills, source]) mkdirSync(dir, { recursive: true });
 // Keep the support post clear of the legs. Include the next two pads for scale.
 const cam = { target: [.42, .41, 0], yaw: -4, pitch: 7, fov: 21, distance: 3.25 };
-const scaleCam = { target: [-.08, .39, 0], yaw: 12, pitch: 8, fov: 19, distance: 3.33 };
+// Leave room for the boy's boots and head and the upper row at 1.20 m.
+const scaleCam = { target: [.18, .61, 0], yaw: 12, pitch: 8, fov: 19, distance: 4.65 };
 const session = await openPage({ model: 'hopper', modelDir, copy: 'web', studio: true });
 const { page, state, missing, outside, consoleErrors } = session;
 const save = (file, data) => writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
@@ -58,32 +59,35 @@ try {
         const r = await step(f, cam);
         const [layer] = r.state.layers;
         assert.equal(layer.name, 'jump');
-        assert.ok(Math.abs(layer.t - f / fps) < .001 && layer.weight === 1, 'Wrong pose at ' + f);
+        assert.ok(Math.abs(layer.t - expected.clipTime) < .001 && layer.weight === 1, 'Wrong pose at ' + f);
         const floor = f > apex ? pad.top : 0;
+        assert.equal(r.closed, expected.closed);
+        assert.ok(Math.abs(expected.coreY - r.coreY) < contactTolerance, 'Body height at ' + f);
         assert.ok(Math.abs(expected.y - r.offset) < contactTolerance, 'Parent placement at ' + f);
         const gaps = {};
         for (const [name, y] of Object.entries(r.raw.low)) {
             assert.ok(Math.abs(y - expected.raw.low[name]) < contactTolerance, name + ' file vs engine at ' + f);
             const gap = gaps[name] = y + r.offset - floor;
             assert.ok(gap >= -1e-7, name + ' through support at ' + f);
+            if (f >= touchdown) assert.ok(gap <= contactTolerance, name + ' floating at ' + f);
             if (f > apex && gap <= contactTolerance) contacts[name] ??= f;
         }
         assert.ok(r.raw.other + r.offset > floor, 'Body contact at ' + f);
         if (r.closed > 0) assert.ok(r.raw.min + r.offset >= pad.top - 1e-7, 'Leaf contact on ascent');
-        readback.push({ f, clipTime: f / fps, engineTime: r.T, gaps, offset: r.offset,
+        readback.push({ f, clipTime: expected.clipTime, engineTime: r.T, gaps, offset: r.offset, coreY: r.coreY,
             closed: r.closed, supportY: floor, minBodyY: r.raw.other + r.offset,
             soleClearanceAboveTop: r.raw.min + r.offset - pad.top });
         poses.push(r.pose);
         await page.screenshot({ path: join(source, String(f).padStart(3, '0') + '.png') });
         if (f === apex) await picture('jump', r);
-        if (f === land) await picture('landing', r);
+        if (f === compression) await picture('landing', r);
     }
     assert.equal(Object.keys(contacts).length, 4);
-    assert.ok(Math.max(...Object.values(contacts)) <= land);
+    assert.ok(Object.values(contacts).every(f => f === touchdown));
     await page.evaluate(() => window.fixture.addBoy());
     await step(apex, scaleCam);
     await picture('jump-scale', await step(apex, scaleCam));
-    await picture('landing-scale', await step(land, scaleCam));
+    await picture('landing-scale', await step(compression, scaleCam));
     await picture('counted', await page.evaluate(c => window.fixture.counted(c), scaleCam));
     const status = await report();
     save(join(media, 'jump-engine.json'), { ...status, contacts, readback });

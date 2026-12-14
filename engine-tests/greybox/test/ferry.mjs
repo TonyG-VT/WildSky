@@ -65,6 +65,27 @@ const onBoard = (sim) => {
     check('bow first all along the route', worst < 3, { samples: n, worstAngleDeg: r3(worst), routeMetres: r1(ROUTE_LENGTH), arrivesAfterS: r1(m.arriveAt), restsAt: end.pos.map(r3), berth: BERTH.pos, bowPointsDeg: r1(endHeading - 90) });
 }
 
+// Walk both sides of the stair, where a bank makes the head brush the handrail.
+for (const z of [1.59, 1.79]) {
+    const sim = new GreySim(Ammo, { built, barrelGlb, controller: { height: 1.15 }, ferry: { start: 456, lurchAt: 3.08 } });
+    const bot = new Bot(sim);
+    sim.place({ pos: [0.86, 0, z], frame: 'ferry', yaw: -90 });
+    bot.wait(0.25);
+    let air = 0, off = 0;
+    const tick = bot.step.bind(bot);
+    bot.step = (input) => {
+        const ch = tick(input);
+        if (ch.mode !== 'ground') air++;
+        if (!onBoard(sim)) off++;
+        return ch;
+    };
+    const top = FERRY.helm.top;
+    const targets = [[-2.97, top, z], [-3.52, top, 1.19], [-2.93, top, z], [0.89, 0, z]];
+    const ok = targets.every(p => bot.walkTo(p, { frame: 'ferry', tol: 0.034, speed: 1.07, yTol: 0.06, keepGoing: true }).ok);
+    check('moving stair round trip at z=' + z, ok && !air && !off, { air, off, end: sim.onBoard().map(r3) });
+    certifyBody(bot);
+}
+
 // ------------------------------------------------------------------------------------------- the deck while it sails
 {
     const sim = new GreySim(Ammo, { built, barrelGlb, ferry: { start: 0 } });
@@ -118,9 +139,9 @@ const onBoard = (sim) => {
     const bot = new Bot(sim);
     // from these spots on board, run at the nearest rail (and every other way) and jump at it
     const starts = [
-        { name: 'bow', pos: [5.6, 0, 0] }, { name: 'foredeck port', pos: [1.0, 0, -1.6] }, { name: 'foredeck starboard', pos: [0.5, 0, 1.0] },
-        { name: 'gangway (gate shut)', pos: [2.6, 0, -1.9] }, { name: 'on the crates', pos: [1.5, 0.6, 1.85] }, { name: 'stairs top', pos: [-2.2, 2.15, 1.85] },
-        { name: 'back deck', pos: [-4.5, FERRY.helm.top, 0] }, { name: 'back deck port', pos: [-5.5, FERRY.helm.top, -1.8] }, { name: 'stern', pos: [-6.6, FERRY.helm.top, 0.8] },
+        { name: 'bow', pos: [5.6, 0, 0] }, { name: 'foredeck port', pos: [1.0, 0, -.71] }, { name: 'foredeck starboard', pos: [.93, 0, 1.40] },
+        { name: 'gangway (gate shut)', pos: [2.6, 0, -1.9] }, { name: 'on the crates', pos: sim.spots['ferry.crates'].pos }, { name: 'stairs top', pos: [-2.25, FERRY.stair.rise * 8, 1.78] },
+        { name: 'back deck', pos: [-4.5, FERRY.helm.top, 0] }, { name: 'back deck port', pos: [-5.5, FERRY.helm.top, -1.8] }, { name: 'stern', pos: [-6.08, FERRY.helm.top, 0.8] },
     ];
     const results = [];
     let over = 0;

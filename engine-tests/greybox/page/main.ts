@@ -27,7 +27,8 @@ import { markersForTier } from './terrain-markers.ts';
 import { createPorchMask, filterPorchTurf } from './porch-mask.mjs';
 import { applyIslandLook } from './island-look.mjs';
 import { groundDataOf, Grass } from '../../../src/world/grass/index.ts';
-import { ferryMotion, FERRY } from '../src/ferry.mjs';
+import { installHavenGL } from '../../../src/game/morning/haven-gl.mjs';
+import { ferryMotion, FERRY, BOARD_MARKS, HORN_PULL_DIRECTION, ferryBoard } from '../src/ferry.mjs';
 import { HILL, MILL, TOWER, BEA } from '../src/layout.mjs';
 import { sunsetGroundMap } from './sunset-ground.ts';
 import layout from '../../../art/3d/greybox/layout.json';
@@ -95,17 +96,18 @@ const heightAtLater = (p: V3) => (): number => (heightProbe ? heightProbe(p[0], 
 
 async function main(): Promise<void> {
     const canvas = document.getElementById('c') as HTMLCanvasElement;
-    if (!(navigator as Navigator & { gpu?: unknown }).gpu) { fail('This page needs WebGPU: open it in current Chrome or Safari.'); return; }
+    const graphics = q.get('graphics') === 'webgl2' ? 'webgl2' : 'webgpu';
+    if (graphics === 'webgpu' && !(navigator as Navigator & { gpu?: unknown }).gpu) { fail('This page needs WebGPU: open it in current Chrome or Safari.'); return; }
     const clock = new GameClock({ onError: (err: unknown) => errors.push(`clock: ${String(err)}`) });
     let stage: StartedStage;
     try {
         stage = await startStage(canvas, clock, {
-            still, maxPixelRatio: 1, base: import.meta.env.DEV ? '/' : './', containerHandler: worldContainerHandler(tier),
+            graphics, still, maxPixelRatio: 1, base: import.meta.env.DEV ? '/' : './', containerHandler: worldContainerHandler(tier),
             onDeviceFailed: (why) => fail(`The graphics device failed: ${why}`),
             onError: (m) => errors.push(m)
         });
     } catch (err) {
-        fail(`WebGPU did not start: ${err instanceof Error ? err.message : String(err)}`);
+        fail(`${graphics} did not start: ${err instanceof Error ? err.message : String(err)}`);
         return;
     }
     const { app, device } = stage;
@@ -140,6 +142,25 @@ async function main(): Promise<void> {
     hideCollision(ferry);
     app.root.addChild(ferry);
     sky.addWorldMaterials(ferry);
+    // Renderless children. Keep hull points in ferry space so the simulation,
+    // contact debug views and both display tiers use exactly the same frame.
+    const hulls = ferryBoard().map(part => {
+        const node = new Entity(part.name);
+        node.tags.add('ferry-hull', part.tag);
+        Object.assign(node, { ferryPart: part });
+        ferry.addChild(node);
+        return { node, part };
+    });
+    for (const [name, p] of Object.entries(BOARD_MARKS)) {
+        const node = new Entity(name);
+        node.setLocalPosition(p[0]!, p[1]!, p[2]!);
+        if (name === 'horn.pull') Object.assign(node, { pullDirection: new Vec3(...HORN_PULL_DIRECTION) });
+        ferry.addChild(node);
+    }
+    const atMark = (name: keyof typeof BOARD_MARKS): V3 => {
+        const p = ferry.findByName(name)!.getPosition();
+        return [p.x, p.y, p.z];
+    };
     if (hidden.has('ferry')) ferry.enabled = false;
     // Both hinges are exported in their open berth pose. Keep their individual
     // local rotations so switching shots never accumulates a turn.
@@ -254,7 +275,7 @@ async function main(): Promise<void> {
     const cabinLamp = new Entity('cabin-lamp');
     cabinLamp.addComponent('light', { type: 'omni', color: new Color(1, 0.85, 0.6), intensity: 2.2, range: 6, castShadows: false });
     ferry.addChild(cabinLamp);
-    cabinLamp.setLocalPosition(-4.6, 2.0, 0);
+    cabinLamp.setLocalPosition(-4.6, FERRY.cabin.ceiling - 0.12, 0);
 
     // ------------------------------------------------------------------------------------------ the water
     const water = new Water(device);
@@ -299,6 +320,8 @@ async function main(): Promise<void> {
         grass.followSun(sky.sun);
         hook['grassPlant'] = { ms: Math.round(performance.now() - t0), blades: result.map(r => r.blades), porchBladesRemoved: removed, ...islandLook };
     }
+    // As in loadHaven, translate Haven's chunks before the sky adds its leaf shaders.
+    if (graphics === 'webgl2' && grass) installHavenGL(device, app.root, grass);
     for (const display of installed.values()) sky.addWorldMaterials(display);
 
     // ------------------------------------------------------------------------------------------- figures
@@ -344,6 +367,10 @@ async function main(): Promise<void> {
         const p = motion(t);
         ferry.setPosition(p.pos[0], p.pos[1], p.pos[2]);
         ferry.setRotation(p.rot[0], p.rot[1], p.rot[2], p.rot[3]);
+        for (const { node, part } of hulls) {
+            if (part.tag === 'gate') node.enabled = t < motion.arriveAt;
+            if (part.tag === 'gate-open') node.enabled = t >= motion.arriveAt;
+        }
         for (const { leaf, open } of gateLeaves) {
             leaf.setLocalRotation(t >= motion.arriveAt ? open : Quat.IDENTITY);
         }
@@ -381,8 +408,8 @@ async function main(): Promise<void> {
         'the-view-from-the-bow': { caption: 'From the bow rail (the child\'s eyes, 1.15 m up): the way ahead is open', small: 'the ferry waits 95 m out until the names are traded, its bow to the island', ferry: 'hold', cam: () => { const c = onFerry([5.9, 1.15, 0]); const t = onFerry([60, -2, 0]); look(c, t, 60); } },
         'the-follow-camera-at-the-bow': { caption: 'The game\'s camera behind the child at the bow (3 m back, 2 m up): nothing overhead in the way', ferry: 'hold', child: 'bow', cam: () => { const c = onFerry([2.7, 2.0, 0]); const t = onFerry([5.7, 0.9, 0]); look(c, t, 57); } },
         'behind-gale': { caption: 'Where the opening shot starts: over Gale\'s shoulder at the wheel, the deck and the child at the bow ahead', small: 'the ferry at the start of its route, flying bow first toward the island far ahead', ferry: 'start', child: 'bow', gale: true, cam: () => { const c = onFerry([-5.9, FERRY.helm.top + 2.1, 1.25]); const t = onFerry([5.5, 0.4, -0.3]); look(c, t, 55); } },
-        'the-cabin': { caption: 'The cabin under the back deck: 4 m long and the ferry\'s whole width (4.8 m inside), 2.3 m to its ceiling', ferry: 'docked', child: 'cabin', cam: () => { const c = onFerry([-2.2, 1.7, -0.7]); const t = onFerry([-5.6, 0.6, 0.1]); look(c, t, 70); } },
-        'the-cabin-from-above': { caption: 'The cabin from above, the back deck taken off: 4 m long, the ferry\'s whole width', small: 'benches along both sides, the chart table at the back, the stove in the back corner, the door to the foredeck; the child is 1.25 m tall', ferry: 'docked', child: 'cabin', deckOff: true, cam: () => { const c = onFerry([-3.9, 9.0, 0]); const t = onFerry([-4.55, 0, 0]); look(c, t, 50); } },
+        'the-cabin': { caption: 'The cabin under the back deck: 3.87 m long and 3.12 m across inside, 1.98 m to its ceiling', ferry: 'docked', child: 'cabin', cam: () => { const c = onFerry([-2.2, 1.7, -0.7]); const t = onFerry([-5.6, 0.6, 0.1]); look(c, t, 70); } },
+        'the-cabin-from-above': { caption: 'The cabin from above, the back deck taken off: 3.87 m long and 3.12 m across inside', small: 'benches along both sides, the chart table at the back, the stove in the back corner, the door to the foredeck; the child is 1.15 m tall', ferry: 'docked', child: 'cabin', deckOff: true, cam: () => { const c = onFerry([-3.9, 9.0, 0]); const t = onFerry([-4.55, 0, 0]); look(c, t, 50); } },
         // ---- the light and air from the player's eye (the game's follow camera behind the child) and from afar
         'eye-roost': { caption: 'From the player\'s eye at the roost: the bakery, the long grass and the hill', ferry: 'docked', child: [1.2, 0, 3.2], cam: () => behind([1.2, 0, 3.2], [-14, 0, -12]) },
         'eye-roost-south': { caption: 'From the player\'s eye at the roost, out over the rim to the cloud sea', ferry: 'docked', child: [0, 0, 6.5], cam: () => behind([0, 0, 6.5], [6, 0, 40]) },
@@ -413,10 +440,10 @@ async function main(): Promise<void> {
         else if (S.ferry === 'hold') placeFerry(sailing, sailing.holdAt + 5);
         else if (S.ferry === 'start') placeFerry(sailing, 0);
         showOverCabin(!S.deckOff);
-        if (!S.deckOff) figure(onFerry([-3.5, FERRY.helm.top, -0.3]), PERSON, 1.7);
-        if (S.child === 'bow') figure(onFerry([5.7, 0, 0]), CHILD);
-        else if (S.child === 'gangway') figure(onFerry([2.6, 0, -1.8]), CHILD);
-        else if (S.child === 'cabin') figure(onFerry([-4.3, 0, 0.2]), CHILD);
+        if (!S.deckOff) figure(atMark('gale.stand'), PERSON, 1.7);
+        if (S.child === 'bow') figure(atMark('bow.stand'), CHILD, 1.15);
+        else if (S.child === 'gangway') figure(onFerry([2.6, 0, -1.8]), CHILD, 1.15);
+        else if (S.child === 'cabin') figure(onFerry([-4.3, 0, 0.2]), CHILD, 1.15);
         else if (Array.isArray(S.child)) figure(groundAt(S.child), CHILD);
         S.cam();
         capEl.innerHTML = `${S.caption}${S.small ? `<span class="small">${S.small}</span>` : ''}`;
@@ -452,7 +479,7 @@ async function main(): Promise<void> {
         people();
         placeFerry(docked, 0);
         showOverCabin(true);
-        figure(onFerry([-3.5, FERRY.helm.top, -0.3]), PERSON, 1.7);
+        figure(atMark('gale.stand'), PERSON, 1.7);
         if (v.kind === 'free') {
             look(g(v.pos!), g(v.look!), v.vfov ?? 50);
         } else {
@@ -745,14 +772,14 @@ async function main(): Promise<void> {
         placeFerry(opening, 2);
         showOverCabin(true);
         (hook['caption'] as (on: boolean) => void)(false);
-        openingFigures = { gale: figure([0, 0, 0], PERSON, 1.7), child: figure([0, 0, 0], CHILD) };
+        openingFigures = { gale: figure([0, 0, 0], PERSON, 1.7), child: figure([0, 0, 0], CHILD, 1.15) };
         return true;
     };
     hook['openingFrame'] = (i: number, fps = 30, seconds = 10) => {
         const t = 2 + i / fps;
         placeFerry(opening, t);
         const { gale, child } = openingFigures!;
-        const g = onFerry([-3.5, FERRY.helm.top, -0.3]), c = onFerry([5.7, 0, 0]);
+        const g = atMark('gale.stand'), c = atMark('bow.stand');
         gale.setPosition(g[0], g[1], g[2]); child.setPosition(c[0], c[1], c[2]);
         const qq = openingCalm(t);
         const lv = new Mat4().setTRS(new Vec3(qq.pos[0], qq.pos[1], qq.pos[2]), new Quat(qq.rot[0], qq.rot[1], qq.rot[2], qq.rot[3]), Vec3.ONE);

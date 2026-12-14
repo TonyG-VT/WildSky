@@ -8,7 +8,7 @@ import { RideFrame, WORLD_FRAME } from '../../movement/src/frames.mjs';
 import { Barrel } from '../../movement/src/course.mjs';
 import { toWorld, toLocal, dirToWorld, normH, dot, headingOf, headingOfQ, wrapDeg, lerp, DEG, qYaw } from '../../movement/src/math.mjs';
 import { havenParts, BAKERY, PIER } from './layout.mjs';
-import { ferryParts, ferryMotion, FERRY } from './ferry.mjs';
+import { ferryBoard, ferryMotion, FERRY } from './ferry.mjs';
 import { worldCollision } from './world-collision.mjs';
 import { spotsOf } from './spots.mjs';
 
@@ -64,13 +64,13 @@ export function trellisOf() {
 }
 
 /**
- * Builds every collider of the grey box into a GreyWorld. Returns { parts, ids, colliderFrame, trellis, gateIds }.
+ * Builds every collider of the grey box into a GreyWorld. Returns { parts, ids, colliderFrame, trellis, gateIds, foldedIds }.
  * Ferry parts are kinematic and belong to the ride frame 'ferry'.
  */
 export function buildColliders(world, parts, { trellis, ferryPose }) {
     const colliderFrame = new Map();
     const ids = new Map();
-    const gateIds = [];
+    const gateIds = [], foldedIds = [];
     for (const p of parts) {
         if (!p.col) continue;
         const group = GROUPS[p.tag === 'trellis' || p.tag === 'trellis-rail' ? 'trellis' : p.group] ?? G.STATIC;
@@ -86,8 +86,9 @@ export function buildColliders(world, parts, { trellis, ferryPose }) {
         ids.set(p.name, id);
         if (onFerry) colliderFrame.set(id, 'ferry');
         if (p.tag === 'gate') gateIds.push(id);
+        if (p.tag === 'gate-open') foldedIds.push(id);
     }
-    return { colliderFrame, ids, gateIds };
+    return { colliderFrame, ids, gateIds, foldedIds };
 }
 
 // ------------------------------------------------------------------------------------------------ the controller
@@ -104,6 +105,22 @@ export class GreyController extends Controller {
         this.sliding = false;
         this.slideV = 0;
         this.runOut = null;
+    }
+    // On a banked ferry the upright capsule can brush a stair guard before
+    // its sole reaches the next tread. Resolve only a straight-down floor
+    // query, leaving sideways moves, jumps and ordinary wall tests intact.
+    sweep(from, to, r = this.r, mask = this.mask) {
+        const hit = super.sweep(from, to, r, mask);
+        if (!hit.hit || this.mode !== 'ground' || this.frame.id !== 'ferry') return hit;
+        const name = this.w.infoOf(hit.id)?.part;
+        if (name !== 'wall.step.inner' && name !== 'wall.step.outer') return hit;
+        const up = this.upDir();
+        const delta = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+        if (dot(delta, up) >= 0 || Math.abs(dot(delta, up) + Math.hypot(...delta)) > 1e-8) return hit;
+        const floor = super.sweep(from, to, r, mask & ~G.THIN);
+        if (!floor.hit || dot(floor.normal, up) <= 0.05) return hit;
+        const part = this.w.infoOf(floor.id)?.part;
+        return part === 'walk.main' || part === 'walk.helm' || part?.startsWith('walk.step.') ? floor : hit;
     }
     stepGround(dt, input, wish) {
         const tag = this.w.tagOf(this.groundId);
@@ -157,7 +174,7 @@ export class GreySim {
         this.trellis = trellisOf();
         this.motion = ferryMotion(ferry);
         this.ferryFrame = new RideFrame('ferry', this.motion, { minX: -7.2, maxX: 8.4, minZ: -2.6, maxZ: 2.6 });
-        this.parts = parts ?? worldCollision(built, built.collisionBytes, [...havenParts(built), ...ferryParts()]);
+        this.parts = parts ?? worldCollision(built, built.collisionBytes, [...havenParts(built), ...ferryBoard()]);
         const r = buildColliders(this.w, this.parts, { trellis: this.trellis, ferryPose: this.ferryFrame.pose });
         Object.assign(this, r);
         this.ferryIds = [...this.colliderFrame.keys()];
@@ -185,7 +202,7 @@ export class GreySim {
         this.spots = spotsOf(built);
         this.updateFrames(0);
         this.updateFrames(0);
-        if (ferry.docked) this.openGate(true);
+        this.openGate(Boolean(ferry.docked));
     }
 
     updateFrames(t) {
@@ -201,6 +218,7 @@ export class GreySim {
     /** Opens (or shuts) the ferry's gate: its leaf and keep-in stop answering every query. */
     openGate(open = true) {
         for (const id of this.gateIds) this.w.setEnabled(id, !open);
+        for (const id of this.foldedIds) this.w.setEnabled(id, open);
         this.gateOpen = open;
     }
 

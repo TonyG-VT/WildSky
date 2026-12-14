@@ -5,6 +5,8 @@
 import * as pc from 'playcanvas';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { Gearling, loadContainer as loadGearlingContainer } from '/src/actors/gearlings/gearling.js';
+import { geometry, extent } from './contacts.mjs';
+import { mannequin } from './mannequin.mjs';
 import { DressedBoy, BOY_REACH_M } from '/kit/boy.mjs';
 import {
     addPrim, makeMaterial, makeTextMaterial, buildShorterLift, buildFoldedBlock,
@@ -294,6 +296,17 @@ async function boot() {
                     });
                 }
                 ent = addPrim(askRoot, p.id || p.kind, p.kind, p.pos, p.size, p.colour || '#b08b60', opts);
+            } else if (p.kind === 'torus') {
+                // A thin brass rim leaves the centre empty on unselected lamp bays.
+                ent = new pc.Entity(p.id);
+                ent.setLocalPosition(...p.pos);
+                ent.setLocalEulerAngles(...(p.rot ?? [0,0,0]));
+                ent.setLocalScale(...p.size);
+                const shape = new pc.TorusGeometry({ringRadius:.46,tubeRadius:.04,segments:48});
+                const mesh = pc.Mesh.fromGeometry(app.graphicsDevice,shape);
+                const instance = new pc.MeshInstance(mesh,makeMaterial(p.colour,p),ent);
+                ent.addComponent('render', {meshInstances:[instance]});
+                askRoot.addChild(ent);
             } else if (p.kind === 'lift') {
                 ent = buildShorterLift(askRoot, p.id || 'lift', p);
             } else if (p.kind === 'folded_block') {
@@ -416,7 +429,7 @@ async function boot() {
         return count ? { min, max } : null;
     }
 
-    function projectBox(camEnt, box) {
+    function projectBox(camEnt, box, checkDepth = false) {
         const cam = camEnt.camera;
         const rect = cam.rect; // [x, y_from_bottom, w, h]
         const W = canvas.clientWidth || 1920;
@@ -440,7 +453,9 @@ async function boot() {
                     const ndcY = v.y / v.w;
                     const sx = vpLeft + (ndcX * 0.5 + 0.5) * vpW;
                     const sy = vpTop + (0.5 - ndcY * 0.5) * vpH;
-                    pts.push([sx, sy, v.w]);
+                    // w is always 1 for an orthographic camera, regardless of distance.
+                    const depth = checkDepth ? -cam.viewMatrix.transformPoint(new pc.Vec3(x,y,z)).z : v.w;
+                    pts.push([sx, sy, depth]);
                 }
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minDepth = Infinity, maxDepth = -Infinity;
         for (const [sx, sy, d] of pts) {
@@ -448,6 +463,7 @@ async function boot() {
             minY = Math.min(minY, sy); maxY = Math.max(maxY, sy);
             minDepth = Math.min(minDepth, d); maxDepth = Math.max(maxDepth, d);
         }
+        if (checkDepth && (minDepth > cam.farClip || maxDepth < cam.nearClip)) return null;
         const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
         const rx = Math.max(12, (maxX - minX) / 2 + 4);
         const ry = Math.max(12, (maxY - minY) / 2 + 4);
@@ -493,15 +509,23 @@ async function boot() {
         return hits;
     };
 
+    let gateModule;
     L.setupAsk = async (spec) => {
         clearAsk();
         clearCameras();
         await ensureWorld(spec.worldPieces || []);
-        const b = await ensureBoy();
+        // Only 03's cargo transfer opens the west gate. Restore on the next shot.
+        if (spec.gate) gateModule ??= await import('../03-mara-wood/open-gate.mjs');
+        if (gateModule && loadedWorld.has('mill')) gateModule.openGate(loadedWorld.get('mill'),spec.gate);
+        const b = spec.fixed ? null : await ensureBoy();
+        let figure;
+        if (spec.fixed && boy) boy.root.enabled = false;
         const clearColor = setAtmosphere(spec.mood || 'day');
 
         const targetEntities = new Map();
-        if (spec.boy) {
+        if (spec.fixed) {
+            if (spec.boy) figure = mannequin(askRoot, spec.boy, spec.contact, BOY_REACH_M);
+        } else if (spec.boy) {
             b.root.enabled = true;
             b.place(spec.boy.pos, spec.boy.yaw || 0, spec.boy.pose || 'stand', spec.boy.poseOpts || {});
         } else {
@@ -545,18 +569,31 @@ async function boot() {
 
         // Use first real scene camera (skip layers=[] bgClear camera) for default target projection
         const sceneCameras = activeCameras.filter((c) => !c.camera.layers || c.camera.layers.length > 0);
-        const boyMeasure = spec.boy ? b.measureWorld() : null;
+        const boyMeasure = figure ? { aabb: worldAabbOf(figure) } : b && spec.boy ? b.measureWorld() : null;
         const boyBox2d = (boyMeasure && sceneCameras[0]) ? projectBox(sceneCameras[0], boyMeasure.aabb) : null;
 
         // Project all declared check targets & compute shoulder reaches
         const projected = {};
         const reaches = [];
         const occlusions = [];
+        const pieces = new Map([...(spec.props || []), ...(spec.gearlings || []), ...(spec.extras || [])].map(p => [p.id,p]));
         for (const t of (spec.targets || [])) {
             const camIdx = t.cameraIndex ?? 0;
             const cam = sceneCameras[camIdx];
             let box = null;
-            if (t.bounds) {
+            if (spec.fixed && !targetEntities.has(t.id)) throw Error('Undrawn target ' + t.id);
+            const piece = pieces.get(t.id);
+            if (spec.fixed && (t.screenSize || piece.folded || piece.kind === 'folded_block' || (piece.slug && piece.size))) {
+                // Folded faces occupy the kit's .20 m block. Skinned mesh bounds
+                // can include the entire unfolded rig. Keep pick sizes separate from contacts.
+                const {center:bodyCenter, size} = geometry(piece);
+                const center = t.screenAtContact ? spec.reaches.find(r=>r.id===t.id).point : bodyCenter;
+                const dims = t.screenSize ?? extent(piece, size);
+                box = {
+                    min: center.map((v,i) => v - dims[i]/2),
+                    max: center.map((v,i) => v + dims[i]/2),
+                };
+            } else if (t.bounds) {
                 box = t.bounds;
             } else if (t.pos && t.size) {
                 box = {
@@ -566,11 +603,22 @@ async function boot() {
             } else if (targetEntities.has(t.id)) {
                 box = worldAabbOf(targetEntities.get(t.id));
             }
-            const proj = (cam && box) ? projectBox(cam, box) : null;
+            const proj = (cam && box) ? projectBox(cam, box, spec.fixed) : null;
             projected[t.id] = proj ? { x: proj.x, y: proj.y, rx: proj.rx, ry: proj.ry } : null;
 
             // Check if boy's screen box overlaps target while boy is strictly closer to camera
-            if (camIdx === 0 && proj && boyBox2d && t.checkOcclusion !== false) {
+            if (spec.fixed && proj && figure) {
+                // A whole-body box includes the empty triangle under an outstretched arm.
+                // Record closer body parts individually for the visual inspection.
+                const parts = [];
+                for (const part of figure.children) {
+                    const body = projectBox(cam, worldAabbOf(part), true);
+                    if (!body || body.depth[0] > proj.depth[1]) continue;
+                    if (Math.abs(body.x - proj.x) < body.rx - 4 && Math.abs(body.y - proj.y) < body.ry - 4)
+                        parts.push(part.name);
+                }
+                if (parts.length) occlusions.push({id: t.id, parts});
+            } else if (camIdx === 0 && proj && boyBox2d && t.checkOcclusion !== false) {
                 const overlapX = Math.min(boyBox2d.box.right, proj.box.right) - Math.max(boyBox2d.box.left, proj.box.left);
                 const overlapY = Math.min(boyBox2d.box.bottom, proj.box.bottom) - Math.max(boyBox2d.box.top, proj.box.top);
                 if (overlapX > 6 && overlapY > 6 && boyBox2d.depth[0] < proj.depth[0] - 0.05) {
@@ -579,7 +627,7 @@ async function boot() {
             }
 
             // Compute shoulder distance to target centre or explicit touchPoint
-            if (boyMeasure && t.reach !== false) {
+            if (!spec.fixed && boyMeasure && t.reach !== false) {
                 const pt = t.touchPoint || (box ? [
                     (box.min[0] + box.max[0]) / 2,
                     (box.min[1] + box.max[1]) / 2,
@@ -663,6 +711,7 @@ async function boot() {
         };
     };
 
+    L.kit = BOY_REACH_M;
     L.ready = true;
 }
 

@@ -1,70 +1,72 @@
-# 04 · Mara's Brake — Work-Spot Layout
+# 04 · Mara’s brake
 
-**Base world:** `aw-haven-windmill-v2@32.0.0` (`dist/morning-assets/mill.glb` + `island.glb`).
-**Axes:** Game metres (`+X` east, `+Y` up, `+Z` south). Blender conversion: `(X, Y, Z) = (x, -z, y)`.
-**Elevation:** Six-metre-wide upper landing at `y = 18.00 m` (`x ∈ [-93.99, -89.90], z ∈ [-50.59, -45.31]`).
-**Crew rule:** **NO Gearling at the controls.**
+Build the north-facing console on the south edge of the 18 m landing. The boy turns the low knob, walks around the ladder opening, then pulls the red handle with his left hand. Keep the Gearlings clear of these controls.
 
-## Files in this folder
+All coordinates are game metres in (east, up, south) order. In Blender use (x, −z, y). The builder’s plan is [top-down.jpg](top-down.jpg). The [reach table](reach-table.md) lists each contact, its feet and the working shoulder. Use [asks.json](asks.json) for full precision, the prop rotations, all camera positions and the route. Each star in the table marks a hand contact actually pictured.
 
-- `top-down.jpg` — Annotated straight-down orthographic plan of the 18 m landing showing the 10-lamp console, dial stand, brake stand around the hatch, and spare brace rail.
-- `frames/01-dual-camera-rotor-and-console.jpg` — Dual live cameras on one screen: top 54% south view of windmill rotor (`4` dark + `3` pale braces seated flush along the four sails at `45.8°/135.8°/225.8°/315.8°`); middle 34% straight-on orthographic view of the 10 north-facing lamps (showing `8` set against `7` braces: `7` gold lit, `1` solid dark unlit, `2` empty rings — no equation on miss), `0–10` dial, brake lever on the right, boy, and Tassel; bottom 12% clean matte caption reserve.
-- `frames/02-bench-rail-spare-braces.jpg` — Bench rail of `5` dark + `3` pale spare braces beside the console (`z = -47.85`) used for later addition loads (`2+3`, `5+2`, `3+3`, `5+3`, `2+2`) so no fifth dark sample ever goes onto the rotor.
-- `asks.json`, `layout-check.json` (`check_frame_layout.py` exit 0, 0 flags, 0 occlusions across both frames).
+## Where the boy can stand
 
-## Library check
+The plan calls for six metres across. I measured that span **along z = −48**, from x −93.85 to −87.85, including the approach to the loft. This is a layout choice. The connecting floor runs from x −90.465 to −87.495 on the strip z −48.612 to −47.373. Keep the passage clear for travel. Put the spare rail away before traversing it.
 
-- `aw-haven-windmill-v2@32.0.0`: supplies the 18 m landing, ladder hatch (`(-92.60, 18.00, -47.03)`), south rail, and south-facing windmill rotor (hub `(-85.4242, 25.1874, -44.6000)`).
-- Console placement matches `spot-answers-2026-12-12/math/FOR-THE-WORLD.md` §1 and `lesson-spots/build/BRAKE.md` (10 bays at `0.24 m` pitch, oak top `2.70 × 0.46 × 0.13 m`, turned 180° to face north, refitted rear struts inside plank, loose crate near `(-90.60, 18.20, -46.10)` moved clear of east foot).
+| Surface | x | z | Use |
+|---|---|---|---|
+| Outer scaffold survey | −93.99 to −89.90 | −50.59 to −45.31 | Includes edge hardware |
+| Working deck within that survey | −93.85 to −89.98 | −50.53 to −45.47 | Continuous walking support around the opening, 3.87 × 5.06 m before exclusions |
+| Ladder opening | −92.96 to −92.24 | −46.77 to −45.91 | Exclude this whole area for feet. The actual board lip on the console side extends to z −46.038. |
+| Console top | −93.07 to −90.37 | −45.995 to −45.535 | At y 18.765, with the brake extending west |
+| Spare bench | −92.725 to −90.475 | −47.98 to −47.72 | Deploy during spare checks only, after the lift and pinned work clear this space |
 
-## Pieces and stand-in sizes
+1. Use the existing ladder. Extend the dismount north to (−92.60, 18, −47.13) before switching to a walk. Follow z −47.13 east to x −91.395 and turn south to z −46.34 for the dial.
+2. Return north to z −47.13, walk west to x −93.38 and then south to z −46.35. Face south for the entire pull.
+3. Return along the same crossing to load the spares. Walk the line z −47.415 facing north. After each load step back to z −47.13, go to x −91.395 and approach the dial again. The same route works in reverse.
 
-| Piece | Game position `(x, y, z)` | Blender `(X, Y, Z)` | Dimensions (cm) | Notes |
-|---|---|---|---|---|
-| 10-lamp console bench | `(-91.72, 18.70, -45.765)` | `(-91.72, +45.765, 18.70)` | `270 × 13 × 46`, surface `y = 18.765` | Turned 180° facing north (`-Z`); front brass strip at `z = -45.985`, `22.5 mm` clear of ladder upright |
-| Lamp bays `0..9` | `x = -90.64 .. -92.80` (`-0.24` step), `y = 19.37`, `z = -45.72` | `Y +45.72, Z 19.37` | `24 cm` pitch; globe `16 × 16 × 13` | `bay_0` on east/left, `bay_9` on west/right; empty = translucent ring, set = dark `#594b3a`, lit = gold `#ffd25c` |
-| `0–10` Brass dial | `(-91.72, 18.88, -46.005)` | `(-91.72, +46.005, 18.88)` | `24 Ø × 8`, face `18 × 18` | Faces north (`-Z`); needle `130° − 26° × setting` |
-| Brake lever (west of bay 9) | Pivot `(-92.97, 19.00, -45.89)`; grip `(-93.036, 19.311, -45.89)` | `(-93.036, +45.89, 19.311)` | Pivot base `14 × 24 × 14`; sweep to `x = -93.25` (hand to `-93.43`) | Shifted `0.36 m` west of old pivot so it clears `bay_9`; **reach note below** |
-| Rotor braces (`4` dark + `3` pale) | Along 4 sails at `45.8°, 135.8°, 225.8°, 315.8°`, `r = 3.0 m` (dark) / `5.4 m` (pale) | around `(-85.42, +44.60, 25.19)` | `120 × 24 × 16` visible bars | All 7 real braces remain on the rotor; never add a 5th dark brace to the rotor |
-| Spare brace bench rail | `(-91.60, 18.42, -47.85)`, rail `y = 18.88` | `(-91.60, +47.85, 18.42)` | Bench `225 × 84 × 42`; `5` dark + `3` pale pieces `13 × 34 × 9` at `22 cm` pitch | Pickup switches here for later loads (`2+3`, `5+2`, `3+3`, `5+3`, `2+2`) |
+The open hatch is 0.36 m from the crossing. The tightest clearance to the bench holding the spares is 0.305 m at the loading stands. The route uses the 0.30 m walking radius in `windmill-v6-walking.json`. All 18 axis-aligned segments pass the continuous floor-edge, obstacle and hatch tests in [the spot generator](../_kit/spots/04-mara-brake.mjs). I also projected the route centre and 16 samples around that radius onto `walk-scaffold-decks-and-landing.collision` in `windmill-v6-collision.glb`, under `~/ai-runs/aetherwild-world/windmill/game/part-a-v6/`. At most 1 cm between centre samples, 14,565 distinct floor samples landed at y 17.996–18.000.
 
-## Boy stands, reaches, and division of work
+## Console and pull
 
-### What the boy can touch
-- **Dial stand (`(-91.36, 18.00, -46.28)`, `yaw 15°`)**: Brass dial at `(-91.72, 18.88, -46.005)` is **`0.366 m`** from right shoulder (`fits (lean)` — easy dial turn).
-- **Brake stand (`(-93.45, 18.00, -46.25)`, `yaw 85°`)**: Approached around the ladder hatch via `z = -47.03` (never stepping across the open hatch). **Measured reach flag for world lead:** from the dial stand the brake grip is `1.692 m` away (expected — boy walks to the lever), and even from the brake stand (`x = -93.45, y = 18.00`), the high grip start at `y = 19.311 m` (`1.31 m` above deck, `0.46 m` above the boy's `0.852 m` shoulder) sits at `~0.54 m` diagonal. Lowering the lever grip start by `10–15 cm` (to `y = 19.16–19.20 m`) or allowing boy stand at `(-93.28, 18.00, -46.15)` brings the pull squarely inside `0.38 m` comfortable grip reach!
-- **Spare brace rail (`(-92.58, 18.00, -46.92)` facing north-east)**: Rail top at `y = 18.88 m` (`0.88 m` above deck) is right at shoulder/chest height once the boy steps up to `z = -47.55`.
+Keep the oak bench centre (−91.72, 18.70, −45.765), size 2.70 × 0.13 × 0.46. Retain the short rear struts from the 12 December math handover. Move the loose crate and its collision pieces away from the east trestle before fitting. The lower view uses a plain stand-in for the child.
 
-### What only a Gearling can do
-- **None.** No Gearling operates or stands at the brake controls. The tractor leaves for the bridge once the sails switch to wind after the brake sequence finishes.
+| Part | Installation |
+|---|---|
+| Bays 0 through 9 | x = −90.64 − 0.24 × index. Centre each 0.20 m ring at y 19.37, z −45.77. A selected bay has a bright rim and a dark globe until its brace passes. An empty bay has a muted open socket. |
+| 0–10 control | Display centre (−91.72, 19.015, −46.045). Turn the **knob below the numeral** at (−91.72, 18.84, −46.075) with the right hand. Reach 0.352095 m. |
+| Brake pivot | (−92.97, 18.81, −45.985). Lowered 0.19 m, with a 0.24 m arm and the grip centre 0.135 m north of the arm. Keep the hand on the grip axis through the lift and swing. |
+| Grip | Red cylinder 0.075 m across and 0.154 m long, lying north to south. Reach from the **left** shoulder at (−93.2865, 18.8524, −46.35). |
 
-### Measured shoulder reach table (from `asks.json`)
+| Frame | Pull | Grip centre | Distance |
+|---|---|---|---|
+| 05 | Take hold at 12° | (−93.0199, 19.0448, −46.1200) | 0.401219 m |
+| 06 | Lift the catch 0.008 m along the arm | (−93.0216, 19.0526, −46.1200) | 0.403936 m |
+| 07 | Swing through 31° | (−93.0977, 19.0226, −46.1200) | 0.342775 m |
+| 08 | Stop at 50° | (−93.1600, 18.9694, −46.1200) | 0.287401 m |
 
-| Ask | Target | Owner | Shoulder | Point `(x, y, z)` | 3D dist | Horiz dist | Kind | Result |
-|---|---|---|---|---|---:|---:|---|---|
-| `01-dual-camera-rotor-and-console` | `0–10` Brass dial | Boy | R | `(-91.72, 18.88, -46.005)` | `0.366 m` | `0.365 m` | grip | **fits (lean)** |
-| `01-dual-camera-rotor-and-console` | Brake lever grip (from dial stand) | Boy (step around hatch) | R | `(-93.036, 19.311, -45.89)` | `1.692 m` | `1.629 m` | grip | Step via `z = -47.03` to brake stand `(-93.45, -46.25)` |
-| `02-bench-rail-spare-braces` | `0–10` Brass dial (from rail side) | Boy (turn & step) | R | `(-91.72, 18.88, -46.005)` | `1.163 m` | `1.162 m` | grip | Walk `1.1 m` back to dial stand |
+The catch slides in a straight line. Through the 12° to 50° sweep both x and y decrease and z stays fixed. Bounding each coordinate by its endpoint extrema puts the whole pull within **0.405029 m** of the same shoulder, inside the 0.440 m grip limit. The handle that used to start at y 19.311 was too high even directly beneath it.
 
-## Task cameras (1920 × 1080, bottom 12% caption reserve)
+## What appears in each view
 
-| Ask | Viewport | Projection | Eye `(x, y, z)` | Aim `(x, y, z)` | Angle / Height |
-|---|---|---|---|---|---|
-| `01-dual-camera-rotor-and-console` | Top `0–54%` (`rect [0, 0.46, 1, 0.54]`) | Perspective | `(-85.2785, 28.5244, -20.8336)` | `(-85.4242, 25.1874, -44.6000)` | `vfov 53°` |
-| `01-dual-camera-rotor-and-console` | Middle `54–88%` (`rect [0, 0.12, 1, 0.34]`) | Orthographic | `(-91.81, 20.24, -47.80)` | `(-91.81, 19.065, -45.92)` | `orthoHeight 0.62 m` (`1.24 m` tall × `3.6+ m` wide) |
-| `01-dual-camera-rotor-and-console` | Bottom `88–100%` (`rect [0, 0, 1, 0.12]`) | Clear band | — (`layers: []`) | — | Clean matte caption reserve (`#161b22`) |
-| `02-bench-rail-spare-braces` | Full (`0–88%` safe) | Perspective | `(-89.45, 20.15, -46.65)` | `(-91.75, 18.88, -47.20)` | `vfov 44°` |
+Keep the upper 54% for the active count, the next 34% for the full console and the bottom 12% for captions. The views stay fixed throughout a pull. All owner frames are 1920 × 1080. The captions in the data are staging text, separate from the pictures.
 
-## For the world lead
+- **Installed wood.** The top camera looks straight along the actual rotor axis from (−85.3271, 27.4121, −28.7557) at the hub (−85.4242, 25.1874, −44.6000), with an orthographic half-height of 9.55. The generator reads the tilted `windmill_sails` in `dist/morning-assets/mill.glb`. For each mounting plate it clips the sail triangles to that footprint, then seats the plate against the outermost point. Carry these fittings with that node. Four old 1.20 m braces sit at radius 3.55. The 1.00, 0.95 and 1.05 m new braces sit at 6.25. Each bar has a contrasting surround and two end pins. All seven have separate screen targets for paused recount. The boy stays on the landing.
+- **Spare wood.** Aim from (−91.665, 19.47, −48.94) to (−91.665, 19.02, −47.80), half-height 0.39, far clip 1.96. This shows the loaded rail alone above the same controls. Its top is y 18.85. Each 0.13 × 0.34 × 0.09 m piece sits on it at y 19.02, z −47.80. Dark centres fill the last needed slots from x −92.55, −92.33, −92.11, −91.89, −91.67. Pale centres fill from x −91.351, −91.131, −90.911. The boy grips the south side from 0.09 m west of each centre, except the easternmost pale piece, which he grips on its east face from 0.215 m east. The two distances are 0.379080 and 0.423683 m. The installed wood stays in place.
+- **Controls.** Aim from (−91.81, 20.24, −47.80) to (−91.81, 19.065, −45.92), orthographic half-height 0.625. Use this same lower camera for every count. Keep the ten bays, readout, turn knob and red grip visible.
 
-- Build the 10-lamp console at `(-91.72, 18.00, -46.310)` turned 180° facing north on the `2.70 × 0.46 m` oak bench (`surface y = 18.765`), with refitted rear struts inside the plank and loose crate moved clear of the east foot (`x = -90.694`).
-- Consider dropping the brake lever's top grip height `10–15 cm` (from `y = 19.311` to `~19.18 m`) so the 1.25 m boy grips it cleanly without stretching above his shoulder.
-- Build the small north-side **bench rail of spare dark and pale braces** (`5` dark + `3` pale, `z = -47.85`) with a mechanical pickup switch so later loads (`2+3`, `5+2`, `3+3`, `5+3`, `2+2`) never add a fifth dark brace to the rotor.
-- Give the 4 dark and 3 pale rotor braces distinct silhouette contrast against the canvas/lattice so each paused brace has a `>= 2 cm` touch target at `1080p`.
-- **Keep out:** no Gearling at the controls, no fifth dark brace on the rotor, no equation shown on a miss, no fixed amber split across the 10 lamps.
+| Frame order in play | State |
+|---|---|
+| 03 → 04 → 05–08 | First count with blank readout and empty bays. The example selection of eight appears only after turning the knob. Save on pull before lighting any bay. |
+| 01 or 09 | Pause on a miss. Eight set leaves seven lit, one ring dark, two open. Six set leaves one brace unserved. Hold for recount with no equation. |
+| 10 | Show the sum only after an exact pull. Clear the sum and lamps for the next count. |
+| 11 → 12 → 13 → 02 | Separate spare loads 2 + 3, 5 + 2, 3 + 3 and 5 + 3. Frame 15 shows the hand loading the last piece of the largest set. |
+| 14 | Conditional 2 + 2 only, per the math check. |
 
-## For the staging lane
+## Reproduce
 
-- Hold both live cameras still on the dual-camera screen from first count through pull, result, and retry; share one lesson clock; project taps in each viewport through its own camera.
-- Reset all 10 lamps and clear the sum before every turn. Show **only the active rail** (rotor OR spare bench rail) above the controls per turn.
-- On miss (`6` or `8` against `7`), show `7` gold + `1` dark + `2` empty rings (for `8`), hold for touch recount, and show no equation until exact match.
+From the repository root with port 5606 free, run the following. The first command starts and closes its own local headless renderer. The second rechecks the walk and continuous pull against the saved kit limits.
+
+```sh
+K=engine-tests/staging/gearlings/layout/_kit
+SPOTS_PORT=5606 node "$K/render-spot.mjs" "$K/spots/04-mara-brake.mjs"
+node "$K/spots/04-mara-brake.mjs"
+/opt/homebrew/bin/python3 -I ~/.claude/skills/work-spots/scripts/check_frame_layout.py "$K/../04-mara-brake/layout-check.json"
+```
+
+All 68 contacts pass. The all-pairs checker found zero flags in 296 projected targets across 15 frames. The five recorded body overlaps are the hand and forearm on the active knob or handle during frames 04–08. The count and readout stay visible. This proof covers static layout, the route and the handle’s arc. The world and staging teams still need to test moving pickup timing, the ladder transfer, the finished character and the installed mechanism together.

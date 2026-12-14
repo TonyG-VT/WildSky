@@ -3,13 +3,91 @@
   {
    "frame": "01-dual-camera-rotor-and-console",
    "picture": "frames/01-dual-camera-rotor-and-console.jpg",
-   "things": 12,
+   "things": 20,
    "flags": []
   },
   {
    "frame": "02-bench-rail-spare-braces",
    "picture": "frames/02-bench-rail-spare-braces.jpg",
-   "things": 4,
+   "things": 21,
+   "flags": []
+  },
+  {
+   "frame": "03-count-first",
+   "picture": "frames/03-count-first.jpg",
+   "things": 20,
+   "flags": []
+  },
+  {
+   "frame": "04-set-before-pull",
+   "picture": "frames/04-set-before-pull.jpg",
+   "things": 20,
+   "flags": []
+  },
+  {
+   "frame": "05-grip",
+   "picture": "frames/05-grip.jpg",
+   "things": 20,
+   "flags": []
+  },
+  {
+   "frame": "06-catch",
+   "picture": "frames/06-catch.jpg",
+   "things": 20,
+   "flags": []
+  },
+  {
+   "frame": "07-pull",
+   "picture": "frames/07-pull.jpg",
+   "things": 20,
+   "flags": []
+  },
+  {
+   "frame": "08-full-pull",
+   "picture": "frames/08-full-pull.jpg",
+   "things": 20,
+   "flags": []
+  },
+  {
+   "frame": "09-one-unserved",
+   "picture": "frames/09-one-unserved.jpg",
+   "things": 20,
+   "flags": []
+  },
+  {
+   "frame": "10-match",
+   "picture": "frames/10-match.jpg",
+   "things": 20,
+   "flags": []
+  },
+  {
+   "frame": "11-two-three",
+   "picture": "frames/11-two-three.jpg",
+   "things": 18,
+   "flags": []
+  },
+  {
+   "frame": "12-five-two",
+   "picture": "frames/12-five-two.jpg",
+   "things": 20,
+   "flags": []
+  },
+  {
+   "frame": "13-three-three",
+   "picture": "frames/13-three-three.jpg",
+   "things": 19,
+   "flags": []
+  },
+  {
+   "frame": "14-two-two",
+   "picture": "frames/14-two-two.jpg",
+   "things": 17,
+   "flags": []
+  },
+  {
+   "frame": "15-load-last",
+   "picture": "frames/15-load-last.jpg",
+   "things": 21,
    "flags": []
   }
  ],

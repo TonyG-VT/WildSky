@@ -6,41 +6,41 @@
       "name": "01-lower-rack-crawler-tractor",
       "picture": "frames/01-lower-rack-crawler-tractor.jpg",
       "things": {
-        "crawler.high": {
-          "x": 1154.4,
-          "y": 324.7,
-          "rx": 102.5,
-          "ry": 97.9
+        "high.post.lip": {
+          "x": 1106.9,
+          "y": 216.6,
+          "rx": 26.9,
+          "ry": 20.4
         },
         "wood.rack.frame": {
-          "x": 937.5,
-          "y": 562,
-          "rx": 67.4,
-          "ry": 100
-        },
-        "travel.control.lever": {
-          "x": 1024.9,
-          "y": 429.2,
-          "rx": 12,
-          "ry": 14
-        },
-        "tractor.tread": {
-          "x": 1098.4,
-          "y": 471.4,
-          "rx": 71.8,
-          "ry": 61.3
+          "x": 826.6,
+          "y": 297,
+          "rx": 105.5,
+          "ry": 74.8
         },
         "cargo.cage.floor": {
-          "x": 1227.2,
-          "y": 773.4,
-          "rx": 83.9,
-          "ry": 83
+          "x": 1165.8,
+          "y": 408.4,
+          "rx": 73.6,
+          "ry": 72
         },
         "loading.platform": {
-          "x": 716.7,
-          "y": 663.3,
-          "rx": 82,
-          "ry": 125.9
+          "x": 847.7,
+          "y": 659.7,
+          "rx": 111.5,
+          "ry": 206.6
+        },
+        "tractor.tread": {
+          "x": 1022.3,
+          "y": 317.6,
+          "rx": 37.3,
+          "ry": 29.9
+        },
+        "tie.knot": {
+          "x": 1067.1,
+          "y": 429.3,
+          "rx": 12,
+          "ry": 12
         }
       },
       "covers": {
@@ -62,41 +62,35 @@
       "name": "02-lift-hold-before-swing",
       "picture": "frames/02-lift-hold-before-swing.jpg",
       "things": {
-        "raise.button": {
-          "x": 439,
-          "y": 468.1,
-          "rx": 28.7,
-          "ry": 14.9
+        "bolt.1": {
+          "x": 1053.4,
+          "y": 426.3,
+          "rx": 12,
+          "ry": 12
         },
         "lift.shorter": {
-          "x": 859.4,
-          "y": 739.1,
-          "rx": 249.5,
-          "ry": 176.7
+          "x": 944.5,
+          "y": 691.2,
+          "rx": 145.2,
+          "ry": 109.1
         },
         "grabber.on-deck": {
-          "x": 1002,
-          "y": 485.2,
-          "rx": 217.2,
-          "ry": 203.3
-        },
-        "bolt.1": {
-          "x": 1106.2,
-          "y": 404.6,
-          "rx": 21.6,
-          "ry": 16.8
+          "x": 973.6,
+          "y": 481.8,
+          "rx": 65,
+          "ry": 58.7
         },
         "bolt.2": {
-          "x": 1507.3,
-          "y": 402.6,
-          "rx": 28.6,
-          "ry": 16.3
+          "x": 1418.7,
+          "y": 423.7,
+          "rx": 12.1,
+          "ry": 12
         },
-        "wood.brace.100": {
-          "x": 1229.7,
-          "y": 578.4,
-          "rx": 143.4,
-          "ry": 187.9
+        "raise.button": {
+          "x": 501.1,
+          "y": 483.3,
+          "rx": 35.5,
+          "ry": 17.7
         }
       },
       "covers": {
@@ -118,29 +112,1899 @@
       "name": "03-grabber-swing-short-gap",
       "picture": "frames/03-grabber-swing-short-gap.jpg",
       "things": {
-        "grabber.on-deck": {
-          "x": 649.1,
-          "y": 516.2,
-          "rx": 269.1,
-          "ry": 226.5
-        },
         "bolt.1": {
-          "x": 841.1,
-          "y": 426.9,
-          "rx": 22,
-          "ry": 18.6
+          "x": 990.6,
+          "y": 417.8,
+          "rx": 12.5,
+          "ry": 12
         },
-        "wood.brace.90": {
-          "x": 1061.8,
-          "y": 439.3,
-          "rx": 232.8,
-          "ry": 34.3
+        "lift.shorter": {
+          "x": 860,
+          "y": 747.3,
+          "rx": 187,
+          "ry": 136.4
+        },
+        "grabber.on-deck": {
+          "x": 894,
+          "y": 484.7,
+          "rx": 89.3,
+          "ry": 65.4
         },
         "bolt.2": {
-          "x": 1307,
-          "y": 428.5,
-          "rx": 23.9,
-          "ry": 19
+          "x": 1458,
+          "y": 421.6,
+          "rx": 13.7,
+          "ry": 12.7
+        },
+        "wood.brace.90": {
+          "x": 1429.9,
+          "y": 441.1,
+          "rx": 12.2,
+          "ry": 14.1
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "04-raised-pair",
+      "picture": "frames/04-raised-pair.jpg",
+      "things": {
+        "pair.short": {
+          "x": 888.2,
+          "y": 504.3,
+          "rx": 71.1,
+          "ry": 30.6
+        },
+        "pair.straight": {
+          "x": 777.1,
+          "y": 446.4,
+          "rx": 67.6,
+          "ry": 29.1
+        },
+        "pair.stop": {
+          "x": 410.1,
+          "y": 532.2,
+          "rx": 39.6,
+          "ry": 122.5
+        },
+        "pair.stone": {
+          "x": 1148.4,
+          "y": 494.9,
+          "rx": 65,
+          "ry": 72.1
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "05-align-starts",
+      "picture": "frames/05-align-starts.jpg",
+      "things": {
+        "pair.short": {
+          "x": 747.9,
+          "y": 548,
+          "rx": 70.3,
+          "ry": 29.6
+        },
+        "pair.straight": {
+          "x": 777.1,
+          "y": 446.4,
+          "rx": 67.6,
+          "ry": 29.1
+        },
+        "pair.stop": {
+          "x": 410.1,
+          "y": 532.2,
+          "rx": 39.6,
+          "ry": 122.5
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "06-control-and-send",
+      "picture": "frames/06-control-and-send.jpg",
+      "things": {
+        "travel.control.lever": {
+          "x": 707.7,
+          "y": 412,
+          "rx": 40.8,
+          "ry": 35.6
+        },
+        "send.button": {
+          "x": 814.3,
+          "y": 451,
+          "rx": 34.4,
+          "ry": 36.9
+        },
+        "tractor.tread": {
+          "x": 1191,
+          "y": 482,
+          "rx": 163.4,
+          "ry": 120.5
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "07-lower-stop",
+      "picture": "frames/07-lower-stop.jpg",
+      "things": {
+        "cargo.wood": {
+          "x": 925.7,
+          "y": 635.2,
+          "rx": 174,
+          "ry": 81.4
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "08-upper-stop",
+      "picture": "frames/08-upper-stop.jpg",
+      "things": {
+        "cargo.wood": {
+          "x": 991.9,
+          "y": 717.3,
+          "rx": 159,
+          "ry": 77.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "09-withdraw",
+      "picture": "frames/09-withdraw.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 990.6,
+          "y": 417.8,
+          "rx": 12.5,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 860,
+          "y": 747.3,
+          "rx": 187,
+          "ry": 136.4
+        },
+        "grabber.on-deck": {
+          "x": 894,
+          "y": 484.7,
+          "rx": 89.3,
+          "ry": 65.4
+        },
+        "bolt.2": {
+          "x": 1458,
+          "y": 421.6,
+          "rx": 13.7,
+          "ry": 12.7
+        },
+        "wood.brace.90": {
+          "x": 1201.2,
+          "y": 419.9,
+          "rx": 110.5,
+          "ry": 18.7
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "10-rack-example",
+      "picture": "frames/10-rack-example.jpg",
+      "things": {
+        "wood.rack.stop": {
+          "x": 508.6,
+          "y": 403.9,
+          "rx": 42.6,
+          "ry": 247.9
+        },
+        "boy.string.mark": {
+          "x": 1101.7,
+          "y": 200.7,
+          "rx": 13.7,
+          "ry": 24.1
+        },
+        "rack.bar.1": {
+          "x": 786.2,
+          "y": 580.9,
+          "rx": 133.7,
+          "ry": 22.6
+        },
+        "rack.bar.2": {
+          "x": 855,
+          "y": 522.3,
+          "rx": 134.5,
+          "ry": 22.5
+        },
+        "rack.bar.3": {
+          "x": 797.2,
+          "y": 462.6,
+          "rx": 135.9,
+          "ry": 22.4
+        },
+        "rack.bar.4": {
+          "x": 838.7,
+          "y": 401.8,
+          "rx": 136.8,
+          "ry": 22.3
+        },
+        "rack.bar.5": {
+          "x": 808.6,
+          "y": 339.9,
+          "rx": 138.3,
+          "ry": 22.2
+        },
+        "rack.bar.6": {
+          "x": 821.8,
+          "y": 276.7,
+          "rx": 139.4,
+          "ry": 22.3
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "11-rack-climb-low",
+      "picture": "frames/11-rack-climb-low.jpg",
+      "things": {
+        "wood.rack.stop": {
+          "x": 508.6,
+          "y": 403.9,
+          "rx": 42.6,
+          "ry": 247.9
+        },
+        "boy.string.mark": {
+          "x": 1042.7,
+          "y": 200.7,
+          "rx": 13.1,
+          "ry": 24.1
+        },
+        "rack.bar.1": {
+          "x": 814,
+          "y": 581,
+          "rx": 133.5,
+          "ry": 22.6
+        },
+        "rack.bar.2": {
+          "x": 770.6,
+          "y": 522.3,
+          "rx": 135,
+          "ry": 22.5
+        },
+        "rack.bar.3": {
+          "x": 825.5,
+          "y": 462.6,
+          "rx": 135.7,
+          "ry": 22.4
+        },
+        "rack.bar.4": {
+          "x": 781.4,
+          "y": 401.8,
+          "rx": 137.3,
+          "ry": 22.3
+        },
+        "rack.bar.5": {
+          "x": 837.6,
+          "y": 339.9,
+          "rx": 138.1,
+          "ry": 22.2
+        },
+        "rack.bar.6": {
+          "x": 792.6,
+          "y": 276.7,
+          "rx": 139.6,
+          "ry": 22.3
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "12-rack-climb-middle",
+      "picture": "frames/12-rack-climb-middle.jpg",
+      "things": {
+        "wood.rack.stop": {
+          "x": 508.6,
+          "y": 403.9,
+          "rx": 42.6,
+          "ry": 247.9
+        },
+        "boy.string.mark": {
+          "x": 1013.2,
+          "y": 200.7,
+          "rx": 12.8,
+          "ry": 24.1
+        },
+        "rack.bar.1": {
+          "x": 744.4,
+          "y": 580.9,
+          "rx": 134,
+          "ry": 22.6
+        },
+        "rack.bar.2": {
+          "x": 784.6,
+          "y": 522.3,
+          "rx": 134.9,
+          "ry": 22.5
+        },
+        "rack.bar.3": {
+          "x": 712.2,
+          "y": 462.5,
+          "rx": 136.6,
+          "ry": 22.4
+        },
+        "rack.bar.4": {
+          "x": 767.1,
+          "y": 401.8,
+          "rx": 137.4,
+          "ry": 22.3
+        },
+        "rack.bar.5": {
+          "x": 750.9,
+          "y": 339.9,
+          "rx": 138.7,
+          "ry": 22.2
+        },
+        "rack.bar.6": {
+          "x": 719.8,
+          "y": 276.7,
+          "rx": 140.3,
+          "ry": 22.3
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "13-rack-climb-high",
+      "picture": "frames/13-rack-climb-high.jpg",
+      "things": {
+        "wood.rack.stop": {
+          "x": 508.6,
+          "y": 403.9,
+          "rx": 42.6,
+          "ry": 247.9
+        },
+        "boy.string.mark": {
+          "x": 983.7,
+          "y": 200.7,
+          "rx": 12.5,
+          "ry": 24.1
+        },
+        "rack.bar.1": {
+          "x": 800.1,
+          "y": 580.9,
+          "rx": 133.6,
+          "ry": 22.6
+        },
+        "rack.bar.2": {
+          "x": 756.5,
+          "y": 522.3,
+          "rx": 135.1,
+          "ry": 22.5
+        },
+        "rack.bar.3": {
+          "x": 783,
+          "y": 462.6,
+          "rx": 136,
+          "ry": 22.4
+        },
+        "rack.bar.4": {
+          "x": 738.5,
+          "y": 401.8,
+          "rx": 137.6,
+          "ry": 22.3
+        },
+        "rack.bar.5": {
+          "x": 765.3,
+          "y": 339.9,
+          "rx": 138.6,
+          "ry": 22.2
+        },
+        "rack.bar.6": {
+          "x": 719.8,
+          "y": 276.7,
+          "rx": 140.3,
+          "ry": 22.3
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "14-rack-post",
+      "picture": "frames/14-rack-post.jpg",
+      "things": {
+        "wood.rack.stop": {
+          "x": 508.6,
+          "y": 403.9,
+          "rx": 42.6,
+          "ry": 247.9
+        },
+        "boy.string.mark": {
+          "x": 1072.2,
+          "y": 200.7,
+          "rx": 13.4,
+          "ry": 24.1
+        },
+        "rack.bar.1": {
+          "x": 827.9,
+          "y": 581,
+          "rx": 133.3,
+          "ry": 22.6
+        },
+        "rack.bar.2": {
+          "x": 784.6,
+          "y": 522.3,
+          "rx": 134.9,
+          "ry": 22.5
+        },
+        "rack.bar.3": {
+          "x": 811.4,
+          "y": 462.6,
+          "rx": 135.8,
+          "ry": 22.4
+        },
+        "rack.bar.4": {
+          "x": 853.1,
+          "y": 401.8,
+          "rx": 136.9,
+          "ry": 22.3
+        },
+        "rack.bar.5": {
+          "x": 794.2,
+          "y": 339.9,
+          "rx": 138.4,
+          "ry": 22.2
+        },
+        "rack.bar.6": {
+          "x": 836.4,
+          "y": 276.7,
+          "rx": 139.3,
+          "ry": 22.3
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "15-rack-cloth",
+      "picture": "frames/15-rack-cloth.jpg",
+      "things": {
+        "wood.rack.stop": {
+          "x": 508.6,
+          "y": 403.9,
+          "rx": 42.6,
+          "ry": 247.9
+        },
+        "boy.string.mark": {
+          "x": 1131.2,
+          "y": 200.7,
+          "rx": 14,
+          "ry": 24.1
+        },
+        "rack.bar.1": {
+          "x": 772.2,
+          "y": 580.9,
+          "rx": 133.8,
+          "ry": 22.6
+        },
+        "rack.bar.2": {
+          "x": 840.9,
+          "y": 522.3,
+          "rx": 134.5,
+          "ry": 22.5
+        },
+        "rack.bar.3": {
+          "x": 783,
+          "y": 462.6,
+          "rx": 136,
+          "ry": 22.4
+        },
+        "rack.bar.4": {
+          "x": 810,
+          "y": 401.8,
+          "rx": 137,
+          "ry": 22.3
+        },
+        "rack.bar.5": {
+          "x": 823,
+          "y": 339.9,
+          "rx": 138.1,
+          "ry": 22.2
+        },
+        "rack.bar.6": {
+          "x": 792.6,
+          "y": 276.7,
+          "rx": 139.6,
+          "ry": 22.3
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "16-walk-to-end",
+      "picture": "frames/16-walk-to-end.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 1053.4,
+          "y": 426.3,
+          "rx": 12,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 944.5,
+          "y": 691.2,
+          "rx": 145.2,
+          "ry": 109.1
+        },
+        "grabber.on-deck": {
+          "x": 973.6,
+          "y": 481.8,
+          "rx": 65,
+          "ry": 58.7
+        },
+        "bolt.2": {
+          "x": 1418.7,
+          "y": 423.7,
+          "rx": 12.1,
+          "ry": 12
+        },
+        "wood.brace.100": {
+          "x": 1153.4,
+          "y": 572.5,
+          "rx": 82.6,
+          "ry": 16.7
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "17-crouch",
+      "picture": "frames/17-crouch.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 1053.4,
+          "y": 426.3,
+          "rx": 12,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 944.5,
+          "y": 691.2,
+          "rx": 145.2,
+          "ry": 109.1
+        },
+        "grabber.on-deck": {
+          "x": 973.6,
+          "y": 481.8,
+          "rx": 65,
+          "ry": 58.7
+        },
+        "bolt.2": {
+          "x": 1418.7,
+          "y": 423.7,
+          "rx": 12.1,
+          "ry": 12
+        },
+        "wood.brace.100": {
+          "x": 1245.5,
+          "y": 708.2,
+          "rx": 12,
+          "ry": 12.4
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "18-rise",
+      "picture": "frames/18-rise.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 1053.4,
+          "y": 426.3,
+          "rx": 12,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 944.5,
+          "y": 691.2,
+          "rx": 145.2,
+          "ry": 109.1
+        },
+        "grabber.on-deck": {
+          "x": 973.6,
+          "y": 481.8,
+          "rx": 65,
+          "ry": 58.7
+        },
+        "bolt.2": {
+          "x": 1418.7,
+          "y": 423.7,
+          "rx": 12.1,
+          "ry": 12
+        },
+        "wood.brace.100": {
+          "x": 1354.6,
+          "y": 600.5,
+          "rx": 12,
+          "ry": 12.2
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "19-swing",
+      "picture": "frames/19-swing.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 1053.4,
+          "y": 426.3,
+          "rx": 12,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 944.5,
+          "y": 691.2,
+          "rx": 145.2,
+          "ry": 109.1
+        },
+        "grabber.on-deck": {
+          "x": 973.6,
+          "y": 481.8,
+          "rx": 65,
+          "ry": 58.7
+        },
+        "bolt.2": {
+          "x": 1418.7,
+          "y": 423.7,
+          "rx": 12.1,
+          "ry": 12
+        },
+        "wood.brace.100": {
+          "x": 1403.4,
+          "y": 498.7,
+          "rx": 12.2,
+          "ry": 12
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "20-fit",
+      "picture": "frames/20-fit.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 1053.4,
+          "y": 426.3,
+          "rx": 12,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 944.5,
+          "y": 691.2,
+          "rx": 145.2,
+          "ry": 109.1
+        },
+        "grabber.on-deck": {
+          "x": 973.6,
+          "y": 481.8,
+          "rx": 65,
+          "ry": 58.7
+        },
+        "wood.brace.100": {
+          "x": 1417.3,
+          "y": 437.8,
+          "rx": 12.4,
+          "ry": 12
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "21-short-pickup",
+      "picture": "frames/21-short-pickup.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 990.6,
+          "y": 417.8,
+          "rx": 12.5,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 860,
+          "y": 747.3,
+          "rx": 187,
+          "ry": 136.4
+        },
+        "grabber.on-deck": {
+          "x": 894,
+          "y": 484.7,
+          "rx": 89.3,
+          "ry": 65.4
+        },
+        "bolt.2": {
+          "x": 1458,
+          "y": 421.6,
+          "rx": 13.7,
+          "ry": 12.7
+        },
+        "wood.brace.90": {
+          "x": 1223.1,
+          "y": 769.7,
+          "rx": 12,
+          "ry": 15.4
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "22-short-rise",
+      "picture": "frames/22-short-rise.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 990.6,
+          "y": 417.8,
+          "rx": 12.5,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 860,
+          "y": 747.3,
+          "rx": 187,
+          "ry": 136.4
+        },
+        "grabber.on-deck": {
+          "x": 894,
+          "y": 484.7,
+          "rx": 89.3,
+          "ry": 65.4
+        },
+        "bolt.2": {
+          "x": 1458,
+          "y": 421.6,
+          "rx": 13.7,
+          "ry": 12.7
+        },
+        "wood.brace.90": {
+          "x": 1366.4,
+          "y": 630.9,
+          "rx": 12,
+          "ry": 15.1
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "23-long",
+      "picture": "frames/23-long.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 990.6,
+          "y": 417.8,
+          "rx": 12.5,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 860,
+          "y": 747.3,
+          "rx": 187,
+          "ry": 136.4
+        },
+        "grabber.on-deck": {
+          "x": 894,
+          "y": 484.7,
+          "rx": 89.3,
+          "ry": 65.4
+        },
+        "bolt.2": {
+          "x": 1513.7,
+          "y": 422,
+          "rx": 14.1,
+          "ry": 12.8
+        },
+        "wood.brace.110": {
+          "x": 1250.6,
+          "y": 420.3,
+          "rx": 112.7,
+          "ry": 18.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "24-free-bolt",
+      "picture": "frames/24-free-bolt.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 674.5,
+          "y": 348.2,
+          "rx": 19.3,
+          "ry": 18
+        },
+        "bolt.2": {
+          "x": 1257.2,
+          "y": 348.2,
+          "rx": 19.5,
+          "ry": 18
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "25-hook-string",
+      "picture": "frames/25-hook-string.jpg",
+      "things": {
+        "hook.eye": {
+          "x": 668,
+          "y": 354,
+          "rx": 22.9,
+          "ry": 21.3
+        },
+        "bolt.2": {
+          "x": 1257.2,
+          "y": 348.2,
+          "rx": 19.5,
+          "ry": 18
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "26-pull-and-peg",
+      "picture": "frames/26-pull-and-peg.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 674.5,
+          "y": 348.2,
+          "rx": 19.3,
+          "ry": 18
+        },
+        "string.peg": {
+          "x": 1266.1,
+          "y": 355.9,
+          "rx": 24.1,
+          "ry": 22.3
+        },
+        "string.taut": {
+          "x": 966,
+          "y": 353.4,
+          "rx": 138.3,
+          "ry": 12
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "27-fasten",
+      "picture": "frames/27-fasten.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 674.7,
+          "y": 348,
+          "rx": 15.4,
+          "ry": 14.5
+        },
+        "bolt.2": {
+          "x": 1257.2,
+          "y": 348.2,
+          "rx": 19.5,
+          "ry": 18
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "28-past-post",
+      "picture": "frames/28-past-post.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 674.5,
+          "y": 348.2,
+          "rx": 19.3,
+          "ry": 18
+        },
+        "string.peg": {
+          "x": 1236.1,
+          "y": 355.9,
+          "rx": 23.7,
+          "ry": 22.3
+        },
+        "string.taut": {
+          "x": 951,
+          "y": 353.4,
+          "rx": 131.6,
+          "ry": 12
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "29-cloth",
+      "picture": "frames/29-cloth.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 674.5,
+          "y": 348.2,
+          "rx": 19.3,
+          "ry": 18
+        },
+        "cloth.tab": {
+          "x": 1289.8,
+          "y": 432.1,
+          "rx": 32.3,
+          "ry": 17.9
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "30-uncovered",
+      "picture": "frames/30-uncovered.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 674.5,
+          "y": 348.2,
+          "rx": 19.3,
+          "ry": 18
+        },
+        "string.peg": {
+          "x": 1296.1,
+          "y": 355.9,
+          "rx": 24.5,
+          "ry": 22.3
+        },
+        "string.taut": {
+          "x": 980.9,
+          "y": 353.4,
+          "rx": 145,
+          "ry": 12
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "31-recheck",
+      "picture": "frames/31-recheck.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 674.5,
+          "y": 348.2,
+          "rx": 19.3,
+          "ry": 18
+        },
+        "bolt.2": {
+          "x": 1257.2,
+          "y": 348.2,
+          "rx": 19.5,
+          "ry": 18
+        },
+        "string.taut": {
+          "x": 966,
+          "y": 312.9,
+          "rx": 139.8,
+          "ry": 12
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "32-first-rung",
+      "picture": "frames/32-first-rung.jpg",
+      "things": {
+        "climb.1.1": {
+          "x": 649.9,
+          "y": 625.1,
+          "rx": 19.6,
+          "ry": 23.6
+        },
+        "climb.1.2": {
+          "x": 1168.5,
+          "y": 631.2,
+          "rx": 16.8,
+          "ry": 23.8
+        },
+        "string.taut": {
+          "x": 906.5,
+          "y": 641.4,
+          "rx": 128.5,
+          "ry": 12.1
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "33-old-peg",
+      "picture": "frames/33-old-peg.jpg",
+      "things": {
+        "climb.1.fixed": {
+          "x": 908.2,
+          "y": 628.1,
+          "rx": 266.9,
+          "ry": 32.3
+        },
+        "climb.2.1": {
+          "x": 631,
+          "y": 454.4,
+          "rx": 20.9,
+          "ry": 22.5
+        },
+        "climb.2.2": {
+          "x": 1150.5,
+          "y": 459.1,
+          "rx": 17.3,
+          "ry": 22.7
+        },
+        "old.peg": {
+          "x": 859.2,
+          "y": 468.1,
+          "rx": 21.2,
+          "ry": 25.4
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "34-second-rung",
+      "picture": "frames/34-second-rung.jpg",
+      "things": {
+        "climb.1.fixed": {
+          "x": 908.2,
+          "y": 628.1,
+          "rx": 266.9,
+          "ry": 32.3
+        },
+        "climb.2.1": {
+          "x": 631,
+          "y": 454.4,
+          "rx": 20.9,
+          "ry": 22.5
+        },
+        "climb.2.2": {
+          "x": 1150.5,
+          "y": 459.1,
+          "rx": 17.3,
+          "ry": 22.7
+        },
+        "string.taut": {
+          "x": 887.5,
+          "y": 467.5,
+          "rx": 128.9,
+          "ry": 12
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "35-slack",
+      "picture": "frames/35-slack.jpg",
+      "things": {
+        "climb.1.fixed": {
+          "x": 908.2,
+          "y": 628.1,
+          "rx": 266.9,
+          "ry": 32.3
+        },
+        "climb.2.fixed": {
+          "x": 889.4,
+          "y": 456.6,
+          "rx": 267.6,
+          "ry": 33
+        },
+        "climb.3.1": {
+          "x": 609.5,
+          "y": 261.4,
+          "rx": 22.4,
+          "ry": 21
+        },
+        "climb.3.2": {
+          "x": 1130.3,
+          "y": 264.5,
+          "rx": 17.7,
+          "ry": 21.2
+        },
+        "slack.knot": {
+          "x": 868.7,
+          "y": 359.8,
+          "rx": 20.6,
+          "ry": 22.6
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "36-third-rung",
+      "picture": "frames/36-third-rung.jpg",
+      "things": {
+        "climb.1.fixed": {
+          "x": 908.2,
+          "y": 628.1,
+          "rx": 266.9,
+          "ry": 32.3
+        },
+        "climb.2.fixed": {
+          "x": 889.4,
+          "y": 456.6,
+          "rx": 267.6,
+          "ry": 33
+        },
+        "climb.3.1": {
+          "x": 609.5,
+          "y": 261.4,
+          "rx": 22.4,
+          "ry": 21
+        },
+        "climb.3.2": {
+          "x": 1130.3,
+          "y": 264.5,
+          "rx": 17.7,
+          "ry": 21.2
+        },
+        "string.taut": {
+          "x": 865.9,
+          "y": 270.4,
+          "rx": 129.4,
+          "ry": 12
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "37-catch",
+      "picture": "frames/37-catch.jpg",
+      "things": {
+        "climb.1.1": {
+          "x": 649.9,
+          "y": 625.1,
+          "rx": 19.6,
+          "ry": 23.6
+        },
+        "climb.1.2": {
+          "x": 1168.5,
+          "y": 631.2,
+          "rx": 16.8,
+          "ry": 23.8
+        },
+        "caught.short": {
+          "x": 894.2,
+          "y": 789.6,
+          "rx": 245.9,
+          "ry": 32.2
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "38-jam",
+      "picture": "frames/38-jam.jpg",
+      "things": {
+        "climb.1.1": {
+          "x": 649.9,
+          "y": 625.1,
+          "rx": 19.6,
+          "ry": 23.6
+        },
+        "climb.1.2": {
+          "x": 1168.5,
+          "y": 631.2,
+          "rx": 16.8,
+          "ry": 23.8
+        },
+        "jam.long": {
+          "x": 936.2,
+          "y": 678.5,
+          "rx": 126.2,
+          "ry": 28.8
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "39-repaired",
+      "picture": "frames/39-repaired.jpg",
+      "things": {
+        "climb.1.fixed": {
+          "x": 908.2,
+          "y": 628.1,
+          "rx": 266.9,
+          "ry": 32.3
+        },
+        "climb.2.fixed": {
+          "x": 889.4,
+          "y": 456.6,
+          "rx": 267.6,
+          "ry": 33
+        },
+        "climb.3.fixed": {
+          "x": 868.1,
+          "y": 262.8,
+          "rx": 268.5,
+          "ry": 33.7
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "40-practice",
+      "picture": "frames/40-practice.jpg",
+      "things": {
+        "practice.1.1": {
+          "x": 638.9,
+          "y": 526.2,
+          "rx": 20.3,
+          "ry": 23
+        },
+        "practice.1.2": {
+          "x": 1175.9,
+          "y": 531.7,
+          "rx": 17.4,
+          "ry": 23.2
+        },
+        "practice.2.1": {
+          "x": 609.5,
+          "y": 261.4,
+          "rx": 22.4,
+          "ry": 21
+        },
+        "practice.2.2": {
+          "x": 1294.6,
+          "y": 265.5,
+          "rx": 21.2,
+          "ry": 21.3
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "41-rope-over-lip",
+      "picture": "frames/41-rope-over-lip.jpg",
+      "things": {
+        "crawler.high": {
+          "x": 1047.1,
+          "y": 220.5,
+          "rx": 73.2,
+          "ry": 59
+        },
+        "sheave.0": {
+          "x": 1200.3,
+          "y": 149.7,
+          "rx": 27.1,
+          "ry": 23.4
+        },
+        "tie.knot": {
+          "x": 968.5,
+          "y": 663.8,
+          "rx": 17.8,
+          "ry": 20.1
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "42-full-hoist",
+      "picture": "frames/42-full-hoist.jpg",
+      "things": {
+        "cargo.cage.floor": {
+          "x": 951.4,
+          "y": 608.3,
+          "rx": 83.1,
+          "ry": 22.3
+        },
+        "cargo.cage.eye": {
+          "x": 950.4,
+          "y": 455.6,
+          "rx": 12,
+          "ry": 12
+        },
+        "hoist.crosshead": {
+          "x": 954.6,
+          "y": 103.9,
+          "rx": 101.2,
+          "ry": 21
+        },
+        "high.post.lip": {
+          "x": 1007.7,
+          "y": 689.1,
+          "rx": 20.1,
+          "ry": 12
+        },
+        "tie.knot": {
+          "x": 1012.2,
+          "y": 843.5,
+          "rx": 12,
+          "ry": 12
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "43-post-fit",
+      "picture": "frames/43-post-fit.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 990.6,
+          "y": 417.8,
+          "rx": 12.5,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 860,
+          "y": 747.3,
+          "rx": 187,
+          "ry": 136.4
+        },
+        "grabber.on-deck": {
+          "x": 894,
+          "y": 484.7,
+          "rx": 89.3,
+          "ry": 65.4
+        },
+        "wood.brace.95": {
+          "x": 1457.2,
+          "y": 441.4,
+          "rx": 12.5,
+          "ry": 14.2
+        }
+      },
+      "covers": {
+        "caption": {
+          "left": 192,
+          "top": 950,
+          "right": 1728,
+          "bottom": 1080
+        }
+      },
+      "safe": {
+        "left": 0.03,
+        "top": 0.04,
+        "right": 0.97,
+        "bottom": 0.88
+      }
+    },
+    {
+      "name": "44-cloth-fit",
+      "picture": "frames/44-cloth-fit.jpg",
+      "things": {
+        "bolt.1": {
+          "x": 1053.4,
+          "y": 426.3,
+          "rx": 12,
+          "ry": 12
+        },
+        "lift.shorter": {
+          "x": 944.5,
+          "y": 691.2,
+          "rx": 145.2,
+          "ry": 109.1
+        },
+        "grabber.on-deck": {
+          "x": 973.6,
+          "y": 481.8,
+          "rx": 65,
+          "ry": 58.7
+        },
+        "wood.brace.105": {
+          "x": 1435.1,
+          "y": 437.6,
+          "rx": 12.5,
+          "ry": 12
         }
       },
       "covers": {

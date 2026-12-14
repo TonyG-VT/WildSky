@@ -9,12 +9,258 @@
   {
    "frame": "02-lift-hold-before-swing",
    "picture": "frames/02-lift-hold-before-swing.jpg",
-   "things": 6,
+   "things": 5,
    "flags": []
   },
   {
    "frame": "03-grabber-swing-short-gap",
    "picture": "frames/03-grabber-swing-short-gap.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "04-raised-pair",
+   "picture": "frames/04-raised-pair.jpg",
+   "things": 4,
+   "flags": []
+  },
+  {
+   "frame": "05-align-starts",
+   "picture": "frames/05-align-starts.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "06-control-and-send",
+   "picture": "frames/06-control-and-send.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "07-lower-stop",
+   "picture": "frames/07-lower-stop.jpg",
+   "things": 1,
+   "flags": []
+  },
+  {
+   "frame": "08-upper-stop",
+   "picture": "frames/08-upper-stop.jpg",
+   "things": 1,
+   "flags": []
+  },
+  {
+   "frame": "09-withdraw",
+   "picture": "frames/09-withdraw.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "10-rack-example",
+   "picture": "frames/10-rack-example.jpg",
+   "things": 8,
+   "flags": []
+  },
+  {
+   "frame": "11-rack-climb-low",
+   "picture": "frames/11-rack-climb-low.jpg",
+   "things": 8,
+   "flags": []
+  },
+  {
+   "frame": "12-rack-climb-middle",
+   "picture": "frames/12-rack-climb-middle.jpg",
+   "things": 8,
+   "flags": []
+  },
+  {
+   "frame": "13-rack-climb-high",
+   "picture": "frames/13-rack-climb-high.jpg",
+   "things": 8,
+   "flags": []
+  },
+  {
+   "frame": "14-rack-post",
+   "picture": "frames/14-rack-post.jpg",
+   "things": 8,
+   "flags": []
+  },
+  {
+   "frame": "15-rack-cloth",
+   "picture": "frames/15-rack-cloth.jpg",
+   "things": 8,
+   "flags": []
+  },
+  {
+   "frame": "16-walk-to-end",
+   "picture": "frames/16-walk-to-end.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "17-crouch",
+   "picture": "frames/17-crouch.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "18-rise",
+   "picture": "frames/18-rise.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "19-swing",
+   "picture": "frames/19-swing.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "20-fit",
+   "picture": "frames/20-fit.jpg",
+   "things": 4,
+   "flags": []
+  },
+  {
+   "frame": "21-short-pickup",
+   "picture": "frames/21-short-pickup.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "22-short-rise",
+   "picture": "frames/22-short-rise.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "23-long",
+   "picture": "frames/23-long.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "24-free-bolt",
+   "picture": "frames/24-free-bolt.jpg",
+   "things": 2,
+   "flags": []
+  },
+  {
+   "frame": "25-hook-string",
+   "picture": "frames/25-hook-string.jpg",
+   "things": 2,
+   "flags": []
+  },
+  {
+   "frame": "26-pull-and-peg",
+   "picture": "frames/26-pull-and-peg.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "27-fasten",
+   "picture": "frames/27-fasten.jpg",
+   "things": 2,
+   "flags": []
+  },
+  {
+   "frame": "28-past-post",
+   "picture": "frames/28-past-post.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "29-cloth",
+   "picture": "frames/29-cloth.jpg",
+   "things": 2,
+   "flags": []
+  },
+  {
+   "frame": "30-uncovered",
+   "picture": "frames/30-uncovered.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "31-recheck",
+   "picture": "frames/31-recheck.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "32-first-rung",
+   "picture": "frames/32-first-rung.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "33-old-peg",
+   "picture": "frames/33-old-peg.jpg",
+   "things": 4,
+   "flags": []
+  },
+  {
+   "frame": "34-second-rung",
+   "picture": "frames/34-second-rung.jpg",
+   "things": 4,
+   "flags": []
+  },
+  {
+   "frame": "35-slack",
+   "picture": "frames/35-slack.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "36-third-rung",
+   "picture": "frames/36-third-rung.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "37-catch",
+   "picture": "frames/37-catch.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "38-jam",
+   "picture": "frames/38-jam.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "39-repaired",
+   "picture": "frames/39-repaired.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "40-practice",
+   "picture": "frames/40-practice.jpg",
+   "things": 4,
+   "flags": []
+  },
+  {
+   "frame": "41-rope-over-lip",
+   "picture": "frames/41-rope-over-lip.jpg",
+   "things": 3,
+   "flags": []
+  },
+  {
+   "frame": "42-full-hoist",
+   "picture": "frames/42-full-hoist.jpg",
+   "things": 5,
+   "flags": []
+  },
+  {
+   "frame": "43-post-fit",
+   "picture": "frames/43-post-fit.jpg",
+   "things": 4,
+   "flags": []
+  },
+  {
+   "frame": "44-cloth-fit",
+   "picture": "frames/44-cloth-fit.jpg",
    "things": 4,
    "flags": []
   }

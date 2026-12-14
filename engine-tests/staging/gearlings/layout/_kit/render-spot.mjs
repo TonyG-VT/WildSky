@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Renders one or more work-spot layouts in headless Chromium (PlayCanvas 2.24 WebGPU)
-// with zero local ports (Playwright context.route), generates clean 1920x1080 frames,
+// on a loopback server (Playwright blocks outside requests), generates clean 1920x1080 frames,
 // composites exact annotated top-down.jpg via sharp, writes asks.json & layout-check.json,
 // and runs work-spots/scripts/check_frame_layout.py on every rendered spot.
 //
@@ -14,11 +14,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
+import { measure } from './contacts.mjs';
+import { writeGuides } from './plans.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LAYOUT_ROOT = path.resolve(HERE, '..');
 const REPO = path.resolve(HERE, '..', '..', '..', '..', '..');
-const PORT = Number(process.env.SPOTS_PORT || 5582);
+const PORT = Number(process.env.SPOTS_PORT || 5606);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const BOY_GLB = '/Users/tony.guillaro/ai-runs/char-child/clothes-lessons/build/work/skin/17b-wear.glb';
 const BOY_LIB = '/Users/tony.guillaro/Code/nerdy-games/library/entries/char-child-outfit/files';
@@ -64,6 +66,7 @@ function safeFile(root, rel) {
 }
 
 function resolveRoute(urlPath) {
+    if (urlPath === '/03-mara-wood/open-gate.mjs') return {file: path.join(LAYOUT_ROOT,'03-mara-wood/open-gate.mjs')};
     if (urlPath.startsWith('/kit/')) return { file: safeFile(HERE, urlPath.slice(5)) };
     if (urlPath.startsWith('/engine/')) return { file: safeFile(path.join(REPO, 'node_modules/playcanvas/build'), urlPath.slice(8)) };
     if (urlPath.startsWith('/meshopt/')) return { file: safeFile(path.join(REPO, 'node_modules/meshoptimizer'), urlPath.slice(9)) };
@@ -296,12 +299,20 @@ async function renderSpot(stage, specPath) {
     const layoutFrames = [];
     const measurements = { spot: spec.folder, title: spec.title, device: stage.device, asks: {} };
     const askCamerasForTopDown = [];
+    const kit = await stage.page.evaluate(() => window.__layout.kit);
+    let missed = 0;
 
     for (const ask of spec.asks) {
+        const {reaches,active} = spec.fixed ? measure(ask, kit) : {};
+        const stand = active ? {...active.stand, pose: active.kind, side: active.side, contact: active.id} : ask.boy;
         const res = await stage.page.evaluate((a) => window.__layout.setupAsk(a), {
             worldPieces: ask.worldPieces ?? spec.worldPieces ?? [],
             mood: ask.mood ?? spec.mood ?? 'day',
-            boy: ask.boy,
+            fixed: spec.fixed,
+            gate: ask.gate,
+            boy: stand,
+            contact: active,
+            reaches,
             props: ask.props,
             gearlings: ask.gearlings,
             extras: ask.extras,
@@ -310,6 +321,10 @@ async function renderSpot(stage, specPath) {
             cameras: ask.cameras,
             targets: ask.targets,
         });
+        if (spec.fixed) {
+            res.reaches = reaches;
+            missed += reaches.filter(r => !r.pass).length;
+        }
         const pngBuf = await stage.page.screenshot({ type: 'png' });
         const frameRel = `frames/${ask.id}.jpg`;
         const frameAbs = path.join(outDir, frameRel);
@@ -331,8 +346,15 @@ async function renderSpot(stage, specPath) {
             caption: ask.caption,
             camera: ask.cameras ? { dual: ask.cameras } : ask.camera,
             safe: safeBox,
-            boy: ask.boy ? { pos: ask.boy.pos, yaw: ask.boy.yaw || 0, pose: ask.boy.pose || 'stand' } : null,
-            friends: (ask.gearlings || []).map((g) => ({ id: g.id || g.slug, slug: g.slug, pos: g.pos, yaw: g.yaw || 0, folded: !!g.folded })),
+            boy: stand ? {yaw:0, pose:'stand', ...stand} : null,
+            ...(spec.fixed ? {
+                gate: ask.gate,
+                targets: ask.targets.map(({stand, ...t}) => t),
+                props: ask.props || [],
+                extras: ask.extras || [],
+                worldPieces: ask.worldPieces ?? spec.worldPieces ?? [],
+            } : {}),
+            friends: spec.fixed ? ask.gearlings || [] : (ask.gearlings || []).map((g) => ({ id: g.id || g.slug, slug: g.slug, pos: g.pos, yaw: g.yaw || 0, folded: !!g.folded })),
             reaches: res.reaches,
             occlusions: res.occlusions,
         });
@@ -347,32 +369,34 @@ async function renderSpot(stage, specPath) {
         measurements.asks[ask.id] = res;
     }
 
-    // Top-down orthographic base render using the primary topDown ask scene
-    const tdAskId = spec.topDown.fromAsk || spec.asks[0].id;
-    const tdAsk = spec.asks.find((a) => a.id === tdAskId) || spec.asks[0];
-    const tdSetup = await stage.page.evaluate((a) => window.__layout.setupAsk(a), {
-        worldPieces: spec.topDown.worldPieces ?? tdAsk.worldPieces ?? spec.worldPieces ?? [],
-        mood: 'day',
-        boy: spec.topDown.boy !== undefined ? spec.topDown.boy : tdAsk.boy,
-        props: spec.topDown.props ?? tdAsk.props,
-        gearlings: spec.topDown.gearlings ?? tdAsk.gearlings,
-        extras: spec.topDown.extras ?? tdAsk.extras,
-        hideWorldNodes: spec.topDown.hideWorldNodes ?? [],
-        camera: tdAsk.camera || (tdAsk.cameras && tdAsk.cameras[0]),
-        targets: [],
-    });
-    const ortho = await stage.page.evaluate((td) => window.__layout.setOrthoTopDown(td), {
-        center: spec.topDown.center,
-        halfHeight: spec.topDown.halfHeight,
-        y: spec.topDown.y ?? (spec.topDown.center[1] + 24),
-        clipAboveY: spec.topDown.clipAboveY ?? null,
-    });
-    const tdPng = await stage.page.screenshot({ type: 'png' });
-    const svg = buildTopDownSvg(ortho, { ...spec.topDown, boyYaw: tdAsk.boy?.yaw ?? 0 }, spec.title, askCamerasForTopDown, tdSetup.boy);
-    await sharp(tdPng)
-        .composite([{ input: Buffer.from(svg), top: 0, left: 0 }])
-        .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
-        .toFile(path.join(outDir, 'top-down.jpg'));
+    if (!spec.fixed) {
+        // Top-down orthographic base render using the primary topDown ask scene
+        const tdAskId = spec.topDown.fromAsk || spec.asks[0].id;
+        const tdAsk = spec.asks.find((a) => a.id === tdAskId) || spec.asks[0];
+        const tdSetup = await stage.page.evaluate((a) => window.__layout.setupAsk(a), {
+            worldPieces: spec.topDown.worldPieces ?? tdAsk.worldPieces ?? spec.worldPieces ?? [],
+            mood: 'day',
+            boy: spec.topDown.boy !== undefined ? spec.topDown.boy : tdAsk.boy,
+            props: spec.topDown.props ?? tdAsk.props,
+            gearlings: spec.topDown.gearlings ?? tdAsk.gearlings,
+            extras: spec.topDown.extras ?? tdAsk.extras,
+            hideWorldNodes: spec.topDown.hideWorldNodes ?? [],
+            camera: tdAsk.camera || (tdAsk.cameras && tdAsk.cameras[0]),
+            targets: [],
+        });
+        const ortho = await stage.page.evaluate((td) => window.__layout.setOrthoTopDown(td), {
+            center: spec.topDown.center,
+            halfHeight: spec.topDown.halfHeight,
+            y: spec.topDown.y ?? (spec.topDown.center[1] + 24),
+            clipAboveY: spec.topDown.clipAboveY ?? null,
+        });
+        const tdPng = await stage.page.screenshot({ type: 'png' });
+        const svg = buildTopDownSvg(ortho, { ...spec.topDown, boyYaw: tdAsk.boy?.yaw ?? 0 }, spec.title, askCamerasForTopDown, tdSetup.boy);
+        await sharp(tdPng)
+            .composite([{ input: Buffer.from(svg), top: 0, left: 0 }])
+            .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
+            .toFile(path.join(outDir, 'top-down.jpg'));
+    }
 
     // Write asks.json, layout-check.json, measurements.json
     fs.writeFileSync(path.join(outDir, 'asks.json'), JSON.stringify({
@@ -380,9 +404,11 @@ async function renderSpot(stage, specPath) {
         title: spec.title,
         width: 1920,
         height: 1080,
+        ...(spec.fixed ? {kit, plan: {zones:spec.topDown?.zones, route:spec.topDown?.route}} : {}),
         asks: asksOut,
     }, null, 2) + '\n');
 
+    if (spec.fixed) await writeGuides(outDir);
     const checkPath = path.join(outDir, 'layout-check.json');
     fs.writeFileSync(checkPath, JSON.stringify({
         width: 1920,
@@ -390,7 +416,7 @@ async function renderSpot(stage, specPath) {
         frames: layoutFrames,
     }, null, 2) + '\n');
 
-    const spacingMode = spec.checkSpacing || 'all';
+    const spacingMode = spec.fixed ? 'all' : spec.checkSpacing || 'all';
     const pyArgs = ['-I', CHECK_LAYOUT_PY, checkPath, '--spacing', spacingMode, '--out', path.join(outDir, 'layout-check-report.json')];
     if (spec.checkCentre) pyArgs.push('--centre');
     const chk = spawnSync('/opt/homebrew/bin/python3', pyArgs, { encoding: 'utf8' });
@@ -399,12 +425,12 @@ async function renderSpot(stage, specPath) {
     console.log(JSON.stringify({
         spot: spec.folder,
         frames: asksOut.map((a) => a.frame),
-        checkExit: chk.status,
+        checkExit: chk.status, missed,
         checkOut: (chk.stdout + chk.stderr).trim().slice(0, 600),
         occlusions: occTotal,
         reaches: asksOut.map((a) => ({ ask: a.id, rows: a.reaches.map((r) => `${r.id}:${r.dist3d}m(${r.status})`) })),
     }, null, 2));
-    return { spot: spec.folder, checkExit: chk.status, occlusions: occTotal, measurements };
+    return { spot: spec.folder, checkExit: missed || chk.status, occlusions: occTotal, measurements };
 }
 
 async function main() {
@@ -424,6 +450,7 @@ async function main() {
         }
         const errs = await stage.page.evaluate(() => window.__layout.errors);
         if (errs.length || stage.consoleErrors.length || stage.outside.length || stage.missing.length) {
+            failures++;
             console.error('STAGE DIAGNOSTICS:', JSON.stringify({ errs, consoleErrors: stage.consoleErrors, outside: stage.outside, missing: stage.missing }, null, 2));
         }
         process.exitCode = failures ? 1 : 0;

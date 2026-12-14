@@ -1,78 +1,66 @@
-# 03 · Mara's Wood — Work-Spot Layout
+# 03 · Mara’s wood on the first visit
 
-**Base world:** `aw-haven-windmill-v2@32.0.0` (`dist/morning-assets/mill.glb` + `island.glb`).
-**Axes:** Game metres (`+X` east, `+Y` up, `+Z` south). Blender conversion: `(X, Y, Z) = (x, -z, y)`.
-**Elevations:** Hilltop scaffold foot `y = 12.00 m`; upper six-metre working landing `y = 18.00 m` (`x ∈ [-93.99, -89.90], z ∈ [-50.59, -45.31]`, south wooden railing at `z = -45.35`).
+Use game metres **(east, up, south)**. Blender uses (x, −z, y). The original mill and island in these views come from the installed dist/morning-assets build. The **44** frames are working positions, including alternatives. Build one rack, one cargo cage and one lift. The pictures isolate the current job. Never stack the alternative setups or use the order of filenames as the play order.
 
-## Files in this folder
+The spec is `../_kit/spots/03-mara-wood.mjs`. Each row in `reach-table.md` names the actual piece, working hand, stand, crouch, shoulder and world contact. A star means the hand is there in the still. Other rows of the same shot are successive approaches. The rings and labels in `top-down.jpg` come from the same `asks.json`. The projected boxes in layout-check.json locate the picks for the camera check. The contact solver uses the physical pieces, independent of those boxes.
 
-- `top-down.jpg` — Annotated straight-down orthographic plan (upper deck clipped at `y = 16.5 m` to reveal the lower wood rack, tractor basket tread, crawler high post, cargo cage proposal, and loading platform, with upper 18 m stands and cameras overlaid).
-- `frames/01-lower-rack-crawler-tractor.jpg` — Lower hilltop work area: crawler hooking the `2.36 m` high post lip, boy aligning his string at the 6-bar unlabelled wood rack beside the travel control lever, purple tractor on the straight basket tread, proposed `135 × 80 cm` cargo cage, and the kept loading platform (`2.00 m` stick + `2.40 m` wrong cut).
-- `frames/02-lift-hold-before-swing.jpg` — Upper 18 m landing (Picture 10): freezes **before the swing**. Boy presses single-stop `Raise` once. Shorter cream lift (`84 × 50 cm` deck at `59.73 cm`, double short X arms, support feet down, head facing away from joint) holds poppy-red grabber steady at bolt 1 (`103 cm`) gripping the `100 cm` brace.
-- `frames/03-grabber-swing-short-gap.jpg` — Upper 18 m landing (Picture 06): grabber on steady shorter lift holds bolt 1 while boy swings the free end of a `90 cm` brace across a `95 cm` span, revealing a real `5 cm` gap to bolt 2.
-- `asks.json`, `layout-check.json` (`check_frame_layout.py` exit 0, 0 flags across 3 frames).
+## How the work plays
 
-## Library check
+| Views | Use |
+|---|---|
+| 04 → 05 | Let the child choose between the raised short piece and the flat piece. Remove the stone and align the starts. The temporary comparison table occupies the rack bay before measuring stock. |
+| 01, 41, 42 | Crawler hooks the line over the post. The boy ties the return low. Tractor powers the straight tread. Follow the rope to the guides and the cage eye. |
+| 24 → 25 → 26 | Free the first bolt, hook the string, pull it taut and set the peg at the second bolt. The lift is clear of the measuring hands. |
+| 10–15 | Align at the west stop. Compare each length at the common start and the mark. Each of the six wood grips has its own foot position on every turn. |
+| 07, 06, 42, 08 | Load the actual piece. Step to the lever and Send. Save the choice before showing the result. The boy uses the ladders. Unload the same piece from the east side. |
+| 02 → 16 → 17 → 18 → 19 → 20 → 27 | Picture 10 stops at one Raise press. Walk south of the feet, crouch, take the hanging end, rise, finish and fasten. Keep the claw fixed. |
+| 32–39 | Three ascending solo gaps. Pull out the old peg, take up the slack and leave prior rungs fixed. Show the net catch or jam on misses. |
+| 28, 21 → 22 → 03 → 09, 43 | Measure past the high post. Picture 06 shows the 90 on 95 miss. Withdraw the hand to see the same gap, then show the correct fit on the retry. |
+| 29 → 30, 23, 44 | Lift the cloth and measure again. Show the overhang or the correct fit at the exposed bolt. |
+| 31, 40 | Recheck alongside fixed wood. Two spare practice joints use the climbing bay in a separate setup. They add no rotor braces. |
 
-- `aw-haven-windmill-v2@32.0.0` (`passed` in `mill.glb`): supplies scaffold, ladders, hilltop, and 18 m landing.
-- `aw-gearling-tractor@1.0.0` (`passed`, `0.41 × 0.31 × 0.666 m`), `aw-gearling-grabber@1.0.0` (`passed`, `0.367 × 0.578 × 0.636 m`, grip `0.4327 m` up and `0.2189 m` ahead).
-- Crawler (`lane/gearling-crawler@3d323b2`, unpassed, `0.391 × 0.304 × 0.511 m`) shown with stand-in brass lip hook (hook lane proves the real hook).
-- Shorter lift is clean stand-in geometry at the check's target centimetres (`84 × 50 cm` extended deck at `59.73 cm`, double short stacked X arms, four support feet down, head facing `-X` away from the joint). **Never** substitute `lane/gearling-crane@198eed2` (tall single X).
-- `aw-mara-measuring-stick@1.0.0` (`untried`) is the old sliding-collar stave — **not used**.
+### Stock at the common stop
 
-## Pieces and stand-in sizes
+Set the six ledges from bottom to top, pitch 0.107 m. Every bar starts at x −97.940, z −49.700. The first centre is y 12.575. String height is 13.236. Below are build dimensions in centimetres. Keep the wood and controls unnumbered in the scene.
 
-| Piece | Game position `(x, y, z)` | Blender `(X, Y, Z)` | Dimensions (cm) | Notes |
-|---|---|---|---|---|
-| Wood rack (6 unlabelled bars) | `(-95.55, 12.34, -48.00)` | `(-95.55, +48.00, 12.34)` | `72 × 68 × 138` table; bars `90..115` by `5` | Common north alignment stop at `z = -48.66`; boy's own `100 cm` string beside rack; no numerals |
-| High post & brass lip | `(-94.15, 13.18, -46.85)`, lip `y = 14.36` | `(-94.15, +46.85, 13.18)` | `18 × 236 × 18`, lip `24 × 6 × 24` | `2.36 m` above ground — unreachable by boy; crawler climbs & hooks lip for basket rope |
-| Tractor basket tread | `(-94.15, 12.09, -49.15)` | `(-94.15, +49.15, 12.09)` | `110 × 18 × 58` straight tread | Tractor drives straight tread; boy's travel lever at `(-94.80, 12.94, -48.72)` |
-| **Cargo cage (PROPOSAL)** | `(-94.15, 12.05, -45.75)` | `(-94.15, +45.75, 12.05)` | **Clear floor `135 × 80`** (outer `143 × 88 × 116`) | **Not a passed size** — proposal only; open ends fit `125 cm` distractor or folded crew; sweep must be proved against ladder, posts, sail, and 18 m deck before widening; **does NOT replace loading platform** |
-| **Loading platform (KEPT)** | `(-96.95, 12.25, -46.80)` | `(-96.95, +46.80, 12.25)` | `110 × 50 × 275` | Still holds bare `2.00 m` stick and `2.40 m` wrong cut (used next morning & week later) |
-| Upper sail joint & bolts 1–2 | Bolt 1 `(-91.65, 19.03, -48.60)`; Bolt 2 `(-90.65/-90.70, 19.03, -48.60)` | `Y +48.60, Z 19.03` | Bolts `103 cm` above `y = 18` deck; `100 cm` (Pic 10) or `95 cm` (Pic 06) span | Placed at `z = -48.60` so upper cameras stay inside the 18 m landing north of the south rail (`z = -45.35`) |
-| Shorter lift stand-in | `(-92.22, 18.00, -48.60)`, `yaw -90°` | `(-92.22, +48.60, 18.00)` | Extended deck `84 × 50` at `59.73 cm` (`y = 18.5973`) | Double short X arms, 4 feet down, head facing `-X` away from joint; `Raise` post at `(-93.15, 18.90, -48.60)`; no height dial or glow |
-| Grabber on deck | `(-91.96, 18.5973, -48.60)`, `yaw +90°` | `(-91.96, +48.60, 18.5973)` | `63.6 × 36.7 × 57.8` | Centred on `84 × 50 cm` deck (`10.2 cm` end / `6.65 cm` side margin); claw grips bolt 1 at `y = 19.03 m` (`59.73 + 43.27 = 103.00 cm`) |
+| View | Gap | Bottom to top |
+|---|---:|---|
+| 10 | 100 | 90, 115, 95, 110, 100, 105 |
+| 11 | 90 | 100, 85, 105, 90, 110, 95 |
+| 12 | 85 | 75, 90, 65, 85, 80, 70 |
+| 13 | 80 | 95, 80, 90, 75, 85, 70 |
+| 14 | 95 | 105, 90, 100, 115, 95, 110 |
+| 15 | 105 | 85, 110, 90, 100, 105, 95 |
 
-## Boy stands, reaches, and division of work
+## World work before walking
 
-### What the boy can touch
-- **Lower wood rack (`(-95.25, 12.72, -48.30)`)**: `0.247 m` from right shoulder (`fits (arm)`); boy aligns his own string against the common stop, measures, picks unlabelled wood, and operates the basket travel lever (`(-94.80, 12.94, -48.72)`, `0.444 m` -> 1 short step north puts it inside easy grip `0.30 m`).
-- **Upper `Raise` control (`(-93.15, 18.90, -48.60)`)**: `0.308 m` from right shoulder (`fits (arm)`); single press raises lift to its one fixed bolt-1 stop (no credit for pressing `Raise`).
-- **Upper brace free end & bolt 2 (`(-90.75, 19.00, -48.58)` / `(-90.70, 19.03, -48.60)`)**: `0.347 m` grip (`fits (lean)`) and `0.325 m` tap (`fits (arm)`) from boy standing at `(-90.42, 18.00, -48.42)`. Boy swings the free end himself to test reach across the `95 cm` (or `100 cm`) gap.
+- Level the stilted apron over the west slope to y 12.10. Its edges are x −98.30 to −94.32 and z −50.30 to −44.90. Keep the independent, bare 1.10 × 2.75 platform at (−96.95, 12.35, −46.80). Offer a low step or ramp to the hill at the southeast exit. The cutting lesson and empty-cage ride are for the week-later visit.
+- From the control walk south through x −96.02, between the platform and tie post. Head southeast to (−95.20, 12.10, −45.05), out at z −44.90 and across to the first ladder (−92.09, 12.019, −44.77). Continue via (−91.85, 15.025, −45.88) and (−92.66, 15.018, −46.68). Dismount at (−92.60, 18.005, −47.03). Take one more step to z −47.13 before turning.
+- Use the shared 04 landing. The six metres along z −48 include the loft entry to x −87.85. Work on the inner scaffold from x −93.85 to −89.98 and z −50.53 to −45.47. Keep the hatch clear at x −92.96 to −92.24 and z −46.77 to −45.91. Clear the loose timber stack at x −93.50 to −90.60 and z −49.57 to −48.78 and the crate near (−90.60, 18.20, −46.10), including collision shapes. The climbing and sail fixtures use the north bay in turn. Clear the lift and temporary fixtures before deploying 04’s spare rail at z −47.80.
+- **Make a gate in the west guard.** Replace the rails spanning z −49.78 to −48.46. Frame 08 opens exactly the box from (−94.25, 18.012, −49.78) to (−93.67, 19.30, −48.46) on temporary mill materials. Cap the ends with jambs at x −93.92, y 18.54, z −49.84 and −48.40. Keep the floor and uprights. Add the matching opening to the guard collision in the world. Lift this panel clear only with the cage at the upper stop. Close before departure. The view uses `open-gate.mjs` and leaves the original GLB and collision files untouched.
+- Bridge to the landing with a fixed threshold at (−94.05, 17.945, −49.12), size 0.74 × 0.11 × 1.32. This leaves 0.020 to the moving floor. The boy stands at x −94.187 on the threshold with 0.233 to its west edge and room for his 0.56 width. Unload before setting out the lift or frame. Reopen the path for the next load.
 
-### What only the friends can do
-- **Crawler**: Climbs the high post (`2.36 m` up, `2.184 m` from boy's shoulder) and hooks the lip to route the hoist rope. Boy hooks his own measuring string on the bolts.
-- **Tractor**: Powers the straight basket tread at `(-94.15, 12.19, -49.15)` while the boy controls travel and Send.
-- **Shorter lift + grabber**: Lift raises grabber to `59.73 cm` and locks its support feet; grabber holds the near end of any chosen brace steady at bolt 1 (`103 cm`), freeing both of the boy's hands to swing the far end.
+## Cargo clearance
 
-### Measured shoulder reach table (from `asks.json`)
+Centre the run at x −94.88, z −49.12. Floor surface runs from 12.31 to 18.00. Outer floor 0.88 × 1.43. Inner post faces leave **0.80 × 1.35 clear**. A 1.25 distractor leaves 0.05 each end. Align the wood north–south, cross-load from the west, keep it secure in travel, then slide the same wood 0.63 east within the floor at the upper stop. That shift is a proposed unloading guide. Neither a measuring cue nor an automatic choice is needed.
 
-| Ask | Target | Owner | Shoulder | Point `(x, y, z)` | 3D dist | Horiz dist | Kind | Result |
-|---|---|---|---|---|---:|---:|---|---|
-| `01-lower-rack-crawler-tractor` | Crawler on high post (`2.36 m` up) | **Crawler only** | L | `(-94.15, 14.36, -46.85)` | `2.184 m` | `1.581 m` | tap | Out of boy reach (friend-only climb) |
-| `01-lower-rack-crawler-tractor` | Wood rack & alignment stop | Boy | R | `(-95.25, 12.72, -48.30)` | `0.247 m` | `0.208 m` | grip | **fits (arm)** |
-| `01-lower-rack-crawler-tractor` | Basket travel control lever | Boy | R | `(-94.80, 12.94, -48.72)` | `0.444 m` | `0.435 m` | grip | Half-step north (`0.04 m` past `0.44 m` lean bar) |
-| `02-lift-hold-before-swing` | Single-stop `Raise` button | Boy | R | `(-93.15, 18.90, -48.60)` | `0.308 m` | `0.305 m` | tap | **fits (arm)** |
-| `03-grabber-swing-short-gap` | `90 cm` brace free end | Boy | R | `(-90.75, 19.00, -48.58)` | `0.347 m` | `0.315 m` | grip | **fits (lean)** |
-| `03-grabber-swing-short-gap` | Second bolt (`95 cm` span) | Boy | R | `(-90.70, 19.03, -48.60)` | `0.325 m` | `0.272 m` | tap | **fits (arm)** |
+The low cleat is at (−95.67, 12.94, −48.145). Lead the return over the lip at (−95.53, 14.46, −48.21), up the south guide, over the beam and down to the eye. The views block out the continuous rope path with a variable last drop. The tread drive and rope take-up are mechanical work for the build. The guide shoes touch the guides. The cage travels straight up 5.69 m outside every timber. The east edge x −94.44 clears the westmost mill mesh by 0.149747 m and the eye clears the beam by 0.4525 m at full travel.
 
-## Task cameras (1920 × 1080, bottom 12% caption reserve)
+## Holding and swinging
 
-| Ask | Eye `(x, y, z)` | Aim `(x, y, z)` | vFOV | Safe box | Why this angle |
-|---|---|---|---:|---|---|
-| `01-lower-rack-crawler-tractor` | `(-96.35, 17.05, -40.25)` | `(-95.45, 12.85, -47.35)` | `45°` | `3%..97% × 4%..88%` | Frames loading platform, 6-bar wood rack, boy with string, tractor tread, crawler on high post, and cargo cage proposal together |
-| `02-lift-hold-before-swing` | `(-92.35, 19.15, -45.70)` | `(-92.00, 18.72, -48.60)` | `46°` | `3%..97% × 4%..88%` | **Inside** the 18 m landing north of the south rail (`z = -45.35`); unobstructed side profile of boy pressing Raise, shorter lift feet/double-X/head-away, grabber at bolt 1, and unswung `100 cm` brace |
-| `03-grabber-swing-short-gap` | `(-91.20, 19.15, -45.95)` | `(-91.40, 18.80, -48.60)` | `45°` | `3%..97% × 4%..88%` | Inside landing; cleanly frames bolt 1 grip, `90 cm` brace, the visible `5 cm` short gap before bolt 2, and the boy swinging the far end |
+Use the passed grabber at +90°, clip `grip` at 1.18 seconds. Its loaded grip is 0.219965 ahead and 0.432601 up. Root (−91.869965, 18.5973, −48.60) puts it within 0.00010 m of bolt 1 at (−91.65, 19.03, −48.60). The shorter double-X stand-in faces −90°. Its origin is x −91.94857218 and the deck centre is 0.060 east. All four pads bear on y 18. The actual skinned footprint in the grip pose leaves 0.12244 m at each end and 0.06642 m on each side of the 0.84 × 0.50 deck. Tyres and jaws meet the deck and wood within 0.00011 m. These are static geometry checks. The lift build owns folding, the drive, loading and stability under motion.
 
-## For the world lead
+Brace section is 0.077 high × 0.0418 deep. The swing pivots on the pin. The actual local +X end hangs 0.210848 m above the floor for 100 cm at −55°. Grip the centre of that end, then finish at its lower edge. This keeps the palm below the sightline. In 03 the end plane x −90.75 falls 0.050 short of bolt 2 at −90.70. In 09 the hand is withdrawn. A fitted pin and end are one coincident screen target. At 20 the wood meets bolt 2 at x −90.65. For the post and cloth fits use x −90.70 and −90.60. The net is below the arc. The board underside clears the lift deck edge by at least 0.106 m.
 
-- Build the lower hilltop wood rack (`6` unlabelled bars per turn, `5 cm` steps, common stop), the `2.36 m` high post with real lip for crawler hook, and the straight tractor basket tread (`110 × 58 cm`) with child travel lever.
-- **Cargo cage is a proposal (`135 × 80 cm` clear floor, not yet passed):** prove full sweep clearance against ladder, scaffold posts, pinned sail, and 18 m deck before widening anything. Keep the separate **loading platform** (`110 × 275 cm`) alongside — it must hold the `2.00 m` stick and a `2.40 m` wrong cut.
-- On the 18 m landing, place the pinned sail joint at `z = -48.60`, bolt height `103 cm` (`y = 19.03 m`), with clear level deck for the shorter lift (`84 × 50 cm` deck at `59.73 cm`) and unobstructed camera room north of the south rail (`z = -45.35`).
-- **Keep out:** no tall single-X crane, no crane cable, no height dial/glow, no numerals on the wood, no grip on air, no auto-aligning string hook.
+## Recheck from the checkout root
 
-## For the staging lane
+```sh
+L=engine-tests/staging/gearlings/layout
+SPOTS_PORT=5607 node "$L/_kit/render-spot.mjs" "$L/_kit/spots/03-mara-wood.mjs"
+node "$L/03-mara-wood/verify-wood.mjs"
+python3 -I ~/.claude/skills/work-spots/scripts/check_frame_layout.py "$L/03-mara-wood/layout-check.json"
+```
 
-- Save wood choice on `Send`. Reveal fit only after wood is chosen. A grip fault keeps the same wood and never scores as wrong length; pressing `Raise` earns no math credit.
-- Keep Picture 10 frozen before the swing; keep the `5 cm` gap visually real on Picture 06 (`90 cm` wood across `95 cm` span).
-- Keep upper cameras strictly north of `z = -45.50` inside the 18 m landing rail.
+`verify-wood.mjs` reconstructs all reaches, verifies the rack pieces, sweeps the cage against the mill and fixed additions, samples the skinned grabber at the photographed time, builds the lift feet and checks 100 intervals per swing segment. The owner frames are 1920 × 1080, with a simple faceless stand-in. The checker runs all pairs and reserves the caption strip.
+
+Sources include PLAN §§1–2, FOR-THE-OWNER lines 14, 23, 114–117 and 198–201, CHECK-FINAL lines 288–292 and 382–383, Pictures 10 and 06, windmill v6 walking data and the lift lane’s grip fit. The tractor and grabber are version 1.0.0. The crawler uses the available rig at 3d323b2 with a brass hook stand-in. The hooked line, gate and lift are layout geometry.

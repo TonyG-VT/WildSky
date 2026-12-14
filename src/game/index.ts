@@ -12,6 +12,6 @@ export async function mountGame(shell: Shell): Promise<void> {
     const view = makeShellView(shell, sky);
     shell.places.add({ id: STAND_IN_PLACE, enter: view.enter, leave: view.leave });
     shell.firstPlace(STAND_IN_PLACE);
-    registerMornings(shell, sky, view);
-    await mountStoryRun(shell, sky);
+    const island = registerMornings(shell, sky, view);
+    await mountStoryRun(shell, sky, island);
 }

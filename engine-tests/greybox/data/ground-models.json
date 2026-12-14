@@ -1,0 +1,32 @@
+{
+    "library/aw-haven-island-v25/island-v40-low.glb": {
+        "path": "art/3d/greybox/ground/aw-haven-island-v25/island-v40-low.glb",
+        "bytes": 161755772,
+        "sha256": "553a45e5f07f5e15367b43143fa947b604b3a1609b5a20f7059e79b2d5037563"
+    },
+    "library/aw-haven-island-v25/island-v40.glb": {
+        "path": "art/3d/greybox/ground/aw-haven-island-v25/island-v40.glb",
+        "bytes": 227069440,
+        "sha256": "628f21cf1689e705d905a6ab0b7ff6d2e6431f4dedbdf5f8fb51002f0ddf3d6c"
+    },
+    "library/aw-haven-water-v10/water-v10-low.glb": {
+        "path": "art/3d/greybox/ground/aw-haven-water-v10/water-v10-low.glb",
+        "bytes": 4339388,
+        "sha256": "28859fe96932ac01074df95d36476af0bfc35848c2bc9d67fabb8886a9d38379"
+    },
+    "library/aw-haven-water-v10/water-v10.glb": {
+        "path": "art/3d/greybox/ground/aw-haven-water-v10/water-v10.glb",
+        "bytes": 8753248,
+        "sha256": "2ca11e9c2600942cf40d39be95773a82b84645a84c03f560b803b67104e74f43"
+    },
+    "library/aw-haven-way-in/way-in-high.glb": {
+        "path": "art/3d/greybox/ground/aw-haven-way-in/way-in-high.glb",
+        "bytes": 91454356,
+        "sha256": "a5db0197f71b9a3f145c9f64fe2bf776cdd85f2e62fc13fbe4b6d645e01c9515"
+    },
+    "library/aw-haven-way-in/way-in-low.glb": {
+        "path": "art/3d/greybox/ground/aw-haven-way-in/way-in-low.glb",
+        "bytes": 71709328,
+        "sha256": "515b373c936ddf26d9d17531e0866e90319f6922bf2f3edc9917df3ea2d30761"
+    }
+}

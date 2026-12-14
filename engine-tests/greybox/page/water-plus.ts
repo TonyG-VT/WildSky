@@ -34,11 +34,25 @@ uniform aw_waterWhite2: vec4f;
 uniform aw_waterWhite3: vec4f;
 uniform aw_waterWhite4: vec4f;
 uniform aw_waterWhite5: vec4f;
+uniform aw_waterWhiteV13: array<vec4f, 2>;     // (v13) a white piece's own numbers, for up to two places: x the drifted foam combed into threads along the current (0..1), y the drifted foam dimmer by this share, z the lace's edges softer by this much more, w (stage 03's note 2) the churn's gaps open this much less (0 = as it was)
+uniform aw_waterWhiteV13M: array<vec4f, 2>;    // (v13, stage 06's note 1) more of them: x the open gaps' edges blend over this many times more (0 = as it was), y the least white under the fringe's holes (0 = none: dark water shows through them), z how far each gap closes toward the straight line that cut it off (stage 03's note 2; 0 = as it was), w the gaps' round rim blends over at least this many pixels' reach (0 = as it was: two)
+uniform aw_waterWhiteV13At: array<vec4f, 2>;   // (v13) where each applies: x, z, radius in metres (0: the whole piece), w 1 when used
+uniform aw_waterWhiteV12: vec4f;     // (v12) the churn: x its speed downstream (m/s), y how white the lace's holes stay where the cover is thick (0 open to the water), z the lace's edges softer by this much
 uniform aw_waterImpact: vec4f;
 uniform aw_waterGap: vec3f;
 var<private> awWhiteDone: bool = false;
 var<private> awWhiteVal: vec4f = vec4f(0.0);
 var<private> awGapShade: f32 = 1.0;
+// Value noise with its slope (x: the value, yz: the slope), on the smoother fifth-order blend,
+// so light across it shows no creases along the grid.
+fn awWSlope(p: vec2f) -> vec3f {
+    let i = floor(p); let f = p - i;
+    let u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = awWHash(i); let b = awWHash(i + vec2f(1.0, 0.0)); let c = awWHash(i + vec2f(0.0, 1.0)); let d = awWHash(i + vec2f(1.0, 1.0));
+    let k1 = b - a; let k2 = c - a; let k4 = a - b - c + d;
+    return vec3f(a + k1 * u.x + k2 * u.y + k4 * u.x * u.y, du.x * (k1 + k4 * u.y), du.y * (k2 + k4 * u.x));
+}
 // a cell noise in the water's frame: the nearest two points (d1, d2) and the way to the nearest; each point wanders on its
 // own beat (wob), so the cells swell, shrink and change shape
 fn awWCells(q: vec2f, t: f32, wob: f32) -> vec4f {
@@ -79,6 +93,7 @@ struct AwBoils {
     mid: vec2f,
     v2: vec2f,
     v3: vec2f,
+    edge: f32,      // (v13, stage 03's note 2) how far, in cells, to the line where a fourth boil comes as near as the third (there the meeting point and its key jump to another's)
 }
 fn awWBoils(q: vec2f, t: f32, wob: f32) -> AwBoils {
     let i0 = floor(q);
@@ -86,6 +101,7 @@ fn awWBoils(q: vec2f, t: f32, wob: f32) -> AwBoils {
     var d1 = 8.0;
     var d2 = 8.0;
     var d3 = 8.0;
+    var d4 = 8.0;
     var v1 = vec2f(0.0);
     var v2 = vec2f(0.0);
     var v3 = vec2f(0.0);
@@ -102,6 +118,7 @@ fn awWBoils(q: vec2f, t: f32, wob: f32) -> AwBoils {
             let dv = o + vec2f(0.5) + (vec2f(h1, h2) - 0.5) * 0.38 + w - f0;
             let dd = dot(dv, dv);
             if (dd < d1) {
+                d4 = d3;
                 d3 = d2;
                 c3 = c2;
                 v3 = v2;
@@ -112,6 +129,7 @@ fn awWBoils(q: vec2f, t: f32, wob: f32) -> AwBoils {
                 c1 = c;
                 v1 = dv;
             } else if (dd < d2) {
+                d4 = d3;
                 d3 = d2;
                 c3 = c2;
                 v3 = v2;
@@ -119,18 +137,25 @@ fn awWBoils(q: vec2f, t: f32, wob: f32) -> AwBoils {
                 c2 = c;
                 v2 = dv;
             } else if (dd < d3) {
+                d4 = d3;
                 d3 = dd;
                 c3 = c;
                 v3 = dv;
+            } else if (dd < d4) {
+                d4 = dd;
             }
         }
     }
+    // (v13, stage 03's note 2) the fourth nearest point's distance less the third's. A point outside the nine cells searched
+    // is at least bord away (points stay 0.01 inside their cells), so it counts as a fourth at that distance: the nine
+    // cells' own edges, where another point can come into the search, are then no jump either
+    let bord = 1.01 + min(min(f0.x, 1.0 - f0.x), min(f0.y, 1.0 - f0.y));
     let dn = 2.0 * (v1.x * (v2.y - v3.y) + v2.x * (v3.y - v1.y) + v3.x * (v1.y - v2.y));
     var mid = vec2f(8.0);
     if (abs(dn) > 1e-5) {
         mid = vec2f(d1 * (v2.y - v3.y) + d2 * (v3.y - v1.y) + d3 * (v1.y - v2.y), d1 * (v3.x - v2.x) + d2 * (v1.x - v3.x) + d3 * (v2.x - v1.x)) / dn;
     }
-    return AwBoils(sqrt(d1), sqrt(d3), v1, awWHash(c1 + c2 + c3 + vec2f(0.37, 0.71)), mid, v2, v3);
+    return AwBoils(sqrt(d1), sqrt(d3), v1, awWHash(c1 + c2 + c3 + vec2f(0.37, 0.71)), mid, v2, v3, min(sqrt(d4), bord) - sqrt(d3));
 }
 // (v8f8) how far one pixel reaches on the water across an edge whose normal is n (in the water's frame): fp across the
 // eye's line, fp / dy along it (dy the sine of the eye's angle down to the water, vh the eye's way along the water)
@@ -152,10 +177,26 @@ fn awWhiteCalc(p: vec3f) -> vec4f {
     let fl = normalize(uniform.aw_waterFlow.xy + vec2f(1e-5, 0.0));
     let side = vec2f(-fl.y, fl.x);
     let churn = vVertexColor.b < 0.5;
-    // the churn boils in place and creeps; the drifted foam travels with the water
-    let adv = select(t * uniform.aw_waterFlow.z * 0.35, t * 0.06, churn);
-    let q = vec2f(dot(p.xz, fl) - adv, dot(p.xz, side));
-    let R = vVertexColor.r;
+    var v13w = vec4f(0.0);      // (v13) this place's own numbers (the side file's white_v13)
+    var v13m = vec4f(0.0);
+    var film = 0.0;      // (v13) the least white under the lace's holes here (v13m.y)
+    for (var i = 0; i < 2; i++) {
+        let at = uniform.aw_waterWhiteV13At[i];
+        let here = at.w * select(1.0 - smoothstep(0.75 * at.z, at.z, distance(p.xz, at.xy)), 1.0, at.z <= 0.0);
+        v13w = v13w + uniform.aw_waterWhiteV13[i] * here;
+        v13m = v13m + uniform.aw_waterWhiteV13M[i] * here;
+    }
+    // (v12) the churn runs off downstream from where the water lands (v8-v11: it boiled in place and crept, and the eye saw
+    // lace fading in and out on the spot); the drifted foam rides the water at nearly its speed, drawn out along it into streaks
+    let adv = select(t * uniform.aw_waterFlow.z * 0.8, t * uniform.aw_waterWhiteV12.x, churn);
+    let q0 = vec2f(dot(p.xz, fl) - adv, dot(p.xz, side));
+    let q = select(q0 * vec2f(0.45, 1.0), q0, churn);
+    // (v12) surges spread outward from the line where the water lands (the churn's alpha falls with the distance from it):
+    // narrow bands, broken along their length, travelling out at about 0.9 m a second, and faint: stronger ones made the
+    // whole pool beside a fall's foot brighten and dim together (it read as a pulse)
+    let dOut = sqrt(max(1.0 - vVertexColor.a, 0.0) / 0.72);
+    let surge = select(0.5, awWNoise(vec2f(dOut * 4.0 - t * 3.5, 5.0 * awWNoise(p.xz * 0.7 + vec2f(3.1, 8.7)))), churn);
+    let R = clamp(vVertexColor.r + (surge - 0.5) * 0.15 * smoothstep(0.05, 0.4, dOut), 0.0, 1.0);
     let fp = distance(uniform.view_position, p) * 0.0012;
     // (v8f7) a pixel's reach on the water, longer where the eye looks across it at a low angle (the geometric mean of
     // its two sides there)
@@ -173,7 +214,7 @@ fn awWhiteCalc(p: vec3f) -> vec4f {
         let Cl = uniform.aw_waterWhite.w;
         // (v8f8) the cells bent (aw_waterWhite5.x) and their holes rounded (aw_waterWhite4.z: 0 the seams' own polygons,
         // 1 round holes about the cells' middles), so the holes are not straight-sided polygons (the v8f8 judge)
-        let wl = awWCells(awWWarp(q / Cl, uniform.aw_waterWhite5.x), t * 1.1, 1.0);
+        let wl = awWCells(awWWarp(q / Cl, uniform.aw_waterWhite5.x), t * 0.8, 1.0);
         let e = mix(clamp((wl.y - wl.x) / 0.55, 0.0, 1.0), clamp(1.0 - wl.x / 0.62, 0.0, 1.0), uniform.aw_waterWhite4.z);
         let n = awWNoise(q / (Cl * 2.7) + vec2f(7.3, 1.9));
         let blur = smoothstep(0.08, 0.3, mix(fp, fpe, uniform.aw_waterWhite3.z) / Cl);      // (v8f7) aw_waterWhite3.z: how far the low angle's longer pixel melts the lace
@@ -185,7 +226,11 @@ fn awWhiteCalc(p: vec3f) -> vec4f {
         // (v8f7) each strand fades outward over about aw_waterWhite3.x pixels (L climbs 2.5 per cell across a seam's
         // side), so from the eye a patch's edge thins to grey-white instead of a hard cut (the v8f5 judge's chips)
         let bo = min(bw + uniform.aw_waterWhite3.x * 2.545 * fpe / Cl, 0.6);
-        cov = smoothstep(cut - bo, cut + bw, L);
+        // (v12) the lace's edges a little softer, and its holes stay partly white where the cover is thick (thin foam over
+        // aerated water, not holes cut through to the dark pool): running close to the eye, hard white-on-navy holes flashed
+        // (v13) v13m.y: a thin film of white under the fringe's holes, so they are no longer dots of dark water with hard rims; it thins to nothing at the white's outer edge
+        film = v13m.y * smoothstep(0.03, 0.3, R);
+        cov = max(smoothstep(cut - bo, cut + bw + uniform.aw_waterWhiteV12.z + v13w.z, L), max(uniform.aw_waterWhiteV12.y * smoothstep(0.3, 0.8, R), film));
     }
     var m = 1.0;
     var gap = 0.0;
@@ -245,13 +290,25 @@ fn awWhiteCalc(p: vec3f) -> vec4f {
         // (v8f8) the band and the melt follow a pixel's reach across the rim, longer along the eye's line (the judge's
         // stepped top edges)
         let fr = awWFoot(wb.mid / max(length(wb.mid), 1e-4), fp, dy, vh);
-        let lw = max(0.07, 2.0 * fr) / Cb;
-        let ch = smoothstep(-0.5 * lw, 0.5 * lw, length(wb.mid) + rag - rr);
+        // (v13, stage 03's note 2) v13m.w: the rim's band is at least this many pixels' reach wide (it was two; 0 = as it
+        // was). Seen low across the water a 7 cm band is six pixels deep, and the gap closed over the middle half of it:
+        // a three-pixel edge on each gap's far and near side
+        let lw = max(0.07, max(2.0, v13m.w) * fr) / Cb;
+        // (v13, stage 03's note 2) a gap is a round patch about one meeting point of three boils; where a fourth boil comes
+        // as near as the third the meeting point jumps to another, so the patch was cut off along a straight line with a
+        // one-pixel edge (the inspector's "polygonal holes"). v13m.z closes each gap toward that line, as it closes at its
+        // round rim: shut at the line (and for up to 0.4 of its radius from it, wandering with the rim's noise), open again
+        // a quarter of a boil or ten pixels further in, whichever is more (0 = as it was)
+        let we = clamp(10.0 * fp / dy / Cb, 0.25, 0.5);
+        let cut = mix(1.0, smoothstep(0.0, we, wb.edge - 0.2 * rr + rag), v13m.z);
+        let ch = max(smoothstep(-0.5 * lw, 0.5 * lw, length(wb.mid) + rag - rr), 1.0 - cut);
         let lm = smoothstep(0.012, 0.025, fr);
         let ln = mix(awWNoise(q / 0.04 + vec2f(5.3, 1.9)), 0.5, lm);
-        let le = max(mix(0.06, 0.5, lm), 39.0 * fr);      // (v8f9) the bits' edges blend over about 2.5 pixels (the 4 cm noise climbs about 31 a metre): the round judge's one-pixel staircases
+        let le = max(mix(0.06, 0.5, lm), 39.0 * fr) * (1.0 + v13m.x);      // (v8f9) the bits' edges blend over about 2.5 pixels (the 4 cm noise climbs about 31 a metre): the round judge's one-pixel staircases
         let chs = mix(-le, 1.0 + le, ch);      // (v8f9) the threshold stretched past both ends, so the wider blend leaks no specks inside a gap or out on the boils
-        gap = smoothstep(chs - le, chs + le, ln) * o;
+        // (v13, stage 03's note 2) v13w.w: each gap opens this much less (0 = as it was). Over the low tier's darker pool a
+        // fully open gap was 55 points deep, so even a rim five pixels wide stepped 9 to 19 points a pixel
+        gap = smoothstep(chs - le, chs + le, ln) * o * (1.0 - v13w.w);
         // (v8f8) a gap's water is not one flat colour (the judge): a little darker in its middle, lighter and milkier toward
         // its rim, with a faint 8 cm mottle (aw_waterWhite4.w how much)
         let gs = (0.9 + 0.2 * smoothstep(0.2, 1.0, length(wb.mid) / max(rr, 1e-3))) * (1.0 + 0.12 * (awWNoise(q / 0.08 + vec2f(9.1, 3.3)) - 0.5));
@@ -263,13 +320,14 @@ fn awWhiteCalc(p: vec3f) -> vec4f {
         // holds (not both), so no darker notch where seams meet a gap
         if (uniform.aw_waterWhite5.y > 0.0) {
             let tw = 0.14 + 3.0 * fr / Cb;
-            let tr = (1.0 - smoothstep(rr, rr + tw, length(wb.mid) + rag)) * o;
+            let tr = (1.0 - smoothstep(rr, rr + tw, length(wb.mid) + rag)) * o * cut;      // (v13) the trough ends at that line too
             lit = mix(lit, uniform.aw_waterWhite5.y, tr);
             m = mix(uniform.aw_waterWhite.z, 1.0, lit) * min(fF, mix(1.0, uniform.aw_waterWhite5.w, tr)) * vVertexColor.a;
         }
     } else {
         m = vVertexColor.a;      // (v8f7) the drifted foam's alpha: its age (paler downstream)
     }
+    m = m * mix(0.93, 1.04, surge);      // (v12) each surge's crest is brighter, its trough dimmer
     // grain: flecks of 3-8 cm, gone where they are under a pixel
     let g = awWNoise(q / 0.045 + vec2f(t * 0.7, 3.3)) + awWNoise(q / 0.09 + vec2f(5.1, -t * 0.4)) - 1.0;
     m = m * (1.0 + g * uniform.aw_waterWhite2.x * (1.0 - smoothstep(0.02, 0.06, fp)));
@@ -298,6 +356,80 @@ fn awWhiteCalc(p: vec3f) -> vec4f {
             m = m * mix(1.0, uniform.aw_waterImpact.y, age);
             cov = cov * mix(1.0, 0.80, age);
         }
+    }
+    // (v13) the drifted foam combed into threads along the current, riding it, and dimmer: big white patches with hard
+    // edges on dark water read as cow-print (below the mill wheel); CG Boost M3DE 11.01 stretches its ripples three times
+    // along one axis, 11.09 lets only the densest foam show
+    if (!churn && (v13w.x > 0.0 || v13w.y > 0.0)) {
+        let th = 0.65 * awWNoise(vec2f(q0.x * 0.3, q0.y * 5.0) + vec2f(1.7, 4.3)) + 0.35 * awWNoise(vec2f(q0.x * 0.8, q0.y * 11.0) + vec2f(8.2, 0.6));
+        cov = max(cov * mix(1.0, smoothstep(0.36, 0.64, th), v13w.x), film);      // the film stays between the threads (stage 02's note 3: the low tier's brook went near-black between them)
+        m = m * (1.0 - v13w.y);
+    }
+    // Only fitted stone strips use green as a radial coordinate (0..0.4).
+    // The film disappears before it reaches the inner edge, with a drifting tail downstream.
+    if (!churn && v13w.x > 0.0 && v13m.y > 0.0) {
+        let across = clamp(vVertexColor.g * 2.5, 0.0, 1.0);
+        let tail = smoothstep(0.52, 1.0, across);
+        let drift = awWNoise(vec2f(q0.x * 1.8, q0.y * 6.0 + t * 0.28));
+        let fade = smoothstep(0.025, 0.31, across);
+        let body = smoothstep(0.11, 0.54, across);
+        // Ramp opacity at the rock and let the threads retain their tint.
+        // Shifting light here would also brighten the surrounding river.
+        m *= 0.69;
+        cov = min(0.52, cov * mix(0.26, 1.02, body)) * fade
+            * (1.0 - tail * (0.84 - 0.40 * drift));
+    }
+    // The merged low foam has no second white layer beneath the ledge.
+    // Interpolate the cell coverage along the falloff of the landing patch.
+    if (uniform.aw_waterWhiteV13M[1].w > 18.0 && abs(p.y - 8.45) < 0.19) {
+        let margin = smoothstep(0.06, 0.82, R);
+        let centre = smoothstep(0.18, 0.84, vVertexColor.a);
+        let bed = mix(0.54, 0.88, centre) * margin;
+        cov = mix(bed, cov * smoothstep(0.07, 0.64, R), 0.24);
+        gap *= 0.24;
+    }
+    // In the churn below the fifth fall the moving holes have little
+    // water behind them. Keep a film over their centres and slow the
+    // transition across their cells, on the two landing patches alone.
+    if (churn && abs(p.y - 8.45) < 0.19 && abs(p.x + 61.0) < 3.5 && abs(p.z + 74.0) < 3.6) {
+        let warm = smoothstep(0.015, 0.91, R);
+        let breaks = awWNoise(vec2f(p.z * 3.35, p.x * 3.35 - t * 0.75));
+        let centre5 = smoothstep(0.08, 0.86, vVertexColor.r);
+        cov = mix(0.58 * cov * centre5, (0.40 + 0.21 * breaks) * warm, 0.83);
+        let impact5 = dot(p.xz - vec2f(-61.20, -73.97), vec2f(0.749, 0.663));
+        let blend5 = smoothstep(0.017, 0.965, vVertexColor.r);
+        let reach5 = 1.0 - smoothstep(-0.046, 0.51, impact5 + 0.144 * (breaks - 0.5));
+        let light5 = uniform.aw_waterWhiteV13M[1].w > 18.0;
+        cov = mix(cov, (0.323 + 0.463 * breaks) * blend5 * reach5, select(0.72,0.35,light5));
+        // Include the raised faces of the wet patch. Fade those
+        // faces as they lift out of the foam on the water.
+        let lift5 = 1.0 - smoothstep(8.438, 8.484, p.y);
+        // Thin only the folded, upstream side of the high patch.
+        // The lower surface shows between the raised faces at the turn.
+        let across5 = dot(p.xz - vec2f(-61.20, -73.97), vec2f(0.663, -0.749));
+        let fold5 = smoothstep(0.015, 0.244, across5) * (1.0 - smoothstep(0.54, 0.82, across5))
+                  * (1.0 - smoothstep(-0.123, 0.084, impact5));
+        cov *= select(mix(0.211, 0.045, fold5) * lift5, 0.521, light5);
+        gap *= 0.09;
+        m = mix(m, 0.505 + 0.322 * breaks, 0.79);
+        lit = mix(lit, 0.441 + 0.234 * breaks, 0.77);
+    }
+    // At the ledge a small collar overlaps the impact patch. Both meet
+    // the same rock. Thin the combined white before it hits the stone.
+    if (abs(p.y - 8.45) < 0.19) {
+        // The trailing streaks have 0.68 to 0.70 in alpha. The
+        // fitted stone wakes are separate strips at 0.80.
+        if (!churn) {
+            // Fade the whole family continuously, including the oldest
+            // part of a trail, without cutting the fitted wakes in two.
+            let wake = smoothstep(0.718, 0.790, vVertexColor.a);
+            cov *= mix(0.036, 1.0, wake) * smoothstep(0.02, mix(0.87, 0.28, wake), vVertexColor.r);
+            gap *= 0.09;
+        }
+        let stone = distance(p.xz, vec2f(-60.05, -75.41));
+        let shore = dot(p.xz - vec2f(-60.03, -75.58), vec2f(-0.663, 0.749));
+        cov *= smoothstep(0.067, 0.64, shore);
+        cov *= smoothstep(0.39, 0.894, stone);
     }
     return vec4f(cov, m, gap, lit);
 }
@@ -437,10 +569,22 @@ fn getEmission() {
  * churn (v8f7: 5%, along the seams, which read as lines), grey-blue water at about 0.55 (v8f7: neutral grey, 0.63), their
  * rims ragged and soft; the boils shaded as rounded domes with curved seams (v8f7: flat plates with stepped seams). The
  * page's ?wwhite=, ?wwhite2= ... ?wwhite5= and ?wgap= override them, to compare. */
+// (v12) the churn: its speed downstream (m/s), how white the lace's holes stay where the cover is thick, and how much
+// softer the lace's edges are. `?churn=a,b,c` in the page's address tries other numbers (a test switch). At 0.85 m a second
+// with hard-edged holes open to the dark pool, the lace close to the eye moved by more than a hole's width from frame to
+// frame and flashed (up to a tenth of the pixels there jumping by over 60 of 255 a frame); at 0.3 it reads as running.
+const V12_CHURN = [...(((globalThis as any).location ? new URLSearchParams((globalThis as any).location.search).get('churn') : null) ?? '0.3,0.5,0.25').split(',').map(Number), 0, 0, 0].slice(0, 4);
+
 export const WHITE_LOOK_PLUS = { a: [1, 0.35, 0.4, 0.11], b: [0.25, 0.3, 0.86, 0.35], c: [1.5, 1.1, 1, 0.6], d: [1, 0, 0.5, 1], e: [0.3, 0.65, 0.4, 0.7], gap: '#a0c4ca' };
 
+/** (v13) A white piece's own numbers (the side file's white_v13): n = [the drifted foam combed into threads along the current 0..1, the drifted
+ *  foam dimmer by this share, the lace's edges softer by this much more, the churn's gaps open this much less]; m = [the gaps' and bits' edges wider by this much, the least white
+ *  under the fringe's holes, how far each gap closes toward the straight line that cut it off (1 = all the way), the gaps' round rim blends
+ *  over at least this many pixels' reach (0 = two)]; at = [x, z, radius]: only there (left out: the whole piece). */
+export interface WhiteV13 { n: number[]; m?: number[]; at?: [number, number, number] }
+
 /** Lays the proposal's chunks over one of the game's water materials (made by Water.add). */
-export function applyPlus(material: StandardMaterial, kind: WaterKind, sheen?: number[], white?: { a: number[]; b: number[]; c?: number[]; d?: number[]; e?: number[]; gap?: string }, impact?: number[]): void {
+export function applyPlus(material: StandardMaterial, kind: WaterKind, sheen?: number[], white?: { a: number[]; b: number[]; c?: number[]; d?: number[]; e?: number[]; gap?: string }, impact?: number[], whiteV13?: WhiteV13[]): void {
     material.diffuseVertexColor = true;            // so the mesh's COLOR_0 reaches the chunks (they read it themselves)
     const chunks = material.getShaderChunks(SHADERLANGUAGE_WGSL);
     chunks.set('awWaterPlusPS', PLUS_WGSL);
@@ -457,6 +601,14 @@ export function applyPlus(material: StandardMaterial, kind: WaterKind, sheen?: n
     material.setParameter('aw_waterWhite4', [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0, d[3] ?? 0]);
     const e = white?.e ?? [0, 0, 0.3, 1];
     material.setParameter('aw_waterWhite5', [e[0] ?? 0, e[1] ?? 0, e[2] ?? 0.3, e[3] ?? 1]);
+    material.setParameter('aw_waterWhiteV12', V12_CHURN);
+    const v13n: number[] = [], v13at: number[] = [], v13m: number[] = [];      // (v13) the piece's own numbers, for up to two places
+    for (let i = 0; i < 2; i++) {
+        const p = whiteV13?.[i];
+        v13n.push(p?.n[0] ?? 0, p?.n[1] ?? 0, p?.n[2] ?? 0, p?.n[3] ?? 0); v13at.push(p?.at?.[0] ?? 0, p?.at?.[1] ?? 0, p?.at?.[2] ?? 0, p ? 1 : 0);
+        v13m.push(p?.m?.[0] ?? 0, p?.m?.[1] ?? 0, p?.m?.[2] ?? 0, p?.m?.[3] ?? 0);
+    }
+    material.setParameter('aw_waterWhiteV13[0]', v13n); material.setParameter('aw_waterWhiteV13At[0]', v13at); material.setParameter('aw_waterWhiteV13M[0]', v13m);
     material.setParameter('aw_waterGap', [...displayToScene(white?.gap ?? '#ffffff')]);
     material.update();
 }

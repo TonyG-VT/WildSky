@@ -39,7 +39,7 @@ const store = (value: unknown): Promise<void> => page.evaluate((v) => new Promis
 
 beforeAll(async () => {
     site = await builtPage({ browser: 'chromium' });
-    page = await site.open('');
+    page = await site.open('?visits=1');
 }, 150_000);
 
 afterAll(async () => {

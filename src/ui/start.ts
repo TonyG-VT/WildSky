@@ -91,7 +91,7 @@ export function mountStart(deps: StartDeps): StartView {
             fresh.hidden = false;
             fresh.dataset['action'] = 'new';
         } else if (mode === 'new') {
-            goWord.textContent = words('title.new');
+            goWord.textContent = words('title.start');
             go.dataset['action'] = 'new';
             fresh.hidden = true;
         } else {
@@ -135,7 +135,7 @@ export function mountStart(deps: StartDeps): StartView {
     // The same rule as the menu's buttons (the sound plan's BUILD-LIST 1.6): with reading aloud off, a tap makes the
     // screen tap and does the job at once; with it on, the first tap says the button's word and a second does it.
     const group = sayFirstGroup({ reading: () => deps.reading?.() ?? false, ...(deps.tap ? { tap: deps.tap } : {}) });
-    const goWordId = (): WordId => (currentMode() === 'continue' ? 'title.continue' : currentMode() === 'new' ? 'title.new' : 'title.start');
+    const goWordId = (): WordId => (currentMode() === 'continue' ? 'title.continue' : 'title.start');
     group.add(go, { say: () => deps.say?.(goWordId(), words(goWordId())), act: () => { void press(); } });
     go.addEventListener('pointerdown', (e) => e.stopPropagation());
     group.add(fresh, { say: () => deps.say?.('title.new', words('title.new')), act: () => { void pressNew(); } });

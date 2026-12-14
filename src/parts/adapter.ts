@@ -27,7 +27,7 @@ function sameNextPlace(a: NextPlace | null, b: NextPlace | null): boolean {
     );
 }
 
-export function createPlacesDriver(shell: Shell, parts: ReadonlyMap<string, Part>): PlacesPartDriver {
+export function createPlacesDriver(shell: Shell, parts: ReadonlyMap<string, Part>, onLoadFailure?: () => void): PlacesPartDriver {
     let partManagesNext = false;
     let writingFromRun = false;
 
@@ -56,6 +56,7 @@ export function createPlacesDriver(shell: Shell, parts: ReadonlyMap<string, Part
                 await part.start(run);
             } catch (err) {
                 partManagesNext = false;
+                onLoadFailure?.();
                 throw err;
             } finally {
                 off();

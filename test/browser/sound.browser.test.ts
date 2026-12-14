@@ -19,7 +19,7 @@ const hide = (hidden: boolean) => page.evaluate((h) => {
 
 beforeAll(async () => {
     site = await builtPage({ browser: 'chromium' });
-    page = await site.open('?seed=41');
+    page = await site.open('?seed=41&visits=1');
 });
 afterAll(async () => { await site?.close(); });
 

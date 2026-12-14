@@ -7,7 +7,7 @@ import type { JobSave } from '../../packages/jobs/depth/index.ts';
 it('self-check plays the full mill and Bea through tablet touch, reopens a correction and replays a finished visit', async () => {
     const world = await builtPage({ viewport: { width: 1024, height: 768 }, touch: true });
     try {
-        const page = await world.open('?still=1');
+        const page = await world.open('?still=1&visits=1');
         const step = (ms: number) => page.evaluate((n) => (window as any).__game.advance(n), ms);
         await page.locator('.aw-start-go').click();
         await page.getByRole('button', { name: 'Mara’s windmill' }).tap();

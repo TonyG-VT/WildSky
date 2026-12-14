@@ -1,6 +1,6 @@
 # Slice asset list
 
-Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 1.4.1. Don't edit it by hand: change the source and run `npm run slice:generate`.
+Made by `tools/slice/contract.mjs` from the slice contract (`docs/slice/contract.yaml`), version 3.0.0. Don't edit it by hand: change the source and run `npm run slice:generate`.
 
 Hero assets get top Tripo quality; scenery can be lighter, procedural or reused (the user's answer: "Yes, hero vs scenery"). Counted objects are placed by code in exact numbers, and their countable parts are made in code, never baked into an AI-made mesh. Mission names in lists are separated by semicolons.
 
@@ -59,14 +59,15 @@ Hero assets get top Tripo quality; scenery can be lighter, procedural or reused 
 
 ### Power returns, and the bridge (`bridge`)
 
-- the windmill's bead spool (2 rows of 5)
-- Plum's gate and lever
-- Plum's oven with 3 bead cups
+- the windmill's first bead spool (10) and finite second spool (16)
+- Plum's ovens and low lever, with 11 beads heating them in batches of 3 and 8
 - the bead thread through town
-- the bridgehead rack (2 rows of 5)
-- the Gearling wheel and its gate
+- three flat-belt stations and their collecting trays
+- three bridge racks (10 cups each) and three spans (10 leaves each)
+- an opaque cover at the second and third racks
 - Rafi's whistle
-- the folded bridge (10 segments)
+- separate mill storage for misses and all extra rack output
+- a resettable test strip with up to nine reusable wooden sample beads
 - the glider
 
 ### Crossing, and the crest (`crest`)
@@ -189,11 +190,12 @@ Each of these needs its inside built as well as its outside. Everything else, su
 
 ### Power returns, and the bridge (`bridge`)
 
-- beads: 10 from the spool, plus one per completed Gearling lap
-- the oven's bead cups: 3
-- the rack's slots: 10, in two rows of five
-- bridge segments: 10
-- Gearlings lined up at the wheel's gate: up to 10, with a lamp each on the gate
+- beads kept in the ovens and bridge: 41 (10 from the first spool, 16 from the finite second spool and 15 from successful main runs)
+- oven beads: 11 in two batches (3, then 8)
+- arriving beads at the three racks: 7, 2 and 6
+- the three racks: 10 cups each, completed by belt orders of 3, 8 and 4
+- bridge leaves: 10 per span, across three spans
+- flat-belt output: one bead per completed forward circuit, never above the saved order
 
 ### The Whistling Stones (`stones`)
 
@@ -351,8 +353,9 @@ Each of these needs its inside built as well as its outside. Everything else, su
 ### Power returns, and the bridge (`bridge`)
 
 - beads rolling
-- segments locking with counting chimes
-- the low bell of ten
+- the flat belt and collecting tray
+- racks and spans locking
+- the final ring
 - Plum's and Mara's lines
 
 ### Crossing, and the crest (`crest`)

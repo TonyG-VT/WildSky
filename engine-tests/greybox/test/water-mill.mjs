@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadAmmo } from '../../movement/src/load-ammo-node.mjs';
 import { CHAR_MASK } from '../../movement/src/controller.mjs';
-import { GreySim } from '../src/world.mjs';
+import { GreySim, WHEEL_DEGREES_PER_SECOND } from '../src/world.mjs';
 import { Bot } from '../src/route.mjs';
 import built from '../tools/read-world.mjs';
 
@@ -52,7 +52,8 @@ surface([-93.99,13.3,-50.38], [-93.49,13.3,-50.38], 'windmill_scaffold_hewn_pine
 const from = [-80.10,17.2975,-47.4], to = [-81.70,17.2975,-47.4];
 sim.updateFrames(0);
 surface(from, to, null);
-sim.updateFrames(6);
+assert.equal(WHEEL_DEGREES_PER_SECOND, 24.2);
+sim.updateFrames(84 / WHEEL_DEGREES_PER_SECOND);
 surface(from, to, 'windmill_wheel');
 sim.updateFrames(0);
 

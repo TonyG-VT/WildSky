@@ -3,17 +3,8 @@
 // docking at Highwind Haven. No engine in it.
 //
 // The ferry's own frame: the origin is the middle of the main deck at deck height; +X is the bow (the way it
-// flies), +Y up, +Z starboard (its right hand). Its deck, wheel and rails stay at the sizes the movement proof
-// walked and lurched (engine-tests/movement/src/course.mjs FERRY): a 14 x 5 m deck, rails 1 m tall. Its cabin is the
-// one the user passed in the cabin drawings (~/ai-runs/aetherwild-demo/look/island-refs/06a and 06b: "About 5 m wide
-// and 4 m deep, with a low oak ceiling and plank walls that curve with the hull"): 4 m long and the hull's whole
-// width (4.76 m inside its side walls), 2.3 m to its ceiling, with a 1.2 m wide, 2.1 m tall door. Where things stand on it follows C1's
-// passed boards (~/ai-runs/aetherwild-demo/look/look5-windmill/ferry-views.png, sheets/ferry/): the cabin aft under
-// a raised back deck with Gale's wheel on it, seven-ish steps up its forward edge on the starboard side, the door
-// in the cabin's front on the port side, an open foredeck, the gate on the port side, the bird outside the bow. The
-// user: "We could also raise the ballon up and back some so the view is unobstructed" (2026-12-06) and "why would
-// they be looking backwards and flying backwards? Wouldn't they look out over the front?" (about 4:05 PM): the
-// balloon sits up and back, from the cabin's front to well past the stern, and the bow is left clear for the child.
+// flies), +Y up, +Z starboard. The approved model provides all artwork. Keep the old
+// grey shapes for offline comparison only. The ride uses the measured board below.
 import { C, part, box, prism, wall, hull, cyl, ellipsoid, movePart, tf, boxFaces, DEG } from './geom.mjs';
 
 export const FERRY = {
@@ -22,18 +13,112 @@ export const FERRY = {
     outline: [[-7.0, -2.1], [-6.7, -2.42], [-6.2, -2.5], [3.4, -2.5], [4.8, -2.15], [5.9, -1.5], [6.7, -0.7], [7.0, 0], [6.7, 0.7], [5.9, 1.5], [4.8, 2.15], [3.4, 2.5], [-6.2, 2.5], [-6.7, 2.42], [-7.0, 2.1]],
     rail: { h: 1.0, t: 0.12 },
     keepIn: 5.0,                          // how high above what stands next to a rail its unseen keep-in reaches (its top out of any jump's reach)
-    cabin: { x0: -6.52, x1: -2.52, z0: -2.38, z1: 2.38, wall: 0.12, ceiling: 2.3, door: [-1.3, -0.1], doorTop: 2.1 },
-    helm: { top: 2.42, x0: -7.0, x1: -2.4 },
-    stair: { z0: 1.3, z1: 2.38, treads: 8, run: 0.28 },
+    cabin: { x0: -6.55, x1: -2.48, z0: -1.66, z1: 1.66, wall: 0.10, ceiling: 1.98, door: [-1.3, -0.1], doorTop: 1.76 },
+    helm: { top: 2.10, x0: -6.61, x1: -2.42 },
+    stair: { z0: 1.3, z1: 2.26, treads: 8, run: 0.28 },
     gate: { x0: 2.0, x1: 3.2, side: -1 },   // port (its left hand: -Z)
     wheel: { x: -2.95, z: 0 },
-    balloon: { c: [-7.25, 6.7, 0], r: [4.65, 1.7, 1.7] },
-    outrigger: { x: -2.0, out: 5.2, y: 0.55 },
-    rotor: { r: 1.0, hub: 5.45 },
+    balloon: { c: [-7, 6.05, 0], r: [5.4, 2, 2] },
+    outrigger: { x: -.855, out: 5.8, y: 0 },
+    rotor: { r: 1.28, hub: 5.80 },
 };
 FERRY.stair.rise = FERRY.helm.top / (FERRY.stair.treads + 1);
 
-/** The ferry's parts, in its own frame. */
+// aw-haven-ferry 1.0.0. Local metres, deck centre origin, +X towards the bow,
+// +Z starboard. The two render tiers share one collision layout. Reuse these
+// exact parts in the ride simulation and for the hidden nodes under its model.
+export const BOARD_MARKS = {
+    wheel: [-2.805, 2.69, 0],           // centre of the hub, axle +X
+    'horn.pull': [0.504, 1.23, 1.16],  // centre of the brass end on the cord
+    'bow.stand': [5.7, 0, 0],
+    'gale.stand': [-3.45, FERRY.helm.top, 0]
+};
+export const HORN_PULL_DIRECTION = [0, -1, 0];
+
+export function ferryBoard() {
+    const { cabin: c, helm, stair: s, gate, keepIn } = FERRY;
+    const H = helm.top;
+    const parts = [];
+    const opts = (tag, group = 'ferry') => ({ draw: false, frame: 'ferry', place: 'ferry', tag, group });
+    const floor = opts('deck'), solid = opts('wall'), rail = opts('thin', 'thin');
+    const rect = (name, x0, x1, z0, z1, y0, y1, o = solid) =>
+        parts.push(box(name, [x0, y0, z0], [x1, y1, z1], o));
+    const edge = (name, a, b, y0, y1, width = 0.12, o = rail) =>
+        parts.push(wall(name, a, b, width, y0, y1, o));
+    const mirror = side => [...side, ...side.slice().reverse().map(([x, z]) => [x, -z])];
+
+    // Shared edges at exactly the same Y. Never put a threshold across the arch.
+    const round = (x, z, r) => Array.from({ length: 7 }, (_, i) => {
+        const a = i * Math.PI / 12;
+        return [x - r * Math.cos(a), z + r * Math.sin(a)];
+    });
+    const stern = round(-5.90, 1.01, .65);
+    parts.push(prism('walk.cabin', mirror([...stern, [c.x1, c.z1]]), -.3, 0, floor));
+    rect('walk.main', c.x1, 4.48, -2.5, 2.5, -.3, 0, floor);
+    const bow = [[4.48, 2.5], [5.1, 2.385], [5.6, 2.154], [6.216, 1.682], [6.697, 1.079], [6.932, .588], [7.04, .12]];
+    parts.push(prism('walk.bow', mirror(bow), -.3, 0, floor));
+
+    // Rounded aft corners are strips, never a single hull across the room.
+    const upper = round(-5.65, 1.3, .96);
+    parts.push(prism('walk.helm', mirror([...upper, [helm.x1, s.z1]]), c.ceiling, H, floor));
+    for (let k = 1; k <= s.treads; k++) {
+        const x = helm.x1 + (s.treads - k) * s.run;
+        rect('walk.step.' + k, x, x + s.run, s.z0, s.z1, 0, k * s.rise, floor);
+    }
+
+    // Continuous, full-height anti-climb walls have no intermediate ledge. Thin
+    // means the camera can see through them. They still block the child's body.
+    const line = [[-6.81, 1.42533], [-6.35, 2.14933], [-5.60, 2.44], [4.48, 2.44],
+        [5.40, 2.20045], [6.21, 1.62827], [6.73, .96246], [7, 0]];
+    for (const side of [-1, 1]) {
+        const label = side < 0 ? 'port' : 'starboard';
+        const run = (name, pts, bottom, top, width, mode) => {
+            const p = pts.map(([x, z]) => [x, side * z]);
+            for (let i = 1; i < p.length; i++)
+                edge('wall.' + name + '.' + label + '.' + i, p[i - 1], p[i], bottom, top, width, mode);
+        };
+        if (side < 0) {
+            run('rail', [...line.slice(0, 3), [gate.x0, 2.44]], 0, keepIn);
+            run('rail.fore', [[gate.x1, 2.44], ...line.slice(3)], 0, keepIn);
+        } else run('rail', line, 0, keepIn);
+        run('helm', [...round(-5.65, 1.30, .84), [-2.48, 2.14]], H, H + keepIn);
+        run('cabin', [...round(-5.90, 1.01, .60), [c.x1, 1.61]], 0, c.ceiling, c.wall, solid);
+    }
+    rect('wall.rail.stern', -6.87, -6.75, -1.43, 1.43, 0, keepIn, rail);
+    rect('wall.helm.stern', -6.55, -6.43, -1.31, 1.31, H, H + keepIn, rail);
+    rect('wall.helm.front', -2.60, -2.48, -2.14, 1.30, H, H + keepIn, rail);
+    rect('wall.step.inner', helm.x1 - .07, -.10, 1.24, s.z0, 0, H + keepIn, rail);
+    // Match the inside face of the upper rail from the very first step.
+    // The tread slabs fill the entire volume from Y=0 to each walking surface.
+    rect('wall.step.outer', helm.x1 - .09, -.10, 2.14 - .06, 2.38, 0, H + keepIn, rail);
+
+    rect('wall.gate', gate.x0, gate.x1, -2.5, -2.38, 0, keepIn, { ...opts('gate', 'thin'), info: { gate: true } });
+    // Folded leaves stand just inside both jambs only while berthed.
+    rect('wall.gate.aft', 1.848, 2.117, -2.475, -1.817, 0, keepIn, opts('gate-open', 'thin'));
+    rect('wall.gate.fore', 3.083, 3.352, -2.475, -1.844, 0, keepIn, opts('gate-open', 'thin'));
+
+    const front = (name, lo, hi, y = 0) => rect('wall.cabin.' + name, c.x1 - c.wall, c.x1, lo, hi, y, c.ceiling);
+    // Cap the narrow side gaps below the helm. No walkable shelf behind them.
+    front('side.port', -2.50, c.z0);
+    front('side.starboard', c.z1, 2.50);
+    front('port', c.z0, c.door[0]);
+    front('starboard', c.door[1], c.z1);
+    front('lintel', ...c.door, c.doorTop);
+    rect('wall.cabin.back', c.x0, c.x0 + c.wall, -1.01, 1.01, 0, c.ceiling);
+    rect('wall.cabin.door', -3.762, -2.58, -1.333, -1.10, 0, 1.848);
+    rect('wall.bench.port', -5.62, -3.945, -1.525, -1.14, 0, .9);
+    rect('wall.bench.starboard', -5.605, -2.66, 1.14, 1.525, 0, .9);
+    rect('wall.chart-table', -6.43, -5.89, -.62, .62, 0, .765);
+    rect('wall.stove', -6.17, -5.718, -1.13, -.73, 0, 1.03);
+    rect('wall.wheel', -3.034, -2.70, -.52, .52, H, 3.21);
+    rect('wall.horn', .232, .456, 1.048, 1.272, 0, 1.59, rail);
+    rect('wall.crate.1', -.124, .775, -2.076, -1.177, 0, .79);
+    rect('wall.crate.2', .845, 1.649, -2.093, -1.166, 0, .605);
+    parts.push(cyl('wall.rope', -.70, -1.355, .411, 0, .258, rail, { sides: 16 }));
+    return parts;
+}
+
+/** Grey comparison artwork plus the same hidden hulls used by the controller. */
 export function ferryParts() {
     const P = [];
     const F = FERRY;
@@ -170,7 +255,7 @@ export function ferryParts() {
         const foot = [-2.7 - k * 1.25, F.helm.top + F.rail.h, s * 2.32];
         P.push(tether(`ferry.tether.${s < 0 ? 'port' : 'starboard'}.${k + 1}`, top, foot, opt({ col: null, tag: 'decor', colour: C.canvas })));
     }
-    return P;
+    return [...P.filter(p => p.draw).map(p => ({ ...p, col: null })), ...ferryBoard()];
 }
 /** The deck outline's half width at x (its edge, port or starboard: the outline is mirrored), metres. */
 export function outlineHalfWidth(x) {
@@ -205,15 +290,15 @@ const norm = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
 
 /** Named spots on board, in the ferry's frame (heading: walker degrees in the ferry's frame, 90 faces the bow). */
 export const FERRY_SPOTS = {
-    'ferry.bow': { pos: [5.7, 0, 0], yaw: 90, moves: ['walk'], what: 'the bow rail: the child looks ahead the way the ferry flies' },
+    'ferry.bow': { pos: BOARD_MARKS['bow.stand'], yaw: 90, moves: ['walk'], what: 'the bow rail: the child looks ahead the way the ferry flies' },
     'ferry.start': { pos: [5.2, 0, -0.4], yaw: 90, moves: [], what: 'where the child stands at the start (the opening shot ends here)' },
     'ferry.foredeck': { pos: [1.0, 0, -0.6], yaw: 90, moves: ['walk', 'run', 'jump'], what: 'the open foredeck' },
     'ferry.gangway': { pos: [2.6, 0, -1.8], yaw: 0, moves: ['walk'], what: 'inside the gate, on the port side' },
     'ferry.cabin': { pos: [-4.5, 0, 0], yaw: -90, moves: ['walk'], what: 'inside the cabin' },
     'ferry.cabin-door': { pos: [-1.6, 0, -0.7], yaw: -90, moves: ['walk'], what: 'in front of the cabin door' },
     'ferry.helm': { pos: [-3.7, FERRY.helm.top, 0.5], yaw: 90, moves: ['walk'], what: "the back deck by Gale's wheel (up the steps)" },
-    'ferry.gale': { pos: [-3.5, FERRY.helm.top, -0.3], yaw: 90, moves: [], what: 'where Captain Gale stands, at the wheel, facing the bow' },
-    'ferry.crates': { pos: [1.5, 0.6, 1.85], yaw: 90, moves: ['mantle'], what: 'on the crates (climbed onto)' },
+    'ferry.gale': { pos: BOARD_MARKS['gale.stand'], yaw: 90, moves: [], what: 'where Captain Gale stands, at the wheel, facing the bow' },
+    'ferry.crates': { pos: [1.247, .605, -1.63], yaw: 90, moves: ['mantle'], what: 'on the crates (climbed onto)' },
 };
 
 // ------------------------------------------------------------------------------------------------ the route

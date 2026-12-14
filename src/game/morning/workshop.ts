@@ -55,7 +55,7 @@ import type { Haven } from './haven.ts';
 import { stops, weightPlaces, type Stop } from './route.ts';
 import type { VisitId } from './adapter.ts';
 
-export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven) {
+export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven, exploring = false) {
     const mill = id === 'mill-morning',
         app = shell.stage.app,
         cam = shell.stage.camera;
@@ -307,6 +307,9 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         (body.findComponents('render') as RenderComponent[]).flatMap(r => r.meshInstances));
     let minBoneMargin = 1;
     const gait = groundGait({ walk: soles.measure(body.anim!, 'walk'), run: soles.measure(body.anim!, 'run') });
+    // The old child mesh includes facial features. Cover them from every angle with
+    // the same plain stand-in as the guides, fitted in the current Head joint's frame.
+    make(headBone, 'Plain head', 'sphere', '#dc9b72', -0.002, 0.042, 0.004, 0.15, 0.15, 0.15);
     body.anim!.baseLayer!.transition('idle', 0);
     let footwork: Footwork;
     // COMPANIONS-2: begin companion block; movement and camera code is unchanged.
@@ -339,7 +342,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         wheel = root.findByName('windmill_wheel') as Entity | null;
     // The windmill turns once it is mended, and stays turning: in Mara's visit from the fix on, and in Bea's visit when
     // the save holds Mara's visit finished (it swayed there as if broken). Its sounds follow it (src/audio/ambience.ts).
-    const millMended = !mill && (shell.save.section('mill-morning') as { hands?: { phase?: string } } | undefined)?.hands?.phase === 'done';
+    const millMended = exploring || !mill && (shell.save.section('mill-morning') as { hands?: { phase?: string } } | undefined)?.hands?.phase === 'done';
     const sailsTurn = (): boolean => finishing || millMended;
     const beam = root.findByName('SQ_scale_beam') as Entity | null;
     const pans = ['west', 'east'].map((k) => root.findByName('SQ_scale_pan_' + k) as Entity | null);
@@ -941,11 +944,6 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         const h = s.hands(),
             pos = player.root.getPosition();
         showTime += dt;
-        guide.mouth.setLocalScale(
-            0.1,
-            h.phase === 'show' ? 0.026 + 0.019 * Math.abs(Math.sin(time * 9)) : 0.022,
-            0.022,
-        );
         if (raised && h.phase === 'show') {
             const t = Math.min(1, Math.max(0, (showTime - 0.65) / 1.4));
             raised.setLocalPosition(
@@ -972,7 +970,7 @@ export async function workshop(shell: Shell, id: VisitId, sky: Sky, haven: Haven
         pans.forEach((e) => e?.setLocalEulerAngles(0, 0, -tilt));
         if (sails)
             sails.setLocalEulerAngles(0, 0, sailsTurn() ? -45 - time * 28 : -45 + Math.sin(time * 2.3) * 1.6);
-        if (wheel) wheel.setLocalEulerAngles(sailsTurn() ? time * 34 : Math.sin(time * 2.3) * 2, 0, 0);
+        if (wheel) wheel.setLocalEulerAngles(sailsTurn() ? time * haven.wheelDegreesPerSecond : Math.sin(time * 2.3) * 2, 0, 0);
         if (!mill) {
             const t = finishing ? Math.min(1, showTime / 1.3) : 0;
             sold.setPosition(-62.66 - 0.64 * t, 1.14 + 0.26 * Math.sin(t * Math.PI), 3.97 + 0.17 * t);

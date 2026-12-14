@@ -145,6 +145,8 @@ export interface StoryRunOptions {
     readonly includeUnready: boolean;
     readonly save: SaveKeeper;
     readonly driver: PartDriver;
+    /** Optional stopping point for a short demo. Its completed save reopens the same ending. */
+    readonly ending?: { after: string; show(): Promise<void> };
     /** Optional list of part ids backed by real code (for diagnostics in state().real). */
     readonly realParts?: readonly string[];
     /** For tests: the run-save version and migrations this copy reads and writes. */
@@ -491,7 +493,14 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         return { target: nearestPart(saved, playable), saved };
     }
 
+    // A completed run already has an unambiguous checkpoint. Keep the final part in done,
+    // with no next part, so a reload cannot restart the last lesson or open the one after it.
+    function atEnding(saved: RunSave | null): boolean {
+        return !!options.ending && saved?.current === null && saved.done.at(-1) === options.ending.after;
+    }
+
     function nextAfter(finishedId: string, doneSet: ReadonlySet<string>): string | null {
+        if (finishedId === options.ending?.after) return null;
         const playable = new Set(playableList());
         const fromIdx = allIds.indexOf(finishedId);
         if (fromIdx < 0) return null;
@@ -652,7 +661,8 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         await stopActive();
 
         if (nextId === null) {
-            await driver.toTitle();
+            if (options.ending?.after === partId) await options.ending.show();
+            else await driver.toTitle();
             return { kind: 'advanced' };
         }
         await openPart(nextId, false);
@@ -686,6 +696,13 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
         assertPlayableReady('keep playing');
         const order = playableList();
         const { target, saved } = resolvedSavedPart();
+        if (options.ending && atEnding(saved)) {
+            clearFailedSave();
+            ++generation;
+            await stopActive();
+            await options.ending.show();
+            return;
+        }
         if (target === null) {
             const first = order[0] ?? null;
             if (first === null) {
@@ -744,7 +761,10 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
 
     return {
         playable: playableList,
-        canContinue: () => resolvedSavedPart().target !== null,
+        canContinue() {
+            const { target, saved } = resolvedSavedPart();
+            return target !== null || atEnding(saved);
+        },
         state: snapshot,
         startNew: () => enqueue(runStartNew),
         keepPlaying: () => enqueue(runKeepPlaying),

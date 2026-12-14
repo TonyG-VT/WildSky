@@ -11,7 +11,7 @@ import { writeGlb } from '../src/glb.mjs';
 import { bounds } from '../src/geom.mjs';
 import * as L from '../src/layout.mjs';
 import { displayFiles } from '../src/world-pieces.mjs';
-import { ferryParts, FERRY, FERRY_SPOTS, ROUTE_CTRL, ROUTE_LENGTH, SAIL, BERTH, routeAt, ferryMotion, ferryRot } from '../src/ferry.mjs';
+import { ferryParts, FERRY, FERRY_SPOTS, BOARD_MARKS, HORN_PULL_DIRECTION, ROUTE_CTRL, ROUTE_LENGTH, SAIL, BERTH, routeAt, ferryMotion, ferryRot } from '../src/ferry.mjs';
 import { qRot } from '../../movement/src/math.mjs';
 import { spotsOf } from '../src/spots.mjs';
 
@@ -105,12 +105,15 @@ fs.writeFileSync(path.join(OUT, 'haven-runtime.glb'), runtimeBytes);
 const ferry = ferryParts();
 const fm = [];
 for (const [name, s] of Object.entries(FERRY_SPOTS)) fm.push({ name: `spot.${name}`, pos: s.pos, yaw: s.yaw, extras: { what: s.what, moves: s.moves, frame: 'the ferry\'s own' } });
-fm.push({ name: 'anchor.gale', pos: [-3.5, FERRY.helm.top, -0.3], yaw: 90, extras: { what: 'where Captain Gale stands at the wheel, facing the bow' } });
+for (const [name, pos] of Object.entries(BOARD_MARKS)) {
+    fm.push({ name, pos, yaw: 0, extras: name === 'horn.pull' ? { pullDirection: HORN_PULL_DIRECTION } : {} });
+}
+fm.push({ name: 'anchor.gale', pos: BOARD_MARKS['gale.stand'], yaw: 90, extras: { what: 'where Captain Gale stands at the wheel, facing the bow' } });
 fm.push({ name: 'anchor.wheel', pos: [FERRY.wheel.x, FERRY.helm.top, FERRY.wheel.z], yaw: 90, extras: { what: 'the wheel\'s stand' } });
 fm.push({ name: 'anchor.gate', pos: [(FERRY.gate.x0 + FERRY.gate.x1) / 2, 0, -2.5], yaw: 180, extras: { what: 'the gate in the port rail (its leaf and keep-in: nodes tagged gate; taken away once docked)' } });
-fm.push({ name: 'anchor.cabin-door', pos: [FERRY.cabin.x1 + 0.12, 0, (FERRY.cabin.door[0] + FERRY.cabin.door[1]) / 2], yaw: 90, extras: { what: 'the cabin door\'s middle (1.2 m wide, 2.1 m tall)' } });
+fm.push({ name: 'anchor.cabin-door', pos: [FERRY.cabin.x1, 0, (FERRY.cabin.door[0] + FERRY.cabin.door[1]) / 2], yaw: 90, extras: { what: 'the cabin door\'s middle (1.2 m wide, 1.86 m at the crown)' } });
 fm.push({ name: 'anchor.balloon', pos: FERRY.balloon.c, yaw: 90, extras: { what: `the balloon's middle; it is ${FERRY.balloon.r[0] * 2} m long and ${FERRY.balloon.r[1] * 2} m across, raised up and back` } });
-for (const s of [-1, 1]) fm.push({ name: `anchor.rotor.${s < 0 ? 'port' : 'starboard'}`, pos: [FERRY.outrigger.x, FERRY.outrigger.y, s * FERRY.rotor.hub], yaw: 90, extras: { what: 'a rotor\'s hub (2 m across, its axle along the ship)' } });
+for (const s of [-1, 1]) fm.push({ name: `anchor.rotor.${s < 0 ? 'port' : 'starboard'}`, pos: [FERRY.outrigger.x, FERRY.outrigger.y, s * FERRY.rotor.hub], yaw: 90, extras: { what: 'a rotor\'s hub (2.56 m across, its axle along the ship)' } });
 fm.push({ name: 'anchor.bow', pos: [7.0, 0, 0], yaw: 90, extras: { what: 'the bow\'s tip (the bird stands outside it)' } });
 const ferryRoot = {
     name: 'ferry-greybox',

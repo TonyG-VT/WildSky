@@ -1,0 +1,208 @@
+// From the real Start button, through the island and all seven windmill rounds.
+// Run after npm run build on Node 22.18. Optional argument: directory for 1920-wide pictures.
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { builtPage } from '../../test/browser/built-page.ts';
+import { screenPlayer } from '../morning/screen-player.mjs';
+
+const pictures = process.argv[2];
+if (pictures) mkdirSync(pictures, { recursive: true });
+const order = ['pick', 'ferry', 'way-in', 'town', 'roost', 'bakery-1', 'mill-1'];
+const wide = { width: 1920, height: 1080 };
+
+async function play(tier) {
+    const site = await builtPage({ touch: true, viewport: wide });
+    const issues = [];
+    site.context.on('console', msg => {
+        if (['warning', 'error'].includes(msg.type())) issues.push(msg.type() + ': ' + msg.text());
+    });
+    site.context.on('requestfailed', req => issues.push(req.url() + ' ' + req.failure()?.errorText));
+    site.context.on('response', res => { if (res.status() >= 400) issues.push(res.status() + ' ' + res.url()); });
+    let page;
+    const read = (fn) => page.evaluate(fn);
+    const advance = (ms) => page.evaluate(n => window.__game.advance(n), ms);
+    async function check() {
+        const errors = await read(() => {
+            const g = window.__game;
+            return [...g.errors, ...(g.problem() ? [g.problem()] : [])];
+        });
+        assert.deepEqual([...issues, ...site.pageErrors, ...site.missing, ...site.outside, ...errors], []);
+    }
+    async function step(name, action) {
+        const start = performance.now();
+        let timeout;
+        try {
+            await Promise.race([
+                (async () => { await action(); await check(); })(),
+                new Promise((_, reject) => {
+                    timeout = setTimeout(() => reject(Error('dead end or step over 60 seconds')), 60_000);
+                }),
+            ]);
+            const ms = performance.now() - start;
+            assert.ok(ms <= 60_000, 'step over 60 seconds');
+            console.log(tier, name, (ms / 1000).toFixed(2) + 's');
+        } catch (error) {
+            throw Error(`${tier} ${name}: ${error.message}`, { cause: error });
+        } finally { clearTimeout(timeout); }
+    }
+    async function here(id) {
+        await page.waitForFunction(expected => {
+            const state = window.__game.run.state();
+            return !state.busy && state.current === expected;
+        }, id);
+        const record = await read(async () => {
+            const g = window.__game;
+            await g.save.settled();
+            return (await g.save.stored()).sections.run;
+        });
+        assert.equal(record.current, id);
+        assert.deepEqual(record.done, order.slice(0, order.indexOf(id)));
+        assert.deepEqual(record.order, order);
+    }
+    async function shot(name) {
+        if (!pictures || tier !== 'high') return;
+        await read(() => window.__game.waitFrames(3));
+        await page.screenshot({ path: join(pictures, name + '.png'), animations: 'disabled' });
+    }
+    async function card(id) {
+        await here(id);
+        const panel = page.locator(`.aw-standin[data-part="${id}"]`);
+        await panel.waitFor();
+        assert.equal(await panel.locator('button').count(), 1);
+        assert.ok(await panel.locator('h2').innerText());
+        assert.ok(await panel.locator('p').innerText());
+        await shot(id);
+        await panel.getByRole('button', { name: 'Continue', exact: true }).click();
+    }
+
+    try {
+        await step('Title', async () => {
+            // Each tier has a new browser and an empty, persistent IndexedDB database.
+            page = await site.open(`?still=1&tier=${tier}&seed=41`);
+            assert.equal(await read(() => window.__game.device().isWebGPU), true);
+            assert.equal(await read(() => window.__game.params.tier), tier);
+            assert.equal(await read(() => window.__game.place()), 'start');
+            await page.getByRole('button', { name: 'Start', exact: true }).click();
+            await here('pick');
+            await page.locator('.aw-start').waitFor({ state: 'hidden' });
+        });
+        const bot = screenPlayer(page, advance);
+        await step('Pick', async () => { await card('pick'); await here('ferry'); });
+        await step('Ferry', async () => { await card('ferry'); await here('way-in'); });
+        await step('Dock gap, crates and bank', async () => {
+            assert.equal(await read(() => window.__game.morning.read().nextPlace.id), 'town');
+            const keys = page.keyboard;
+            let jumped = false, climbed = 0;
+            await keys.down('Shift');
+            await keys.down('w');
+            try {
+                for (let i = 0; i < 240; i++) {
+                    const { x, mode, mantle, arrived } = await read(() => {
+                        const m = window.__game.morning.read().movement.child;
+                        return { x: m.position[0], mode: m.mode,
+                            mantle: !!document.querySelector('.morning-action[data-act="mantle"]:not([hidden])'),
+                            arrived: !!document.querySelector('.aw-standin[data-part="way-in"]:not([hidden])') };
+                    });
+                    if (arrived) break;
+                    if (x <= 21.45 && !jumped) {
+                        await keys.press('Space');
+                        jumped = true;
+                    }
+                    if (mode === 'ground' && mantle) {
+                        await keys.press('e');
+                        climbed++;
+                    }
+                    await advance(75);
+                }
+            } finally {
+                await keys.up('w');
+                await keys.up('Shift');
+            }
+            assert.ok(jumped && climbed > 0, 'did not run, jump and climb');
+            assert.ok(await page.locator('.aw-standin[data-part="way-in"]').isVisible(), 'never reached Rafi');
+        });
+        await step('Rafi', async () => { await card('way-in'); await here('town'); });
+        await step('Town', async () => {
+            assert.equal(await read(() => window.__game.morning.read().nextPlace.id), 'roost');
+            assert.ok(await read(() => window.__game.safeSpot.last().x < 7), 'safe ground is still on the dock');
+            await page.keyboard.down('w');
+            try {
+                for (let i = 0; i < 80; i++) {
+                    await advance(150);
+                    if (await read(() => window.__game.run.state().current !== 'town')) break;
+                }
+            } finally { await page.keyboard.up('w'); }
+            await here('roost');
+        });
+        await step('Roost', async () => { await card('roost'); await here('bakery-1'); });
+        await step('Bakery', async () => { await card('bakery-1'); await here('mill-1'); });
+        // Use the same tablet viewport and real controls as the existing morning visit test.
+        await step('To the rack', async () => {
+            await page.setViewportSize({ width: 1024, height: 768 });
+            await advance(500);
+            await bot.walk(-97.55, -49.5);
+            await bot.walk(-97.55, -42.1);
+        });
+        await bot.mill('alone', { clockEnding: true, step });
+        await step('Seven strikes and end save', async () => {
+            await advance(7000);
+            assert.equal(await read(() => window.__game.morning.read().bellCount), 6);
+            await advance(500);
+            await page.locator('.aw-ending').waitFor();
+            const save = await read(async () => {
+                const g = window.__game;
+                await g.save.settled();
+                return g.save.stored();
+            });
+            assert.deepEqual(save.sections.run.done, order);
+            assert.equal(save.sections.run.current, null);
+            assert.equal(save.sections['mill-morning'].hands.phase, 'done');
+            assert.equal(save.place, 'demo-end');
+            assert.equal(save.look, 'look-1');
+            assert.ok(save.docked && save.ended);
+            await page.setViewportSize(wide);
+            await shot('end');
+        });
+        await step('Explore', async () => {
+            await page.locator('.aw-ending').getByRole('button', { name: 'Keep playing' }).click();
+            await page.locator('.morning-ui[data-phase="explore"]').waitFor();
+            assert.equal(await read(() => window.__game.morning.read().millTurning), true);
+            assert.equal(await read(() => window.__game.morning.read().nextPlace), null);
+            const before = await read(() => window.__game.morning.read().movement.child.position);
+            await page.keyboard.down('w');
+            try { await advance(350); } finally { await page.keyboard.up('w'); }
+            const after = await read(() => window.__game.morning.read().movement.child.position);
+            assert.ok(Math.hypot(after[0] - before[0], after[2] - before[2]) > 0.1, 'cannot walk after the ending');
+        });
+        await step('End reload and Start over', async () => {
+            await page.reload();
+            await page.locator('.aw-ending').waitFor();
+            await page.locator('.aw-ending').getByText('Start over').click();
+            await page.locator('.aw-restart').getByText('Cancel').click();
+            assert.deepEqual(await read(() => window.__game.run.state().done), order);
+            await page.locator('.aw-ending').getByText('Start over').click();
+            await page.locator('.aw-restart').getByRole('button', { name: 'Start over' }).click();
+            await here('pick');
+            assert.equal(await read(() => window.__game.save.read().sections['mill-morning']), undefined);
+            assert.equal(await read(() => window.__game.save.read().ended), false);
+        });
+    } catch (error) {
+        console.error(error);
+        if (page && !page.isClosed()) {
+            console.error(await read(() => {
+                const g = window.__game, m = g.morning?.read();
+                return { state: g.run?.state(), errors: g.errors, position: m?.position, facing: m?.movement?.child.facing,
+                    phase: document.querySelector('.morning-ui')?.dataset.phase };
+            }).catch(() => 'page unavailable'));
+        }
+        throw error;
+    } finally {
+        await site.close();
+        const failures = [...issues, ...site.pageErrors, ...site.missing, ...site.outside];
+        if (failures.length) throw Error(`${tier} browser issues: ${failures.join('\n')}`);
+    }
+}
+
+for (const tier of ['high', 'low']) await play(tier);
+console.log('PASS WebGPU high and low. No warnings, errors, dead ends or steps over 60 seconds.');

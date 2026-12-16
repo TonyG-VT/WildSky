@@ -6,6 +6,12 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 2:03 PM (to the Game Director's thread, which asked "The waterfall: fix the flat pour at the top, or pass it as is?"), answered: "Fix the top pour"
+  - Claude's note: with the question came one picture of the mill-wheel falls: the design on the left, round 2 in the middle and round 3 (04zx, the best) on the right. A 3-second film without sound came as an extra.
+    - The Director had named the most visible fault: where the water leaves the chute at the top, a flat grey card stands in for the design's clear, streaked pour.
+    - The Director passed the answer on to the world thread for this log. The round ledger recorded it at 2:03 PM, so the falls get a fresh set of up to 3 rounds.
+    - **What changes:** the top pour only. The flat card becomes the design's one clear, streaked sheet pouring out of the chute, and everything else stays exactly as 04zx has it. Each try starts from 04zx.
+    - **Who:** Codex Astra makes it; Fable checks it on slot 6 from 3 PM, otherwise Opus on slot 7.
 - About 1:58 PM (to the Game Director's thread, which had asked whether the bell scene in the lab plays right): "Yes, in that case, the bell scene passes."
   - Claude's note: the Game Director passed this on to the world thread for this log. Its relay put the time at about 2:00 PM; its thread and the round ledger (which recorded the pass at 1:58 PM) put it at about 1:58.
     - **What the owner was told first,** by the Director's account: they were judging only how the bell moment plays: the reach and grip; one swing, one ring and one chalk mark per pull; Rafi's "Three! Thanks."; and an answer to each bad try. The boy (the old game model), Rafi, the lift and the lamp are stand-ins, and the place is a bare test platform.

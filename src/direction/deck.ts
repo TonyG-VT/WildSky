@@ -46,6 +46,7 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
     const pivot = gale.findByName('Head pivot')!;
     let progress = 0, time = 0, yaw = cast.yaw, heading = 0, gesture = 0, guide = 1, wide = 0;
     let pose = 'turn', shot = 'pair', owner: Entry | undefined;
+    let cloudReply = false, keepCloud = false, cloudView = 0;
     sky.setTime('dawn');
     sky.followDocking(() => progress, { holdDawn: 0.38 });
     sky.show();
@@ -75,44 +76,59 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
         clouds.update(cruise as Ride);
         const attending = !!owner && pose !== 'settle' && near && !w.skip;
         const reacts = pose === 'react' || pose === 'answer';
-        const subject = reacts && !!owner?.choice && scene.lines[scene.pairs[owner.choice]].subject === 'cloud';
+        const subject = reacts && cloudReply;
+        if (w.skip) keepCloud = false;
         const childToGale = Math.atan2(-dx, -dz) * degrees;
         const cloudTurn = Math.atan2(cast.cloud[0] - x, cast.cloud[2] - z) * degrees;
         const follow = subject && pose === 'answer' ? smooth((seconds - 0.48) / 1.02) : 0;
-        const target = attending ? childToGale + wrap(cloudTurn - childToGale) * follow : owner ? w.yaw : cast.yaw;
+        const target = attending ? childToGale + wrap(cloudTurn - childToGale) * follow :
+            keepCloud ? cloudTurn : owner ? w.yaw : cast.yaw;
         const gap = wrap(target - yaw);
         const speed = Math.min(middle.turnDegPerSec, Math.sqrt(1360 * Math.abs(gap)));
         yaw = reach(yaw, yaw + gap, dt * speed);
-        actors.update({ ...w, yaw, dt, time, grounded: w.frame.child.grounded });
+        // The gait and sole solver read child.facing. Give them the same turn
+        // as the hips, without steering the player or their follow camera.
+        const frame = { ...w.frame, child: { ...w.frame.child, facing: yaw } };
+        actors.update({ ...w, frame, yaw, dt, time, grounded: frame.child.grounded });
 
         // Blend to the walker's own camera when the player takes control. At
         // the cards, keep both faces in the shot while following the child.
         const framing = !owner || (attending && shot === 'pair');
         guide = reach(guide, framing ? 1 : attending ? 0.84 : 0, dt / 0.59);
-        wide = reach(wide, subject && attending ? 1 : 0, dt / 0.46);
+        wide = reach(wide, (subject && attending) || keepCloud ? 1 : 0, dt / 0.46);
         const aim: V3 = [view.aim[0] + (x - cast.child[0]) / 2, view.aim[1], view.aim[2] + (z - cast.child[2]) / 2];
         const pairEye = lerp3(view.eye, [0.809, 4.11, -2.02], smooth(wide));
         const pairAim = lerp3(aim, [-3.484, 3.23, -1.769], smooth(wide));
+        // Ease straight from the point to the live follow eye. Frame the
+        // boy's chest and the high billow together until the first input.
+        cloudView = reach(cloudView, keepCloud ? 1 : 0, dt / 0.46);
+        const bias = smooth(cloudView);
+        const landmark = lerp3([x, y + 0.85, z], cast.cloud, 0.23);
+        const followAim = lerp3(w.aim, landmark, bias);
+        const followFov = lerp(w.frame.camera.fov, 62, bias);
         const k = smooth(guide);
         camera.setPosition(lens.world(lerp3(w.eye, pairEye, k)));
-        camera.lookAt(lens.world(lerp3(w.aim, pairAim, k)));
-        camera.camera!.fov = lerp(w.frame.camera.fov, view.fov, k);
+        camera.lookAt(lens.world(lerp3(followAim, pairAim, k)));
+        camera.camera!.fov = lerp(followFov, view.fov, k);
 
         const facing = subject ? Math.atan2(cast.gale[2] - cast.cloud[2], cast.cloud[0] - cast.gale[0]) * degrees
             : Math.atan2(-dz, dx) * degrees;
-        const look = attending && (pose !== 'listen' || !!owner?.line) ? facing : 0;
+        const addressing = attending && pose !== 'listen';
+        const look = addressing ? facing : 0;
         heading = reach(heading, heading + wrap(look - heading), dt * 174);
         const shoulder = heading - Math.max(-38, Math.min(38, heading * 0.46));
         jacket.setLocalEulerAngles(0, shoulder, 0);
         gesture = reach(gesture, reacts && attending ? 1 : 0, dt / middle.gesture);
         const nod = Math.sin(Math.PI * gesture);
-        const pitch = subject ? 15 * smooth(gesture) : -10 * nod - (attending ? 8 : 0);
+        const pitch = cloudReply ? lerp(attending ? -8 : 0, 15, smooth(gesture)) : -10 * nod - (attending ? 8 : 0);
         const turn = pivot.getLocalRotation().clone().setFromAxisAngle(gale.up.clone().set(0, 1, 0), heading - shoulder);
         pivot.setLocalRotation(turn.mul(turn.clone().setFromAxisAngle(gale.up.clone().set(0, 0, 1), pitch)));
-        const pointing = arms(subject ? gesture : 0);
-        const id = owner?.line ?? '';
+        // Return ends the line, but the hand still has the downward half of
+        // its arc to travel. standinArms eases this phase in both directions.
+        const pointing = arms(cloudReply ? gesture : 0);
+        const id = owner?.kind === 'beat.enter' ? owner.line ?? '' : '';
         childFace(dt, time, attending ? (follow ? cloud : galeHead).getPosition() : undefined, id, seconds, nod);
-        galeFace(dt, time, attending ? (subject ? cloud : childHead).getPosition() : undefined, id, seconds, nod);
+        galeFace(dt, time, addressing ? (subject ? cloud : childHead).getPosition() : undefined, id, seconds, nod);
 
         if (run && owner && attending && guide === 1 && (pose === 'turn' || pose === 'react') &&
             Math.abs(wrap(yaw - childToGale)) < 2 && Math.abs(wrap(heading - facing)) < 2 &&
@@ -120,7 +136,7 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
             const landed = gesture === 1 && (!subject || (wide === 1 && pointing.point && lens.project(cloud.getPosition())));
             if (pose === 'turn' || landed) run.signal(owner.id, 'actor.arrived', pose === 'turn' ? 'framed' : 'landed');
         }
-        if (run && owner && pose === 'settle' && guide === 0 && !run.held)
+        if (run && owner && pose === 'settle' && guide === 0 && gesture === 0 && !run.held)
             run.settle(owner.id, 'followSettled');
         return near;
     }
@@ -132,6 +148,9 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
             if (entry.cause === 'replay') reset();
             pose = action;
             owner = entry;
+            cloudReply = !!entry.choice && scene.lines[scene.pairs[entry.choice]].subject === 'cloud';
+            keepCloud = cloudReply && action === 'settle' && entry.kind === 'beat.enter';
+            cloudView = keepCloud ? 1 : 0;
             return { standin: 'Gale and the boy’s head' };
         },
         destroy() {

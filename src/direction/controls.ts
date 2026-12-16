@@ -5,6 +5,7 @@ import type { ReadingSpeaker, ReadingState } from '../captions/speaker.ts';
 import type { Shell } from '../game/shell.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
+import { PICTURES } from '../ui/pictures.ts';
 import type { Entry, Runner } from './runner.ts';
 import type { Scene } from './sheet.ts';
 import '../parts/ferry/lines-ui.css';
@@ -31,7 +32,13 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
     panel.hidden = true;
     panel.dataset.kind = 'reply';
     panel.setAttribute('role', 'group');
-    panel.setAttribute('aria-label', 'Choose a reply. Press once to listen, again to answer.');
+    const instruction = 'Press once to listen, again to answer.';
+    panel.setAttribute('aria-label', 'Choose a reply. ' + instruction);
+    const guide = el('div', 'reply-guide');
+    const hint = el('span');
+    guide.setAttribute('role', 'status');
+    guide.append(picture(PICTURES.readAloud, 'reply-listen'), hint);
+    panel.append(guide);
     root.append(bar, panel);
 
     // One instance of the game card. The voice clip provides its cursor.
@@ -111,6 +118,8 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
         enabled = action === 'choose';
         if (entry.kind === 'preview') armed = entry.line!;
         else if (entry.kind !== 'preview.ended') armed = '';
+        hint.textContent = !enabled ? '' : !armed ? instruction :
+            entry.kind === 'preview' ? 'Preview · Press again to answer.' : 'Press again to answer.';
         for (const [id, button] of buttons) {
             button.disabled = !enabled;
             button.toggleAttribute('data-armed', id === armed);

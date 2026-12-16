@@ -8,8 +8,8 @@ type Vec3 = ReturnType<Entity['getPosition']>;
 type Role = 'child' | 'gale';
 const clamp=(value:number)=>Math.max(-1,Math.min(1,value));
 
-// Animate the actor whose recording is playing. Use its own clip time, so
-// preview, trim, pause and interruption all use the same mouth shapes.
+// Only spoken lines reach the faces. Their own clip time accounts for
+// trim, pause and interruption.
 function lips(sheet: Scene,who:Role,id:string,t:number){
   const line=sheet.lines[id];
   if(line?.speaker===who&&t>=line.start&&t<=line.last){

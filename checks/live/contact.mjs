@@ -22,7 +22,16 @@ export async function capture(ctx) {
         }
         return {frame:f.frame,ms:f.ms,event:f.event,grips,bodies:ctx.bodyReader()};
     }));
-    return {tracks:motionReadings(frames),frames:frames.map(({bodies,...f})=>f)};
+    // The bank is partly below zero. The hook's 40 m cast ends at
+    // zero, so also measure the roost with a known positive support.
+    // End the first track before the jump to avoid scoring a teleport.
+    const tracks=motionReadings(frames);
+    await ctx.game.run.jump('roost');
+    const yard=[];
+    for (let i=0;i<24;i++) yard.push(await ctx.step(f=>({
+        frame:f.frame,ms:f.ms,event:f.event,bodies:ctx.bodyReader()
+    })));
+    return {tracks:[...tracks,...motionReadings(yard)],frames:frames.map(({bodies,...f})=>f)};
 }
 
 export default function check(run,spec) {

@@ -6,6 +6,17 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 2:39 PM (to the Game Director's thread, a minute after the answer below), typed: "I'm thinking tassel should be thought of like a dog or cat's tail with a emotion and motion in it."
+  - Claude's note: the Game Director passed this on to the world thread for this log. The round ledger recorded it at 2:39 PM as the owner's words on wildsky/tassel. The Director's thread replied that Tassel's tail will work like a dog's or cat's tail, showing how Tassel feels as well as how it moves. It said the owner's words reached the studio before the fix round started, so the first try includes them. The Director called the moments it listed the studio's starting ideas, for the owner to judge in the film.
+- About 2:37 PM (to the Game Director's thread, which asked "Does Tassel come across as alive while it counts?"), answered: "Overall, yes, tassel is moving with in the scene. There's more life to him bouncing around and moving about in space but the tassel character itself is still lifeless in the sense that it's a stiff character. There's no life to the character itself (i.e. imagine it as a line bouncing in different 3D space). There's no movement to the head versus movement to the tail, where the tail is supposed to move, be affected by the wind, or use its directions, or however it needs to move. They're separate but connected parts of it. Does that make sense?"
+  - Claude's note: the Game Director passed this on to the world thread for this log.
+    - **Times:** the Director's relay put it at about 2:40 PM; the round ledger recorded it at 2:37 PM as the owner's words on wildsky/tassel, which starts a fresh set of rounds.
+    - **The question was about** Tassel's counting scene in the lab, after its round-2 check came back clean at 1:59 PM.
+    - **What the Director told the owner happens next:**
+      - Only Tassel's own body motion changes. Its path, glances, dart, proud lift and timing stay exactly as the owner saw them.
+      - The head leads, and the tail drags behind it, swings past when Tassel stops or turns, then settles. It streams out behind as Tassel travels, and the wind pushes it.
+      - Codex Astra builds it and a fresh Astra checks it, up to 3 tries, each starting from the version the owner watched.
+      - The studio thread is running this fix round.
 - About 2:17 PM (to the Game Director's thread, shown the boy's eye build 08l on its own and told plainly what was wrong with it), typed: "Yes, we need to restart them. So far, Orin seems to have the most natural-looking eyes and eyelids and whole socket and everything like that. While he's an older man and it's more pronounced/puffier, it looks the most natural out of everything I've seen."
   - Claude's note: the Game Director passed this on to the world thread for this log. The round ledger recorded it at 2:17 PM as a fresh set for the boy's eyes.
     - **What the owner was told first,** by the Director's account: the eyes look stuck on, with no lids or lid shadow; the two eye shapes don't match; and the extra white at the corners pushes both irises toward his nose, so he looks cross-eyed.

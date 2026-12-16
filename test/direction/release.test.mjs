@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { game } from './fixtures/game.mjs';
+
+const other = '0'.repeat(64);
+const plants = [
+    ['different build fingerprint', 2, /stale evidence/, g => g.evidence.fingerprint = other],
+    ['one changed site byte', 2, /dist does not match/, g => g.put('dist/assets/site.js', 'void 1;')],
+    ['one check against other bytes', 2, /library-copies ran on another fingerprint/, g => g.evidence.checks[0].fingerprint = other],
+    ['motion reading against other bytes', 2, /motionReader missing/, g => g.evidence.motionReader.fingerprint = other],
+    ['changed fresh-play file', 2, /capture missing, empty or changed/, g => g.record('capture.bin', 'changed')],
+    ['unfinished earlier release', 2, /unfinished release/, g => g.record('moves.pending', [])],
+    ['stale seal', 2, /stale evidence/, g => g.evidence.sealedAt = '2000-01-01T00:00:00Z'],
+    ['different source', 2, /stale evidence/, g => g.evidence.sourceCommit = other.slice(0, 40)],
+    ['skipped check', 2, /library-copies skipped/, g => g.evidence.checks[0].status = 'skipped'],
+    ['empty reading', 2, /library-copies returned nothing/, g => g.evidence.checks[0].result = { samples: [] }],
+    ['same AI under another job', 2, /library-copies self-graded/, g => {
+        g.evidence.checks[0].checker.ai = g.evidence.checks[0].maker.ai;
+    }],
+    ['same job under another AI', 2, /library-copies self-graded/, g => {
+        g.evidence.checks[0].checker.job = g.evidence.checks[0].maker.job;
+    }],
+    ['maker watches own work', 2, /live-10 watcher self-graded/, g => {
+        g.evidence.checks.at(-1).watcher = g.evidence.checks.at(-1).maker;
+    }],
+    ['partial results', 2, /live-10 did not run/, g => g.evidence.checks.pop()],
+    ['observer has half a pair', 2, /missing observer pairs/, g => delete g.evidence.observer.pairs[0].game],
+    ['incomplete watch', 2, /live-10 needs a watcher/, g => delete g.evidence.checks.at(-1).observation],
+    ['missing findings', 2, /missing findings/, g => delete g.evidence.findings],
+    ['unknown seal version', 2, /unknown seal version/, g => g.record('seal.json', { ...g.seal, version: 42 })],
+    ['unknown approval version', 2, /unknown approval version/, g => g.approval.version = 42],
+    ['unknown evidence version', 2, /unknown version/, g => g.evidence.version = 42],
+    ['unknown standards version', 2, /expected standards version v1/, g => g.evidence.standardsVersion = 'other'],
+    ['unknown registry version', 2, /registry.json needs version/, g => {
+        g.put('checks/registry.json', { ...g.registry, version: 42 });
+    }],
+    ['director go without permission to move', 2, /unapproved move/, g => g.approval.decision = 'go'],
+    ['approval before the full gate', 2, /unapproved move/, g => g.approval.approvedAt = '2000-01-01T00:00:00Z'],
+    ['unapproved move', 2, /unapproved move/, g => g.approval.decision = 'hold'],
+    ['approval for another folder', 2, /unapproved move/, g => g.approval.target += '-elsewhere'],
+    ['approval for another move', 2, /unapproved move/, g => g.approval.move = 'join'],
+    ['fresh evidence for the wrong commit', 2, /stale source commit/, g => {
+        g.evidence.sourceCommit = other.slice(0, 40);
+        g.record('seal.json', { ...g.seal, sourceCommit: g.evidence.sourceCommit });
+    }],
+    ['stale gate', 2, /stale full gate/, g => g.gate.at = '2000-01-01T00:00:00Z'],
+    ['quick gate', 2, /partial or stale full gate/, g => g.gate.quick = true],
+    ['partial gate', 2, /partial gate results/, g => g.gate.results.pop()],
+    ['skipped step', 2, /skipped or incomplete/, g => g.gate.results.at(-1).status = 'skipped'],
+    ['failed gate', 1, /gate step browser failed/, g => {
+        g.gate.results.at(-1).status = 'FAILED';
+        g.gate.verdict = 'gate: FAILED';
+    }],
+    ['failed check', 1, /library-copies failed/, g => g.evidence.checks[0].status = 'fail'],
+    ...['confuses', 'blocks play', 'must-fix', 'noticeable rough spot'].map(severity =>
+        ['unresolved ' + severity, 1, new RegExp(severity + ': finding-1'), g => {
+            g.evidence.findings.push({ id: 'finding-1', status: 'open', severity });
+        }]),
+    ['resolution without proof', 2, /missing resolution evidence/, g => {
+        g.evidence.findings.push({ id: 'finding-1', status: 'resolved', severity: 'confuses' });
+    }],
+    ['evidence edited after approval', 2, /changed since approval/, null, g => {
+        g.evidence.checks[0].result.samples++;
+        g.record('evidence.json', g.evidence);
+    }]
+];
+
+for (const [name, code, message, plant, afterApproval] of plants) {
+    test('refuses ' + name, t => {
+        const g = game();
+        plant?.(g);
+        g.save();
+        afterApproval?.(g);
+        const before = g.verify();
+        const result = g.release('copy', g.target);
+        const after = g.verify();
+        t.diagnostic(`${g.target} before ${before} | exit ${result.code} ${result.output.trim()} | after ${after}`);
+        assert.equal(after, before);
+        assert.deepEqual(g.load('moves.json'), []);
+        assert.equal(result.code, code, result.output);
+        assert.match(result.output, message);
+    });
+}
+
+for (const move of ['copy', 'join', 'batch']) {
+    test('approved ' + move + ' installs only sealed files and records the proof', t => {
+        const g = game(move);
+        const before = g.verify();
+        const result = g.release(move, g.target);
+        assert.equal(result.code, 0, result.output);
+        const after = g.verify(join(g.proof, 'seal.json'));
+        assert.notEqual(before, after);
+        t.diagnostic(`${result.output.trim()} | ${after}`);
+        const moves = g.load('moves.json');
+        assert.equal(moves.length, 1);
+        const path = 'receipts/' + moves[0].id + '.json';
+        const receipt = g.load(path);
+        assert.equal(receipt.move, move);
+        assert.equal(receipt.target, g.target);
+        assert.equal(receipt.sourceCommit, g.seal.sourceCommit);
+        assert.equal(receipt.fingerprint, g.seal.site.fingerprint);
+        assert.deepEqual(receipt.approval, g.approval);
+        assert.deepEqual(receipt.checks, g.evidence.checks);
+        assert.deepEqual(receipt.gate, g.gate.results);
+        const audit = g.used();
+        assert.equal(audit.code, 0, audit.output);
+    });
+}
+
+test('a receipt changed after publication no longer accounts for the move', () => {
+    const g = game();
+    assert.equal(g.release('copy', g.target).code, 0);
+    const path = 'receipts/' + g.load('moves.json')[0].id + '.json';
+    const receipt = g.load(path);
+    receipt.checks.pop();
+    g.record(path, receipt);
+    const tampered = g.used();
+    assert.equal(tampered.code, 1);
+    assert.match(tampered.output, /missing a matching release receipt/);
+});

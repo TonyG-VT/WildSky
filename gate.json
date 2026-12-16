@@ -18,6 +18,7 @@
     { "name": "repo-checks", "run": [
       "/opt/homebrew/bin/python3 -I tools/checks/precommit.py --all",
       "/opt/homebrew/bin/python3 -I .claude/hooks/test_guard.py" ] },
+    { "name": "used", "run": [["node", "tools/direction/used.mjs"]] },
     { "name": "build", "full": true, "run": [["node", "node_modules/vite/bin/vite.js", "build", "--logLevel", "warn"]] },
     { "name": "names", "full": true, "run": [["node", "tools/game/names.mjs"]] },
     { "name": "haven-walking", "full": true, "run": [

@@ -1,6 +1,5 @@
 // The sky's own shaders, in GLSL (WebGL2) and WGSL (WebGPU), as PlayCanvas 2.24 takes them (the playcanvas-web
-// skill, step 4; Riverheart's src/render/lantern-glass.ts shows the same layout working on WebGPU). The game draws
-// only with WebGPU, but both are written so the materials stay whole if a check ever asks for WebGL2.
+// skill, step 4; Riverheart's src/render/lantern-glass.ts shows the same layout working on WebGPU). The game uses both paths.
 //
 // Rules kept (the playcanvas-web and look-and-light skills' pitfalls): no sine hash (it goes blocky on WebKit's
 // WebGPU; the sine-free hash below instead); smoothstep always with the low edge first; colours worked in linear
@@ -456,25 +455,28 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
 // ------------------------------------------------------------------------------------- the threads
 
 /**
- * A line of light (a thread): a ribbon that always faces the camera, at least so many pixels wide (so a thread a
- * kilometre off is still a fine line) and at least its real width close up. Across it, a bright core and a soft
- * halo of added light; a thread whose light has gone out (slack, drifted) draws instead as a dark line, covering
- * what is behind it. Premultiplied: glow adds, darkness covers. Far threads fade into the air.
+ * A camera-facing ribbon. Keep the physical core and the dark strand widths. Spread just the light
+ * over a soft screen-space fringe when the real width recedes. Across it, a translucent sheath and a wake
+ * following each travelling bead; a thread whose light has gone out (slack, drifted) draws instead as a dark line, covering
+ * what is behind it. Premultiplied: the edges tint the sky. Far threads fade into the air.
  *
  * Per point: position (on the line), normal (the line's direction there), texCoord0 (x: -1 or +1, which side of
- * the ribbon; y: how lit, 0 out to 1 full).
+ * the ribbon; y: how lit, 0 out to 1 full), texCoord1 (two continuous phases, bead fade and fraction of the span to the nearest tie).
  */
 export const GLOW_LINE: ShaderPair = {
     vertexGLSL: /* glsl */ `
 attribute vec3 vertex_position;
 attribute vec3 vertex_normal;
 attribute vec2 vertex_texCoord0;
+attribute vec4 vertex_texCoord1;
 uniform mat4 matrix_viewProjection;
 uniform mat4 matrix_projection;
 uniform vec4 screen_size;
 uniform vec4 aw_line;
-varying vec3 vAcross;
+uniform float aw_low;
+varying vec4 vAcross;
 varying float vLight;
+varying vec4 vFlow;
 varying vec3 vWorld;
 void main(void) {
     vec4 a = matrix_viewProjection * vec4(vertex_position, 1.0);
@@ -489,9 +491,29 @@ void main(void) {
     float pxPerMetre = screen_size.y * 0.5 * abs(matrix_projection[1][1]) / max(a.w, 2.0);
     float there = step(1.0, a.w);
     float corePx = max(aw_line.x * scale, aw_line.z * pxPerMetre) * 0.5 * there;
-    float halfPx = max(aw_line.y * scale * 0.5, corePx * 4.0) * there;
-    vAcross = vec3(vertex_texCoord0.x * halfPx, corePx, halfPx);
+    // Every lit thread keeps a soft minimum width on screen so distance never thins it into hard string,
+    // while near streams expand into a wide, airy, see-through sheath around a slender glowing core.
+    float gap = aw_line.w * length(sb - sa) / max(0.0001, length(vertex_normal) * scale);
+    float density = pxPerMetre / scale;
+    float farMin = 10.2 + 3.6 * smoothstep(16.0, 52.0, gap);
+    float midLift = 8.4 * smoothstep(1.45, 3.2, density) * smoothstep(42.0, 96.0, gap);
+    float nearLift = 22.5 * smoothstep(4.5, 13.0, density) * smoothstep(80.0, 220.0, gap);
+    float radius = farMin + midLift + nearLift;
+    float balance = 1.0 - aw_low * 0.04;
+    float rim = radius * balance;
+    // Taper gracefully into island ties (keeping converging town gaps open and cliff < near).
+    // Include partially-slack lit far spans (light >= 0.15) while leaving dead tangles (light <= 0.05) untouched.
+    float taper = smoothstep(0.01, 0.175, vertex_texCoord1.w);
+    float softCoreMask = smoothstep(0.008, 0.036, vertex_texCoord1.w);
+    float litMask = smoothstep(0.05, 0.15, vertex_texCoord0.y);
+    float sheathOn = taper * litMask;
+    float beamOn = max(taper, smoothstep(2.0, 4.5, corePx / scale)) * litMask;
+    float farSpread = softCoreMask * (1.0 - smoothstep(3.5, 7.5, corePx / scale)) * litMask;
+    float base = max(aw_line.y * scale * 0.5, corePx * 5.0);
+    float halfPx = mix(base, max(base, rim * scale), sheathOn) * there;
+    vAcross = vec4(vertex_texCoord0.x * halfPx, corePx, halfPx, farSpread);
     vLight = vertex_texCoord0.y;
+    vFlow = vec4(vertex_texCoord1.xyz, beamOn);
     vWorld = vertex_position;
     a.xy += side * vertex_texCoord0.x * halfPx / (screen_size.xy * 0.5) * a.w;
     gl_Position = a;
@@ -500,35 +522,99 @@ void main(void) {
 #include "tonemappingPS"
 #include "gammaPS"
 uniform vec3 view_position;
+uniform vec4 screen_size;
 uniform vec3 aw_core;
 uniform vec3 aw_halo;
 uniform vec3 aw_dark;
-uniform vec4 aw_air;
-varying vec3 vAcross;
+uniform float aw_dawn;
+#include "awAirPS"
+varying vec4 vAcross;
 varying float vLight;
+varying vec4 vFlow;
 varying vec3 vWorld;
-${HASH_GLSL}
 void main(void) {
     float d = abs(vAcross.x);
-    float core = exp(-pow(d / max(vAcross.y, 0.5), 2.0) * 1.6);
-    float halo = exp(-pow(d / max(vAcross.z, 1.0), 2.0) * 3.0) * (1.0 - smoothstep(0.85, 1.0, d / max(vAcross.z, 1.0)));
-    float near = length(vWorld - view_position);
-    float clear = (1.0 - awHaze(vWorld, view_position, aw_air.w)) * smoothstep(2.0, 8.0, near);
-    vec3 glow = (aw_core * core + aw_halo * halo) * vLight * clear;
-    float dark = (1.0 - vLight) * core * 0.85 * clear;
-    vec3 col = gammaCorrectOutput(toneMap(glow)) + aw_dark * dark;
+    float cr = d / max(vAcross.y, 0.5);
+    float core = exp(-cr * cr * 1.6);
+    float x = vAcross.x / max(vAcross.z, 1.0);
+    float farSpread = vAcross.w;
+    float beamOn = vFlow.w;
+    float clear = (1.0 - awHazeAmount(view_position, vWorld)) * smoothstep(2.0, 8.0, distance(view_position, vWorld));
+    float half1080 = vAcross.z * 1080.0 / screen_size.y;
+    float isWide = smoothstep(13.5, 28.0, half1080);
+    float isFar = 1.0 - smoothstep(11.0, 15.8, half1080);
+    float nearRail = 1.0 - smoothstep(105.0, 155.0, distance(view_position, vWorld));
+    // Separate antialiasing derivatives for bead wakes and smooth low-frequency pulse waves.
+    float phase = fract(vFlow.x + 0.5) - 0.5;
+    float wakeResolved = 1.0 - smoothstep(0.035, 0.13, fwidth(vFlow.x));
+    float pulseResolved = 1.0 - smoothstep(0.05, 0.18, fwidth(vFlow.y));
+    float openBeam = smoothstep(12.5, 17.5, half1080) * wakeResolved;
+    // Travelling pulse wave: strong, unmistakable continuous swell in both brightness and translucent sheath width along every beam.
+    float wave = sin(6.2831853 * (fract(vFlow.y) - 0.5));
+    float rawPulse = 0.5 + 0.5 * wave * pulseResolved;
+    float pulse = rawPulse * rawPulse * (0.25 + 0.75 * rawPulse);
+    // Directional golden-peach wake behind each spaced orb; suppressed on crowded far spans.
+    float orbVis = smoothstep(0.0, 0.08, vFlow.z) * (0.85 + 0.15 * vFlow.z);
+    float slope = smoothstep(-0.04, 0.05, phase);
+    float tail = phase * mix(4.6 + 16.0 * slope, 3.15 + 8.5 * slope, beamOn);
+    float wake = exp(-tail * tail) * (1.0 - smoothstep(0.36, 0.5, abs(phase))) * orbVis * wakeResolved;
+    // Wide, soft, genuinely translucent sheath that swells outward as each light wave glides past.
+    // Slightly tighter exponent on far beams keeps converging town gaps cleanly open while every far thread stays a soft beam.
+    // Keep the broad, translucent shoulder at the rail with reduced camera bloom.
+    float sheathExp = mix(2.55, 1.10, pulse) * (1.0 - 0.37 * aw_dawn * isWide * nearRail) + mix(0.95, 0.0, isWide);
+    float veil = (1.0 - smoothstep(0.04, 1.0, abs(x))) * exp(-sheathExp * x * x);
+    // Two gentle, continuous band-limited luminous silk currents weaving inside the wide translucent sheath (unwrapped vFlow.x avoids any midpoint seam).
+    float twist1 = sin(6.2831853 * (fract(vFlow.y * 1.5 + vFlow.x * 0.5) - 0.5));
+    float twist2 = sin(6.2831853 * (fract(vFlow.y * 2.5 - vFlow.x * 0.5 + 0.33) - 0.5));
+    float e1 = x - (0.22 * twist1 + 0.045 * wave);
+    float e2 = x + (0.20 * twist2 - 0.045 * wave);
+    float silk = (0.58 * exp(-11.0 * e1 * e1) + 0.42 * exp(-13.0 * e2 * e2)) * smoothstep(7.5, 18.0, vAcross.z) * pulseResolved;
+    // Lift partially-slack lit far spans (far2.far3 at 0.18, far1.isle12 at 0.63) while keeping dead tangles (<=0.05) 100% untouched.
+    float litMask = smoothstep(0.05, 0.15, vLight);
+    float softLight = mix(vLight, pow(max(vLight, 1e-4), 0.48), litMask);
+    float lit = softLight * clear;
+    float dark = (1.0 - vLight) * (1.0 - litMask) * core * 0.85 * clear;
+    // Soft glowing inner core inside the wide see-through sheath: soft & unclipped on near streams, continuous & clear far away.
+    float coreScale = isWide * nearRail;
+    float coreK = mix(19.0, 40.0, coreScale) - mix(5.0, 12.0, coreScale) * pulse - mix(4.0, 8.0, coreScale) * wake * openBeam;
+    float swell = exp(-x * x * coreK);
+    float inner = mix(core, swell, farSpread);
+    // Unbroken translucent troughs (continuous bright core far away for WebGL2/WebGPU parity, airy sheer mist near) surging into strong luminous swells.
+    float heartFloor = mix(0.14, 0.032, isWide) + 0.64 * isFar;
+    float heartCrest = mix(0.92, 0.45, coreScale) + 0.44 * isFar;
+    float shellFloor = mix(0.16, 0.078, isWide);
+    float shellCrest = mix(0.48, 0.44, coreScale);
+    float heart = inner * (heartFloor + heartCrest * pulse + 0.15 * wake * openBeam);
+    float shell = veil * (shellFloor + shellCrest * pulse + (0.20 + 0.14 * beamOn) * wake * openBeam);
+    // Balanced cool-opalescent trough warming to bright pearl on crests (zero Neutral red-channel pull-down over dawn clouds).
+    vec3 tint = mix(vec3(0.75, 0.89, 1.0), vec3(1.0, 0.99, 0.95), pulse);
+    vec3 sheathCol = aw_halo + vec3(0.30, 0.34, 0.16) * beamOn;
+    vec3 glow = aw_core * tint * (heart + silk * veil * (0.03 + mix(0.28, 0.22, coreScale) * pulse + 0.12 * wake * openBeam)) + sheathCol * shell;
+    // Sunlit golden-peach comet wake trailing behind spaced orbs inside open streams.
+    float wakeSoft = wake * (0.35 + 0.65 * wake) * openBeam;
+    vec3 trail = vec3(1.28, 0.66, 0.14) * wakeSoft * (0.35 * veil + 0.65 * inner) * (0.35 + 0.45 * silk + 0.85 * beamOn);
+    float veilFloor = mix(0.020, 0.008, isWide);
+    float veilCrest = mix(0.064, 0.044, coreScale);
+    vec3 radiance = glow + trail + aw_core * (veil * (veilFloor + veilCrest * pulse));
+    // Roll off the brightest swells together in RGB, preserving their hue and soft edges.
+    vec3 beam = radiance * lit;
+    float gain = 1.0 / (1.0 + aw_dawn * (0.26 + 0.55 * max(beam.r, max(beam.g, beam.b))));
+    vec3 col = gammaCorrectOutput(toneMap(beam * gain)) + aw_dark * dark;
     gl_FragColor = vec4(col, dark);
 }`,
     vertexWGSL: /* wgsl */ `
 attribute vertex_position: vec3f;
 attribute vertex_normal: vec3f;
 attribute vertex_texCoord0: vec2f;
+attribute vertex_texCoord1: vec4f;
 uniform matrix_viewProjection: mat4x4f;
 uniform matrix_projection: mat4x4f;
 uniform screen_size: vec4f;
 uniform aw_line: vec4f;
-varying vAcross: vec3f;
+uniform aw_low: f32;
+varying vAcross: vec4f;
 varying vLight: f32;
+varying vFlow: vec4f;
 varying vWorld: vec3f;
 @vertex
 fn vertexMain(input: VertexInput) -> VertexOutput {
@@ -545,9 +631,29 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     let pxPerMetre = uniform.screen_size.y * 0.5 * abs(uniform.matrix_projection[1][1]) / max(a.w, 2.0);
     let there = step(1.0, a.w);
     let corePx = max(uniform.aw_line.x * scale, uniform.aw_line.z * pxPerMetre) * 0.5 * there;
-    let halfPx = max(uniform.aw_line.y * scale * 0.5, corePx * 4.0) * there;
-    output.vAcross = vec3f(input.vertex_texCoord0.x * halfPx, corePx, halfPx);
+    // Every lit thread keeps a soft minimum width on screen so distance never thins it into hard string,
+    // while near streams expand into a wide, airy, see-through sheath around a slender glowing core.
+    let gap = uniform.aw_line.w * length(sb - sa) / max(0.0001, length(input.vertex_normal) * scale);
+    let density = pxPerMetre / scale;
+    let farMin = 10.2 + 3.6 * smoothstep(16.0, 52.0, gap);
+    let midLift = 8.4 * smoothstep(1.45, 3.2, density) * smoothstep(42.0, 96.0, gap);
+    let nearLift = 22.5 * smoothstep(4.5, 13.0, density) * smoothstep(80.0, 220.0, gap);
+    let radius = farMin + midLift + nearLift;
+    let balance = 1.0 - uniform.aw_low * 0.04;
+    let rim = radius * balance;
+    // Taper gracefully into island ties (keeping converging town gaps open and cliff < near).
+    // Include partially-slack lit far spans (light >= 0.15) while leaving dead tangles (light <= 0.05) untouched.
+    let taper = smoothstep(0.01, 0.175, input.vertex_texCoord1.w);
+    let softCoreMask = smoothstep(0.008, 0.036, input.vertex_texCoord1.w);
+    let litMask = smoothstep(0.05, 0.15, input.vertex_texCoord0.y);
+    let sheathOn = taper * litMask;
+    let beamOn = max(taper, smoothstep(2.0, 4.5, corePx / scale)) * litMask;
+    let farSpread = softCoreMask * (1.0 - smoothstep(3.5, 7.5, corePx / scale)) * litMask;
+    let base = max(uniform.aw_line.y * scale * 0.5, corePx * 5.0);
+    let halfPx = mix(base, max(base, rim * scale), sheathOn) * there;
+    output.vAcross = vec4f(input.vertex_texCoord0.x * halfPx, corePx, halfPx, farSpread);
     output.vLight = input.vertex_texCoord0.y;
+    output.vFlow = vec4f(input.vertex_texCoord1.xyz, beamOn);
     output.vWorld = input.vertex_position;
     let off = side * (input.vertex_texCoord0.x * halfPx) / half * a.w;
     a = vec4f(a.x + off.x, a.y + off.y, a.z, a.w);
@@ -559,27 +665,83 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
 #include "gammaPS"
 #include "awAirPS"
 uniform view_position: vec3f;
+uniform screen_size: vec4f;
 uniform aw_core: vec3f;
 uniform aw_halo: vec3f;
 uniform aw_dark: vec3f;
-uniform aw_air: vec4f;
-varying vAcross: vec3f;
+uniform aw_dawn: f32;
+varying vAcross: vec4f;
 varying vLight: f32;
+varying vFlow: vec4f;
 varying vWorld: vec3f;
-${HASH_WGSL}
 @fragment
 fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     var output: FragmentOutput;
     let d = abs(input.vAcross.x);
     let cr = d / max(input.vAcross.y, 0.5);
     let core = exp(-cr * cr * 1.6);
-    let hr = d / max(input.vAcross.z, 1.0);
-    let halo = exp(-hr * hr * 3.0) * (1.0 - smoothstep(0.85, 1.0, hr));
-    let near = length(input.vWorld - uniform.view_position);
-    let clear = (1.0 - awHazeAmount(uniform.view_position, input.vWorld)) * smoothstep(2.0, 8.0, near);
-    let glow = (uniform.aw_core * core + uniform.aw_halo * halo) * (input.vLight * clear);
-    let dark = (1.0 - input.vLight) * core * 0.85 * clear;
-    let col = gammaCorrectOutput(toneMap(glow)) + uniform.aw_dark * dark;
+    let x = input.vAcross.x / max(input.vAcross.z, 1.0);
+    let farSpread = input.vAcross.w;
+    let beamOn = input.vFlow.w;
+    let clear = (1.0 - awHazeAmount(uniform.view_position, input.vWorld)) * smoothstep(2.0, 8.0, distance(uniform.view_position, input.vWorld));
+    let half1080 = input.vAcross.z * 1080.0 / uniform.screen_size.y;
+    let isWide = smoothstep(13.5, 28.0, half1080);
+    let isFar = 1.0 - smoothstep(11.0, 15.8, half1080);
+    let nearRail = 1.0 - smoothstep(105.0, 155.0, distance(uniform.view_position, input.vWorld));
+    // Separate antialiasing derivatives for bead wakes and smooth low-frequency pulse waves.
+    let phase = fract(input.vFlow.x + 0.5) - 0.5;
+    let wakeResolved = 1.0 - smoothstep(0.035, 0.13, fwidth(input.vFlow.x));
+    let pulseResolved = 1.0 - smoothstep(0.05, 0.18, fwidth(input.vFlow.y));
+    let openBeam = smoothstep(12.5, 17.5, half1080) * wakeResolved;
+    // Travelling pulse wave: strong, unmistakable continuous swell in both brightness and translucent sheath width along every beam.
+    let wave = sin(6.2831853 * (fract(input.vFlow.y) - 0.5));
+    let rawPulse = 0.5 + 0.5 * wave * pulseResolved;
+    let pulse = rawPulse * rawPulse * (0.25 + 0.75 * rawPulse);
+    // Directional golden-peach wake behind each spaced orb; suppressed on crowded far spans.
+    let orbVis = smoothstep(0.0, 0.08, input.vFlow.z) * (0.85 + 0.15 * input.vFlow.z);
+    let slope = smoothstep(-0.04, 0.05, phase);
+    let tail = phase * mix(4.6 + 16.0 * slope, 3.15 + 8.5 * slope, beamOn);
+    let wake = exp(-tail * tail) * (1.0 - smoothstep(0.36, 0.5, abs(phase))) * orbVis * wakeResolved;
+    // Wide, soft, genuinely translucent sheath that swells outward as each light wave glides past.
+    // Slightly tighter exponent on far beams keeps converging town gaps cleanly open while every far thread stays a soft beam.
+    let sheathExp = mix(2.55, 1.10, pulse) * (1.0 - 0.37 * uniform.aw_dawn * isWide * nearRail) + mix(0.95, 0.0, isWide);
+    let veil = (1.0 - smoothstep(0.04, 1.0, abs(x))) * exp(-sheathExp * x * x);
+    // Two gentle, continuous band-limited luminous silk currents weaving inside the wide translucent sheath (unwrapped vFlow.x avoids any midpoint seam).
+    let twist1 = sin(6.2831853 * (fract(input.vFlow.y * 1.5 + input.vFlow.x * 0.5) - 0.5));
+    let twist2 = sin(6.2831853 * (fract(input.vFlow.y * 2.5 - input.vFlow.x * 0.5 + 0.33) - 0.5));
+    let e1 = x - (0.22 * twist1 + 0.045 * wave);
+    let e2 = x + (0.20 * twist2 - 0.045 * wave);
+    let silk = (0.58 * exp(-11.0 * e1 * e1) + 0.42 * exp(-13.0 * e2 * e2)) * smoothstep(7.5, 18.0, input.vAcross.z) * pulseResolved;
+    // Lift partially-slack lit far spans (far2.far3 at 0.18, far1.isle12 at 0.63) while keeping dead tangles (<=0.05) 100% untouched.
+    let litMask = smoothstep(0.05, 0.15, input.vLight);
+    let softLight = mix(input.vLight, pow(max(input.vLight, 1e-4), 0.48), litMask);
+    let lit = softLight * clear;
+    let dark = (1.0 - input.vLight) * (1.0 - litMask) * core * 0.85 * clear;
+    // Soft glowing inner core inside the wide see-through sheath: soft & unclipped on near streams, continuous & clear far away.
+    let coreScale = isWide * nearRail;
+    let coreK = mix(19.0, 40.0, coreScale) - mix(5.0, 12.0, coreScale) * pulse - mix(4.0, 8.0, coreScale) * wake * openBeam;
+    let swell = exp(-x * x * coreK);
+    let inner = mix(core, swell, farSpread);
+    // Unbroken translucent troughs (continuous bright core far away for WebGL2/WebGPU parity, airy sheer mist near) surging into strong luminous swells.
+    let heartFloor = mix(0.14, 0.032, isWide) + 0.64 * isFar;
+    let heartCrest = mix(0.92, 0.45, coreScale) + 0.44 * isFar;
+    let shellFloor = mix(0.16, 0.078, isWide);
+    let shellCrest = mix(0.48, 0.44, coreScale);
+    let heart = inner * (heartFloor + heartCrest * pulse + 0.15 * wake * openBeam);
+    let shell = veil * (shellFloor + shellCrest * pulse + (0.20 + 0.14 * beamOn) * wake * openBeam);
+    // Balanced cool-opalescent trough warming to bright pearl on crests (zero Neutral red-channel pull-down over dawn clouds).
+    let tint = mix(vec3f(0.75, 0.89, 1.0), vec3f(1.0, 0.99, 0.95), pulse);
+    let sheathCol = uniform.aw_halo + vec3f(0.30, 0.34, 0.16) * beamOn;
+    let glow = uniform.aw_core * tint * (heart + silk * veil * (0.03 + mix(0.28, 0.22, coreScale) * pulse + 0.12 * wake * openBeam)) + sheathCol * shell;
+    // Sunlit golden-peach comet wake trailing behind spaced orbs inside open streams.
+    let wakeSoft = wake * (0.35 + 0.65 * wake) * openBeam;
+    let trail = vec3f(1.28, 0.66, 0.14) * wakeSoft * (0.35 * veil + 0.65 * inner) * (0.35 + 0.45 * silk + 0.85 * beamOn);
+    let veilFloor = mix(0.020, 0.008, isWide);
+    let veilCrest = mix(0.064, 0.044, coreScale);
+    let radiance = glow + trail + uniform.aw_core * (veil * (veilFloor + veilCrest * pulse));
+    let beam = radiance * lit;
+    let gain = 1.0 / (1.0 + uniform.aw_dawn * (0.26 + 0.55 * max(beam.r, max(beam.g, beam.b))));
+    let col = gammaCorrectOutput(toneMap(beam * gain)) + uniform.aw_dark * dark;
     output.color = vec4f(col, dark);
     return output;
 }`
@@ -591,7 +753,8 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
  * Soft round things that face the camera: the beads of light (added light, `GLOW` mode) and the cloud wisps round
  * far islands (soft lit cloud covering what is behind, `CLOUD` mode). Each corner carries its card's middle
  * (position), which corner it is (texCoord0, -1 to 1), its size and strength (texCoord1: x size in metres, y how
- * much it shows, 0 to 1) and, for a wisp, its own pattern (normal.x). A bead never shrinks under `aw_card.x` pixels.
+ * much it shows, 0 to 1) and, for a wisp, its own pattern (normal.x). A bead keeps its authored minimum.
+ * For beads, normal.y is the gap across the line of sight in metres and aw_card.z caps the glow in 1080p pixels.
  */
 export function cards(mode: 'glow' | 'cloud'): ShaderPair {
     const glow = mode === 'glow';
@@ -608,19 +771,31 @@ uniform vec4 screen_size;
 uniform vec3 view_position;
 uniform vec4 aw_card;
 varying vec2 vCorner;
-varying vec2 vShow;
+varying vec3 vShow;
 varying vec3 vWorld;
 void main(void) {
     vec3 right = vec3(matrix_view[0][0], matrix_view[1][0], matrix_view[2][0]);
     vec3 up = vec3(matrix_view[0][1], matrix_view[1][1], matrix_view[2][1]);
     vec4 c = matrix_viewProjection * vec4(vertex_position, 1.0);
     float pxPerMetre = screen_size.y * 0.5 * abs(matrix_projection[1][1]) / max(c.w, 2.0);
-    float size = max(vertex_texCoord1.x, aw_card.x * (screen_size.y / 1080.0) / max(pxPerMetre, 1e-6)) * step(1.0, c.w);
+${glow ? `
+    // Separate well-spaced orbs from bunched distant spans (far4.isle3, receding town spans) so crowded beads melt smoothly into the beam.
+    float density = pxPerMetre * (1080.0 / screen_size.y);
+    float spacingPx = vertex_normal.y * density;
+    float spaced = smoothstep(28.0, 56.0, spacingPx) * smoothstep(1.15, 1.72, density);
+    float openOrb = smoothstep(1.60, 2.8, density) * smoothstep(65.0, 118.0, spacingPx);
+    float midOrb = smoothstep(3.0, 8.0, density);
+    float nearOrb = smoothstep(8.5, 16.0, density);
+    float wantPx = mix(5.5, 10.5, spaced) + 11.5 * openOrb + 14.0 * midOrb + 17.5 * nearOrb;
+    float corona = min(min(aw_card.z, wantPx), spacingPx * mix(0.22, 0.44, spaced));
+    float size = sign(vertex_texCoord1.y) * max(vertex_texCoord1.x, max(aw_card.x, corona) / max(density, 1e-6)) * step(1.0, c.w);` : `
+    float spaced = 1.0;
+    float size = max(vertex_texCoord1.x, aw_card.x * (screen_size.y / 1080.0) / max(pxPerMetre, 1e-6)) * step(1.0, c.w);`}
     // a cloud card stands in front of what it veils, seen from anywhere: pushed toward the eye by half its size
     vec3 toEye = normalize(view_position - vertex_position);
     vec3 wp = vertex_position + toEye * (size * 0.5 * aw_card.w) + (right * vertex_texCoord0.x + up * vertex_texCoord0.y) * size * 0.5;
     vCorner = vertex_texCoord0;
-    vShow = vec2(vertex_texCoord1.y, vertex_normal.x);
+    vShow = vec3(vertex_texCoord1.y, vertex_normal.x, spaced);
     vWorld = vertex_position;
     gl_Position = matrix_viewProjection * vec4(wp, 1.0);
 }`,
@@ -630,18 +805,36 @@ void main(void) {
 uniform vec3 view_position;
 uniform vec3 aw_colour;
 uniform vec3 aw_shade;
+${glow ? 'uniform float aw_dawn;' : ''}
 uniform vec4 aw_air;
 uniform vec4 aw_card;
 varying vec2 vCorner;
-varying vec2 vShow;
+varying vec3 vShow;
 varying vec3 vWorld;
-${HASH_GLSL}
+${glow ? '#include "awAirPS"' : HASH_GLSL}
 void main(void) {
     float r2 = dot(vCorner, vCorner);
-    float clear = 1.0 - awHaze(vWorld, view_position, aw_air.w);
+    float clear = 1.0 - ${glow ? 'awHazeAmount(view_position, vWorld)' : 'awHaze(vWorld, view_position, aw_air.w)'};
 ${glow ? `
-    float a = exp(-r2 * 7.0) + exp(-r2 * 40.0) * 0.8;
-    vec3 col = gammaCorrectOutput(toneMap(aw_colour * a * vShow.x * clear));
+    // Lift well-spaced partly-slack orbs (1.24 reveal); keep dead tangles 0 and melt bunched far dots cleanly into the pale beam.
+    float spaced = vShow.z;
+    float lift = smoothstep(0.0, 0.08, vShow.x) * (0.85 + 0.15 * vShow.x);
+    float orbVis = mix(vShow.x, lift, spaced);
+    float lit = orbVis * clear * smoothstep(0.05, 0.85, spaced);
+    float pulse = 0.5 + 0.5 * sin(6.2831853 * (fract(vShow.y - aw_card.y) - 0.5));
+    float heart = exp(-17.0 * r2);
+    float body = exp(-6.0 * r2) * (1.0 - smoothstep(0.32, 0.90, r2));
+    float halo = exp(-2.7 * r2) * (1.0 - smoothstep(0.42, 1.0, r2));
+    vec2 spot = vCorner - vec2(-0.115, 0.135);
+    float pearl = exp(-dot(spot, spot) * 76.0);
+    float closeUp = 1.0 - smoothstep(18.0, 75.0, distance(view_position, vWorld));
+    float glint = exp(-54.0 * abs(vCorner.x * vCorner.y)) * exp(-5.5 * r2) * (0.20 + 0.80 * closeUp);
+    vec3 warmth = aw_colour * ((0.95 + 0.25 * pulse) * body + (0.50 + 0.18 * pulse) * halo) * mix(0.08, 1.0, spaced);
+    vec3 coreTint = mix(vec3(0.95, 0.98, 1.0), vec3(1.0, 0.95, 0.76), spaced);
+    vec3 core = coreTint * ((5.8 + 2.0 * pulse) * heart + 3.0 * pearl + 1.05 * glint * (0.5 + 0.5 * pulse));
+    // Keep the gold body stronger than the white sparkle at dawn.
+    vec3 orb = warmth * (1.0 - 0.58 * aw_dawn) + core * (1.0 - 0.78 * aw_dawn);
+    vec3 col = gammaCorrectOutput(toneMap(orb * lit));
     gl_FragColor = vec4(col, 0.0);` : `
     vec2 p = vCorner * 2.1 + vec2(vShow.y, vShow.y * 0.37) + vec2(aw_card.y * 0.02, 0.0);
     float n = awNoised(p).x * 0.55 + awNoised(p * 2.3).x * 0.3 + awNoised(p * 5.1).x * 0.15;
@@ -663,7 +856,7 @@ uniform screen_size: vec4f;
 uniform view_position: vec3f;
 uniform aw_card: vec4f;
 varying vCorner: vec2f;
-varying vShow: vec2f;
+varying vShow: vec3f;
 varying vWorld: vec3f;
 @vertex
 fn vertexMain(input: VertexInput) -> VertexOutput {
@@ -673,11 +866,23 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     let up = vec3f(mv[0][1], mv[1][1], mv[2][1]);
     let c = uniform.matrix_viewProjection * vec4f(input.vertex_position, 1.0);
     let pxPerMetre = uniform.screen_size.y * 0.5 * abs(uniform.matrix_projection[1][1]) / max(c.w, 2.0);
-    let size = max(input.vertex_texCoord1.x, uniform.aw_card.x * (uniform.screen_size.y / 1080.0) / max(pxPerMetre, 1e-6)) * step(1.0, c.w);
+${glow ? `
+    // Separate well-spaced orbs from bunched distant spans (far4.isle3, receding town spans) so crowded beads melt smoothly into the beam.
+    let density = pxPerMetre * (1080.0 / uniform.screen_size.y);
+    let spacingPx = input.vertex_normal.y * density;
+    let spaced = smoothstep(28.0, 56.0, spacingPx) * smoothstep(1.15, 1.72, density);
+    let openOrb = smoothstep(1.60, 2.8, density) * smoothstep(65.0, 118.0, spacingPx);
+    let midOrb = smoothstep(3.0, 8.0, density);
+    let nearOrb = smoothstep(8.5, 16.0, density);
+    let wantPx = mix(5.5, 10.5, spaced) + 11.5 * openOrb + 14.0 * midOrb + 17.5 * nearOrb;
+    let corona = min(min(uniform.aw_card.z, wantPx), spacingPx * mix(0.22, 0.44, spaced));
+    let size = sign(input.vertex_texCoord1.y) * max(input.vertex_texCoord1.x, max(uniform.aw_card.x, corona) / max(density, 1e-6)) * step(1.0, c.w);` : `
+    let spaced = 1.0;
+    let size = max(input.vertex_texCoord1.x, uniform.aw_card.x * (uniform.screen_size.y / 1080.0) / max(pxPerMetre, 1e-6)) * step(1.0, c.w);`}
     let toEye = normalize(uniform.view_position - input.vertex_position);
     let wp = input.vertex_position + toEye * (size * 0.5 * uniform.aw_card.w) + (right * input.vertex_texCoord0.x + up * input.vertex_texCoord0.y) * (size * 0.5);
     output.vCorner = input.vertex_texCoord0;
-    output.vShow = vec2f(input.vertex_texCoord1.y, input.vertex_normal.x);
+    output.vShow = vec3f(input.vertex_texCoord1.y, input.vertex_normal.x, spaced);
     output.vWorld = input.vertex_position;
     output.position = uniform.matrix_viewProjection * vec4f(wp, 1.0);
     return output;
@@ -689,10 +894,11 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
 uniform view_position: vec3f;
 uniform aw_colour: vec3f;
 uniform aw_shade: vec3f;
+${glow ? 'uniform aw_dawn: f32;' : ''}
 uniform aw_air: vec4f;
 uniform aw_card: vec4f;
 varying vCorner: vec2f;
-varying vShow: vec2f;
+varying vShow: vec3f;
 varying vWorld: vec3f;
 ${HASH_WGSL}
 @fragment
@@ -701,8 +907,24 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
     let r2 = dot(input.vCorner, input.vCorner);
     let clear = 1.0 - awHazeAmount(uniform.view_position, input.vWorld);
 ${glow ? `
-    let a = exp(-r2 * 7.0) + exp(-r2 * 40.0) * 0.8;
-    let col = gammaCorrectOutput(toneMap(uniform.aw_colour * (a * input.vShow.x * clear)));
+    // Lift well-spaced partly-slack orbs (1.24 reveal); keep dead tangles 0 and melt bunched far dots cleanly into the pale beam.
+    let spaced = input.vShow.z;
+    let lift = smoothstep(0.0, 0.08, input.vShow.x) * (0.85 + 0.15 * input.vShow.x);
+    let orbVis = mix(input.vShow.x, lift, spaced);
+    let lit = orbVis * clear * smoothstep(0.05, 0.85, spaced);
+    let pulse = 0.5 + 0.5 * sin(6.2831853 * (fract(input.vShow.y - uniform.aw_card.y) - 0.5));
+    let heart = exp(-17.0 * r2);
+    let body = exp(-6.0 * r2) * (1.0 - smoothstep(0.32, 0.90, r2));
+    let halo = exp(-2.7 * r2) * (1.0 - smoothstep(0.42, 1.0, r2));
+    let spot = input.vCorner - vec2f(-0.115, 0.135);
+    let pearl = exp(-dot(spot, spot) * 76.0);
+    let closeUp = 1.0 - smoothstep(18.0, 75.0, distance(uniform.view_position, input.vWorld));
+    let glint = exp(-54.0 * abs(input.vCorner.x * input.vCorner.y)) * exp(-5.5 * r2) * (0.20 + 0.80 * closeUp);
+    let warmth = uniform.aw_colour * ((0.95 + 0.25 * pulse) * body + (0.50 + 0.18 * pulse) * halo) * mix(0.08, 1.0, spaced);
+    let coreTint = mix(vec3f(0.95, 0.98, 1.0), vec3f(1.0, 0.95, 0.76), spaced);
+    let core = coreTint * ((5.8 + 2.0 * pulse) * heart + 3.0 * pearl + 1.05 * glint * (0.5 + 0.5 * pulse));
+    let orb = warmth * (1.0 - 0.58 * uniform.aw_dawn) + core * (1.0 - 0.78 * uniform.aw_dawn);
+    let col = gammaCorrectOutput(toneMap(orb * lit));
     output.color = vec4f(col, 0.0);` : `
     let p = input.vCorner * 2.1 + vec2f(input.vShow.y, input.vShow.y * 0.37) + vec2f(uniform.aw_card.y * 0.02, 0.0);
     let n = awNoised(p).x * 0.55 + awNoised(p * 2.3).x * 0.3 + awNoised(p * 5.1).x * 0.15;
@@ -715,6 +937,121 @@ ${glow ? `
 }`
     };
 }
+
+/** Keep the young spring tree's authored knot, taper and seven beads. Only light climbs the mesh.
+ * Cap the close fringe at eight pixels per side at 1080p. Beyond six metres it shrinks with perspective,
+ * and only the authored mesh contributes beyond 80 metres. The knot sits at local height zero. */
+export const TREE_TETHER: ShaderPair = {
+    vertexGLSL: /* glsl */ `
+attribute vec3 vertex_position;
+attribute vec3 vertex_normal;
+uniform mat4 matrix_model;
+uniform mat4 matrix_view;
+uniform vec4 screen_size;
+uniform float aw_fringe;
+uniform mat4 matrix_viewProjection;
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying float vHeight;
+void main(void) {
+    vec4 world = matrix_model * vec4(vertex_position, 1.0);
+    vWorld = world.xyz;
+    vNormal = (matrix_model * vec4(vertex_normal, 0.0)).xyz;
+    vHeight = vertex_position.y;
+    vec4 clip = matrix_viewProjection * world;
+    // Eight pixels of light at 1080p. Only the additive pass offsets its rim.
+    vec2 side = (matrix_view * vec4(normalize(vNormal), 0.0)).xy;
+    float spread = min(clip.w, 6.0) * smoothstep(0.06, 0.43, vertex_position.y);
+    clip.xy += side * (16.0 / 1080.0) * vec2(screen_size.y / screen_size.x, 1.0) * spread * aw_fringe;
+    gl_Position = clip;
+}`,
+    fragmentGLSL: /* glsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+#include "awAirPS"
+uniform vec3 view_position;
+uniform vec3 aw_core;
+uniform vec3 aw_halo;
+uniform vec3 aw_colour;
+uniform float aw_breath;
+uniform float aw_fringe;
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying float vHeight;
+void main(void) {
+    vec3 eye = normalize(view_position - vWorld);
+    float face = max(0.0, dot(normalize(vNormal), eye));
+    float turn = fract(vHeight * 0.48 - aw_breath);
+    float pulse = 1.0 - smoothstep(0.0, 0.32, abs(turn - 0.5));
+    float clear = 1.0 - awHazeAmount(view_position, vWorld);
+    float heart = face * face;
+    float edge = smoothstep(0.0, 0.86, face);
+    float base = (0.28 + 0.30 * heart) * (0.30 + 0.70 * pulse);
+    vec3 body = aw_halo * (0.62 + pulse) + aw_core * (base + 0.48 * pulse) + aw_colour * (0.63 * pulse * heart);
+    float reach = 1.0 - smoothstep(25.0, 80.0, distance(view_position, vWorld));
+    float feather = heart * face * reach * smoothstep(0.06, 0.43, vHeight);
+    vec3 halo = (aw_halo + 0.095 * aw_core) * (0.52 + 2.18 * pulse) * feather;
+    vec3 glow = mix(body * edge, halo, aw_fringe);
+    gl_FragColor = vec4(gammaCorrectOutput(toneMap(glow * clear)), 0.07 * edge * (1.0 - aw_fringe) * clear);
+}`,
+    vertexWGSL: /* wgsl */ `
+attribute vertex_position: vec3f;
+attribute vertex_normal: vec3f;
+uniform matrix_model: mat4x4f;
+uniform matrix_view: mat4x4f;
+uniform screen_size: vec4f;
+uniform aw_fringe: f32;
+uniform matrix_viewProjection: mat4x4f;
+varying vWorld: vec3f;
+varying vNormal: vec3f;
+varying vHeight: f32;
+@vertex
+fn vertexMain(input: VertexInput) -> VertexOutput {
+    var output: VertexOutput;
+    let world = uniform.matrix_model * vec4f(input.vertex_position, 1.0);
+    output.vWorld = world.xyz;
+    output.vNormal = (uniform.matrix_model * vec4f(input.vertex_normal, 0.0)).xyz;
+    output.vHeight = input.vertex_position.y;
+    let clip = uniform.matrix_viewProjection * world;
+    let side = (uniform.matrix_view * vec4f(normalize(output.vNormal), 0.0)).xy;
+    let spread = min(clip.w, 6.0) * smoothstep(0.06, 0.43, input.vertex_position.y);
+    let off = side * (16.0 / 1080.0) * vec2f(uniform.screen_size.y / uniform.screen_size.x, 1.0) * spread * uniform.aw_fringe;
+    output.position = vec4f(clip.xy + off, clip.zw);
+    return output;
+}`,
+    fragmentWGSL: /* wgsl */ `
+#include "tonemappingPS"
+#include "gammaPS"
+#include "awAirPS"
+uniform view_position: vec3f;
+uniform aw_core: vec3f;
+uniform aw_halo: vec3f;
+uniform aw_colour: vec3f;
+uniform aw_breath: f32;
+uniform aw_fringe: f32;
+varying vWorld: vec3f;
+varying vNormal: vec3f;
+varying vHeight: f32;
+@fragment
+fn fragmentMain(input: FragmentInput) -> FragmentOutput {
+    var output: FragmentOutput;
+    let eye = normalize(uniform.view_position - input.vWorld);
+    let face = max(0.0, dot(normalize(input.vNormal), eye));
+    let turn = fract(input.vHeight * 0.48 - uniform.aw_breath);
+    let pulse = 1.0 - smoothstep(0.0, 0.32, abs(turn - 0.5));
+    let clear = 1.0 - awHazeAmount(uniform.view_position, input.vWorld);
+    let heart = face * face;
+    let edge = smoothstep(0.0, 0.86, face);
+    let base = (0.28 + 0.30 * heart) * (0.30 + 0.70 * pulse);
+    let body = uniform.aw_halo * (0.62 + pulse) + uniform.aw_core * (base + 0.48 * pulse) + uniform.aw_colour * (0.63 * pulse * heart);
+    let reach = 1.0 - smoothstep(25.0, 80.0, distance(uniform.view_position, input.vWorld));
+    let feather = heart * face * reach * smoothstep(0.06, 0.43, input.vHeight);
+    let halo = (uniform.aw_halo + 0.095 * uniform.aw_core) * (0.52 + 2.18 * pulse) * feather;
+    let glow = mix(body * edge, halo, uniform.aw_fringe);
+    output.color = vec4f(gammaCorrectOutput(toneMap(glow * clear)), 0.07 * edge * (1.0 - uniform.aw_fringe) * clear);
+    return output;
+}`
+};
 
 // ------------------------------------------------------------------------------- the stand-in fall
 

@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 3:18 PM (to the Game Director's thread, in the follow-sound blind test, answering "Which try made the Gearling easier to find by ear?"): "I mean, neither try was easier. They were both identical. At least I couldn't tell any difference. Also the "sound" they make sucks it sounds like a random thud not a gearling playing or doing something"
+  - Claude's note: the Game Director passed this on to the world thread for this log, as said at about 3:25 PM. The round ledger recorded it at 3:18 PM as the owner's words on wildsky/follow-sound, which starts a fresh set of up to 3 rounds. The question and its two tries are the Director's test. The Director's call: that question (P18) was a tie, so the 3D positional sound wins. The second part of the answer is about the Gearling's sound itself: to the owner it sounds like a random thud, not a Gearling playing or doing something.
 - About 2:47 PM (to the Game Director's thread, about the sky threads, after seeing the full-HD film from the ferry, with the design, stage 10 and stage 11 side by side as an extra picture), answered: "While I like the look and color of it and all of that, it's a little hard to see because there's so much white. It feels like it's overblown and hard to see what I'm looking at."
   - Claude's note: the Game Director passed this on to the world thread for this log. The round ledger recorded it at 2:47 PM as the owner's words on wildsky/threads, so the threads get a fresh set of up to 3 rounds. The threads patch stays out of the game.
     - **What stays, as the Director reads it:** the threads' look and colour: the soft see-through beams, the gold orbs and the travelling waves.

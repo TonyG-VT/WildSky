@@ -6,6 +6,12 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 5:15 PM (to the Game Director's thread, about the waterfall at the mill wheel, while round 2 of the set their 2:03 PM "Fix the top pour" started was running), typed: "Just bring it to me, and I'll judge it for the water mill."
+  - Claude's note: the Game Director passed this on to the world thread for this log, with the time as about 5:15 PM. The world thread read it as the owner's own message in the Director's transcript, where the exact minute isn't shown.
+    - **What went to them:** the Director sent round 1 of that set, stage 04zy-top-pour (aetherwild-world/water-v13e/build): 47-Cascade, 58-Chute and the 3-second bucket-spills film. The Director added their own view that the pour is still thinner than the design's one full, bright sheet. Fable 5.2's blind check of 04zy (4:31-4:47 PM) had found nothing serious and called it clearly better than 04zx. The round ledger recorded round 1 as better at 5:00 PM.
+    - **What stopped:** round 2 (stage 04zz, aetherwild-world/water-v13f/build) had started at 5:02 PM to make the pour one full sheet. It was stopped at about 5:17 PM at the Director's word, before any check, and the ledger recorded it as ended (failed, because it was stopped). Its brief (key/codexrun/prompts/waterfall-pour-r2.md) is kept.
+    - **What's next:** their answer decides. A pass ends the piece; "fuller" or their own words start the next round from that brief.
+
 - About 4:56 PM (to the world thread, after it sent the sky threads' happy medium at 4:48 PM: places, Gale's reveal and the ferry comparison, each as Stage 11, Round 1 and the happy medium side by side, plus the 6-second ferry film), typed: "Much better. The happy medium is approved."
   - Claude's note: the round ledger recorded it at 4:56 PM as the owner's pass on wildsky/threads, which closes the piece.
     - **What's approved:** the look staged as aetherwild-world/sky-threads-medium/build/stages/m1-medium. Its patch is skyloom-white.patch (SHA-256 091cdf11…d967), cumulative against the game base bd652db8. It changes six sky files under src/core/sky and src/world/sky; it applied cleanly in a dry run and passed 211 of 211 tests.

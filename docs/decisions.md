@@ -6,6 +6,10 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 3:36 AM (to the world thread, answering Claude's question "Is full HD (1920x1080) enough for the trailer, or do you want a 4K one too?"): "Full HD is more than enough"
+  - Claude's note: the trailer renders at 1920x1080 only, with no 4K version.
+- About 3:15 AM (to the world thread): "Is there a video for me to see yet, or what? It's been hours.  And I don't know why you keep sending me such low-res things and assuming I'm on a cell phone for some reason when you know I'm working on a highend Mac."
+  - Claude's note: before this, Claude had sent the trailer's rough cut, a small 640x360 draft, re-encoded again as a smaller copy "that opens on your phone too". From now on, films and pictures go to the owner at full resolution, with no phone copies, and the trailer's brief no longer asks for one. The full-size render started at 3:19 AM. It no longer pauses while the owner's game tab is open, and two parts of the trailer render at once.
 - About 1:20 AM (to the world thread, after Claude's plan for the trailer said night isn't in the game yet, so the trailer would get a night look of its own): "Dusk, night, same difference. I didn't ask you to build something new." A minute later: "Unless you've already done it at this point"
   - Claude's note: the trailer job had already built the night look and started rendering the rough cut with it, so, going by the owner's second message, it stays. At 1:23 AM the job was told to build nothing new from here on (no new looks, effects, models or clips) and to skip the separate night-look stills. This replaces the night-look part of the 12:20 AM note below.
 - About 12:20 AM (to the world thread): "Can you give me a beautiful video of the world and it assests that are pretty much finished / I need to show something to the cto / / Sky ferry flighing / Times of day/night / Town, homes, streets, plant life / Beautiful settings / Maybe the main Character from behind in places / / Think cinematic trailer / / Thoughts, opinions, ideas or suggestions?"

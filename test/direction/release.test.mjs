@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { linkSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { game } from './fixtures/game.mjs';
@@ -23,6 +23,27 @@ const plants = [
     ['empty reading', 2, /library-copies returned nothing/, g => g.evidence.checks[0].result = { samples: [] }],
     ['same AI under another job', 2, /library-copies self-graded/, g => {
         g.evidence.checks[0].checker.ai = g.evidence.checks[0].maker.ai;
+    }],
+    ...[
+        ['Cyrillic a', 'fixture-\u0430'],
+        ['Greek omicron', 'fixt\u03bfre-a'],
+        ['fullwidth letters', 'ｆｉｘｔｕｒｅ－ａ'],
+        ['trailing NUL', 'fixture-a\u0000'],
+        ['trailing DEL', 'fixture-a\u007f'],
+        ['trailing newline', 'fixture-b\n'],
+        ['underscore', 'fixture_b']
+    ].map(([name, ai]) => ['checker AI with ' + name, 2, /library-copies.*invalid name/, g => {
+        g.evidence.checks[0].checker.ai = ai;
+    }]),
+    ['maker with a control character', 2, /library-copies.*invalid name/, g => {
+        g.evidence.checks[0].maker.ai = 'fixture-a\t';
+    }],
+    ['watcher with a foreign letter', 2, /live-10.*invalid name/, g => {
+        g.evidence.checks.at(-1).watcher.ai = 'fixture-\u0441';
+    }],
+    ['same AI with ASCII case and spacing changes', 2, /library-copies self-graded/, g => {
+        g.evidence.checks[0].maker.ai = 'Fixture-A 2.0';
+        g.evidence.checks[0].checker.ai = '  FIXTURE-a   2.0 ';
     }],
     ...[
         ['zero-width space', 'fixture-a', 'fixture-a\u200b'],
@@ -109,6 +130,14 @@ for (const [name, code, message, plant, afterApproval] of plants) {
     });
 }
 
+test('a linked site cannot be adopted while sealing', () => {
+    const g = game();
+    symlinkSync(g.target, join(g.proof, '../hand-link'));
+    const result = g.release('seal');
+    assert.equal(result.code, 2, result.output);
+    assert.match(result.output, /unexpected symlink.*hand-link/);
+});
+
 for (const move of ['copy', 'join', 'batch']) {
     test('approved ' + move + ' installs only sealed files and records the proof', t => {
         const g = game(move);
@@ -146,11 +175,7 @@ test('a receipt changed after publication no longer accounts for the move', () =
     assert.match(tampered.output, /missing a matching release receipt/);
 });
 
-test('editing the receipt and its moves.json hash together blocks audit and another copy', t => {
-    const g = game();
-    assert.equal(g.release('copy', g.target).code, 0);
-    const seal = join(g.proof, 'seal.json');
-    const before = verifiedSite(g, seal);
+function editReceiptAndLedger(g) {
     const moves = g.load('moves.json');
     const path = 'receipts/' + moves[0].id + '.json';
     const receipt = g.load(path);
@@ -158,6 +183,15 @@ test('editing the receipt and its moves.json hash together blocks audit and anot
     g.record(path, receipt);
     moves[0].receiptSha256 = createHash('sha256').update(readFileSync(join(g.proof, path))).digest('hex');
     g.record('moves.json', moves);
+    return moves;
+}
+
+test('editing the receipt and its moves.json hash together blocks audit and another copy', t => {
+    const g = game();
+    assert.equal(g.release('copy', g.target).code, 0);
+    const seal = join(g.proof, 'seal.json');
+    const before = verifiedSite(g, seal);
+    const moves = editReceiptAndLedger(g);
     const audit = g.used();
     const again = g.release('copy', g.target);
     const after = verifiedSite(g, seal);
@@ -168,4 +202,25 @@ test('editing the receipt and its moves.json hash together blocks audit and anot
     assert.match(again.output, /missing a matching release receipt/);
     assert.deepEqual(g.load('moves.json'), moves);
     assert.equal(after, before);
+});
+
+test('a receipt hash rewritten through a hard link in proof blocks audit and another copy', t => {
+    const g = game();
+    assert.equal(g.release('copy', g.target).code, 0);
+    const seal = join(g.proof, 'seal.json');
+    const before = verifiedSite(g, seal);
+    const moves = editReceiptAndLedger(g);
+    const outside = join(g.proof + '.releases', moves[0].id + '.sha256');
+    linkSync(outside, join(g.proof, 'reachable.sha256'));
+    g.record('reachable.sha256', moves[0].receiptSha256);
+    assert.equal(readFileSync(outside, 'utf8'), moves[0].receiptSha256);
+    const audit = g.used();
+    const again = g.release('copy', g.target);
+    t.diagnostic([g.proof, audit.output, again.output].join(' | '));
+    assert.equal(audit.code, 1, audit.output);
+    assert.match(audit.output, /hard link.*\.sha256/);
+    assert.equal(again.code, 2, again.output);
+    assert.match(again.output, /hard link.*\.sha256/);
+    assert.deepEqual(g.load('moves.json'), moves);
+    assert.equal(verifiedSite(g, seal), before);
 });

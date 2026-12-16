@@ -3,7 +3,7 @@
 // seal, coverage and results, outside the served site. See test/direction/fixtures/game.mjs.
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const skills = join(homedir(), '.claude/skills');
@@ -15,20 +15,16 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
 const data = value => text(value) || Number.isFinite(value) || typeof value === 'boolean'
     || (typeof value === 'object' && value !== null && Object.values(value).some(data));
 const hasResult = value => object(value) && data(value);
-// Strip invisible separators before composition (even between a letter and
-// its accent). Lower then upper joins both sharp S forms to SS and both
-// lowercase sigmas to Σ. Dotless i stays distinct in default Unicode folding.
+// Validate the original spelling before trimming or folding ASCII case.
 function identity(value) {
-    if (!text(value)) return '';
-    return value.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, '').normalize('NFKC')
-        .replace(/\p{White_Space}+/gu, ' ').trim().toLowerCase()
-        .replace(/[^\u0131]/gu, letter => letter.toUpperCase()).normalize('NFKC');
+    if (typeof value !== 'string' || /[^A-Za-z0-9. -]/.test(value)) return '';
+    return value.trim().replace(/ +/g, ' ').toUpperCase();
 }
 const named = value => identity(value?.ai) && identity(value?.job);
 const same = (a, b) => ['ai', 'job'].some(key => identity(a[key]) === identity(b[key]));
 
 // Do not recurse through links (including cycles), or drop a linked leaf.
-function files(dir, problem) {
+function files(dir, problem, extension) {
     const root = lstatSync(dir, { throwIfNoEntry: false });
     if (!root) return [];
     if (root.isSymbolicLink()) {
@@ -39,13 +35,34 @@ function files(dir, problem) {
     function walk(relative) {
         for (const entry of readdirSync(join(dir, relative), { withFileTypes: true })) {
             const file = join(relative, entry.name);
-            if (entry.isSymbolicLink()) problem('unexpected symlink: ' + join(dir, file));
-            else if (entry.isDirectory()) walk(file);
-            else if (entry.isFile()) found.push(file);
+            if (entry.isSymbolicLink()) {
+                problem('unexpected symlink: ' + join(dir, file));
+                continue;
+            }
+            if (dir === 'checks' && file === 'registry.json' && entry.isFile()) continue;
+            if (extension && (!entry.isFile() || /[^\x20-\x7e]/.test(entry.name)
+                || extname(entry.name).toLowerCase() !== extension)) {
+                problem('unexpected entry ' + JSON.stringify(join(dir, file)) + ' (expected printable ASCII and ' + extension + ')');
+            } else if (entry.isFile()) found.push(file);
+            if (entry.isDirectory()) walk(file);
         }
     }
     walk('');
     return found.sort();
+}
+
+// Only the root of a grouped sheet can declare visits. Look through every
+// object and array, including fields the runner does not otherwise consume.
+function checkVisits(sheet, file, problem, allowRoot) {
+    const pending = [sheet];
+    while (pending.length) {
+        const row = pending.pop();
+        if (row === null || typeof row !== 'object') continue;
+        if (Array.isArray(row.visits) && (row !== sheet || !allowRoot)) {
+            return problem(file + ' has an unsupported nested visits array');
+        }
+        for (const child of Object.values(row)) pending.push(child);
+    }
 }
 
 function byId(rows, where, problem, key = 'id') {
@@ -67,6 +84,7 @@ function oldBeats(read, destinations, problem) {
     if (!file) return;
     if (!file.isFile()) return problem(path + ' must be a plain file');
     const sheet = read(path);
+    checkVisits(sheet, path, problem, false);
     const rows = byId(sheet?.beats, path, problem);
     if (sheet?.format !== 'story-room/beats@1' || !rows.size) problem(path + ' needs story-room/beats@1 rows');
     const map = 'content/story/beat-map.json';
@@ -113,10 +131,11 @@ function story(read, runner, problem) {
     if (!visits.size) problem('run.json has no visits');
 
     const folder = 'content/story/beats';
-    const sheets = files(folder, problem).filter(file => /\.json$/i.test(file));
+    const sheets = files(folder, problem, '.json');
     if (!sheets.length) problem(`${folder}/ has no beat sheets`);
     for (const file of sheets) {
         const sheet = read(join(folder, file));
+        checkVisits(sheet, file, problem, true);
         const part = sheet?.part;
         if (!text(part) || file.slice(0, -5) !== part) {
             problem(`${file} must name its part`);
@@ -185,7 +204,7 @@ function registry(read, problem) {
     if (defaults?.format !== 'nerdy-default-checks/1' || defaults.version !== '0.4.0' || expected.size !== 16) problem('expected all 16 default checks v0.4.0');
     for (const id of expected.keys()) if (!checks.has(id)) problem(`default check ${id} missing from registry`);
 
-    const scripts = new Set(files('checks', problem).filter(file => /\.(?:[cm]?[jt]sx?|py|sh|zsh|check\.json)$/i.test(file)));
+    const scripts = new Set(files('checks', problem, '.mjs'));
     const registered = new Set();
     const live = new Set();
     for (const [id, check] of checks) {
@@ -235,10 +254,12 @@ function results(checks, evidence, fingerprint, problem, failed) {
         if (row.fingerprint !== fingerprint) problem(`check ${id} ran on another fingerprint`);
         if (!['pass', 'fail'].includes(row.status)) problem(`check ${id} skipped or unknown result status`);
         if (!hasResult(row.result)) problem(`check ${id} returned nothing`);
-        if (!named(row.maker) || !named(row.checker)) problem(`check ${id} missing maker or checker AI and job`);
-        else if (same(row.maker, row.checker)) problem(`check ${id} self-graded`);
+        if (!named(row.maker) || !named(row.checker)) {
+            problem(`check ${id} self-graded status unknown: missing maker or checker AI or job, or invalid name`);
+        } else if (same(row.maker, row.checker)) problem(`check ${id} self-graded`);
         if (check.live) {
-            if (!named(row.watcher) || !text(row.observation)) problem(`live check ${id} needs a watcher and observation`);
+            if (!named(row.watcher)) problem(`live check ${id} watcher self-graded status unknown: missing or invalid name`);
+            else if (!text(row.observation)) problem(`live check ${id} needs a watcher and observation`);
             else if (named(row.maker) && same(row.maker, row.watcher)) problem(`live check ${id} watcher self-graded`);
         }
         if (row.status === 'fail') failed.push(`check ${id} failed`);
@@ -265,11 +286,12 @@ function coverage(evidence, fingerprint, dir, sha256, problem) {
 // moves.json, including nested destinations. Never walk into the source game
 // or through a link. Each site is one unit, including its subpages.
 export const releaseRecords = dir => dir + '.releases';
-export function* siteFolders(dir) {
+export function* siteFolders(dir, problem) {
     function* walk(parent) {
         for (const entry of readdirSync(parent, { withFileTypes: true })) {
-            if (!entry.isDirectory()) continue;
             const path = join(parent, entry.name);
+            if (entry.isSymbolicLink()) problem('unexpected symlink: ' + path);
+            if (!entry.isDirectory()) continue;
             if (path === process.cwd() || path === resolve('dist')) continue;
             if (existsSync(join(path, 'index.html'))) yield path;
             else yield* walk(path);
@@ -305,6 +327,11 @@ function receipts(dir, read, { sha256, describeSite }, problem) {
         const path = join(dir, 'receipts', id + '.json');
         const receipt = read(path);
         const hash = id + '.sha256';
+        const hashPath = join(records, hash);
+        if (hashes.has(hash) && lstatSync(hashPath).nlink > 1) {
+            problem('unexpected hard link to receipt hash ' + hashPath);
+            continue;
+        }
         if (receipt?.version !== 1 || receipt.id !== id || receipt.tool !== 'release.mjs'
             || receipt.target !== move.target || receipt.fingerprint !== move.fingerprint
             || receipt.sourceCommit !== move.sourceCommit || receipt.move !== move.move
@@ -312,14 +339,14 @@ function receipts(dir, read, { sha256, describeSite }, problem) {
             || !/^[a-f0-9]{64}$/.test(move.fingerprint) || !/^[a-f0-9]{40}$/.test(move.sourceCommit)
             || receipt.approval?.decision !== 'approve move' || !list(receipt.checks).length
             || sha256(readFileSync(path)) !== move.receiptSha256
-            || !hashes.has(hash) || readFileSync(join(records, hash), 'utf8') !== move.receiptSha256) {
+            || !hashes.has(hash) || readFileSync(hashPath, 'utf8') !== move.receiptSha256) {
             problem(`move ${id} missing a matching release receipt`);
             continue;
         }
         if (receipt.previous) sites.set(receipt.previous, sites.get(move.target));
         sites.set(move.target, move.fingerprint);
     }
-    for (const site of siteFolders(dir)) {
+    for (const site of siteFolders(dir, problem)) {
         if (!sites.has(site) || sites.get(site) !== describeSite(site).fingerprint) {
             problem(`site ${site} missing from moves.json or changed without a release`);
         }

@@ -36,12 +36,26 @@ const plants = [
         g.put('content/story/beats/town.JSON', { ...g.sheet, part: 'town' });
     }],
     ['uppercase check extension', /checks\/orphan\.MJS missing from registry/, g => g.put('checks/orphan.MJS', 'export {};')],
+    ...['town.ｊｓｏｎ', 'town.js\u043en', 't\u043ewn.json', 'town.json\n', 'town.txt', 'town'].map(file =>
+        ['unexpected sheet name ' + JSON.stringify(file), /unexpected entry.*beats\/t/,
+            g => g.put('content/story/beats/' + file, { ...g.sheet, part: 'town' })]),
+    ...['extra.ｍｊｓ', 'extra.mj\u0455', 'extra\u007f.mjs', 'extra.js', 'extra.json', 'extra'].map(file =>
+        ['unexpected check name ' + JSON.stringify(file), /unexpected entry.*checks\/extra/,
+            g => g.put('checks/' + file, 'export {};')]),
     ['symlinked sheet', /symlink.*beats\/town\.json/, g => {
         g.put('town.json', { ...g.sheet, part: 'town' });
         symlinkSync('../../../town.json', join(g.proof, '../game/content/story/beats/town.json'));
     }],
     ['symlinked check', /symlink.*checks\/orphan\.mjs/, g => {
         symlinkSync('live.mjs', join(g.proof, '../game/checks/orphan.mjs'));
+    }],
+    ['beat and caption inside another visit', /ferry\.json.*nested visits/, g => {
+        const hidden = { visit: 'secret', beats: [{ id: 'Hidden' }], lines: { secret: { caption: 'secret-line' } } };
+        g.put('content/story/beats/ferry.json', { part: 'ferry', visits: [{ ...g.sheet, visits: [hidden] }] });
+    }],
+    ['visits below an unrelated array in a single visit', /ferry\.json.*nested visits/, g => {
+        g.sheet.beats[0].extra = [{ data: { visits: [{ beats: [{ id: 'Hidden' }] }] } }];
+        g.put('content/story/beats/ferry.json', g.sheet);
     }],
     ['unbound beat beside visits', /beat Hidden has no binding/, g => {
         g.put('content/story/beats/ferry.json', { part: 'ferry', visits: [g.sheet], beats: [{ id: 'Hidden' }] });
@@ -70,6 +84,9 @@ const plants = [
     }],
     ['site with no ledger row', /hand-copy.*missing from moves\.json/, g => {
         g.put('../hand-copy/index.html', 'copied by hand');
+    }],
+    ['linked site in the release area', /unexpected symlink.*hand-link/, g => {
+        symlinkSync(g.target, join(g.proof, '../hand-link'));
     }],
     ['nested copy of the sealed site', /nested\/copy.*missing from moves\.json/, g => {
         cpSync(join(g.proof, '../game/dist'), join(g.proof, '../nested/copy'), { recursive: true });

@@ -35,7 +35,7 @@ function sealSite(dir, commit, describeSite) {
     // Preserve pre-existing sites so an unchanged older target needs no
     // receipt for this seal. Never adopt a hand copy of the sealed bytes.
     const initial = {};
-    for (const folder of siteFolders(dir)) {
+    for (const folder of siteFolders(dir, message => { throw new Error(message); })) {
         const { fingerprint } = describeSite(folder);
         if (fingerprint !== site.fingerprint) initial[folder] = fingerprint;
     }

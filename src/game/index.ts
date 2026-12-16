@@ -23,6 +23,10 @@ export async function mountGame(shell: Shell) {
     shell.firstPlace(STAND_IN_PLACE);
     const island = registerMornings(shell, sky, view);
     const run = await mountStoryRun(shell, sky, island);
+    if (import.meta.env.DEV && shell.params.fresh && shell.params.place === 'direction.ferry') {
+        const { mountDirection } = await import('../direction/index.ts');
+        mountDirection(shell, sky);
+    }
     storyWind(shell, run);
     return run;
 }

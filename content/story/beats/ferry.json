@@ -1,0 +1,1332 @@
+{
+  "format": "wildsky/beats@1",
+  "part": "ferry",
+  "visit": "greeting",
+  "variant": "restart",
+  "revision": 4,
+  "source": "01/lab/scenes/greeting/content/story/beats/ferry.json",
+  "preview": "pending",
+  "role": "game-designer",
+  "saveVersion": 4,
+  "readVersions": [
+    4
+  ],
+  "first": "Meet",
+  "place": "Dawn at the helm, moving ferry",
+  "time": "Dawn",
+  "cast": {
+    "gale": [
+      -3.45,
+      2.1,
+      0
+    ],
+    "child": [
+      -3.14,
+      2.1,
+      -1.47
+    ],
+    "yaw": -104,
+    "cloud": [
+      -4.48,
+      4.61,
+      -3.32
+    ]
+  },
+  "actors": {
+    "gale": {
+      "position": "gale",
+      "facing": "From wheel to child. Turn back to steer while the cards are open.",
+      "knows": [
+        "The route to Haven"
+      ],
+      "present": true,
+      "visible": true,
+      "listening": true,
+      "working": true
+    },
+    "child": {
+      "position": "child",
+      "facing": "Turn from the stern to Gale unless the player steers.",
+      "knows": [
+        "On the ferry with Gale"
+      ],
+      "present": true,
+      "visible": true,
+      "listening": true,
+      "working": false
+    }
+  },
+  "absent": [
+    "tassel",
+    "mara"
+  ],
+  "view": {
+    "eye": [
+      -0.04,
+      3.86,
+      -0.83
+    ],
+    "aim": [
+      -3.32,
+      2.99,
+      -0.83
+    ],
+    "fov": 51,
+    "caption": "fixed bottom",
+    "destination": "live deck under the boy",
+    "controls": "Keep steering live. Place reply buttons in their own row after the greeting clears."
+  },
+  "paces": {
+    "quick": {
+      "turnDegPerSec": 238,
+      "lead": 0.15,
+      "gesture": 0.3
+    },
+    "middle": {
+      "turnDegPerSec": 201,
+      "lead": 0.3,
+      "gesture": 0.6
+    },
+    "slow": {
+      "turnDegPerSec": 174,
+      "lead": 0.6,
+      "gesture": 1
+    }
+  },
+  "purpose": {
+    "goal": "Meet Gale on deck. Choose a reply or explore. Return to the live deck before the next conversation.",
+    "knows": [
+      "The boy is aboard at dawn."
+    ],
+    "done": [
+      "Player control has begun."
+    ],
+    "left": [
+      "Hear Gale and choose whether to reply."
+    ],
+    "hidden": [
+      "Do not give the cloud callback for a choice the player only previewed."
+    ]
+  },
+  "silence": "hold",
+  "wrong": "retry",
+  "release": {
+    "camera": "follow",
+    "animation": "settle",
+    "sound": "quiet",
+    "caption": "clear",
+    "input": "steer"
+  },
+  "lines": {
+    "1.01": {
+      "speaker": "gale",
+      "listener": "child",
+      "text": "Morning, Skywright! Sleep all right?",
+      "file": "clips/gale/1.01.ogg",
+      "duration": 2.8,
+      "start": 0.08,
+      "last": 2.55,
+      "end": 2.66,
+      "words": [
+        [
+          "Morning,",
+          0,
+          0.48
+        ],
+        [
+          "Skywright!",
+          0.56,
+          1.28
+        ],
+        [
+          "Sleep",
+          1.76,
+          2
+        ],
+        [
+          "all",
+          2.08,
+          2.24
+        ],
+        [
+          "right?",
+          2.32,
+          2.56
+        ]
+      ],
+      "source": "bd652db8:src/parts/ferry/lines-data.json#1.01.everyLevel.text",
+      "preview": "existing take, pending owner",
+      "subject": null,
+      "priority": "voice",
+      "reaction": "nod",
+      "interruption": "restart",
+      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "sourceKind": "game",
+      "caption": "1.01",
+      "heard": "One foreground voice from gale over the lowered deck mix.",
+      "wait": "framed"
+    },
+    "1.02": {
+      "speaker": "child",
+      "listener": "gale",
+      "text": "Are we there yet?",
+      "file": "clips/child/1.02.ogg",
+      "duration": 1.68,
+      "start": 0.16,
+      "last": 1.14,
+      "end": 1.44,
+      "words": [
+        [
+          "Are",
+          0,
+          0.24
+        ],
+        [
+          "we",
+          0.32,
+          0.4
+        ],
+        [
+          "there",
+          0.56,
+          0.8
+        ],
+        [
+          "yet?",
+          0.88,
+          1.28
+        ]
+      ],
+      "source": "bd652db8:src/parts/ferry/lines-data.json#1.02.everyLevel.text",
+      "preview": "existing take, pending owner",
+      "subject": null,
+      "priority": "voice",
+      "reaction": "listen",
+      "interruption": "restart",
+      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "sourceKind": "game",
+      "caption": "1.02",
+      "heard": "One foreground voice from child over the lowered deck mix.",
+      "wait": "committedView"
+    },
+    "1.03": {
+      "speaker": "child",
+      "listener": "gale",
+      "text": "My bed kept moving.",
+      "file": "clips/child/1.03.ogg",
+      "duration": 2.08,
+      "start": 0.11,
+      "last": 1.64,
+      "end": 1.91,
+      "words": [
+        [
+          "My",
+          0,
+          0.32
+        ],
+        [
+          "bed",
+          0.4,
+          0.72
+        ],
+        [
+          "kept",
+          0.8,
+          1.12
+        ],
+        [
+          "moving.",
+          1.2,
+          1.84
+        ]
+      ],
+      "source": "bd652db8:src/parts/ferry/lines-data.json#1.03.everyLevel.text",
+      "preview": "existing take, pending owner",
+      "subject": null,
+      "priority": "voice",
+      "reaction": "listen",
+      "interruption": "restart",
+      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "sourceKind": "game",
+      "caption": "1.03",
+      "heard": "One foreground voice from child over the lowered deck mix.",
+      "wait": "committedView"
+    },
+    "1.04": {
+      "speaker": "child",
+      "listener": "gale",
+      "text": "I'm hungry.",
+      "file": "clips/child/1.04.ogg",
+      "duration": 1.52,
+      "start": 0.04,
+      "last": 1.04,
+      "end": 1.29,
+      "words": [
+        [
+          "I'm",
+          0,
+          0.24
+        ],
+        [
+          "hungry.",
+          0.4,
+          1.12
+        ]
+      ],
+      "source": "bd652db8:src/parts/ferry/lines-data.json#1.04.everyLevel.text",
+      "preview": "existing take, pending owner",
+      "subject": null,
+      "priority": "voice",
+      "reaction": "listen",
+      "interruption": "restart",
+      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "sourceKind": "game",
+      "caption": "1.04",
+      "heard": "One foreground voice from child over the lowered deck mix.",
+      "wait": "committedView"
+    },
+    "1.05": {
+      "speaker": "gale",
+      "listener": "child",
+      "text": "Nearly! It's just behind that cloud.",
+      "file": "clips/gale/1.05.ogg",
+      "duration": 3.27,
+      "start": 0.2,
+      "last": 2.97,
+      "end": 3.12,
+      "words": [
+        [
+          "Nearly!",
+          0.15,
+          0.79
+        ],
+        [
+          "It's",
+          1.19,
+          1.51
+        ],
+        [
+          "just",
+          1.59,
+          1.83
+        ],
+        [
+          "behind",
+          1.91,
+          2.23
+        ],
+        [
+          "that",
+          2.35,
+          2.47
+        ],
+        [
+          "cloud.",
+          2.75,
+          3.03
+        ]
+      ],
+      "captionStarts": {
+        "5": 2.582
+      },
+      "captionSource": "Voice isolated against the muted answer. The sustained rise for cloud begins in Middle frame 694, 146 frames after the cue. Source time includes the 155 ms trim and subtracts the measured 287 samples at 48 kHz.",
+      "source": "bd652db8:src/parts/ferry/lines-data.json#1.05.everyLevel.text",
+      "preview": "existing take, pending owner",
+      "subject": "cloud",
+      "priority": "voice",
+      "reaction": "follow point",
+      "interruption": "restart",
+      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "sourceKind": "game",
+      "caption": "1.05",
+      "heard": "One foreground voice from gale over the lowered deck mix.",
+      "wait": "landed"
+    },
+    "1.06": {
+      "speaker": "gale",
+      "listener": "child",
+      "text": "Ha! Mine too. It's been a bumpy night.",
+      "file": "clips/gale/1.06.ogg",
+      "duration": 4,
+      "start": 0.17,
+      "last": 3.61,
+      "end": 3.85,
+      "words": [
+        [
+          "Ha!",
+          0,
+          0.4
+        ],
+        [
+          "Mine",
+          0.8,
+          1.12
+        ],
+        [
+          "too.",
+          1.2,
+          1.6
+        ],
+        [
+          "It's",
+          2.08,
+          2.32
+        ],
+        [
+          "been",
+          2.4,
+          2.48
+        ],
+        [
+          "a",
+          2.56,
+          2.8
+        ],
+        [
+          "bumpy",
+          2.84,
+          3.2
+        ],
+        [
+          "night.",
+          3.28,
+          3.76
+        ]
+      ],
+      "source": "bd652db8:src/parts/ferry/lines-data.json#1.06.everyLevel.text",
+      "preview": "existing take, pending owner",
+      "subject": null,
+      "priority": "voice",
+      "reaction": "nod",
+      "interruption": "restart",
+      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "sourceKind": "game",
+      "caption": "1.06",
+      "heard": "One foreground voice from gale over the lowered deck mix.",
+      "wait": "landed"
+    },
+    "1.07": {
+      "speaker": "gale",
+      "listener": "child",
+      "text": "Me too! There's a baker where we're going. We'll smell his buns before we see him.",
+      "file": "clips/gale/1.07.ogg",
+      "duration": 6.24,
+      "start": 0.03,
+      "last": 5.86,
+      "end": 6.08,
+      "words": [
+        [
+          "Me",
+          0,
+          0.24
+        ],
+        [
+          "too!",
+          0.4,
+          0.88
+        ],
+        [
+          "There's",
+          1.36,
+          1.52
+        ],
+        [
+          "a",
+          1.6,
+          1.68
+        ],
+        [
+          "baker",
+          1.76,
+          2.16
+        ],
+        [
+          "where",
+          2.24,
+          2.4
+        ],
+        [
+          "we're",
+          2.44,
+          2.56
+        ],
+        [
+          "going.",
+          2.64,
+          3.04
+        ],
+        [
+          "We'll",
+          3.48,
+          3.68
+        ],
+        [
+          "smell",
+          3.76,
+          4
+        ],
+        [
+          "his",
+          4.08,
+          4.24
+        ],
+        [
+          "buns",
+          4.4,
+          4.8
+        ],
+        [
+          "before",
+          4.88,
+          5.2
+        ],
+        [
+          "we",
+          5.28,
+          5.44
+        ],
+        [
+          "see",
+          5.52,
+          5.68
+        ],
+        [
+          "him.",
+          5.76,
+          6
+        ]
+      ],
+      "source": "bd652db8:src/parts/ferry/lines-data.json#1.07.everyLevel.text",
+      "preview": "existing take, pending owner",
+      "subject": null,
+      "priority": "voice",
+      "reaction": "nod",
+      "interruption": "restart",
+      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "sourceKind": "game",
+      "caption": "1.07",
+      "heard": "One foreground voice from gale over the lowered deck mix.",
+      "wait": "landed"
+    }
+  },
+  "pairs": {
+    "1.02": "1.05",
+    "1.03": "1.06",
+    "1.04": "1.07"
+  },
+  "callback": {
+    "moment": "M040",
+    "line": "1.38",
+    "requires": "1.05",
+    "source": "bd652db8:src/parts/ferry/story.ts:150 and 01/lab/scenes/greeting/studied.ts#callback"
+  },
+  "sounds": {
+    "deck": {
+      "source": "01/lab/scenes/greeting/parts/sound.ts",
+      "origin": "ferry",
+      "cue": "ferry-rigging-loop",
+      "priority": "bed",
+      "heard": "Rigging under the voices."
+    },
+    "tap": {
+      "source": "01/lab/scenes/greeting/studied.ts#screen-tap",
+      "origin": "cards",
+      "cue": "screen-tap",
+      "priority": "feedback",
+      "heard": "A short card press before playback."
+    },
+    "steps": {
+      "source": "01/lab/scenes/greeting/acting.ts:108",
+      "origin": "child",
+      "cue": "steps.wood.walk",
+      "priority": "feedback",
+      "heard": "Wood at each walking strike."
+    }
+  },
+  "beats": [
+    {
+      "id": "Meet",
+      "wait": "control",
+      "camera": "pair",
+      "animation": "turn",
+      "sound": "deck",
+      "caption": "clear",
+      "input": "steer",
+      "next": "Greet",
+      "source": "01/lab/scenes/greeting/content/story/beats/ferry.json#Meet",
+      "incoming": [],
+      "trigger": "player.acted",
+      "resume": "Meet",
+      "view": {
+        "first": "Turn at the live helm. The player can still steer.",
+        "before": [
+          "child"
+        ],
+        "during": [
+          "gale",
+          "child"
+        ],
+        "viewBack": "steering",
+        "controlsBack": "steer"
+      }
+    },
+    {
+      "id": "Greet",
+      "wait": "framed",
+      "camera": "pair",
+      "animation": "greet",
+      "sound": "1.01",
+      "caption": "line",
+      "input": "steer",
+      "next": "Choose",
+      "source": "01/lab/scenes/greeting/content/story/beats/ferry.json#Greet",
+      "incoming": [
+        "Meet"
+      ],
+      "trigger": "actor.arrived",
+      "resume": "Meet",
+      "view": {
+        "first": "Both faces settle before Gale speaks.",
+        "before": [
+          "gale",
+          "child"
+        ],
+        "during": [
+          "gale",
+          "child"
+        ],
+        "viewBack": "offer",
+        "controlsBack": "steer"
+      }
+    },
+    {
+      "id": "Choose",
+      "wait": "offer",
+      "camera": "follow",
+      "animation": "listen",
+      "sound": "quiet",
+      "caption": "replies",
+      "input": "choose",
+      "next": "Ask",
+      "source": "01/lab/scenes/greeting/content/story/beats/ferry.json#Choose",
+      "incoming": [
+        "Greet"
+      ],
+      "trigger": "line.ended",
+      "resume": "Choose",
+      "view": {
+        "first": "Gale steers. The three cards appear only after the greeting ends.",
+        "before": [
+          "child"
+        ],
+        "during": [
+          "child",
+          "cards"
+        ],
+        "viewBack": "follow",
+        "controlsBack": "steer"
+      }
+    },
+    {
+      "id": "Ask",
+      "wait": "committedView",
+      "camera": "pair",
+      "animation": "ask",
+      "sound": "choice",
+      "caption": "line",
+      "input": "steer",
+      "next": "React",
+      "source": "01/lab/scenes/greeting/content/story/beats/ferry.json#Ask",
+      "incoming": [
+        "Choose"
+      ],
+      "trigger": "player.acted",
+      "resume": "Ask",
+      "view": {
+        "first": "Cards close. Frame both faces before the chosen question starts.",
+        "before": [
+          "gale",
+          "child"
+        ],
+        "during": [
+          "gale",
+          "child"
+        ],
+        "viewBack": "steering",
+        "controlsBack": "steer"
+      }
+    },
+    {
+      "id": "React",
+      "wait": "questionEnded",
+      "camera": "pair",
+      "animation": "react",
+      "sound": "quiet",
+      "caption": "clear",
+      "input": "steer",
+      "next": "Answer",
+      "source": "01/lab/scenes/greeting/content/story/beats/ferry.json#React",
+      "incoming": [
+        "Ask"
+      ],
+      "trigger": "line.ended",
+      "resume": "React",
+      "view": {
+        "first": "The question ends. Let Gale react. For 1.05 wait for the cloud, pointing hand and gaze together.",
+        "before": [
+          "gale",
+          "child"
+        ],
+        "during": [
+          "gale",
+          "child"
+        ],
+        "viewBack": "steering",
+        "controlsBack": "steer"
+      }
+    },
+    {
+      "id": "Answer",
+      "wait": "landed",
+      "camera": "pair",
+      "animation": "answer",
+      "sound": "answer",
+      "caption": "line",
+      "input": "steer",
+      "next": "Return",
+      "source": "01/lab/scenes/greeting/content/story/beats/ferry.json#Answer",
+      "incoming": [
+        "React"
+      ],
+      "trigger": "actor.arrived",
+      "resume": "React",
+      "view": {
+        "first": "Gale answers the committed question. Keep the indicated cloud readable for 1.05.",
+        "before": [
+          "gale",
+          "child"
+        ],
+        "during": [
+          "gale",
+          "child"
+        ],
+        "viewBack": "answerEnded",
+        "controlsBack": "steer"
+      }
+    },
+    {
+      "id": "Return",
+      "wait": "answerEnded",
+      "camera": "follow",
+      "animation": "settle",
+      "sound": "deck",
+      "caption": "clear",
+      "input": "steer",
+      "next": null,
+      "source": "01/lab/scenes/greeting/content/story/beats/ferry.json#Return",
+      "incoming": [
+        "Answer"
+      ],
+      "trigger": "line.ended",
+      "resume": "Return",
+      "view": {
+        "first": "Clear the card and settle behind the boy on the moving deck.",
+        "before": [
+          "child"
+        ],
+        "during": [
+          "child"
+        ],
+        "viewBack": "followSettled",
+        "controlsBack": "steer"
+      },
+      "until": "followSettled"
+    }
+  ],
+  "actions": {
+    "missedLine": {
+      "at": [
+        "Greet"
+      ],
+      "event": "away",
+      "when": "Before the last word finishes, leave the helm area in the restart study.",
+      "source": "01/lab/scenes/greeting/studied.ts#departure",
+      "devices": {
+        "keyboard": "WASD or arrows",
+        "pointer": "Drag to look while moving.",
+        "touch": "Move stick and drag to look.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "helm",
+      "hitArea": "Leave the area with deck XZ distance under 2.52 m from Gale and height above 1.94 m.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Release the shot and cancel voice and caption.",
+        "body": "Walk away on the deck.",
+        "contact": "Foot strikes on wood.",
+        "sound": "steps",
+        "visible": "Follow the boy with the card clear.",
+        "reaction": "Gale settles at the wheel.",
+        "before": "1.01 active, no choice",
+        "after": "Held at Meet. No completion, offer or remembered reply.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "suspend",
+        "to": "Meet",
+        "wait": "nearAndStill"
+      }
+    },
+    "silence": {
+      "at": [
+        "Choose"
+      ],
+      "event": "silence",
+      "source": "01/lab/scenes/greeting/content/story/beats/ferry.json#proposals.silence",
+      "devices": {
+        "keyboard": "No input",
+        "pointer": "No input",
+        "touch": "No input",
+        "controller": "No input"
+      },
+      "target": "cards",
+      "hitArea": "No press while near Gale.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Leave the cards open.",
+        "body": "The boy stays under player control.",
+        "contact": "No contact.",
+        "sound": null,
+        "visible": "All three replies stay available.",
+        "reaction": "Gale keeps steering.",
+        "before": "No choice",
+        "after": "Still no choice, callback or automatic advance.",
+        "control": {
+          "event": "choose",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "stay",
+        "wait": "committedView"
+      }
+    },
+    "preview": {
+      "at": [
+        "Choose"
+      ],
+      "event": "listen",
+      "source": "01/lab/scenes/greeting/studied.ts#preview",
+      "devices": {
+        "keyboard": "Press 1, 2 or 3 once.",
+        "pointer": "Click once.",
+        "touch": "Tap once.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "cards",
+      "hitArea": "The visible bounds of the matching reply button. Ignore hidden and disabled cards.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Arm only the pressed card.",
+        "body": "Gale stays at the wheel.",
+        "contact": "Press the selected card.",
+        "sound": "tap",
+        "visible": "Light its own words during playback.",
+        "reaction": "Gale gives no answer to a preview.",
+        "before": "Cards open",
+        "after": "Hear the selected child clip. A different first press changes the preview. No committed choice.",
+        "control": {
+          "event": "choose",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "stay",
+        "wait": "committedView"
+      }
+    },
+    "thereYet": {
+      "at": [
+        "Choose"
+      ],
+      "event": "commit",
+      "when": "Card 1.02 is armed.",
+      "source": "bd652db8:src/parts/ferry/story.ts:76-83",
+      "devices": {
+        "keyboard": "Press 1 again.",
+        "pointer": "Click the armed card again.",
+        "touch": "Tap the armed card again.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "1.02",
+      "hitArea": "The visible bounds of the matching reply button. Ignore hidden and disabled cards.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Stop preview and close the cards.",
+        "body": "Turn back to Gale before speaking.",
+        "contact": "Second press on the same card.",
+        "sound": "tap",
+        "visible": "Both faces read before 1.02.",
+        "reaction": "Gale listens until the child finishes, then points at the visible cloud.",
+        "before": "Preview 1.02, no choice",
+        "after": "Save 1.02 once. After Ask and React play only 1.05, then Return. Permit 1.38 only after 1.05 was heard.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "advance",
+        "choice": "1.02",
+        "wait": "committedView",
+        "to": "Ask"
+      }
+    },
+    "bed": {
+      "at": [
+        "Choose"
+      ],
+      "event": "commit",
+      "when": "Card 1.03 is armed.",
+      "source": "bd652db8:src/parts/ferry/story.ts:76-83",
+      "devices": {
+        "keyboard": "Press 2 again.",
+        "pointer": "Click the armed card again.",
+        "touch": "Tap the armed card again.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "1.03",
+      "hitArea": "The visible bounds of the matching reply button. Ignore hidden and disabled cards.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Stop preview and close the cards.",
+        "body": "Turn back to Gale before speaking.",
+        "contact": "Second press on the same card.",
+        "sound": "tap",
+        "visible": "Both faces read before 1.03.",
+        "reaction": "Gale listens until the child finishes, then answers in turn.",
+        "before": "Preview 1.03, no choice",
+        "after": "Save 1.03 once. After Ask and React play only 1.06, then Return. No cloud callback.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "advance",
+        "choice": "1.03",
+        "wait": "committedView",
+        "to": "Ask"
+      }
+    },
+    "hungry": {
+      "at": [
+        "Choose"
+      ],
+      "event": "commit",
+      "when": "Card 1.04 is armed.",
+      "source": "bd652db8:src/parts/ferry/story.ts:76-83",
+      "devices": {
+        "keyboard": "Press 3 again.",
+        "pointer": "Click the armed card again.",
+        "touch": "Tap the armed card again.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "1.04",
+      "hitArea": "The visible bounds of the matching reply button. Ignore hidden and disabled cards.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Stop preview and close the cards.",
+        "body": "Turn back to Gale before speaking.",
+        "contact": "Second press on the same card.",
+        "sound": "tap",
+        "visible": "Both faces read before 1.04.",
+        "reaction": "Gale listens until the child finishes, then answers in turn.",
+        "before": "Preview 1.04, no choice",
+        "after": "Save 1.04 once. After Ask and React play only 1.07, then Return. No cloud callback.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "advance",
+        "choice": "1.04",
+        "wait": "committedView",
+        "to": "Ask"
+      }
+    },
+    "interrupt": {
+      "at": [
+        "Ask",
+        "Answer"
+      ],
+      "event": "skip",
+      "when": "Skip during speech, before the last word finishes.",
+      "source": "01/lab/scenes/greeting/studied.ts#skip",
+      "devices": {
+        "keyboard": "Escape",
+        "pointer": "Click Skip.",
+        "touch": "Tap Skip.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "skip",
+      "hitArea": "Visible Skip button or its shortcut.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Cancel the active take and release the shot.",
+        "body": "Settle and follow the boy.",
+        "contact": "Skip control, no world contact.",
+        "sound": null,
+        "visible": "Clear the card and show Return to Gale when near.",
+        "reaction": "Stop the speaking pose. Keep the selected pair.",
+        "before": "Question or answer playing",
+        "after": "Held. Restart a cut question at Ask or a cut answer from React. A late end cannot award the callback.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "suspend",
+        "routes": {
+          "Ask": "Ask",
+          "Answer": "React"
+        },
+        "wait": "returnRequested"
+      }
+    },
+    "comeBack": {
+      "at": [
+        "Greet",
+        "Ask",
+        "Answer"
+      ],
+      "event": "back",
+      "when": "Held by departure or Skip. Return near Gale, stop steering and release the guided camera. After Skip also request return.",
+      "source": "01/lab/scenes/greeting/studied.ts#resume",
+      "devices": {
+        "keyboard": "Release movement near Gale. Activate the return button after Skip.",
+        "pointer": "Click Return to Gale after Skip.",
+        "touch": "Release stick near Gale. Tap Return to Gale after Skip.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "helm",
+      "hitArea": "Inside the same helm area. Return button for Skip only.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Rearm the shot.",
+        "body": "Turn and regain the paired view.",
+        "contact": "Return to the helm or use the button.",
+        "sound": null,
+        "visible": "Reframe the saved turn.",
+        "reaction": "Gale faces the boy again.",
+        "before": "Held with a safe beat",
+        "after": "Meet repeats the greeting. Ask repeats the chosen question. React restores the answer setup.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "resume",
+        "routes": {
+          "Greet": "Meet",
+          "Ask": "Ask",
+          "Answer": "React"
+        },
+        "wait": "safeView"
+      }
+    },
+    "wrong": {
+      "at": [
+        "Meet",
+        "Greet",
+        "React"
+      ],
+      "event": "commit",
+      "when": "No card is offered.",
+      "source": "01/lab/scenes/greeting/studied.ts#rejected",
+      "devices": {
+        "keyboard": "Try a reply key early.",
+        "pointer": "Try an unavailable card.",
+        "touch": "Try an unavailable card.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "cards",
+      "hitArea": "No active reply target.",
+      "wrong": true,
+      "answer": {
+        "firstFrame": "Reject the choice.",
+        "body": "Keep the current motion.",
+        "contact": "No active contact.",
+        "sound": null,
+        "visible": "No new card replaces the live view.",
+        "reaction": "No reply starts.",
+        "before": "No open cards",
+        "after": "No change to choice, line or safe beat.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "stay"
+      }
+    },
+    "reload": {
+      "at": [
+        "Meet",
+        "Greet",
+        "Choose",
+        "Ask",
+        "React",
+        "Answer",
+        "Return"
+      ],
+      "event": "reload",
+      "source": "01/lab/scenes/greeting/studied.ts#snapshot",
+      "devices": {
+        "keyboard": "Refresh page",
+        "pointer": "Reload page",
+        "touch": "Reload page",
+        "controller": "Host reload"
+      },
+      "target": "page",
+      "hitArea": "Host page reload.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Read the safe beat on a fresh clock.",
+        "body": "Rebuild the saved pose.",
+        "contact": "No world contact.",
+        "sound": null,
+        "visible": "Restore the deck and the appropriate turn.",
+        "reaction": "Gale resumes only that turn.",
+        "before": "Saved choice, cloudMentioned and safe beat",
+        "after": "Keep committed choice. Discard old clip completions and uncommitted previews.",
+        "control": {
+          "event": "restored",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "restore",
+        "routes": {
+          "Meet": "Meet",
+          "Greet": "Meet",
+          "Choose": "Choose",
+          "Ask": "Ask",
+          "React": "React",
+          "Answer": "React",
+          "Return": "Return"
+        },
+        "wait": "snapshotLoaded"
+      }
+    }
+  },
+  "exit": {
+    "destination": "ferry.job",
+    "save": [
+      "Safe turn and committed choice",
+      "cloudMentioned only after 1.05 completes audibly"
+    ],
+    "reset": [
+      "Preview and media ownership on reload",
+      "Choice and callback on full replay"
+    ],
+    "help": "Allow steering throughout and Skip during the shot. A blocked face or subject holds speech and gives back the camera. No auto-answer.",
+    "recovery": [
+      "missedLine",
+      "comeBack",
+      "interrupt",
+      "wrong",
+      "reload"
+    ]
+  },
+  "proof": [
+    {
+      "check": 1,
+      "at": [
+        "React",
+        "Answer"
+      ],
+      "expect": "For 1.05 keep the cloud and pointing hand readable before speech and through the reference.",
+      "limit": {
+        "op": "=",
+        "value": 0,
+        "unit": "hidden references"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 1",
+      "failure": "ferry.cloud"
+    },
+    {
+      "check": 2,
+      "at": [
+        "Greet",
+        "Ask",
+        "Answer"
+      ],
+      "expect": "Both faces readable before each new turn.",
+      "limit": {
+        "op": "=",
+        "value": 2,
+        "unit": "faces"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 2",
+      "failure": "ferry.faces"
+    },
+    {
+      "check": 3,
+      "at": [
+        "Choose",
+        "Ask",
+        "Answer"
+      ],
+      "expect": "Hear each committed turn once in the mix after cancellation of any preview.",
+      "limit": {
+        "op": "=",
+        "value": 0,
+        "unit": "missing turns"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 3",
+      "failure": "ferry.voice"
+    },
+    {
+      "check": 4,
+      "at": [
+        "Meet",
+        "Return"
+      ],
+      "expect": "Watch the turns and settling on the rocking deck.",
+      "limit": {
+        "op": "=",
+        "value": 0,
+        "unit": "slides or freezes"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 4",
+      "failure": "ferry.motion"
+    },
+    {
+      "check": 5,
+      "at": [
+        "Greet"
+      ],
+      "expect": "Follow boot contacts as the boy walks away.",
+      "limit": {
+        "op": "=",
+        "value": 0,
+        "unit": "floating strikes"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 5",
+      "failure": "ferry.strike"
+    },
+    {
+      "check": 6,
+      "at": [
+        "Greet",
+        "Choose",
+        "Ask",
+        "React",
+        "Answer"
+      ],
+      "expect": "No answer over the child or a preview. No cut line advances the exchange.",
+      "limit": {
+        "op": "=",
+        "value": 0,
+        "unit": "overlapping voices"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 6",
+      "failure": "ferry.overlap"
+    },
+    {
+      "check": 6,
+      "at": [
+        "Choose"
+      ],
+      "expect": "Stay near Gale with no input. No choice is made for the player.",
+      "limit": {
+        "op": "=",
+        "value": 0,
+        "unit": "automatic choices"
+      },
+      "source": "new, for the owner to judge",
+      "failure": "ferry.silence"
+    },
+    {
+      "check": 8,
+      "at": [
+        "Choose",
+        "Ask",
+        "Answer"
+      ],
+      "expect": "See the first response to a card press or Skip.",
+      "limit": {
+        "op": "<=",
+        "value": 1,
+        "unit": "frame"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 8",
+      "failure": "ferry.input"
+    },
+    {
+      "check": 9,
+      "at": [
+        "Meet",
+        "Greet",
+        "Choose",
+        "Ask",
+        "React",
+        "Answer",
+        "Return"
+      ],
+      "expect": "Allow camera help to be skipped and measure each continuous takeover.",
+      "limit": {
+        "op": "<=",
+        "value": 8,
+        "unit": "s"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 9",
+      "failure": "ferry.camera"
+    },
+    {
+      "check": 10,
+      "at": [
+        "Meet",
+        "Greet",
+        "Choose",
+        "Ask",
+        "React",
+        "Answer",
+        "Return"
+      ],
+      "expect": "Reload each safe turn and return after leaving. No lost choice or duplicate consequence.",
+      "limit": {
+        "op": "=",
+        "value": 0,
+        "unit": "continuity errors"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 10",
+      "failure": "ferry.restore"
+    }
+  ],
+  "proposals": [
+    {
+      "field": "/paces",
+      "source": "new, for the owner to judge",
+      "basis": "Lab READY.md leaves the tempo open. No pace is approved."
+    },
+    {
+      "field": "/silence",
+      "source": "new, for the owner to judge",
+      "basis": "Lab READY.md leaves keeping the cards open through silence for judgment. This example uses hold."
+    },
+    {
+      "field": "/variant",
+      "source": "new, for the owner to judge",
+      "basis": "Lab READY.md offers restart or carry. The restart study suspends on departure, unlike story.ts:199. Skip and return are lab controls."
+    }
+  ]
+}

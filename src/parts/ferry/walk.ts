@@ -96,7 +96,14 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
         else canvas.setAttribute('aria-label', previousLabel);
     }
 
-    return { step, world, openGate, horn, reset: input.reset, destroy };
+    function place(position: Point3, yaw: number) {
+        input.reset();
+        walk.place(position, yaw);
+        remainder = 0;
+        frame = walk.step(0, input.read());
+    }
+
+    return { step, world, openGate, horn, reset: input.reset, place, destroy };
 }
 
 export type FerryWalk = Awaited<ReturnType<typeof ferryWalk>>;

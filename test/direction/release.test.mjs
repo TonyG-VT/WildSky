@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { game } from './fixtures/game.mjs';
 
 const other = '0'.repeat(64);
+// verify already asserts that every file matches. Ignore stderr from Node
+// (NO_COLOR with FORCE_COLOR adds a warning containing a different pid each time).
+const verifiedSite = (g, file) => g.verify(file).split('\n', 1)[0];
+
 const plants = [
     ['different build fingerprint', 2, /stale evidence/, g => g.evidence.fingerprint = other],
     ['one changed site byte', 2, /dist does not match/, g => g.put('dist/assets/site.js', 'void 1;')],
@@ -17,6 +23,26 @@ const plants = [
     ['empty reading', 2, /library-copies returned nothing/, g => g.evidence.checks[0].result = { samples: [] }],
     ['same AI under another job', 2, /library-copies self-graded/, g => {
         g.evidence.checks[0].checker.ai = g.evidence.checks[0].maker.ai;
+    }],
+    ...[
+        ['zero-width space', 'fixture-a', 'fixture-a\u200b'],
+        ['combining accent', 'fixture-e\u0301', 'fixture-é'],
+        ['invisible separator in accent', 'fixture-e\u2060\u0301', 'fixture-é'],
+        ['compatibility and spacing', 'Ｆixture  A', ' fixture\t\u00a0a '],
+        ['case folding', 'Straße', 'STRASSE'],
+        ['format and variation selector', 'fixture-a', 'fix\u202Eture-a\uFE0F']
+    ].map(([name, maker, checker]) => ['same AI with ' + name, 2, /library-copies self-graded/, g => {
+        g.evidence.checks[0].maker.ai = maker;
+        g.evidence.checks[0].checker.ai = checker;
+    }]),
+    ['same job with an invisible character', 2, /library-copies self-graded/, g => {
+        g.evidence.checks[0].checker.job = 'bu\u200dild';
+    }],
+    ['watcher with a compatibility spelling', 2, /live-10 watcher self-graded/, g => {
+        g.evidence.checks.at(-1).watcher.ai = 'ﬁxture-a';
+    }],
+    ['invisible checker identity', 2, /missing maker or checker/, g => {
+        g.evidence.checks[0].checker.ai = '\u200b\u2060';
     }],
     ['same job under another AI', 2, /library-copies self-graded/, g => {
         g.evidence.checks[0].checker.job = g.evidence.checks[0].maker.job;
@@ -72,9 +98,9 @@ for (const [name, code, message, plant, afterApproval] of plants) {
         plant?.(g);
         g.save();
         afterApproval?.(g);
-        const before = g.verify();
+        const before = verifiedSite(g);
         const result = g.release('copy', g.target);
-        const after = g.verify();
+        const after = verifiedSite(g);
         t.diagnostic(`${g.target} before ${before} | exit ${result.code} ${result.output.trim()} | after ${after}`);
         assert.equal(after, before);
         assert.deepEqual(g.load('moves.json'), []);
@@ -86,10 +112,10 @@ for (const [name, code, message, plant, afterApproval] of plants) {
 for (const move of ['copy', 'join', 'batch']) {
     test('approved ' + move + ' installs only sealed files and records the proof', t => {
         const g = game(move);
-        const before = g.verify();
+        const before = verifiedSite(g);
         const result = g.release(move, g.target);
         assert.equal(result.code, 0, result.output);
-        const after = g.verify(join(g.proof, 'seal.json'));
+        const after = verifiedSite(g, join(g.proof, 'seal.json'));
         assert.notEqual(before, after);
         t.diagnostic(`${result.output.trim()} | ${after}`);
         const moves = g.load('moves.json');
@@ -118,4 +144,28 @@ test('a receipt changed after publication no longer accounts for the move', () =
     const tampered = g.used();
     assert.equal(tampered.code, 1);
     assert.match(tampered.output, /missing a matching release receipt/);
+});
+
+test('editing the receipt and its moves.json hash together blocks audit and another copy', t => {
+    const g = game();
+    assert.equal(g.release('copy', g.target).code, 0);
+    const seal = join(g.proof, 'seal.json');
+    const before = verifiedSite(g, seal);
+    const moves = g.load('moves.json');
+    const path = 'receipts/' + moves[0].id + '.json';
+    const receipt = g.load(path);
+    receipt.checks.pop();
+    g.record(path, receipt);
+    moves[0].receiptSha256 = createHash('sha256').update(readFileSync(join(g.proof, path))).digest('hex');
+    g.record('moves.json', moves);
+    const audit = g.used();
+    const again = g.release('copy', g.target);
+    const after = verifiedSite(g, seal);
+    t.diagnostic([g.proof, before, audit.output, again.output, after].join(' | '));
+    assert.equal(audit.code, 1, audit.output);
+    assert.match(audit.output, /missing a matching release receipt/);
+    assert.equal(again.code, 2, again.output);
+    assert.match(again.output, /missing a matching release receipt/);
+    assert.deepEqual(g.load('moves.json'), moves);
+    assert.equal(after, before);
 });

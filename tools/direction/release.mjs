@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { audit, manifest, proofDir, text } from './used.mjs';
+import { audit, manifest, proofDir, releaseRecords, siteFolders, text } from './used.mjs';
 
 function requireProof(ok, reason) {
     if (!ok) throw new Error(reason);
@@ -31,6 +31,17 @@ function sealSite(dir, commit, describeSite) {
     const site = describeSite('dist');
     requireProof(site.files.some(file => file.path === 'index.html' && file.size), 'dist has no built index.html');
     mkdirSync(dir, { recursive: true });
+    requireProof(realpathSync(dir) === dir, 'use the real path of the proof folder');
+    // Preserve pre-existing sites so an unchanged older target needs no
+    // receipt for this seal. Never adopt a hand copy of the sealed bytes.
+    const initial = {};
+    for (const folder of siteFolders(dir)) {
+        const { fingerprint } = describeSite(folder);
+        if (fingerprint !== site.fingerprint) initial[folder] = fingerprint;
+    }
+    const records = releaseRecords(dir);
+    mkdirSync(records);
+    writeFileSync(join(records, 'initial.json'), json(initial), { flag: 'wx' });
     const seal = { version: 1, sourceCommit: commit, sealedAt: new Date().toISOString(), site };
     writeFileSync(join(dir, 'seal.json'), json(seal), { flag: 'wx' });
     console.log(`release: sealed ${commit} ${site.fingerprint}`);
@@ -75,8 +86,9 @@ function destination(arg, dir) {
     const target = resolve(arg);
     const parent = realpathSync(dirname(target));
     requireProof(parent !== target && join(parent, basename(target)) === target && !inside(process.cwd(), target)
-        && !inside(target, process.cwd()) && !inside(dir, target) && !inside(target, dir),
-    'target must be separate from the game and proof folders');
+        && !inside(target, process.cwd()) && !inside(dir, target) && !inside(target, dir)
+        && !inside(releaseRecords(dir), target) && !inside(target, releaseRecords(dir)),
+    'target must be separate from the game, proof and release records');
     const existing = lstatSync(target, { throwIfNoEntry: false });
     requireProof(!existing || (existing.isDirectory() && realpathSync(target) === target), 'target must be a plain folder');
     return target;
@@ -95,6 +107,8 @@ function publish(dir, receipt, site, { compareSite, sha256 }) {
 
     const records = join(dir, 'receipts');
     mkdirSync(records, { recursive: true });
+    const previous = existsSync(target);
+    if (previous) receipt.previous = old;
     const body = json(receipt);
     const entry = { id, target, move, fingerprint, sourceCommit, receiptSha256: sha256(body) };
     // Only one writer can claim this proof folder. If interrupted, leave the
@@ -103,13 +117,13 @@ function publish(dir, receipt, site, { compareSite, sha256 }) {
     const moves = read(history);
     writeFileSync(pending, json([...moves, entry]), { flag: 'wx' });
     requireProof(json(read(history)) === json(moves), 'move history changed during release');
-    const previous = existsSync(target);
     if (previous) renameSync(target, old);
     let installed = false;
     try {
         renameSync(next, target);
         installed = true;
         writeFileSync(join(records, id + '.json'), body, { flag: 'wx' });
+        writeFileSync(join(releaseRecords(dir), id + '.sha256'), entry.receiptSha256, { flag: 'wx' });
         renameSync(pending, history);
     } catch (error) {
         if (installed) renameSync(target, next);

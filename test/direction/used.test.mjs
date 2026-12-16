@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, readFileSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { game } from './fixtures/game.mjs';
 
@@ -15,8 +16,67 @@ test('complete wiring passes on the sealed bytes', () => {
     assert.match(result.output, /0 wiring problems/);
 });
 
+test('a grouped sheet can bind shared beats and map old rows to a played visit', () => {
+    const g = game();
+    g.put('content/story/beats/ferry.json', {
+        part: 'ferry', beats: [g.sheet.beats[0]], lines: g.sheet.lines,
+        visits: [{ ...g.sheet, beats: [g.sheet.beats[1]], lines: {} }]
+    });
+    g.put('content/story/beats.json', { format: 'story-room/beats@1', beats: [{ id: 'ferry.wake' }] });
+    g.put('content/story/beat-map.json', [
+        { id: 'ferry.wake', disposition: 'kept', targets: ['ferry/greeting/Meet'], decision: 'fixture' }
+    ]);
+    const result = g.used();
+    assert.equal(result.code, 0, result.output);
+});
+
 // Start from complete proof every time. No refusal can ride on an earlier plant.
 const plants = [
+    ['uppercase sheet extension', /did not load content\/story\/beats\/town\.JSON/, g => {
+        g.put('content/story/beats/town.JSON', { ...g.sheet, part: 'town' });
+    }],
+    ['uppercase check extension', /checks\/orphan\.MJS missing from registry/, g => g.put('checks/orphan.MJS', 'export {};')],
+    ['symlinked sheet', /symlink.*beats\/town\.json/, g => {
+        g.put('town.json', { ...g.sheet, part: 'town' });
+        symlinkSync('../../../town.json', join(g.proof, '../game/content/story/beats/town.json'));
+    }],
+    ['symlinked check', /symlink.*checks\/orphan\.mjs/, g => {
+        symlinkSync('live.mjs', join(g.proof, '../game/checks/orphan.mjs'));
+    }],
+    ['unbound beat beside visits', /beat Hidden has no binding/, g => {
+        g.put('content/story/beats/ferry.json', { part: 'ferry', visits: [g.sheet], beats: [{ id: 'Hidden' }] });
+    }],
+    ['unmapped caption beside visits', /caption secret-line has no recording ID/, g => {
+        g.put('content/story/beats/ferry.json', {
+            part: 'ferry', visits: [g.sheet], lines: { secret: { caption: 'secret-line' } }
+        });
+    }],
+    ['played part with no sheet', /run\.json visit town has no loaded beat sheet/, g => {
+        g.runSheet.parts.push({ id: 'town' });
+        g.put('content/story/run.json', g.runSheet);
+        g.evidence.runner.visits.push('town');
+    }],
+    ['played part with only preview events', /run\.json visit ferry has no beat\.enter/, g => {
+        for (const event of g.evidence.runner.events) event.kind = 'beat.preview';
+    }],
+    ['old beat with no mapping', /content\/story\/beats\.json.*ferry\.wake.*mapping/, g => {
+        g.put('content/story/beats.json', { format: 'story-room/beats@1', beats: [{ id: 'ferry.wake' }] });
+    }],
+    ['old beat mapped to a missing destination', /ferry\.wake.*ferry\/greeting\/Hidden/, g => {
+        g.put('content/story/beats.json', { format: 'story-room/beats@1', beats: [{ id: 'ferry.wake' }] });
+        g.put('content/story/beat-map.json', [
+            { id: 'ferry.wake', disposition: 'replaced', targets: ['ferry/greeting/Hidden'], decision: 'fixture' }
+        ]);
+    }],
+    ['site with no ledger row', /hand-copy.*missing from moves\.json/, g => {
+        g.put('../hand-copy/index.html', 'copied by hand');
+    }],
+    ['nested copy of the sealed site', /nested\/copy.*missing from moves\.json/, g => {
+        cpSync(join(g.proof, '../game/dist'), join(g.proof, '../nested/copy'), { recursive: true });
+    }],
+    ['approved target copied by hand', /target.*missing from moves\.json/, g => {
+        cpSync(join(g.proof, '../game/dist'), g.target, { recursive: true });
+    }],
     ['sheet left unloaded', /did not load content\/story\/beats\/town.json/, g => {
         g.put('content/story/beats/town.json', { ...g.sheet, part: 'town' });
     }],
@@ -80,11 +140,12 @@ const plants = [
 ];
 
 for (const [name, message, plant] of plants) {
-    test('used refuses ' + name, () => {
+    test('used refuses ' + name, t => {
         const g = game();
         plant(g);
         g.save();
         const result = g.used();
+        t.diagnostic(`${g.proof} | exit ${result.code} ${result.output.trim()}`);
         assert.equal(result.code, 1, result.output);
         assert.match(result.output, message);
     });

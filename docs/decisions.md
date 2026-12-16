@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 5:20 AM (to the Game Director's thread, about the jumping scene): "the jumping scene is not correct, and you're utilizing the wrong type of video game to model it after. You're using old-school Mario, which is a 2D pixelated character jumping, which basically jumps up straight and down. You need to model it after how 3D characters jump in games."
+  - Claude's note: the Game Director passed this on to the world thread for this log at about 5:21 AM. The studio thread is studying the jump again, from how characters jump in 3D third-person games.
 - About 5:00 AM (to the world thread, sending back a picture of three great trees side by side: the best earlier version first, then the current one, then the design): "Use version A, the first one, the sequence, whatever one that is. No need to worry about rebuilding anymore. Just go to that version."
   - Claude's note: the first picture in that sequence is the tree job's round 40h-branches (13 December, 11:52 PM), the version the leaf check found sharpest. The crown rebuild that started at 4:25 AM was stopped for good at 5:01 AM, and no further tree rebuild runs. The great tree goes back to 40h.
 - About 4:20 AM (to the Game Director's thread, about the great tree's leaves): "USE THE AI GAME STUDIO TO BUILD THEM CORRECTLY!!!"

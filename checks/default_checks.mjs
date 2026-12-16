@@ -3,22 +3,22 @@
  * A game's default checks: says where each one stands, runs the scripted ones, and records the verdicts
  * of the ones a role reports (a look, a listen, a check not written as a script yet).
  * The new-game skill copies this file into every new game as checks/default_checks.mjs, next to the game's
- * own copy of the list (checks/default-checks.json). It uses Node's built-ins only, so it keeps working
+ * own copy of the list (test/checks/default-checks.json). It uses Node's built-ins only, so it keeps working
  * when the skill changes.
  *
  *   node checks/default_checks.mjs GAME_DIR [--gate] [--full] [--only=a,b] [--json FILE]
  *   node checks/default_checks.mjs GAME_DIR --report ID --verdict pass|fail --by ROLE --evidence PATH ... [--notes TEXT]
  *
- * For each check in GAME_DIR/checks/default-checks.json:
+ * For each check in GAME_DIR/test/checks/default-checks.json:
  *   PASS  a scripted check whose commands all exited 0, or a reported check whose report for what is there
  *         now (the build, the story) says pass
  *   FAIL  a scripted command failed, or the report says fail
- *   WAIT  what the check needs isn't there yet (a frozen build in checks/config.json, a story file)
+ *   WAIT  what the check needs isn't there yet (a frozen build in test/checks/config.json, a story file)
  *   MISS  a reported check with no report for what is there now (a new build makes old reports stale)
  *   SKIP  the plan says the check doesn't apply to this game (applies false, with the direction's reason)
  * Reported checks are the ones not written as scripts (status to-write) and the look checks. Their owner
  * runs the skills the check names, then records the verdict with --report; the report holds a fingerprint
- * of what it judged (every checks/config.json value the check needs: the files under a path, such as the
+ * of what it judged (every test/checks/config.json value the check needs: the files under a path, such as the
  * frozen build, or the value itself), so a changed build, or changed look words, needs a new one. A report
  * waits until everything the check needs is there. A look with a packet (look.packet) is judged through it:
  * its pass needs, among the evidence, the graded.json look_pack.mjs grade wrote for this check and this build,
@@ -28,7 +28,7 @@
  * checked), which fails. Such a check decides for itself whether there's anything to check, so applies false
  * doesn't turn it off.
  * --full (the full gate) fails on FAIL, WAIT and MISS; without it only FAIL fails.
- * Placeholders in run commands: {game} {skills} {library} {library_root} {config.KEY} (from checks/config.json,
+ * Placeholders in run commands: {game} {skills} {library} {library_root} {config.KEY} (from test/checks/config.json,
  * which the roles fill in: the engineer sets "build" when a build is frozen). A config string is a path in the
  * game (or absolute), unless it is a plain number such as "8" and the game has nothing by that name: then it
  * counts as the number.
@@ -68,7 +68,11 @@ for (let i = 0; i < args.length; i++) {
 }
 if (!gameArg) usage('give the game folder');
 const game = resolve(gameArg);
-const listFile = join(game, 'checks', 'default-checks.json');
+// Wiring v3 allows only registered scripts and registry.json in checks/.
+// Keep build-checks' checks/{config,logs,reports} tree under test/.
+// Library and lock checks still run against the actual game root.
+const workspace = join(game, 'test');
+const listFile = join(workspace, 'checks', 'default-checks.json');
 if (!existsSync(listFile)) usage(`${listFile} is missing: this folder wasn't set up by the new-game skill, or its checks were removed`);
 
 const readJson = (file, fallback) => {
@@ -77,13 +81,13 @@ const readJson = (file, fallback) => {
 };
 const list = readJson(listFile);
 if (list?.format !== 'nerdy-game-default-checks/1' || !Array.isArray(list.checks)) usage(`${listFile} isn't a game's default checks list`);
-const config = readJson(join(game, 'checks', 'config.json'), {});
+const config = readJson(join(workspace, 'checks', 'config.json'), {});
 const setup = readJson(join(game, 'new-game.json'), {});
 const home = homedir();
 const skills = process.env.NEW_GAME_SKILLS_DIR || join(home, '.claude', 'skills');
 const libraryRoot = setup?.library?.root || join(home, 'Code', 'nerdy-games', 'library');
 const libraryCmd = process.env.NEW_GAME_LIBRARY_CMD || join(home, '.local', 'bin', 'library');
-const reportsDir = join(game, 'checks', 'reports');
+const reportsDir = join(workspace, 'checks', 'reports');
 
 const quote = (v) => (/^[A-Za-z0-9_./:=@%+-]+$/.test(String(v)) ? String(v) : `'${String(v).replaceAll("'", "'\\''")}'`);
 // A config value: { path } for a string (joined onto the game folder when relative), or { value } for anything
@@ -94,7 +98,7 @@ const configEntry = (key) => {
   const v = config?.[key];
   if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) return null;
   if (typeof v !== 'string') return { value: v };
-  const path = isAbsolute(v) ? v : join(game, v);
+  const path = isAbsolute(v) ? v : join(workspace, v);
   if (PLAIN_NUMBER.test(v) && !existsSync(path)) return { value: Number(v) };
   return { path };
 };
@@ -107,13 +111,13 @@ const needMet = (need) => {
   return existsSync(join(game, need));
 };
 const fillCommand = (cmd) => cmd.replace(/\{([a-z_.]+)\}/g, (whole, key) => {
-  if (key === 'game') return quote(game);
+  if (key === 'game') return quote(cmd.includes('{skills}/build-checks/') ? workspace : game);
   if (key === 'skills') return quote(skills);
   if (key === 'library_root') return quote(libraryRoot);
   if (key === 'library') return `${quote(libraryCmd)} --root ${quote(libraryRoot)}`;
   if (key.startsWith('config.')) {
     const e = configEntry(key.slice(7));
-    if (e === null) throw new Error(`checks/config.json has no ${key.slice(7)}`);
+    if (e === null) throw new Error(`test/checks/config.json has no ${key.slice(7)}`);
     return quote(e.path ?? (typeof e.value === 'object' ? JSON.stringify(e.value) : e.value));
   }
   throw new Error(`unknown placeholder ${whole}`);
@@ -185,9 +189,9 @@ if (report.id !== undefined) {
   const missingEvidence = report.evidence.filter((p) => !existsSync(evidencePath(p)));
   if (missingEvidence.length) usage(`evidence not found: ${missingEvidence.join(', ')}`);
   const notThere = (c.needs ?? []).filter((n) => !needMet(n));
-  if (notThere.length) usage(`${c.id} needs ${notThere.join(', ')}${notThere.some((n) => n.startsWith('config.')) ? ' (checks/config.json)' : ''}, which ${notThere.length === 1 ? 'isn\'t' : 'aren\'t'} there yet: it is judged on what is there, so report it once ${notThere.length === 1 ? 'it is' : 'they are'}`);
+  if (notThere.length) usage(`${c.id} needs ${notThere.join(', ')}${notThere.some((n) => n.startsWith('config.')) ? ' (test/checks/config.json)' : ''}, which ${notThere.length === 1 ? 'isn\'t' : 'aren\'t'} there yet: it is judged on what is there, so report it once ${notThere.length === 1 ? 'it is' : 'they are'}`);
   const subject = subjectOf(c);
-  if (subject.key && !subject.fingerprint) usage(`${c.id} judges checks/config.json's ${subject.key}, which isn't there yet`);
+  if (subject.key && !subject.fingerprint) usage(`${c.id} judges test/checks/config.json's ${subject.key}, which isn't there yet`);
   // A look with a packet is judged through it: a pass needs the grade look_pack.mjs wrote for this check and build.
   if (c.look?.packet && report.by !== 'the user' && report.verdict === 'pass') {
     const grades = report.evidence.map((p) => {
@@ -229,7 +233,7 @@ for (const c of list.checks) {
     } else if (missing.length && c.when_missing === 'pass') {
       Object.assign(r, { state: 'PASS', why: `nothing to check yet (${missing.join(', ')} not there)${offAnyway}` });
     } else if (missing.length) {
-      Object.assign(r, { state: 'WAIT', why: `needs ${missing.join(', ')}${missing.some((m) => m.startsWith('config.')) ? ' (set in checks/config.json)' : ''}` });
+      Object.assign(r, { state: 'WAIT', why: `needs ${missing.join(', ')}${missing.some((m) => m.startsWith('config.')) ? ' (set in test/checks/config.json)' : ''}` });
     } else {
       const started = performance.now();
       const runs = [];
@@ -254,7 +258,7 @@ for (const c of list.checks) {
         ? `not a script yet: ${who} judges it with ${(c.today ?? []).map((t) => t.skill).join(', ') || 'the skills it names'} and reports`
         : `${who} looks and reports: ${c.look?.question}`;
     if (missing.length) {
-      Object.assign(r, { state: 'WAIT', why: `needs ${missing.join(', ')}${missing.some((m) => m.startsWith('config.')) ? ' (set in checks/config.json)' : ''}; then ${how}` });
+      Object.assign(r, { state: 'WAIT', why: `needs ${missing.join(', ')}${missing.some((m) => m.startsWith('config.')) ? ' (set in test/checks/config.json)' : ''}; then ${how}` });
     } else {
       const file = join(reportsDir, `${c.id}.json`);
       const rep = existsSync(file) ? readJson(file, null) : null;

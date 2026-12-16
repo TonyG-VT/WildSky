@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import sound from '../../checks/live/sound.mjs';
-import turns from '../../checks/live/turns.mjs';
-import action from '../../checks/live/action.mjs';
+import sound from '../../checks/sound.mjs';
+import turns from '../../checks/turns.mjs';
+import action from '../../checks/action.mjs';
 
 function missing(check,n,data) {
     const row=check(data,registry.checks.find(c=>c.live===n));

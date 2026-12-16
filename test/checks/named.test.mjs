@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import check from '../../checks/live/named.mjs';
+import check from '../../checks/named.mjs';
 test('a named target hidden on just one draw or revealed late fails',()=>{
     const frames=[0,1,2].map(frame=>({frame,ms:frame*16,target:'sails',line:frame?'town.3.01':null,
         speaking:!!frame,pointingHand:true,pixels:32,depthM:12}));

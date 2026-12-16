@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {directionLog,drawContext,result} from '../../checks/adapter.mjs';
+import {directionLog,drawContext,result} from './support/adapter.mjs';
 
 // runner-2/events.json. Enter events own applications, signals refer to an event.
 const id='ferry/greeting/1/2',ms=1166.6;

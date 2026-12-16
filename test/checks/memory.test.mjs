@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import check from '../../checks/live/memory.mjs';
+import check from '../../checks/memory.mjs';
 test('preserve a completed visit exactly once and count strict slow-frame boundaries',()=>{
     const progress={orin:true,bea:false}, before={part:'town',progress,stored:progress,credits:['a']};
     const frames=Array.from({length:100},(_,i)=>({frame:i,ms:i*16,dt:16}));

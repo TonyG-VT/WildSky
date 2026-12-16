@@ -1,5 +1,5 @@
-import {result} from '../adapter.mjs';
-import {settings} from '../settings.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
 import {meters,cursor} from './sound.mjs';
 
 export const route={real:true,persist:true};

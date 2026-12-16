@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import check from '../../checks/live/sound.mjs';
+import check from '../../checks/sound.mjs';
 
 test('a requested and started cue can still be silent or lack source evidence',()=>{
     const f={frame:1,ms:120,audio:2,requests:[{command:'ring',file:'bell',at:120,pan:0}],

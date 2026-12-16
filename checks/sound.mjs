@@ -1,5 +1,5 @@
-import {result} from '../adapter.mjs';
-import {settings} from '../settings.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
 
 export const route={real:true};
 export async function play({page,collect}) {

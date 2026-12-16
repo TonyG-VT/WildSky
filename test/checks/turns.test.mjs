@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import check from '../../checks/live/turns.mjs';
+import check from '../../checks/turns.mjs';
 
 test('a slow handoff respects runner end events, cards, cuts and choices',()=>{
     const frames=['A','A',null,'B','B',null].map((line,i)=>{

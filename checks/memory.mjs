@@ -1,5 +1,5 @@
-import {settings} from '../settings.mjs';
-import {result} from '../adapter.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
 export const route={real:true,persist:true};
 
 function state(game,stored) {

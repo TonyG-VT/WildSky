@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import * as sound from '../../checks/live/sound.mjs';
+import * as sound from '../../checks/sound.mjs';
 
 for (const capacity of [2000,500]) test('F14 · '+capacity+'-entry ring still records identical adjacent starts once each',()=>{
     const rows=Array.from({length:capacity},()=>({at:1,what:'bell'}));

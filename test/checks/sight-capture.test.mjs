@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as pc from 'playcanvas';
 import registry from '../../checks/registry.json' with {type:'json'};
-import speaker,{capture} from '../../checks/live/speaker.mjs';
+import speaker,{capture} from '../../checks/speaker.mjs';
 
 const spec=n=>registry.checks.find(c=>c.live===n);
 const line='town.3.01';

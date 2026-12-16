@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import * as sound from '../../checks/live/sound.mjs';
-import turns from '../../checks/live/turns.mjs';
-import * as action from '../../checks/live/action.mjs';
+import * as sound from '../../checks/sound.mjs';
+import turns from '../../checks/turns.mjs';
+import * as action from '../../checks/action.mjs';
 
 const spec=n=>registry.checks.find(c=>c.live===n);
 const mix={master:[.2,.2],effects:[0,0],voice:0,beds:.01};

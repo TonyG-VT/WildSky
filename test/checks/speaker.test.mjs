@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import check from '../../checks/live/speaker.mjs';
+import check from '../../checks/speaker.mjs';
 test('an unseen or unanswered far call fails even with a clear direct ray',()=>{
     const f={frame:23,ms:380,line:'town.3.03',speakerFace:23,listenerFace:7,clear:true,
         speakerDot:.9,listenerDot:.9,distanceM:27,farCall:true,reason:'scaffold',reply:'town.3.04'};

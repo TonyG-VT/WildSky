@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import check from '../../checks/live/action.mjs';
+import check from '../../checks/action.mjs';
 test('a committed action needs all three channels on time and exactly one effect',()=>{
     const frame={frame:2,ms:26.67,sound:true,tapRms:.2,masterRms:.2,change:true,reaction:true};
     const run=(x,effects=1)=>check({input:{frame:1,ms:10,accepted:true,binding:'click',trusted:true,shown:true},

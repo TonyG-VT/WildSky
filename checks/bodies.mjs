@@ -1,6 +1,6 @@
-import {settings} from '../settings.mjs';
-import {result} from '../adapter.mjs';
-import {motionReadings} from '../motion/reader.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
+import {motionReadings} from '../test/checks/support/motion/reader.mjs';
 
 export async function capture(ctx) {
     const {game,bodyReader}=ctx;

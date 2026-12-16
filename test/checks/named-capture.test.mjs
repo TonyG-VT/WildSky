@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as pc from 'playcanvas';
 import registry from '../../checks/registry.json' with {type:'json'};
-import named,{capture} from '../../checks/live/named.mjs';
+import named,{capture} from '../../checks/named.mjs';
 
 const spec=registry.checks.find(c=>c.live===1);
 const mentions={

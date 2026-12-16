@@ -1,5 +1,5 @@
-import {result} from '../adapter.mjs';
-import {settings} from '../settings.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
 import {viewReader} from './named.mjs';
 
 // No explicit part on the URL. A reload must go through Keep playing,

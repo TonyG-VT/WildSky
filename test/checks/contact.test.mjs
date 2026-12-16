@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import check from '../../checks/live/contact.mjs';
+import check from '../../checks/contact.mjs';
 test('grip and seam limits include the boundary but no excess',()=>{
     const run=(mm,seam=1)=>check({frames:[{frame:1,ms:14,grips:[{part:'palm',mm}],
         seams:[{part:'join',mm:seam}]}]},registry.checks.find(c=>c.live===5));

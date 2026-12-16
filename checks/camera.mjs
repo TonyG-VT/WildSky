@@ -1,5 +1,5 @@
-import {result} from '../adapter.mjs';
-import {settings} from '../settings.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
 import {viewReader} from './named.mjs';
 
 const helpMs=8000,dragMs=2000,tick=1000/60; // CAM-2 and CAM-3

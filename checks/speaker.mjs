@@ -1,6 +1,6 @@
-import {result} from '../adapter.mjs';
-import {settings} from '../settings.mjs';
-import {cast} from '../motion/reader.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
+import {cast} from '../test/checks/support/motion/reader.mjs';
 import {viewReader} from './named.mjs';
 
 // src/parts/town/{lines,shared}.ts, runHillExchange. The last three lines

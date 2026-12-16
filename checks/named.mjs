@@ -1,6 +1,6 @@
-import {result} from '../adapter.mjs';
-import {settings} from '../settings.mjs';
-import {cast} from '../motion/reader.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
+import {cast} from '../test/checks/support/motion/reader.mjs';
 
 // Adapted from lab/scenes/camera/visibility. Count pixels in one matched
 // asynchronous ID/depth pass. A widened player-only pass at the same pitch

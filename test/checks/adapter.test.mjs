@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
 import registry from '../../checks/registry.json' with {type:'json'};
-import defaults from '../../checks/default-checks.json' with {type:'json'};
-import {directionLog,installDefaults} from '../../checks/adapter.mjs';
+import defaults from './default-checks.json' with {type:'json'};
+import {directionLog,installDefaults} from './support/adapter.mjs';
 
-test('all executable files have a registry row, including the reader and adapter',async()=>{
+test('the registry names all verdict scripts and the shipped defaults',async()=>{
     assert.equal(registry.version,1);
     assert.equal(registry.defaults,'0.4.0');
     assert.equal(defaults.list.version,registry.defaults);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import check from '../../checks/live/bodies.mjs';
+import check from '../../checks/bodies.mjs';
 const run=make=>check({frames:Array.from({length:241},(_,i)=>({frame:i,ms:i*1000/60,bodies:[{
     id:'rover',kind:'gearling',position:[0,0,0],pose:[0,i,0,0,0,0,1],clipTime:i/60,gapMm:0,...make(i)
 }]}))},registry.checks.find(c=>c.live===4));

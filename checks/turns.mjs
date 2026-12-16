@@ -1,7 +1,7 @@
-import {result} from '../adapter.mjs';
-import {settings} from '../settings.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
 import {meters,cursor,hasLevels} from './sound.mjs';
-import {cast} from '../motion/reader.mjs';
+import {cast} from '../test/checks/support/motion/reader.mjs';
 export {route,play} from './sound.mjs';
 
 // Owner's Slow choice, STG-4 (standards.md:470,563). Compare the two

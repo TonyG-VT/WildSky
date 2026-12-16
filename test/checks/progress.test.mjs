@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import check from '../../checks/live/progress.mjs';
+import check from '../../checks/progress.mjs';
 test('the five stay on the slate at six, but a lost save or repeated reward fails',()=>{
     const seats=['lift','rover','lamp','crawler','flyer','hopper'].map((gearlingId,i)=>({gearlingId,padId:'pad.0'+(i+1)}));
     const run=x=>check({frames:[{frame:4,ms:800,seats:6,board:5,chalk:[5],total:6,credits:['roost.held-on'],marks:[],perches:seats,saved:seats,...x}]},

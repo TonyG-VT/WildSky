@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import progress from '../../checks/live/progress.mjs';
-import camera from '../../checks/live/camera.mjs';
-import memory from '../../checks/live/memory.mjs';
+import progress from '../../checks/progress.mjs';
+import camera from '../../checks/camera.mjs';
+import memory from '../../checks/memory.mjs';
 const spec=n=>registry.checks.find(c=>c.live===n);
 const seats=['lift','rover','lamp'].map((gearlingId,i)=>({gearlingId,padId:'pad.0'+(i+1)}));
 const credits=['roost.held-on'];

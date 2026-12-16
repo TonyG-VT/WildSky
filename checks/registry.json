@@ -14,7 +14,7 @@
     },
     {
       "id": "camera-hides-action",
-      "file": "adapter.mjs",
+      "file": "default_checks.mjs",
       "runner": "default_checks.mjs",
       "version": "0.4.0",
       "reads": "In every settled picture (the camera held still: under 0.03 units between reads 100 ms apart for 700 ms, build-checks step 7) and every spoken line's picture (450 ms in, once the camera holds still), each point of each thing the game marks as must-see, and of whoever is talking, as the game's hook reports it: in the picture or not, and whether anything drawn is in front of it.",
@@ -60,7 +60,7 @@
     },
     {
       "id": "walks-through-things",
-      "file": "motion/reader.mjs",
+      "file": "default_checks.mjs",
       "runner": "default_checks.mjs",
       "version": "0.4.0",
       "reads": "Every 100 ms of every play: each body the hook gives (an upright cylinder: feet, radius, height) against each solid as it is drawn, never its collider (circles and turned boxes with heights), against the other bodies and against the drawn ground under it; and the camera's position against every body and solid.",
@@ -207,102 +207,117 @@
     {
       "id": "live-1",
       "live": 1,
-      "file": "live/named.mjs",
-      "version": "1.0.0",
-      "reads": "Camera at draw, named mesh pixels and depth before and during the line",
-      "limit": "Named pixels with depth before and on every draw of the line. No missing or covered target or pointing hand.",
-      "source": "PLAN-APPROVED.md B4 row 1, 01/standards.md CAM-4",
-      "watcher": "Point to the named thing before speech, even through glass or mist."
+      "file": "named.mjs",
+      "version": "2.0.0",
+      "reads": "Town hill references 3.01, 3.04 and 3.05. Read the camera, target samples and depth on a 320×180 grid, highlighted word and pointing mesh.",
+      "limit": "Meet targetPixels before speech and on every speaking draw. From the named word through the end, show a finger aimed at the target bounds.",
+      "source": "PLAN-APPROVED.md B4 row 1, 01/standards.md CAM-4, camera/READY.md:96,103,196, greeting/READY.md:188, src/parts/town/lines.ts. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Point to the named thing before speech, even through glass or mist.",
+      "missing": "Other references need line, word, node and pointing actor mappings. The Point mesh and card edge are proxies. Other gestures, overlays, mist and glass need visual confirmation."
     },
     {
       "id": "live-2",
       "live": 2,
-      "file": "live/speaker.mjs",
-      "version": "1.0.0",
-      "reads": "Speaker and listener faces, positions, facing, separation and sight",
-      "limit": "Both faces at the start, listener turned to the speaker, clear sight and within earshot. A distant call needs a visible source, a reason and a reply.",
-      "source": "PLAN-APPROVED.md B4 row 2, 01/standards.md STG-1",
-      "watcher": "Identify who spoke to whom and from where."
+      "file": "speaker.mjs",
+      "version": "2.0.0",
+      "reads": "Each draw of the five hill lines and the preceding view. Read both face masks, head separation, orientation, actual speaker and posed eye-to-eye depth.",
+      "limit": "Both faces show, listener faces speaker and sight is clear. Beyond earshotM require a declared reason and the next reply from the listener.",
+      "source": "PLAN-APPROVED.md B4 row 2, 01/standards.md STG-1, greeting/READY.md:182,188, src/parts/town/shared.ts:300–320. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Identify who spoke to whom and from where.",
+      "missing": "Other conversations need an ordered pair map. One opaque centre ray with alpha cutouts cannot establish eye direction, custom shader coverage or audibility."
     },
     {
       "id": "live-3",
       "live": 3,
-      "file": "live/sound.mjs",
-      "version": "1.0.0",
-      "reads": "Cue requests, actual starts, bus and master samples and stereo placement",
-      "limit": "Every promise has the right audible start within one draw and 16.67 ms. No masking. Louder side follows the source and level rises on approach.",
-      "source": "PLAN-APPROVED.md B4 row 3, 01/standards.md SND-1…4",
-      "watcher": "Identify and follow the sound with labels hidden. Repeat the words and count rings."
+      "file": "sound.mjs",
+      "version": "2.0.0",
+      "reads": "Town speech and clock clicks. Read requests, mixer starts, individual source onsets and levels on voice, beds, effects and master. Compare mirrored camera views and approach.",
+      "limit": "Require logged and audible starts within one draw and 16.67 ms. Read onset above −60 dBFS in 1 ms bins. Require sound on bus and master and voice above background at least once. Louder side follows source, level rises closer. Use 300 ms for stereo and effectsMs for ordinary effects.",
+      "source": "PLAN-APPROVED.md B4 row 3, 01/standards.md SND-1, SND-2, SND-4, follow-sound/READY.md:59,65, movement/READY.md:116, src/audio/ambience.ts:24,170–176. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Identify and follow the sound with labels hidden. Repeat the words and count rings.",
+      "missing": "Source gain and bus samples cannot replace matched muted recordings, word-by-word listening or SND-3 hand-offs. Stereo samples mix simultaneous effects."
     },
     {
       "id": "live-4",
       "live": 4,
-      "file": "live/bodies.mjs",
-      "version": "1.0.0",
-      "reads": "Every live rig, joint pose, soles, springs, tail, eyes and rotors",
-      "limit": "No stand-ins, hover, slide, frozen joints or repeating float. Both rotors powered in flight. Tassel eyes, lids and tail cannot all stay still for 500 ms.",
-      "source": "PLAN-APPROVED.md B4 row 4, 01/standards.md ANI-1…5, B4 Motion",
-      "watcher": "Confirm preparation, weight, effort, contacts and settling."
+      "file": "bodies.mjs",
+      "version": "2.0.0",
+      "reads": "Town rigs for boy, people, Tassel and ten Gearlings. Read joint changes, foot and wheel motion, local tail and eyes, rotor spin and flight path when airborne.",
+      "limit": "Reject stand-ins, gaps beyond hoverMm or sinkNoiseMm on supported bodies, frozen poses or still flight for freezeMs, sliding, repeating float within sineResidual, and 500 ms shared eye and tail holds. Airborne rotors must both exceed 0.01 turns/s above 0.1 mm skid clearance. Positive lean on travel and bank on bends.",
+      "source": "PLAN-APPROVED.md B4 row 4, 01/standards.md B4 Motion, ANI-1, ANI-4, ANI-5, gearling/READY.md:47,68, flight.ts:160 and measure.py:216–219, tassel/READY.md:51, movement/numbers/boots.json, MOV-4 and live-5 contact limits. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Confirm preparation, weight, effort, contacts and settling.",
+      "missing": "Root support for Gearlings is approximate. No takeoff, landing, spring timing or full cue sequence is guaranteed on this route. Whole-window float fit can miss a shorter loop in a changing trace."
     },
     {
       "id": "live-5",
       "live": 5,
-      "file": "live/contact.mjs",
-      "version": "1.0.0",
-      "reads": "Ground, soles, hubs, paths, grips and seams",
-      "limit": "Loaded boot drift <0.01 mm, wheel slip ≤0.0001 mm/tick. No floating, sinking, pops or passing through solids. Grip gap ≤3 mm and penetration ≤1 mm. Seam ≤1 mm, other penetration ≤2 mm.",
-      "source": "PLAN-APPROVED.md B4 row 5, 01/standards.md MOV-4, WLD-3, ANI-1/6/7, docs/performance.md Characters and World",
-      "watcher": "Follow feet, wheels, hands and travel through the move."
+      "file": "contact.mjs",
+      "version": "2.0.0",
+      "reads": "Town walk and roost. Read skinned boot vertices against nearby support, wheel rotation and travel, hand to apple sphere gap, adjacent deck board edges and horizontal steps.",
+      "limit": "Load a sole within 10 mm. Require drift below 0.01 mm and loaded wheel slip at most 0.0001 mm/tick. Apply hoverMm and sinkNoiseMm. Grip gap ≤3 mm, inside ≤1 mm, seam ≤1 mm. Reject steps faster than 3.5 m/s for grounded walks or 5.25 m/s for Gearlings.",
+      "source": "PLAN-APPROVED.md B4 row 5, 01/standards.md MOV-2, MOV-4, ANI-1, ANI-6, CMP-2, docs/performance.md:17,19, movement/READY.md:73,80,101,130 and contacts.mjs:4,16, movement/numbers/boots.json, gearling/READY.md:56,68, rig-map.json wheel radii and foot-placement.ts support. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Follow feet, wheels, hands and travel through the move.",
+      "missing": "No general solid crossing, joint limits, whole-body penetration, all-floor seam or clip transition proof. The grip samples one stand-in hand."
     },
     {
       "id": "live-6",
       "live": 6,
-      "file": "live/turns.mjs",
-      "version": "1.0.0",
-      "reads": "Voice end, next start, gaze, reactions, caption position and choices",
-      "limit": "No voice overlap, buried cue, shifting caption, shared card or shared choice frame. Cut sound and card on the same draw. No prescribed gap.",
-      "source": "PLAN-APPROVED.md B4 row 6, 01/standards.md STG-1…4",
-      "watcher": "Listen for warmth, turn taking and enough time to look."
+      "file": "turns.mjs",
+      "version": "2.0.0",
+      "reads": "Town 3.01 through the audible start of 3.03. Read individual voices, audible edges, listener facing, turn or reply, overlapping cards and choices, entry transform and caption position.",
+      "limit": "One audible voice and one still caption. No shared choice frame. Allow only the measured entry slide within captionEntryPx and captionEntryMs. Require attention and a reaction or reply, voice above background and the owner’s slow gap of at least 1290 ms at −40 dBFS. For runner beats match line end or release.",
+      "source": "PLAN-APPROVED.md B4 row 6, 01/standards.md STG-1 through STG-4, standards.md:470,563, greeting/READY.md:48,203, src/captions/card.css:9–18. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Listen for warmth, turn taking and enough time to look.",
+      "missing": "Town has no runner or scripted interruption. Facial gaze, warmth, complete cut and return sequences, and words audible throughout need separate proof."
     },
     {
       "id": "live-7",
       "live": 7,
-      "file": "live/progress.mjs",
-      "version": "1.0.0",
-      "reads": "Shown count, slate, seated bodies, successful moves and persisted seats",
-      "limit": "Exact on-screen, board, perch and saved agreement for this step. Count each visible arrival once.",
-      "source": "PLAN-APPROVED.md B4 row 7, 01/standards.md FBK-2, TIE-2, src/parts/roost/lesson.ts",
-      "watcher": "Say what remains and follow each arrival."
+      "file": "progress.mjs",
+      "version": "2.0.0",
+      "reads": "First roost arrival and actual reload. Count visible bodies on pads, chalk and board, saved seat identities, counted state, marks and accepted arrival IDs.",
+      "limit": "Exactly one visible opening group with three different saved seats. No duplicate marks or credits. Before five seats show zero until counted, then seats. Retain group subtotals at five, eight and ten. Reload must preserve identities without another arrival.",
+      "source": "PLAN-APPROVED.md B4 row 7, 01/standards.md FBK-2, TIE-2, src/parts/roost/lesson.ts:119–130 and stage-crew.ts:13, bell/checks/round2/before.md:49,55. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Say what remains and follow each arrival.",
+      "missing": "Only the opening group and its reload are exercised live. Later groups need a full lesson. The opening total is visible pad occupancy, not a separate written counter."
     },
     {
       "id": "live-8",
       "live": 8,
-      "file": "live/action.mjs",
-      "version": "1.0.0",
-      "reads": "Binding, contact, effect, response draw and game time",
-      "limit": "Every committed input gets sound, a visible change and a reaction in ≤1 draw and ≤16.67 ms. No duplicate effect or credit for failed attempts.",
-      "source": "PLAN-APPROVED.md B4 row 8, 01/standards.md MOV-1, FBK-1…3, TIE-1, docs/performance.md Feel",
-      "watcher": "Try early, held, repeated and wrong moves."
+      "file": "action.mjs",
+      "version": "2.0.0",
+      "reads": "Trusted click on Bea’s reply, page receipt, prompt visibility, isolated tap and mix, scale tip or reply, single spoken effect, follow-up and persisted answer.",
+      "limit": "Change, audible tap and reaction within one draw and 16.67 ms of page receipt. Commit once and verify the saved answer after the follow-up.",
+      "source": "PLAN-APPROVED.md B4 row 8, 01/standards.md MOV-1, FBK-1, FBK-2, docs/performance.md Feel, movement/READY.md:140–142,153, src/parts/town/prompt.ts:50 and shared.ts:279–297. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Try early, held, repeated and wrong moves.",
+      "missing": "The route exercises one accepted button click. Early, held, repeated or rejected inputs and other bindings still need separate trials."
     },
     {
       "id": "live-9",
       "live": 9,
-      "file": "live/camera.mjs",
-      "version": "1.0.0",
-      "reads": "Player mask and depth, help, controls, return and heading",
-      "limit": "Never fully hidden. ≥30% of the player visible on ≥99.5% of draws. Help skippable, ≤8 s including return. Start returning on movement, 2 s after an iPad drag. Measure settling to 5° without a time bar.",
-      "source": "PLAN-APPROVED.md B4 row 9, 01/standards.md CAM-1…3, docs/performance.md Feel, docs/slice/contract.yaml",
-      "watcher": "Run, turn, climb and reverse. Check the hand back."
+      "file": "camera.mjs",
+      "version": "2.0.0",
+      "reads": "Player mask and heading on an uninterrupted glance, a second glance interrupted with W, and touch steering after a right-hand drag in Chromium.",
+      "limit": "Never fully hidden. At least 30% visible on 99.5% of each sequence. Help including return ≤8 s. Movement works and starts return on the first draw. Report settling to 5°. Touch follow starts two seconds after drag release to draw resolution.",
+      "source": "PLAN-APPROVED.md B4 row 9, 01/standards.md CAM-1 through CAM-3, camera/READY.md:40,51,62,196, docs/performance.md Feel, docs/slice/contract.yaml:108–109,287. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Run, turn, climb and reverse. Check the hand back.",
+      "missing": "Chromium touch input exercises the game’s touch controller. Hardware iPad, jump, reverse and other glances need separate evidence. No settle-speed limit."
     },
     {
       "id": "live-10",
       "live": 10,
-      "file": "live/memory.mjs",
-      "version": "1.0.0",
-      "reads": "Frame intervals, load, checkpoint, stored progress and reload",
-      "limit": "60 fps, ≥95% under 17 ms, ≥99% under 20 ms. Warm Chrome and Safari after 30 minutes with tabs. Record loads without a time bar. No lost or duplicated actions or rewards.",
-      "source": "PLAN-APPROVED.md B4 row 10, 01/standards.md TIE-2/3, docs/performance.md Frame rate, Stability and 27 Oct change",
-      "watcher": "Start, quit and resume after acting."
+      "file": "memory.mjs",
+      "version": "2.0.0",
+      "reads": "Cold Chromium town frame intervals, load and reload times, a saved Orin visit, actual roost arrival, pause and replay, then a browser reload.",
+      "limit": "At 60 Hz require at least 95% of intervals strictly under 17 ms and 99% strictly under 20 ms. Record average fps and loads for information. Pause holds clock and credits. Replay and reload lose or duplicate nothing.",
+      "source": "PLAN-APPROVED.md B4 row 10, 01/standards.md TIE-2, TIE-3, movement/READY.md:144–147,221, docs/performance.md:11–13,37 and 27 Oct load change, src/parts/roost/lesson.ts:124. Capture windows and provisional limits in test/checks/support/settings.mjs (new, for the owner to judge).",
+      "watcher": "Start, quit and resume after acting.",
+      "missing": "This short diagnostic does not establish warm Chrome and Safari performance after 30 minutes with tabs, busiest-scene stability, memory soak or stale beat completion handling."
     }
+  ],
+  "support": [
+    "test/checks/support/adapter.mjs",
+    "test/checks/support/motion/reader.mjs",
+    "test/checks/support/settings.mjs"
   ]
 }

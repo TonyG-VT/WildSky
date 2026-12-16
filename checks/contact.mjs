@@ -1,6 +1,6 @@
-import {result} from '../adapter.mjs';
-import {settings} from '../settings.mjs';
-import {deckSeams,motionReadings} from '../motion/reader.mjs';
+import {result} from '../test/checks/support/adapter.mjs';
+import {settings} from '../test/checks/support/settings.mjs';
+import {deckSeams,motionReadings} from '../test/checks/support/motion/reader.mjs';
 
 export async function play({page,collect}) {
     await page.keyboard.down('w');

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Mat4,Vec3} from 'playcanvas';
 import registry from '../../checks/registry.json' with {type:'json'};
-import bodies from '../../checks/live/bodies.mjs';
-import contact,{capture} from '../../checks/live/contact.mjs';
-import * as motion from '../../checks/motion/reader.mjs';
+import bodies from '../../checks/bodies.mjs';
+import contact,{capture} from '../../checks/contact.mjs';
+import * as motion from './support/motion/reader.mjs';
 
 const check=(number,run)=>(number===4?bodies:contact)(run,registry.checks.find(c=>c.live===number));
 const sample=(make,length=253)=>({frames:Array.from({length},(_,i)=>({

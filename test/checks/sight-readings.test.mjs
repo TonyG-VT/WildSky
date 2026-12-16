@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import registry from '../../checks/registry.json' with {type:'json'};
-import named from '../../checks/live/named.mjs';
-import speaker from '../../checks/live/speaker.mjs';
+import named from '../../checks/named.mjs';
+import speaker from '../../checks/speaker.mjs';
 
 const spec=n=>registry.checks.find(c=>c.live===n);
 const nameFrames=()=>[0,1,2].map(frame=>({frame,ms:frame*1000/60,target:'windmill_sails',

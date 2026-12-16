@@ -6,6 +6,11 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 5:34 PM (to the world thread, while it was doing its hourly check, soon after the boy's eyes and Orin's beard finished their third rounds and the bucket-lines work on the water mill started), typed: "The the character process on which you're building Orin has been the smoothest and most accurate that I've seen so far."
+  - Claude's note: a statement, recorded as said. It changes no job by itself.
+    - **Orin's pieces so far:** his hair (10q, passed about 1:20 PM, "Pass it as is"); his eyes, lids and socket, which the owner named at about 2:17 PM as the most natural-looking and the way to rebuild the boy's eyes; and his beard (round 3 of 3 finished at 5:27 PM, on its way to the owner through the Game Director).
+    - **What the process is:** one piece at a time on a passed base, each try made by Codex Astra from the design and checked blind by Fable 5.2 before the owner sees it, within the 3-round cap.
+
 - About 5:25 PM (to the Game Director's thread, answering its question "For the water mill (the pictures and film above): does the new pour pass, or should it be made fuller, like the design's sheet?", with a marked-up picture of the wheel: an arrow points at one of the horizontal white water lines on a bucket, and the same three points are written beside it), typed: "For this pass, just focus on the horizontal lines of water on the bucket. / 1. Shorten then length of this to fit in the bucket. / 2. Push it right up against the bucket if you can. / 3. Reduce the highlights and make it blend all together better"
   - Claude's note: the Game Director passed this on to the world thread for this log, with the time as about 5:25 PM. The world thread read it, with the picture, as the owner's own message in the Director's transcript.
     - **The picture:** aetherwild-direction-2026-12-14/owner-pictures/falls-owner-markup-1216-525pm.png (1594 x 1328; also as .webp).

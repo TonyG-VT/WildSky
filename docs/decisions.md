@@ -6,6 +6,16 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 2:17 PM (to the Game Director's thread, shown the boy's eye build 08l on its own and told plainly what was wrong with it), typed: "Yes, we need to restart them. So far, Orin seems to have the most natural-looking eyes and eyelids and whole socket and everything like that. While he's an older man and it's more pronounced/puffier, it looks the most natural out of everything I've seen."
+  - Claude's note: the Game Director passed this on to the world thread for this log. The round ledger recorded it at 2:17 PM as a fresh set for the boy's eyes.
+    - **What the owner was told first,** by the Director's account: the eyes look stuck on, with no lids or lid shadow; the two eye shapes don't match; and the extra white at the corners pushes both irises toward his nose, so he looks cross-eyed.
+    - **The restart, as the Director reads it:**
+      - Start from the boy's clean head, from before the eye trial's stages; build on no 08 version.
+      - Build his eyes and lids the way Orin's were built: real lids with volume, wrapping eyeballs that sit in the sockets, with the lids shading the eyes. Softer and smoother for a child, without Orin's age puffiness or creases.
+      - The lids close fully. The two eyes are a matched pair, aimed at one point.
+      - It's judged on the whole face at normal size, from the front and as he turns, beside his drawing, with no corner pixel limits.
+      - Codex Astra makes it, Fable checks it, and each of up to 3 rounds starts from the clean head.
+    - **Rafi:** the same words guide Rafi's eyelid from her round 2. Her round 1 was already running.
 - About 2:03 PM (to the Game Director's thread, which asked "The waterfall: fix the flat pour at the top, or pass it as is?"), answered: "Fix the top pour"
   - Claude's note: with the question came one picture of the mill-wheel falls: the design on the left, round 2 in the middle and round 3 (04zx, the best) on the right. A 3-second film without sound came as an extra.
     - The Director had named the most visible fault: where the water leaves the chute at the top, a flat grey card stands in for the design's clear, streaked pour.

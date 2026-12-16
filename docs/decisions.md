@@ -6,6 +6,12 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 5:25 PM (to the Game Director's thread, answering its question "For the water mill (the pictures and film above): does the new pour pass, or should it be made fuller, like the design's sheet?", with a marked-up picture of the wheel: an arrow points at one of the horizontal white water lines on a bucket, and the same three points are written beside it), typed: "For this pass, just focus on the horizontal lines of water on the bucket. / 1. Shorten then length of this to fit in the bucket. / 2. Push it right up against the bucket if you can. / 3. Reduce the highlights and make it blend all together better"
+  - Claude's note: the Game Director passed this on to the world thread for this log, with the time as about 5:25 PM. The world thread read it, with the picture, as the owner's own message in the Director's transcript.
+    - **The picture:** aetherwild-direction-2026-12-14/owner-pictures/falls-owner-markup-1216-525pm.png (1594 x 1328; also as .webp).
+    - **The ledger:** the Director recorded the words on wildsky/falls in the round ledger, which starts a fresh set of up to 3 rounds.
+    - **The Director's reading, which the world thread follows:** start from 04zy, the version they judged. Change only the horizontal white water lines at the buckets. Everything else stays as in 04zy, the top pour included. The Director dropped their own fuller-sheet idea, since the owner didn't ask for it.
+
 - About 5:15 PM (to the Game Director's thread, about the waterfall at the mill wheel, while round 2 of the set their 2:03 PM "Fix the top pour" started was running), typed: "Just bring it to me, and I'll judge it for the water mill."
   - Claude's note: the Game Director passed this on to the world thread for this log, with the time as about 5:15 PM. The world thread read it as the owner's own message in the Director's transcript, where the exact minute isn't shown.
     - **What went to them:** the Director sent round 1 of that set, stage 04zy-top-pour (aetherwild-world/water-v13e/build): 47-Cascade, 58-Chute and the 3-second bucket-spills film. The Director added their own view that the pour is still thinner than the design's one full, bright sheet. Fable 5.2's blind check of 04zy (4:31-4:47 PM) had found nothing serious and called it clearly better than 04zx. The round ledger recorded round 1 as better at 5:00 PM.

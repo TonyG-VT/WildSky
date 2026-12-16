@@ -43,29 +43,6 @@
     border-radius: 16px;
     box-shadow: inset 0 0 0 2px #fff6d9, 0 3px 0 #865227, 0 6px 16px #301c1255;
 }
-.greeting-replies .reply-guide {
-    position: absolute;
-    bottom: calc(100% + 12px);
-    justify-self: center;
-    display: flex;
-    align-items: center;
-    gap: .45em;
-    padding: .35em .85em;
-    border-radius: 1.2em;
-    background: #183749f5;
-    color: #fff8e8;
-    font: 650 clamp(13px, 1.2vw, 22px)/1.2 system-ui, sans-serif;
-    text-align: center;
-    pointer-events: none;
-}
-.greeting-replies .reply-listen { width: 1.55em; height: 1.55em; color: #ffda83; flex: none; }
-.greeting-replies .ferry-card[data-armed] {
-    background: #dcf6f1;
-    border-color: #155164;
-    box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #155164, 0 6px 16px #10243755;
-    color: #133d49;
-    outline: none;
-}
 .greeting-replies .ferry-card:focus-visible { outline: 3px solid #8de4ff; outline-offset: 4px; }
 .greeting-replies .ferry-reply-picture { flex: none; width: 1.85em; height: 1.85em; }
 .greeting-replies .reply-key {
@@ -75,12 +52,6 @@
     border-radius: 5px;
     opacity: .8;
     flex: none;
-}
-.greeting-replies .reply-word.lit {
-    background: #ffdc79;
-    color: #24190c;
-    box-shadow: 0 0 0 2px #ffdc79;
-    border-radius: 4px;
 }
 @media (max-width: 900px) {
     .greeting-replies .reply-key { display: none; }

@@ -194,6 +194,13 @@
       "properties": {
         "source": {"$ref": "#/definitions/source"},
         "sourceKind": {"enum": ["owner", "plan", "game", "lab", "new, for the owner to judge"]},
+        "proposal": {
+          "type": "object", "additionalProperties": false, "required": ["source", "basis"],
+          "properties": {
+            "source": {"const": "new, for the owner to judge"},
+            "basis": {"$ref": "#/definitions/text"}
+          }
+        },
         "preview": {"$ref": "#/definitions/text"},
         "speaker": {"$ref": "#/definitions/id"},
         "listener": {"$ref": "#/definitions/id"},
@@ -218,7 +225,22 @@
           "additionalProperties": {"$ref": "#/definitions/seconds"}
         }
       },
-      "dependencies": {"captionStarts": ["captionSource"], "captionSource": ["captionStarts"]}
+      "dependencies": {"captionStarts": ["captionSource"], "captionSource": ["captionStarts"]},
+      "oneOf": [
+        {"properties": {"sourceKind": {"const": "owner"}, "source": {"pattern": "^owner:"}}},
+        {"properties": {"sourceKind": {"const": "plan"}, "source": {"pattern": "^(plan:|PLAN-APPROVED[.]md#)"}}},
+        {"properties": {"sourceKind": {"const": "game"}, "source": {"pattern": "^[a-f0-9]{8,40}:"}}},
+        {"properties": {"sourceKind": {"const": "lab"}, "source": {"pattern": "^01/lab/"}}},
+        {
+          "required": ["proposal"],
+          "properties": {
+            "sourceKind": {"const": "new, for the owner to judge"},
+            "source": {"const": "new, for the owner to judge"}
+          }
+        }
+      ],
+      "if": {"required": ["proposal"]},
+      "then": {"properties": {"sourceKind": {"const": "new, for the owner to judge"}}}
     },
     "sound": {
       "type": "object", "additionalProperties": false,
@@ -239,6 +261,16 @@
         "incoming": {"$ref": "#/definitions/ids"},
         "trigger": {"enum": ["player.acted", "actor.arrived", "line.ended", "sound.ended"]},
         "resume": {"$ref": "#/definitions/id"},
+        "resumeFromNextOn": {"enum": ["line.ended", "commit"]},
+        "reentry": {
+          "type": "object", "additionalProperties": false, "required": ["trigger", "wait", "source"],
+          "properties": {
+            "trigger": {"enum": ["player.acted", "actor.arrived"]},
+            "wait": {"$ref": "#/definitions/id"},
+            "source": {"$ref": "#/definitions/source"}
+          }
+        },
+        "nextWithChoice": {"$ref": "#/definitions/id"},
         "source": {"$ref": "#/definitions/source"},
         "wait": {"$ref": "#/definitions/id"},
         "camera": {"$ref": "#/definitions/id"},
@@ -293,7 +325,9 @@
         "wrong": {"type": "boolean"},
         "answer": {"$ref": "#/definitions/answer"},
         "outcome": {"$ref": "#/definitions/outcome"}
-      }
+      },
+      "if": {"properties": {"outcome": {"required": ["after"], "properties": {"mode": {"const": "stay"}}}}},
+      "then": {"properties": {"event": {"const": "skip"}}}
     },
     "answer": {
       "type": "object", "additionalProperties": false,
@@ -323,7 +357,7 @@
       "properties": {
         "mode": {"enum": ["stay", "advance", "suspend", "resume", "restore"]},
         "choice": {"$ref": "#/definitions/id"},
-        "wait": {"$ref": "#/definitions/id"},
+        "after": {"const": "line.ended"},
         "to": {"$ref": "#/definitions/id"},
         "routes": {
           "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/definitions/id"},
@@ -331,18 +365,23 @@
         }
       },
       "oneOf": [
-        {"properties": {"mode": {"const": "stay"}}, "not": {"anyOf": [{"required": ["to"]}, {"required": ["routes"]}]}},
         {
-          "required": ["wait"], "properties": {"mode": {"enum": ["advance", "suspend", "resume", "restore"]}},
+          "properties": {"mode": {"enum": ["stay", "suspend", "resume"]}},
+          "not": {"anyOf": [{"required": ["to"]}, {"required": ["routes"]}, {"required": ["choice"]}]}
+        },
+        {
+          "properties": {"mode": {"enum": ["advance", "restore"]}},
           "oneOf": [{"required": ["to"]}, {"required": ["routes"]}]
         }
-      ]
+      ],
+      "if": {"required": ["after"]},
+      "then": {"properties": {"mode": {"enum": ["suspend", "stay"]}}}
     },
     "observation": {
       "type": "object", "additionalProperties": false,
       "required": ["check", "at", "expect", "limit", "source", "failure"],
       "properties": {
-        "check": {"type": "integer", "minimum": 1, "maximum": 10},
+        "check": {"type": ["integer", "null"], "minimum": 1, "maximum": 10},
         "at": {"$ref": "#/definitions/refs"},
         "expect": {"$ref": "#/definitions/text"},
         "limit": {
@@ -356,7 +395,9 @@
         },
         "source": {"$ref": "#/definitions/source"},
         "failure": {"$ref": "#/definitions/id"}
-      }
+      },
+      "if": {"properties": {"check": {"type": "null"}}},
+      "then": {"properties": {"source": {"const": "new, for the owner to judge"}}}
     }
   }
 }

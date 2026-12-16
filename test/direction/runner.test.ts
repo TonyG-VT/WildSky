@@ -13,7 +13,7 @@ function play() {
     const applied: [string, Entry][] = [];
     const stage = Object.fromEntries(channels.map(channel => [channel, (_: string, entry: Entry) => {
         applied.push([channel, entry]);
-    }])) as Stage;
+    }])) as Pick<Stage, typeof channels[number]>;
     const run = runner(greeting(), bindings, clock, stage);
     const recorded: Event[] = [];
     const stop = run.subscribe(event => recorded.push(event));
@@ -79,7 +79,7 @@ describe('only the reported event can move the scene', () => {
             expect(vi.getTimerCount()).toBe(0);
         } finally { vi.useRealTimers(); }
     });
-    it('keeps silence and a wrong move at the offer, ends a preview only on sound completion', () => {
+    it('keeps silence and a wrong move at the offer, ignores unrelated sound completion', () => {
         const { clock, run } = play();
         run.signal(run.event, 'actor.arrived');
         run.signal(run.event, 'line.ended');
@@ -92,14 +92,8 @@ describe('only the reported event can move the scene', () => {
             expect.objectContaining({ kind: 'silence', cause: 'hold' }),
             expect.objectContaining({ kind: 'rejected', cause: 'retry' })
         ]));
-        run.listen('1.03');
-        const old = run.event;
-        run.listen('1.04');
-        expect(run.signal(old, 'sound.ended')).toBe(false);
-        clock.advance(600000);
-        expect(run.preview).toBe('1.04');
-        expect(run.signal(run.event, 'sound.ended')).toBe(true);
-        expect(run.preview).toBeNull();
+        expect(run.signal(offered, 'sound.ended')).toBe(false);
+        expect(run.choice).toBeNull();
         expect(run.beat).toBe('Choose');
     });
     it.each(Object.entries(greeting().pairs))('plays %s and its answer in one five-channel dispatch per entry', (reply, answer) => {
@@ -165,7 +159,10 @@ describe('only the reported event can move the scene', () => {
         const old = run.event;
         expect(run.interrupt('away')).toBe(true);
         expect(run.signal(old, 'line.ended')).toBe(false);
-        expect(run.back()).toBe(true);
+        expect(run.signal(run.event, 'player.acted', 'helmReturn')).toBe(true);
+        expect(run.beat).toBe('Meet');
+        expect(run.signal(run.event, 'actor.arrived', 'framed')).toBe(false);
+        expect(run.signal(run.event, 'actor.arrived', 'committedView')).toBe(true);
         expect(run.beat).toBe('Ask');
         expect(run.event).not.toBe(old);
         run.signal(run.event, 'line.ended');
@@ -174,6 +171,8 @@ describe('only the reported event can move the scene', () => {
         const fresh = () => runner(greeting(), bindings, new GameClock(), silentStage, { epoch: 2 });
         const restored = fresh();
         restored.start(saved);
+        expect(restored.signal(restored.event, 'line.ended', 'questionEnded')).toBe(false);
+        expect(restored.signal(restored.event, 'player.acted', 'helmReturn')).toBe(true);
         expect(restored.beat).toBe('React');
         restored.signal(restored.event, 'actor.arrived');
         expect(restored.events().at(-1)).toMatchObject({ line: '1.05' });

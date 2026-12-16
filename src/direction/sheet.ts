@@ -1,12 +1,16 @@
+import { ladder } from './help.ts';
+
 // A part may have one visit (the lab format) or a list of visits with independent routes.
 export const channels = ['camera', 'animation', 'sound', 'caption', 'input'] as const;
 export type Channel = typeof channels[number];
 export type Commands = Record<Channel, string>;
 export type Trigger = 'line.ended' | 'actor.arrived' | 'player.acted' | 'sound.ended';
-export interface Beat extends Commands {
+export interface Gate { trigger: Trigger; wait: string }
+export interface Beat extends Commands, Gate {
     id: string;
-    wait: string;
-    trigger: Trigger;
+    reentry?: Gate & { source: string };
+    nextWithChoice?: string;
+    resumeFromNextOn?: 'commit' | 'line.ended';
     next?: string | null;
     incoming: string[];
     source: string;
@@ -33,7 +37,6 @@ export interface Line {
     interruption: 'restart' | 'carry' | 'cancel';
     priority: 'voice';
     heard: string;
-    preview?: string;
     replay: string;
     captionSource?: string;
 }
@@ -48,22 +51,35 @@ export interface Scene {
     first: string;
     beats: Beat[];
     release: Commands;
+    exit: { help: string };
     silence: 'hold';
     wrong: 'retry';
     pairs: Record<string, string>;
     lines: Record<string, Line>;
     actions: Record<string, {
         at: string[]; event: string;
-        outcome: { mode: string; to?: string; routes?: Record<string, string>; choice?: string; wait?: string };
+        outcome: { mode: string; to?: string; routes?: Record<string, string>; choice?: string; after?: 'line.ended' };
     }>;
 }
 
 // Bindings are the stage's independent vocabulary. They never supply successors.
 export interface Bindings {
     release: Commands;
-    beats: Record<string, Commands & { wait: string; trigger: Trigger; needsChoice?: boolean }>;
+    beats: Record<string, Commands & Gate & { reentry?: Gate; needsChoice?: boolean; asks?: boolean }>;
 }
 export type Catalog = Record<string, Record<string, Bindings>>;
+// The first sentence is the only machine-readable part. A dot inside an
+// ID (4.T01, roost.plus0) is not the end of the list.
+export function helpLines(scene: Pick<Scene, 'exit' | 'lines'>) {
+    const text = scene.exit.help;
+    if (!text.startsWith('Help lines, in order:')) return [];
+    const match = /^Help lines, in order:\s*(.*?)(?:\.(?=\s|$)|$)/.exec(text);
+    const ids = match?.[1].split(',').map(id => id.trim()) ?? [];
+    if (!ids.length || ids.length > ladder.length || ids.some(id => !id || !Object.hasOwn(scene.lines, id)))
+        throw Error('Invalid help list');
+    return ids;
+}
+
 export function bind(scene: Scene, bindings: Bindings) {
     const rows = new Map<string, Beat>();
     for (const row of scene.beats) {
@@ -72,10 +88,30 @@ export function bind(scene: Scene, bindings: Bindings) {
         for (const key of ['trigger', 'wait', ...channels] as const) {
             if (!row[key] || bindings.beats[row.id][key] !== row[key]) throw Error('Unbound ' + row.id + '.' + key);
         }
+        const gate = row.reentry, supported = bindings.beats[row.id].reentry;
+        if (gate ? !gate.source || !supported || !['player.acted','actor.arrived'].includes(gate.trigger) ||
+            supported.trigger !== gate.trigger || supported.wait !== gate.wait ||
+            (row.trigger === gate.trigger && row.wait === gate.wait) : supported)
+            throw Error('Invalid reentry for ' + row.id);
         rows.set(row.id, row);
     }
     for (const id of Object.keys(bindings.beats)) if (!rows.has(id)) throw Error('No sheet beat for ' + id);
+    helpLines(scene);
+    const actions = Object.values(scene.actions);
     for (const row of rows.values()) {
+        if (!rows.get(row.resume)?.reentry || (row.nextWithChoice !== undefined &&
+            (!rows.get(row.nextWithChoice)?.reentry || !bindings.beats[row.nextWithChoice].needsChoice)))
+            throw Error('Missing recovery gate for ' + row.id);
+        if (row.resumeFromNextOn !== undefined) {
+            const valid = row.resumeFromNextOn === 'line.ended' ? row.caption === 'line' :
+                row.resumeFromNextOn === 'commit' && actions.some(a => a.event === 'commit' && a.at.includes(row.id) &&
+                    a.outcome.mode === 'advance' && a.outcome.choice && (a.outcome.routes?.[row.id] ?? a.outcome.to) === row.next);
+            if (!valid || !row.next) throw Error('Invalid resumeFromNextOn for ' + row.id);
+        }
+        const restore = actions.filter(a => a.event === 'reload' && a.at.includes(row.id));
+        const rule = restore[0]?.outcome;
+        if (restore.length !== 1 || rule.mode !== 'restore' || (rule.routes?.[row.id] ?? rule.to) !== row.resume)
+            throw Error('Invalid reload destination for ' + row.id);
         const incoming = scene.beats.filter(b => b.next === row.id);
         if (!row.source || incoming.length !== row.incoming.length || incoming.some(b => !row.incoming.includes(b.id)))
             throw Error('Inconsistent incoming edges for ' + row.id);
@@ -115,10 +151,16 @@ export function bind(scene: Scene, bindings: Bindings) {
     }
     for (const [choice, answer] of Object.entries(scene.pairs))
         if (!Object.hasOwn(scene.lines, choice) || !Object.hasOwn(scene.lines, answer)) throw Error('Broken pair ' + choice);
-    for (const { at, outcome } of Object.values(scene.actions)) {
+    for (const { at, event, outcome } of actions) {
+        if ('wait' in outcome || event === 'preview' || (outcome.to && outcome.routes) ||
+            (event === 'silence' && outcome.mode !== 'stay')) throw Error('Invalid action outcome');
         if (at.some(id => !rows.has(id)) || (outcome.to && !rows.has(outcome.to))) throw Error('Unknown action beat');
+        if (outcome.after !== undefined && (event !== 'skip' || outcome.after !== 'line.ended' ||
+            !['stay','suspend'].includes(outcome.mode) || outcome.routes || outcome.to ||
+            at.some(id => !rows.get(id)!.next || rows.get(id)!.caption !== 'line')))
+            throw Error('Invalid tail action');
         for (const [id, dest] of Object.entries(outcome.routes ?? {})) {
-            if (!rows.has(id) || !rows.has(dest) || (outcome.mode === 'restore' && rows.get(id)!.resume !== dest))
+            if (!at.includes(id) || !rows.has(id) || !rows.has(dest) || (outcome.mode === 'restore' && rows.get(id)!.resume !== dest))
                 throw Error('Invalid recovery route ' + id);
         }
         if (outcome.choice && !Object.hasOwn(scene.pairs, outcome.choice)) throw Error('Unknown choice');

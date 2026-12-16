@@ -1,5 +1,6 @@
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
-import { bind, channels, type Beat, type Bindings, type Channel, type Commands, type Scene, type Trigger } from './sheet.ts';
+import { helpSystem, type Cue } from './help.ts';
+import { bind, channels, helpLines, type Beat, type Bindings, type Channel, type Commands, type Scene, type Trigger } from './sheet.ts';
 
 export interface Checkpoint {
     part: string;
@@ -13,7 +14,7 @@ export interface Checkpoint {
     choice: string | null;
 }
 export interface Entry {
-    kind: 'beat.enter' | 'release' | 'preview' | 'preview.ended';
+    kind: 'beat.enter' | 'release' | 'commit' | 'help' | 'help.end';
     id: string;
     part: string;
     visit: string;
@@ -25,11 +26,17 @@ export interface Entry {
     revision: number;
     choice: string | null;
     line: string | null;
+    level?: Cue['level'];
+    keepClip?: boolean;
 }
 type Application = { channel: Channel; action: string; event: string; standin?: string };
+type Note = 'rejected' | 'signal' | 'clock' | 'silence' | 'settled' | 'reentry' | 'activity' | 'ask';
 export type Event = (Entry & { applications: readonly Application[] }) |
-    { kind: 'rejected' | 'signal' | 'clock' | 'silence' | 'settled'; event: string; cause: string; ms: number };
-export type Stage = Record<Channel, (action: string, entry: Readonly<Entry>) => { standin: string } | void>;
+    { kind: Note; event: string; cause: string; ms: number };
+export type Stage = Record<Channel, (action: string, entry: Readonly<Entry>) => { standin: string } | void> & {
+    help?: (entry: Readonly<Entry>) => void;
+    ready?: (wait: string) => boolean;
+};
 
 export function eventLog() {
     const events: Event[] = [];
@@ -47,128 +54,223 @@ export function eventLog() {
     };
 }
 
-// The stage reports facts against an entry ID. Neither elapsed time nor the
-// position of a row in the file can finish a beat. Only this closure can enter one.
+// The visible beat, the saved ID and the current clip can differ during a
+// handoff. Neither the passage of time nor a help event owns a story gate.
 export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage: Stage,
-    options: { audible?: () => boolean; epoch?: number; draw?: () => number; save?: (value: Checkpoint) => void } = {}) {
+    options: { audible?: () => boolean; position?: () => number; epoch?: number; draw?: () => number; save?: (value: Checkpoint) => void } = {}) {
     const rows = bind(scene, bindings);
     const log = eventLog();
     const heard = new Set<string>();
     let mark = clock.mark();
-    let row: Beat | undefined;
+    let row: Beat | undefined, pending: Beat | undefined, recovery: Beat | undefined;
+    let savedId = scene.first;
     let seq = 0, epoch = options.epoch ?? 1, owner = '', completed = '';
-    let held: 'skip' | 'away' | null = null;
-    let choice: string | null = null, preview: string | null = null;
+    let held: 'skip' | 'away' | 'reload' | null = null;
+    let tail: { event: string; stay: boolean } | undefined;
+    let requested = false;
+    let choice: string | null = null;
     let applying = false, closed = false;
-    let playing: string | null = null;
-    const note = (kind: 'signal' | 'rejected' | 'clock' | 'silence' | 'settled', cause: string, event = owner) =>
+    let playing: string | null = null, reminder: Entry | undefined;
+    const id = () => [scene.part, scene.visit, epoch, ++seq].join('/');
+    const note = (kind: Note, cause: string, event = owner) =>
         log.publish({ kind, cause, event, ms: clock.now });
-    function reject(reason: string, id = owner) {
-        note('rejected', reason, id);
+    function reject(reason: string, event = owner) {
+        note('rejected', reason, event);
         return false;
     }
     function checkpoint(): Checkpoint {
         return { part: scene.part, visit: scene.visit, revision: scene.revision, version: scene.saveVersion,
-            resume: row?.resume ?? scene.first, choice, variant: scene.variant, epoch, heard: [...heard] };
+            resume: savedId, choice, variant: scene.variant, epoch, heard: [...heard] };
     }
-    function apply(kind: Entry['kind'], cause: string, commands: Commands) {
-        const id = [scene.part, scene.visit, epoch, ++seq].join('/');
-        const sound = commands.sound;
-        const line = preview ?? (sound === 'choice' ? choice : sound === 'answer' && choice ? scene.pairs[choice]
-            : Object.hasOwn(scene.lines, sound) ? sound : null);
-        const entry: Entry = Object.freeze({ id, kind, cause, part: scene.part, visit: scene.visit, beat: row!.id,
-            variant: scene.variant, revision: scene.revision, ms: clock.now, draw: options.draw?.() ?? 0, choice, line });
-        playing = kind === 'beat.enter' && commands.caption === 'line' ? line : null;
-        owner = id;
+    // Heard IDs only accumulate within an epoch. The view catching up
+    // with a saved successor is not a second change to the checkpoint.
+    let written: Checkpoint | undefined;
+    function save() {
+        if (!options.save || (written?.epoch === epoch && written.resume === savedId &&
+            written.choice === choice && written.heard.length === heard.size)) return;
+        written = checkpoint();
+        options.save(written);
+    }
+    function entry(kind: Entry['kind'], cause: string, line: string | null): Entry {
+        return { id: id(), kind, cause, part: scene.part, visit: scene.visit, beat: row!.id,
+            variant: scene.variant, revision: scene.revision, ms: clock.now, draw: options.draw?.() ?? 0, choice, line };
+    }
+    function dispatch(e: Entry, commands: Partial<Commands>) {
+        Object.freeze(e);
         applying = true;
         try {
-            const applications = channels.map(channel => {
-                const action = commands[channel];
-                const details = stage[channel](action, entry);
-                return Object.freeze({ channel, action, event: id, ...details });
+            if (e.kind === 'help' || e.kind === 'help.end') stage.help?.(e);
+            const applications = channels.filter(c => commands[c]).map(channel => {
+                const action = commands[channel]!;
+                const details = stage[channel](action, e);
+                return Object.freeze({ channel, action, event: e.id, ...details });
             });
-            options.save?.(checkpoint());
-            log.publish(Object.freeze({ ...entry, applications: Object.freeze(applications) }));
+            log.publish(Object.freeze({ ...e, applications: Object.freeze(applications) }));
         } finally { applying = false; }
         return true;
     }
+    function endHelp() {
+        if (!reminder) return;
+        reminder = undefined;
+        dispatch(entry('help.end', 'clear', null), { sound: 'quiet', caption: row!.caption });
+    }
+    const help = helpSystem(clock, helpLines(scene), cue => {
+        if (!row || held || closed || playing || pending) return;
+        const e = { ...entry('help', cue.cause, cue.line), level: cue.level };
+        if (cue.line) reminder = e;
+        dispatch(e, cue.line ? { sound: cue.line, caption: 'line' } : {});
+    }, endHelp);
+    function apply(kind: 'beat.enter' | 'release' | 'commit', cause: string, commands: Commands) {
+        const sound = commands.sound;
+        playing = commands.caption !== 'line' ? null : sound === 'choice' ? choice :
+            sound === 'answer' && choice ? scene.pairs[choice] : sound;
+        const e = entry(kind, cause, playing);
+        if (tail) e.keepClip = true;
+        owner = e.id;
+        save();
+        return dispatch(e, commands);
+    }
     function enter(target: Beat, cause: string) {
+        help.act();
         row = target;
-        held = preview = null;
-        return apply('beat.enter', cause, target);
+        pending = recovery = tail = undefined;
+        requested = false;
+        held = null;
+        savedId = target.id;
+        const ok = apply('beat.enter', cause, target);
+        if (target.input === 'choose' || bindings.beats[target.id].asks) ask();
+        return ok;
+    }
+    function ask(independent = false) {
+        if (!row || held || closed || playing || pending || clock.paused) return;
+        help.ask(independent);
+        note('ask', row.id);
     }
     function restart() {
+        help.reset();
         choice = null;
         heard.clear();
         epoch++;
         mark = clock.mark();
         enter(rows.get(scene.first)!, 'replay');
     }
-    function interrupt(reason: 'skip' | 'away') {
+    function interrupt(reason: 'skip' | 'away', seeking = false) {
         if (closed || !row?.next || held || applying || (clock.paused && reason !== 'skip')) return false;
+        help.act();
+        const at = options.position?.() ?? -1;
+        const keep = reason === 'skip' && !seeking && playing && at >= scene.lines[playing].last &&
+            at < scene.lines[playing].end && Object.values(scene.actions).find(a =>
+                a.event === 'skip' && a.at.includes(row!.id) && a.outcome.after === 'line.ended');
+        if (keep && playing) {
+            tail = { event: owner, stay: keep.outcome.mode === 'stay' };
+            savedId = row.next;
+            if (options.audible?.()) heard.add(playing);
+        }
         held = reason;
-        preview = null;
+        pending = undefined;
+        recovery = rows.get(rows.get(savedId)!.resume)!;
+        requested = reason === 'away';
         return apply('release', reason, scene.release);
+    }
+    function restore(saved: Checkpoint) {
+        if (saved.part !== scene.part || saved.visit !== scene.visit || saved.revision !== scene.revision ||
+            saved.variant !== scene.variant || !scene.readVersions.includes(saved.version) || !rows.has(saved.resume) ||
+            (saved.choice !== null && !Object.hasOwn(scene.pairs, saved.choice))) return false;
+        const from = rows.get(saved.resume)!;
+        if (!from.nextWithChoice && !!bindings.beats[from.id].needsChoice !== !!saved.choice) return false;
+        const reload = Object.values(scene.actions).find(a => a.event === 'reload' && a.at.includes(from.id))!.outcome;
+        recovery = rows.get(reload.routes?.[from.id] ?? reload.to!)!;
+        savedId = from.id;
+        choice = saved.choice;
+        if (Array.isArray(saved.heard)) for (const key of saved.heard)
+            if (Object.hasOwn(scene.lines, key)) heard.add(key);
+        if (Number.isSafeInteger(saved.epoch)) epoch = Math.max(epoch, saved.epoch + 1);
+        held = 'reload';
+        requested = true;
+        owner = id();
+        note('reentry', recovery.reentry!.wait);
+        return true;
+    }
+    function ready(event: string, wait: string) {
+        if (!pending || event !== owner || pending.wait !== wait || closed || applying || held || clock.paused ||
+            stage.ready?.(wait) === false) return false;
+        return enter(pending, wait);
     }
     const off = [
         clock.on('paused', () => note('clock', 'pause')),
         clock.on('resumed', () => note('clock', 'resume')),
-        clock.on('seeking', () => interrupt('skip')),
-        clock.on('rewound', () => { if (row) restart(); })
+        clock.on('seeking', () => interrupt('skip', true)),
+        clock.on('rewound', () => { if (owner) restart(); })
     ];
     return {
-        events: log.read, subscribe: log.subscribe, checkpoint,
+        events: log.read, subscribe: log.subscribe, checkpoint, ready, ask, help,
         get event() { return owner; },
         get beat() { return row?.id; },
         get held() { return held; },
-        get preview() { return preview; },
+        get returning() { return requested && !tail ? recovery?.reentry : undefined; },
+        get canReturn() { return held === 'skip' && !tail?.stay && !requested; },
         get choice() { return choice; },
+        get helpLine() { return reminder?.line; },
+        activity(cause: string) { note('activity', cause); },
         start(saved?: Checkpoint | null) {
-            if (closed || row || clock.paused) return false;
+            if (closed || owner || clock.paused) return false;
             mark = clock.mark();
-            if (saved && saved.part === scene.part && saved.visit === scene.visit && saved.revision === scene.revision &&
-                saved.variant === scene.variant && scene.readVersions.includes(saved.version) && rows.has(saved.resume) &&
-                scene.beats.some(beat => beat.resume === saved.resume) &&
-                (saved.choice === null || Object.hasOwn(scene.pairs, saved.choice))) {
-                const target = rows.get(saved.resume)!;
-                if (bindings.beats[target.id].needsChoice ? !!saved.choice : saved.choice === null) {
-                    if (Array.isArray(saved.heard)) for (const id of saved.heard) {
-                        if (Object.hasOwn(scene.lines, id)) heard.add(id);
-                    }
-                    choice = saved.choice;
-                    return enter(target, 'reload');
-                }
-            }
+            if (saved && restore(saved)) return true;
             const first = rows.get(scene.first)!;
             return enter(first, first.wait);
         },
         signal(event: string, type: Trigger, value?: string) {
             if (closed || applying) return false;
             if (clock.paused) return reject('inactive', event);
-            if (!row || held || event !== owner) return reject(event === completed ? 'duplicate' : 'stale', event);
-            if (preview && type === 'sound.ended') {
-                completed = event;
-                preview = null;
-                return apply('preview.ended', type, row);
+            if (type === 'line.ended' && event === reminder?.id) { endHelp(); return true; }
+            if (tail && event === tail.event && type === 'line.ended') {
+                if (value !== undefined && value !== rows.get(savedId)!.wait) return reject('wrong cue', event);
+                const stay = tail.stay;
+                tail = undefined;
+                const next = rows.get(savedId)!;
+                note('signal', type, event);
+                return stay ? enter(next, next.wait) : true;
             }
-            const target = row.next && rows.get(row.next);
-            if (!target || target.trigger !== type) return reject('unexpected ' + type, event);
-            if (type === 'player.acted' && row.input === 'choose') {
-                if (!value || !Object.hasOwn(scene.pairs, value)) return reject(scene.wrong, event);
+            if (event !== owner) return reject(event === completed ? 'duplicate' : 'stale', event);
+            if (held) {
+                const gate = recovery!.reentry!;
+                if (!requested || tail || type !== gate.trigger || value !== gate.wait) return reject('wrong reentry');
+                return enter(recovery!, gate.wait);
+            }
+            if (!row || pending || !row.next) return reject('unexpected ' + type);
+            if (choice && row.nextWithChoice) {
+                const target = rows.get(row.nextWithChoice)!, gate = target.reentry!;
+                if (type !== gate.trigger || value !== gate.wait) return reject('wrong reentry');
+                return enter(target, gate.wait);
+            }
+            const target = rows.get(row.next)!;
+            const commit = type === 'player.acted' && row.input === 'choose';
+            const end = type === 'line.ended' && playing && row.resumeFromNextOn === type;
+            if (target.trigger !== type && !end) return reject('unexpected ' + type);
+            if (commit) {
+                if (!value || !Object.hasOwn(scene.pairs, value)) return reject(scene.wrong);
                 choice = value;
-            } else if (value !== undefined && value !== target.wait) return reject('wrong cue', event);
-            if (type === 'line.ended' && playing && options.audible?.()) heard.add(playing);
+            } else if (value !== undefined && value !== target.wait) return reject('wrong cue');
+            help.act();
+            if (type === 'line.ended' && playing) {
+                if (options.audible?.()) heard.add(playing);
+                playing = null;
+            }
+            if (row.resumeFromNextOn === (commit ? 'commit' : type)) {
+                savedId = target.id;
+                save();
+            }
             completed = event;
             applying = true;
             try { note('signal', type, event); } finally { applying = false; }
+            // A clip can finish before the next actor arrives.
+            if (target.trigger !== type) return true;
+            if (stage.ready?.(target.wait) === false) {
+                pending = target;
+                if (commit) apply('commit', 'commit', { ...target, animation: 'turn', sound: 'tap', caption: 'clear' });
+                return true;
+            }
             return enter(target, target.wait);
-        },
-        listen(id: string) {
-            if (closed || applying) return false;
-            if (clock.paused || held || !row || row.input !== 'choose' ||
-                !Object.hasOwn(scene.pairs, id)) return reject(scene.wrong);
-            preview = id;
-            return apply('preview', 'listen', { ...row, sound: 'choice' });
         },
         settle(event: string, condition: string) {
             if (!row || row.next || !row.until || closed || applying || held || clock.paused ||
@@ -182,17 +284,18 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         },
         interrupt,
         back() {
-            if (!row || !held || closed || clock.paused || applying) return false;
-            return enter(rows.get(row.resume)!, 'back');
+            if (!held || requested || tail?.stay || closed || clock.paused || applying) return false;
+            requested = true;
+            return true;
         },
         replay() {
-            if (!row || closed || clock.paused || applying) return false;
-            // The clock forgets old history. A replay past that horizon still starts a fresh visit.
+            if (!owner || closed || clock.paused || applying) return false;
             if (mark.time < clock.earliest || mark.time === clock.now) restart();
             else clock.rewindTo(mark);
             return true;
         },
         destroy() {
+            help.destroy();
             closed = true;
             off.forEach(unsubscribe => unsubscribe());
         }

@@ -7,7 +7,7 @@ import { flight } from '../parts/ferry/flight.ts';
 import type { Ride } from '../parts/ferry/story.ts';
 import type { FerryWalk } from '../parts/ferry/walk.ts';
 import type { Sky } from '../world/sky/sky.ts';
-import type { Greeting } from './greeting.ts';
+import type { DeckScene } from './greeting.ts';
 import type { Entry, Runner } from './runner.ts';
 import { standinArms, standinFace } from './standins.ts';
 
@@ -17,8 +17,9 @@ const reach = (from: number, to: number, step: number) => from + Math.max(-step,
 
 // Marks live on the moving ship. Poses approach those marks on game ticks.
 // A line waits for both actual head projections and, for the cloud, the pointing hand.
-export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: Greeting) {
-    const { cast, view, paces: { middle } } = scene;
+export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: DeckScene) {
+    const { cast, view, paces: { slow } } = scene;
+    const horn = 'horn' in cast ? cast.horn : null;
     const actors = await createActors(shell, sky, walk.world);
     const { root, boy, gale, wheel } = actors;
     const lens = rideCamera(shell, root);
@@ -46,6 +47,8 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
     const pivot = gale.findByName('Head pivot')!;
     let progress = 0, time = 0, yaw = cast.yaw, heading = 0, gesture = 0, guide = 1, wide = 0;
     let pose = 'turn', shot = 'pair', owner: Entry | undefined;
+    let square = 0, offer = 0, framed = false, airborne = false, glint = false, pulled = false;
+    const offerCue = horn ? 0 : scene.lines['1.01'].words.at(-1)![1] - slow.gesture / 2;
     let cloudReply = false, keepCloud = false, cloudView = 0;
     sky.setTime('dawn');
     sky.followDocking(() => progress, { holdDawn: 0.38 });
@@ -55,7 +58,9 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
         walk.place(cast.child, cast.yaw);
         yaw = cast.yaw;
         time = heading = gesture = wide = 0;
-        guide = 1;
+        guide = horn ? 0 : 1;
+        square = offer = 0;
+        framed = airborne = glint = pulled = false;
     }
     reset();
 
@@ -64,8 +69,14 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
         const [x, y, z] = w.position;
         const dx = x - cast.gale[0], dz = z - cast.gale[2];
         const near = Math.hypot(dx, dz) < 2.52 && y > 1.94;
-        if (run?.beat && !near && !run.held) run.interrupt('away');
-        if (run?.held === 'away' && near && !w.skip && w.frame.child.grounded) run.back();
+        const child = w.frame.child;
+        const jumping = !!w.jump || child.jumping || !child.grounded;
+        if (run && jumping !== airborne) {
+            airborne = jumping;
+            run.activity(jumping ? 'airborne' : 'grounded');
+        }
+        if (!horn && run?.beat && !near && !run.held) run.interrupt('away');
+        if (run?.held === 'reload') guide = 0;
 
         time += dt;
         const cruise = { time, gust: -1, reveal: -1, fourth: -1, ripple: -1, haven: -1, mill: -1, dock: -1 };
@@ -74,7 +85,7 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
         root.setPosition(...path.position);
         root.setRotation(...path.rotation);
         clouds.update(cruise as Ride);
-        const attending = !!owner && pose !== 'settle' && near && !w.skip;
+        const attending = !horn && !!owner && pose !== 'settle' && near && !w.skip;
         const reacts = pose === 'react' || pose === 'answer';
         const subject = reacts && cloudReply;
         if (w.skip) keepCloud = false;
@@ -84,16 +95,16 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
         const target = attending ? childToGale + wrap(cloudTurn - childToGale) * follow :
             keepCloud ? cloudTurn : owner ? w.yaw : cast.yaw;
         const gap = wrap(target - yaw);
-        const speed = Math.min(middle.turnDegPerSec, Math.sqrt(1360 * Math.abs(gap)));
+        const speed = Math.min(slow.turnDegPerSec, Math.sqrt(1360 * Math.abs(gap)));
         yaw = reach(yaw, yaw + gap, dt * speed);
         // The gait and sole solver read child.facing. Give them the same turn
         // as the hips, without steering the player or their follow camera.
         const frame = { ...w.frame, child: { ...w.frame.child, facing: yaw } };
-        actors.update({ ...w, frame, yaw, dt, time, grounded: frame.child.grounded });
+        actors.update({ ...w, frame, yaw, dt, time, grounded: child.grounded, hint: glint });
 
         // Blend to the walker's own camera when the player takes control. At
         // the cards, keep both faces in the shot while following the child.
-        const framing = !owner || (attending && shot === 'pair');
+        const framing = !horn && ((!owner && !run?.held) || (attending && shot === 'pair'));
         guide = reach(guide, framing ? 1 : attending ? 0.84 : 0, dt / 0.59);
         wide = reach(wide, (subject && attending) || keepCloud ? 1 : 0, dt / 0.46);
         const aim: V3 = [view.aim[0] + (x - cast.child[0]) / 2, view.aim[1], view.aim[2] + (z - cast.child[2]) / 2];
@@ -115,37 +126,78 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
             : Math.atan2(-dz, dx) * degrees;
         const addressing = attending && pose !== 'listen';
         const look = addressing ? facing : 0;
-        heading = reach(heading, heading + wrap(look - heading), dt * 174);
+        heading = reach(heading, heading + wrap(look - heading), dt * slow.turnDegPerSec);
         const shoulder = heading - Math.max(-38, Math.min(38, heading * 0.46));
         jacket.setLocalEulerAngles(0, shoulder, 0);
-        gesture = reach(gesture, reacts && attending ? 1 : 0, dt / middle.gesture);
+        // As in the lab, the take supplies the final 45 ms of the lead
+        // and reaction. Lost framing gives no credit toward the lead.
+        const facingGale = Math.abs(wrap(yaw - childToGale)) < 2;
+        if (pose === 'turn' && attending)
+            square = reach(square, facingGale && guide === 1 ? 1 : 0, dt / Math.max(.08, slow.lead - .045));
+        if (pose === 'greet')
+            offer = offer > 0 ? reach(offer, 1, dt / slow.gesture) : Math.min(1, Math.max(0, (seconds - offerCue) / slow.gesture));
+        const reaching = reacts && attending;
+        gesture = reach(gesture, reaching ? 1 : 0, dt / (reaching ? Math.max(.22, slow.gesture - .045) : .56));
         const nod = Math.sin(Math.PI * gesture);
-        const pitch = cloudReply ? lerp(attending ? -8 : 0, 15, smooth(gesture)) : -10 * nod - (attending ? 8 : 0);
+        const pitch = pose === 'turn' ? -8 + 6 * Math.sin(Math.PI * square) : cloudReply ? lerp(attending ? -8 : 0, 15, smooth(gesture)) : -10 * nod - (attending ? 8 : 0);
         const turn = pivot.getLocalRotation().clone().setFromAxisAngle(gale.up.clone().set(0, 1, 0), heading - shoulder);
         pivot.setLocalRotation(turn.mul(turn.clone().setFromAxisAngle(gale.up.clone().set(0, 0, 1), pitch)));
         // Return ends the line, but the hand still has the downward half of
         // its arc to travel. standinArms eases this phase in both directions.
         const pointing = arms(cloudReply ? gesture : 0);
-        const id = owner?.kind === 'beat.enter' ? owner.line ?? '' : '';
+        const id = run?.helpLine ?? (owner?.kind === 'beat.enter' ? owner.line ?? '' : '');
         childFace(dt, time, attending ? (follow ? cloud : galeHead).getPosition() : undefined, id, seconds, nod);
         galeFace(dt, time, addressing ? (subject ? cloud : childHead).getPosition() : undefined, id, seconds, nod);
 
-        if (run && owner && attending && guide === 1 && (pose === 'turn' || pose === 'react') &&
-            Math.abs(wrap(yaw - childToGale)) < 2 && Math.abs(wrap(heading - facing)) < 2 &&
-            lens.project(childHead.getPosition()) && lens.project(galeHead.getPosition())) {
-            const landed = gesture === 1 && (!subject || (wide === 1 && pointing.point && lens.project(cloud.getPosition())));
-            if (pose === 'turn' || landed) run.signal(owner.id, 'actor.arrived', pose === 'turn' ? 'framed' : 'landed');
+        if (!run) return near;
+        const idle = !w.skip && child.grounded;
+        const gate = run.returning;
+        if (gate && (gate.wait === 'snapshotLoaded' || (idle && guide === 0 && (near || horn))))
+            run.signal(run.event, gate.trigger, gate.wait);
+
+        if (horn) {
+            const inReach = Math.hypot(x - horn[0], z - horn[2]) < 1.32 && y < .42;
+            if (run.beat === 'Dock' && seconds === 0 && run.checkpoint().resume === 'Go')
+                run.signal(run.event, 'actor.arrived', 'wheelAgain');
+            if (run.beat === 'Go' && inReach) run.signal(run.event, 'actor.arrived', 'hornReach');
+            if (run.beat === 'Ready' && w.interact && inReach && run.settle(run.event, 'cordPress')) {
+                pulled = true;
+                glint = false;
+                run.help.act();
+                void shell.cues.play('horn-pull');
+            }
+            walk.horn(lens.project(actors.horn.getPosition()), !pulled && run.beat === 'Ready' && inReach, p => lens.project(lens.world(p)));
         }
-        if (run && owner && pose === 'settle' && guide === 0 && gesture === 0 && !run.held)
+        run.help.update({ jumping, climbing: w.mode === 'climb' || w.mode === 'mantle',
+            gliding: w.mode === 'glide', carrying: !!child.carried });
+        framed = attending && guide === 1 && facingGale && Math.abs(wrap(heading - facing)) < 2 &&
+            !!lens.project(childHead.getPosition()) && !!lens.project(galeHead.getPosition());
+        if (owner && framed && !run.held) {
+            if (owner.kind === 'commit') run.ready(owner.id, 'committedView');
+            else if (pose === 'turn' && square === 1)
+                run.signal(owner.id, 'actor.arrived', run.choice ? 'committedView' : 'framed');
+            else if (pose === 'greet' && offer === 1) run.ready(owner.id, 'offer');
+            else if (pose === 'react' && gesture === 1 && (!subject || (wide === 1 && pointing.point && lens.project(cloud.getPosition()))))
+                run.signal(owner.id, 'actor.arrived', 'landed');
+        }
+        if (owner && pose === 'settle' && guide === 0 && gesture === 0 && !run.held)
             run.settle(owner.id, 'followSettled');
         return near;
     }
     draw(0, 0);
     return {
         draw,
+        ready(wait: string) {
+            if (wait === 'committedView') return pose === 'turn' && framed;
+            return wait !== 'offer' || offer === 1;
+        },
+        help(entry: Entry) {
+            if (horn && entry.level === 'world') glint = true;
+        },
         camera(action: string) { shot = action; },
         animation(action: string, entry: Entry) {
             if (entry.cause === 'replay') reset();
+            if (action === 'turn') square = offer = 0;
             pose = action;
             owner = entry;
             cloudReply = !!entry.choice && scene.lines[scene.pairs[entry.choice]].subject === 'cloud';

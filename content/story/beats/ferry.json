@@ -3,7 +3,7 @@
   "part": "ferry",
   "visit": "greeting",
   "variant": "restart",
-  "revision": 4,
+  "revision": 8,
   "source": "01/lab/scenes/greeting/content/story/beats/ferry.json",
   "preview": "pending",
   "role": "game-designer",
@@ -105,7 +105,7 @@
       "Hear Gale and choose whether to reply."
     ],
     "hidden": [
-      "Do not give the cloud callback for a choice the player only previewed."
+      "Give the cloud callback only after the player hears 1.05."
     ]
   },
   "silence": "hold",
@@ -160,7 +160,7 @@
       "priority": "voice",
       "reaction": "nod",
       "interruption": "restart",
-      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "replay": "Restart the unfinished turn at its safe beat after reframing.",
       "sourceKind": "game",
       "caption": "1.01",
       "heard": "One foreground voice from gale over the lowered deck mix.",
@@ -203,7 +203,7 @@
       "priority": "voice",
       "reaction": "listen",
       "interruption": "restart",
-      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "replay": "Restart the unfinished turn at its safe beat after reframing.",
       "sourceKind": "game",
       "caption": "1.02",
       "heard": "One foreground voice from child over the lowered deck mix.",
@@ -246,7 +246,7 @@
       "priority": "voice",
       "reaction": "listen",
       "interruption": "restart",
-      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "replay": "Restart the unfinished turn at its safe beat after reframing.",
       "sourceKind": "game",
       "caption": "1.03",
       "heard": "One foreground voice from child over the lowered deck mix.",
@@ -279,7 +279,7 @@
       "priority": "voice",
       "reaction": "listen",
       "interruption": "restart",
-      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "replay": "Restart the unfinished turn at its safe beat after reframing.",
       "sourceKind": "game",
       "caption": "1.04",
       "heard": "One foreground voice from child over the lowered deck mix.",
@@ -336,7 +336,7 @@
       "priority": "voice",
       "reaction": "follow point",
       "interruption": "restart",
-      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "replay": "Restart the unfinished turn at its safe beat after reframing.",
       "sourceKind": "game",
       "caption": "1.05",
       "heard": "One foreground voice from gale over the lowered deck mix.",
@@ -399,7 +399,7 @@
       "priority": "voice",
       "reaction": "nod",
       "interruption": "restart",
-      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "replay": "Restart the unfinished turn at its safe beat after reframing.",
       "sourceKind": "game",
       "caption": "1.06",
       "heard": "One foreground voice from gale over the lowered deck mix.",
@@ -502,7 +502,7 @@
       "priority": "voice",
       "reaction": "nod",
       "interruption": "restart",
-      "replay": "Restart the unfinished turn at its safe beat after reframing. Never count a preview as speech to Gale.",
+      "replay": "Restart the unfinished turn at its safe beat after reframing.",
       "sourceKind": "game",
       "caption": "1.07",
       "heard": "One foreground voice from gale over the lowered deck mix.",
@@ -558,7 +558,7 @@
       "trigger": "player.acted",
       "resume": "Meet",
       "view": {
-        "first": "Turn at the live helm. The player can still steer.",
+        "first": "Turn at the live helm. With a saved choice, frame that question instead of greeting again. The player can still steer.",
         "before": [
           "child"
         ],
@@ -568,7 +568,13 @@
         ],
         "viewBack": "steering",
         "controlsBack": "steer"
-      }
+      },
+      "reentry": {
+        "trigger": "player.acted",
+        "wait": "helmReturn",
+        "source": "01/lab/scenes/greeting/studied.ts:104-109,182-186,216-217"
+      },
+      "nextWithChoice": "Ask"
     },
     {
       "id": "Greet",
@@ -585,6 +591,7 @@
       ],
       "trigger": "actor.arrived",
       "resume": "Meet",
+      "resumeFromNextOn": "line.ended",
       "view": {
         "first": "Both faces settle before Gale speaks.",
         "before": [
@@ -614,8 +621,9 @@
       ],
       "trigger": "line.ended",
       "resume": "Choose",
+      "resumeFromNextOn": "commit",
       "view": {
-        "first": "Gale steers. The three cards appear only after the greeting ends.",
+        "first": "Gale steers. Show three cards after the greeting or reopen them on return with no choice held.",
         "before": [
           "child"
         ],
@@ -625,6 +633,11 @@
         ],
         "viewBack": "follow",
         "controlsBack": "steer"
+      },
+      "reentry": {
+        "trigger": "player.acted",
+        "wait": "helmReturn",
+        "source": "01/lab/scenes/greeting/studied.ts:104-109,182-186,216-217"
       }
     },
     {
@@ -641,7 +654,8 @@
         "Choose"
       ],
       "trigger": "player.acted",
-      "resume": "Ask",
+      "resume": "Meet",
+      "resumeFromNextOn": "line.ended",
       "view": {
         "first": "Cards close. Frame both faces before the chosen question starts.",
         "before": [
@@ -654,6 +668,11 @@
         ],
         "viewBack": "steering",
         "controlsBack": "steer"
+      },
+      "reentry": {
+        "trigger": "actor.arrived",
+        "wait": "committedView",
+        "source": "01/lab/scenes/greeting/studied.ts:104-109,263-274"
       }
     },
     {
@@ -672,7 +691,7 @@
       "trigger": "line.ended",
       "resume": "React",
       "view": {
-        "first": "The question ends. Let Gale react. For 1.05 wait for the cloud, pointing hand and gaze together.",
+        "first": "After the question, let Gale react. On return rebuild that reaction. For 1.05 wait for the cloud, pointing hand and gaze together.",
         "before": [
           "gale",
           "child"
@@ -683,6 +702,11 @@
         ],
         "viewBack": "steering",
         "controlsBack": "steer"
+      },
+      "reentry": {
+        "trigger": "player.acted",
+        "wait": "helmReturn",
+        "source": "01/lab/scenes/greeting/studied.ts:104-109,182-186,216-217"
       }
     },
     {
@@ -700,6 +724,7 @@
       ],
       "trigger": "actor.arrived",
       "resume": "React",
+      "resumeFromNextOn": "line.ended",
       "view": {
         "first": "Gale answers the committed question. Keep the indicated cloud readable for 1.05.",
         "before": [
@@ -729,6 +754,11 @@
       ],
       "trigger": "line.ended",
       "resume": "Return",
+      "reentry": {
+        "trigger": "player.acted",
+        "wait": "snapshotLoaded",
+        "source": "new, for the owner to judge"
+      },
       "view": {
         "first": "Clear the card and settle behind the boy on the moving deck.",
         "before": [
@@ -746,11 +776,16 @@
   "actions": {
     "missedLine": {
       "at": [
-        "Greet"
+        "Meet",
+        "Greet",
+        "Choose",
+        "Ask",
+        "React",
+        "Answer"
       ],
       "event": "away",
-      "when": "Before the last word finishes, leave the helm area in the restart study.",
-      "source": "01/lab/scenes/greeting/studied.ts#departure",
+      "when": "In restart, cross out of the helm while active. A short step inside does nothing. Cut even in the tail until the live clip ends. A pending Skip already owns its tail.",
+      "source": "01/lab/scenes/greeting/studied.ts:92-109,117-119,126-153,201-216",
       "devices": {
         "keyboard": "WASD or arrows",
         "pointer": "Drag to look while moving.",
@@ -761,23 +796,21 @@
       "hitArea": "Leave the area with deck XZ distance under 2.52 m from Gale and height above 1.94 m.",
       "wrong": false,
       "answer": {
-        "firstFrame": "Release the shot and cancel voice and caption.",
+        "firstFrame": "Release the shot. Stop any voice, clear the caption and close the cards.",
         "body": "Walk away on the deck.",
         "contact": "Foot strikes on wood.",
         "sound": "steps",
         "visible": "Follow the boy with the card clear.",
         "reaction": "Gale settles at the wheel.",
-        "before": "1.01 active, no choice",
-        "after": "Held at Meet. No completion, offer or remembered reply.",
+        "before": "Turning, greeting, offering cards, framing or asking the chosen question, reacting or answering.",
+        "after": "Hold the saved beat’s resume point. After greeting end use Choose. After commit use Ask’s resume, Meet. After question end use React. Keep any committed choice and earlier heard turns. A cut take earns no completion or callback.",
         "control": {
           "event": "steer",
           "frames": 0
         }
       },
       "outcome": {
-        "mode": "suspend",
-        "to": "Meet",
-        "wait": "nearAndStill"
+        "mode": "suspend"
       }
     },
     "silence": {
@@ -810,42 +843,7 @@
         }
       },
       "outcome": {
-        "mode": "stay",
-        "wait": "committedView"
-      }
-    },
-    "preview": {
-      "at": [
-        "Choose"
-      ],
-      "event": "listen",
-      "source": "01/lab/scenes/greeting/studied.ts#preview",
-      "devices": {
-        "keyboard": "Press 1, 2 or 3 once.",
-        "pointer": "Click once.",
-        "touch": "Tap once.",
-        "controller": "No verified controller binding in this study."
-      },
-      "target": "cards",
-      "hitArea": "The visible bounds of the matching reply button. Ignore hidden and disabled cards.",
-      "wrong": false,
-      "answer": {
-        "firstFrame": "Arm only the pressed card.",
-        "body": "Gale stays at the wheel.",
-        "contact": "Press the selected card.",
-        "sound": "tap",
-        "visible": "Light its own words during playback.",
-        "reaction": "Gale gives no answer to a preview.",
-        "before": "Cards open",
-        "after": "Hear the selected child clip. A different first press changes the preview. No committed choice.",
-        "control": {
-          "event": "choose",
-          "frames": 0
-        }
-      },
-      "outcome": {
-        "mode": "stay",
-        "wait": "committedView"
+        "mode": "stay"
       }
     },
     "thereYet": {
@@ -853,26 +851,26 @@
         "Choose"
       ],
       "event": "commit",
-      "when": "Card 1.02 is armed.",
-      "source": "bd652db8:src/parts/ferry/story.ts:76-83",
+      "when": "Card 1.02 is visible and enabled.",
+      "source": "owner:01/standards.md:564 (16 Dec), bd652db8:src/parts/ferry/story.ts:76-83",
       "devices": {
-        "keyboard": "Press 1 again.",
-        "pointer": "Click the armed card again.",
-        "touch": "Tap the armed card again.",
+        "keyboard": "Press 1 once.",
+        "pointer": "Click card 1.02 once.",
+        "touch": "Tap card 1.02 once.",
         "controller": "No verified controller binding in this study."
       },
       "target": "1.02",
       "hitArea": "The visible bounds of the matching reply button. Ignore hidden and disabled cards.",
       "wrong": false,
       "answer": {
-        "firstFrame": "Stop preview and close the cards.",
+        "firstFrame": "Close the cards and save Ask with choice 1.02 immediately.",
         "body": "Turn back to Gale before speaking.",
-        "contact": "Second press on the same card.",
+        "contact": "One press on card 1.02.",
         "sound": "tap",
         "visible": "Both faces read before 1.02.",
         "reaction": "Gale listens until the child finishes, then points at the visible cloud.",
-        "before": "Preview 1.02, no choice",
-        "after": "Save 1.02 once. After Ask and React play only 1.05, then Return. Permit 1.38 only after 1.05 was heard.",
+        "before": "Cards open, no choice",
+        "after": "The boy says 1.02 once at Ask. After Ask and React play only 1.05, then Return. Permit 1.38 only after 1.05 was heard.",
         "control": {
           "event": "steer",
           "frames": 0
@@ -881,7 +879,6 @@
       "outcome": {
         "mode": "advance",
         "choice": "1.02",
-        "wait": "committedView",
         "to": "Ask"
       }
     },
@@ -890,26 +887,26 @@
         "Choose"
       ],
       "event": "commit",
-      "when": "Card 1.03 is armed.",
-      "source": "bd652db8:src/parts/ferry/story.ts:76-83",
+      "when": "Card 1.03 is visible and enabled.",
+      "source": "owner:01/standards.md:564 (16 Dec), bd652db8:src/parts/ferry/story.ts:76-83",
       "devices": {
-        "keyboard": "Press 2 again.",
-        "pointer": "Click the armed card again.",
-        "touch": "Tap the armed card again.",
+        "keyboard": "Press 2 once.",
+        "pointer": "Click card 1.03 once.",
+        "touch": "Tap card 1.03 once.",
         "controller": "No verified controller binding in this study."
       },
       "target": "1.03",
       "hitArea": "The visible bounds of the matching reply button. Ignore hidden and disabled cards.",
       "wrong": false,
       "answer": {
-        "firstFrame": "Stop preview and close the cards.",
+        "firstFrame": "Close the cards and save Ask with choice 1.03 immediately.",
         "body": "Turn back to Gale before speaking.",
-        "contact": "Second press on the same card.",
+        "contact": "One press on card 1.03.",
         "sound": "tap",
         "visible": "Both faces read before 1.03.",
         "reaction": "Gale listens until the child finishes, then answers in turn.",
-        "before": "Preview 1.03, no choice",
-        "after": "Save 1.03 once. After Ask and React play only 1.06, then Return. No cloud callback.",
+        "before": "Cards open, no choice",
+        "after": "The boy says 1.03 once at Ask. After Ask and React play only 1.06, then Return. No cloud callback.",
         "control": {
           "event": "steer",
           "frames": 0
@@ -918,7 +915,6 @@
       "outcome": {
         "mode": "advance",
         "choice": "1.03",
-        "wait": "committedView",
         "to": "Ask"
       }
     },
@@ -927,26 +923,26 @@
         "Choose"
       ],
       "event": "commit",
-      "when": "Card 1.04 is armed.",
-      "source": "bd652db8:src/parts/ferry/story.ts:76-83",
+      "when": "Card 1.04 is visible and enabled.",
+      "source": "owner:01/standards.md:564 (16 Dec), bd652db8:src/parts/ferry/story.ts:76-83",
       "devices": {
-        "keyboard": "Press 3 again.",
-        "pointer": "Click the armed card again.",
-        "touch": "Tap the armed card again.",
+        "keyboard": "Press 3 once.",
+        "pointer": "Click card 1.04 once.",
+        "touch": "Tap card 1.04 once.",
         "controller": "No verified controller binding in this study."
       },
       "target": "1.04",
       "hitArea": "The visible bounds of the matching reply button. Ignore hidden and disabled cards.",
       "wrong": false,
       "answer": {
-        "firstFrame": "Stop preview and close the cards.",
+        "firstFrame": "Close the cards and save Ask with choice 1.04 immediately.",
         "body": "Turn back to Gale before speaking.",
-        "contact": "Second press on the same card.",
+        "contact": "One press on card 1.04.",
         "sound": "tap",
         "visible": "Both faces read before 1.04.",
         "reaction": "Gale listens until the child finishes, then answers in turn.",
-        "before": "Preview 1.04, no choice",
-        "after": "Save 1.04 once. After Ask and React play only 1.07, then Return. No cloud callback.",
+        "before": "Cards open, no choice",
+        "after": "The boy says 1.04 once at Ask. After Ask and React play only 1.07, then Return. No cloud callback.",
         "control": {
           "event": "steer",
           "frames": 0
@@ -955,18 +951,21 @@
       "outcome": {
         "mode": "advance",
         "choice": "1.04",
-        "wait": "committedView",
         "to": "Ask"
       }
     },
     "interrupt": {
       "at": [
+        "Meet",
+        "Greet",
+        "Choose",
         "Ask",
+        "React",
         "Answer"
       ],
       "event": "skip",
-      "when": "Skip during speech, before the last word finishes.",
-      "source": "01/lab/scenes/greeting/studied.ts#skip",
+      "when": "While active, press Skip before last on Greet, Ask or Answer, or with no story line playing during a turn, open cards, framing or a reaction.",
+      "source": "01/lab/scenes/greeting/studied.ts:92-103,165-179,298",
       "devices": {
         "keyboard": "Escape",
         "pointer": "Click Skip.",
@@ -974,17 +973,52 @@
         "controller": "No verified controller binding in this study."
       },
       "target": "skip",
-      "hitArea": "Visible Skip button or its shortcut.",
+      "hitArea": "Visible Skip button or Escape. Escape also works when the cards are up.",
       "wrong": false,
       "answer": {
-        "firstFrame": "Cancel the active take and release the shot.",
+        "firstFrame": "Cancel the unfinished take, close the cards and release the shot.",
         "body": "Settle and follow the boy.",
         "contact": "Skip control, no world contact.",
         "sound": null,
         "visible": "Clear the card and show Return to Gale when near.",
-        "reaction": "Stop the speaking pose. Keep the selected pair.",
-        "before": "Question or answer playing",
-        "after": "Held. Restart a cut question at Ask or a cut answer from React. A late end cannot award the callback.",
+        "reaction": "Gale settles. Keep any committed choice.",
+        "before": "A line before its last speech boundary, a turn, open cards or a reaction.",
+        "after": "Hold the same resume point as missedLine, including while waiting for offer or committedView. A cancelled clip cannot count as heard or set the callback.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "suspend"
+      }
+    },
+    "skipTail": {
+      "at": [
+        "Greet",
+        "Ask"
+      ],
+      "event": "skip",
+      "when": "Skip on a live story clip at or after last, before its real end. Ignore repeated Skip.",
+      "source": "01/lab/scenes/greeting/studied.ts:126-153,165-186,216-217",
+      "devices": {
+        "keyboard": "Escape",
+        "pointer": "Click Skip.",
+        "touch": "Tap Skip.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "skip",
+      "hitArea": "Visible Skip button or Escape during the live tail.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Clear the card and release the shot. Keep the active clip running to its own end.",
+        "body": "Follow the boy immediately.",
+        "contact": "Skip control, no world contact.",
+        "sound": null,
+        "visible": "The card stays clear. Show Return to Gale when near.",
+        "reaction": "No new voice. Finish the same tail once even if return is requested early.",
+        "before": "The last word of the greeting or question has been heard.",
+        "after": "Save the successor now. At the live end hold Choose after Greet or React after Ask. Keep the choice for React. Never replay the heard line.",
         "control": {
           "event": "steer",
           "frames": 0
@@ -992,22 +1026,56 @@
       },
       "outcome": {
         "mode": "suspend",
-        "routes": {
-          "Ask": "Ask",
-          "Answer": "React"
-        },
-        "wait": "returnRequested"
+        "after": "line.ended"
+      }
+    },
+    "skipAnswerTail": {
+      "at": [
+        "Answer"
+      ],
+      "event": "skip",
+      "when": "Skip on a live story clip at or after last, before its real end. Ignore repeated Skip.",
+      "source": "01/lab/scenes/greeting/studied.ts:126-153,165-186,216-217",
+      "devices": {
+        "keyboard": "Escape",
+        "pointer": "Click Skip.",
+        "touch": "Tap Skip.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "skip",
+      "hitArea": "Visible Skip button or Escape during the live tail.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Clear the card and release the shot. Keep the active clip running to its own end.",
+        "body": "Follow the boy immediately.",
+        "contact": "Skip control, no world contact.",
+        "sound": null,
+        "visible": "The card stays clear. Follow the boy through Return.",
+        "reaction": "No new voice. Finish the same tail once even if return is requested early.",
+        "before": "The last word of the answer has been heard.",
+        "after": "Save Return now. Set cloudMentioned only for audible 1.05. The live end opens Return once through answerEnded. Return to Gale cannot restart the answer or enter Return twice.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "stay",
+        "after": "line.ended"
       }
     },
     "comeBack": {
       "at": [
+        "Meet",
         "Greet",
+        "Choose",
         "Ask",
+        "React",
         "Answer"
       ],
       "event": "back",
-      "when": "Held by departure or Skip. Return near Gale, stop steering and release the guided camera. After Skip also request return.",
-      "source": "01/lab/scenes/greeting/studied.ts#resume",
+      "when": "Held after a departure or Skip. For helmReturn, release steering near Gale with the guided view fully released. After Skip also require Return to Gale. Keep an early request until the tail and handback finish.",
+      "source": "01/lab/scenes/greeting/studied.ts:104-109,182-186,216-217",
       "devices": {
         "keyboard": "Release movement near Gale. Activate the return button after Skip.",
         "pointer": "Click Return to Gale after Skip.",
@@ -1018,27 +1086,21 @@
       "hitArea": "Inside the same helm area. Return button for Skip only.",
       "wrong": false,
       "answer": {
-        "firstFrame": "Rearm the shot.",
-        "body": "Turn and regain the paired view.",
+        "firstFrame": "Accept the request once. Keep follow until the held beat can open.",
+        "body": "The boy stays under player control. Turn back for the pair when the shot resumes.",
         "contact": "Return to the helm or use the button.",
         "sound": null,
-        "visible": "Reframe the saved turn.",
-        "reaction": "Gale faces the boy again.",
-        "before": "Held with a safe beat",
-        "after": "Meet repeats the greeting. Ask repeats the chosen question. React restores the answer setup.",
+        "visible": "Show the three cards at Choose. At Meet or React reframe the pair.",
+        "reaction": "Gale steers at Choose or faces the boy for the saved turn.",
+        "before": "One held point and any committed choice.",
+        "after": "Meet without a choice leads to Greet. With a choice, Meet leads to Ask only when framed. Choose reopens without committing. React sets up the matching answer.",
         "control": {
           "event": "steer",
           "frames": 0
         }
       },
       "outcome": {
-        "mode": "resume",
-        "routes": {
-          "Greet": "Meet",
-          "Ask": "Ask",
-          "Answer": "React"
-        },
-        "wait": "safeView"
+        "mode": "resume"
       }
     },
     "wrong": {
@@ -1105,8 +1167,8 @@
         "sound": null,
         "visible": "Restore the deck and the appropriate turn.",
         "reaction": "Gale resumes only that turn.",
-        "before": "Saved choice, cloudMentioned and safe beat",
-        "after": "Keep committed choice. Discard old clip completions and uncommitted previews.",
+        "before": "Saved choice, cloudMentioned and the beat ID saved by resumeFromNextOn or ordinary entry.",
+        "after": "Read routes with the saved ID. Choose after the greeting opens Choose. Ask after commit opens Meet with the choice kept. React after the question opens React. Use only the destination’s fresh reentry. Discard old clip completions.",
         "control": {
           "event": "restored",
           "frames": 0
@@ -1118,30 +1180,31 @@
           "Meet": "Meet",
           "Greet": "Meet",
           "Choose": "Choose",
-          "Ask": "Ask",
+          "Ask": "Meet",
           "React": "React",
           "Answer": "React",
           "Return": "Return"
-        },
-        "wait": "snapshotLoaded"
+        }
       }
     }
   },
   "exit": {
     "destination": "ferry.job",
     "save": [
-      "Safe turn and committed choice",
-      "cloudMentioned only after 1.05 completes audibly"
+      "Save the beat ID and choice together. At greeting end save Choose, at commit Ask, at question end React and at answer end Return, even before the view changes.",
+      "cloudMentioned only for audible 1.05 on live completion or Skip at or after last during its tail"
     ],
     "reset": [
-      "Preview and media ownership on reload",
+      "Media ownership on reload",
       "Choice and callback on full replay"
     ],
-    "help": "Allow steering throughout and Skip during the shot. A blocked face or subject holds speech and gives back the camera. No auto-answer.",
+    "help": "Steer throughout. Before Return, Skip releases the shot. Use the saved beat for both resume and reload. A heard greeting returns to Choose. A committed question returns to Meet to frame Ask without cards. A finished question returns to React. A departure cuts even in the tail. Skip from last onward lets the clip finish. A blocked face or subject holds speech and gives back the camera. No auto-answer.",
     "recovery": [
       "missedLine",
       "comeBack",
       "interrupt",
+      "skipTail",
+      "skipAnswerTail",
       "wrong",
       "reload"
     ]
@@ -1185,7 +1248,7 @@
         "Ask",
         "Answer"
       ],
-      "expect": "Hear each committed turn once in the mix after cancellation of any preview.",
+      "expect": "Hear each committed turn once in the mix.",
       "limit": {
         "op": "=",
         "value": 0,
@@ -1232,7 +1295,7 @@
         "React",
         "Answer"
       ],
-      "expect": "No answer over the child or a preview. No cut line advances the exchange.",
+      "expect": "One press commits the reply. The boy says it once, then Gale answers. No cut line advances the exchange.",
       "limit": {
         "op": "=",
         "value": 0,
@@ -1242,7 +1305,7 @@
       "failure": "ferry.overlap"
     },
     {
-      "check": 6,
+      "check": null,
       "at": [
         "Choose"
       ],
@@ -1258,8 +1321,11 @@
     {
       "check": 8,
       "at": [
+        "Meet",
+        "Greet",
         "Choose",
         "Ask",
+        "React",
         "Answer"
       ],
       "expect": "See the first response to a card press or Skip.",
@@ -1316,7 +1382,7 @@
     {
       "field": "/paces",
       "source": "new, for the owner to judge",
-      "basis": "Lab READY.md leaves the tempo open. No pace is approved."
+      "basis": "Resolved. The owner chose slow on 16 Dec (01/standards.md:563). Use paces.slow for the turn, lead-in and gesture."
     },
     {
       "field": "/silence",
@@ -1326,7 +1392,12 @@
     {
       "field": "/variant",
       "source": "new, for the owner to judge",
-      "basis": "Lab READY.md offers restart or carry. The restart study suspends on departure, unlike story.ts:199. Skip and return are lab controls."
+      "basis": "Lab READY.md offers restart or carry. This restart study holds the turn on departure, including open cards, unlike story.ts:199. Skip, its heard tail and Return to Gale follow studied.ts. Saving the next beat at a live end or commit follows studied.ts:92-109,140-150,197-198. These choices still need judgment."
+    },
+    {
+      "field": "/actions/reload",
+      "source": "new, for the owner to judge",
+      "basis": "Use a fresh reload request for helmReturn once the helm is ready, or for Return.reentry on snapshotLoaded. The study restores the saved turn directly in studied.ts:104-109,121-124."
     }
   ]
 }

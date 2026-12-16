@@ -5,11 +5,12 @@ import { el } from '../ui/dom.ts';
 import { ferrySound } from './audio.ts';
 import { controls } from './controls.ts';
 import { stageDeck } from './deck.ts';
-import { catalog, greeting } from './greeting.ts';
+import { catalog, greeting, hornBindings, hornVisit } from './greeting.ts';
 import { runner, type Checkpoint, type Runner } from './runner.ts';
 
 export function mountDirection(shell: Shell, sky: Sky) {
-    const scene = greeting();
+    const horn = location.hash === '#horn';
+    const scene = horn ? hornVisit() : greeting();
     const { clock, sound } = shell;
     const key = ['direction', scene.part, scene.visit, scene.variant].join('/');
     const dispose: (() => void)[] = [];
@@ -38,7 +39,9 @@ export function mountDirection(shell: Shell, sky: Sky) {
                 try { saved = JSON.parse(sessionStorage.getItem(key) ?? 'null'); }
                 catch { /* A fresh scene is safe if session storage is disabled or unreadable. */ }
             }
-            run = runner(scene, catalog.ferry.greeting, clock, {
+            run = runner(scene, horn ? hornBindings : catalog.ferry.greeting, clock, {
+                ready: deck.ready,
+                help: deck.help,
                 camera: deck.camera,
                 animation: deck.animation,
                 sound: audio.play,
@@ -46,6 +49,7 @@ export function mountDirection(shell: Shell, sky: Sky) {
                 input: (action, entry) => ui.input(action, entry)
             }, {
                 draw: () => draw,
+                position: audio.position,
                 audible: () => !sound.off(),
                 epoch: saved && Number.isSafeInteger(saved.epoch) ? saved.epoch + 1 : 1,
                 save(value) {
@@ -64,14 +68,14 @@ export function mountDirection(shell: Shell, sky: Sky) {
             dispose.push(shell.stage.frames.onFrame(() => { draw++; }));
             dispose.push(clock.on('tick', ({ dt }) => {
                 if (!requested || clock.paused) return;
-                if (!run.beat && (shell.params.bot || sound.running() || !shell.settings.current().sound)) run.start(saved);
-                if (!run.beat) return;
+                if (!run.event && (shell.params.bot || sound.running() || !shell.settings.current().sound)) run.start(saved);
+                if (!run.event) return;
                 const near = deck.draw(dt / 1000, audio.position(), run);
                 ui.update(audio.position(), near);
             }));
             shell.hook('direction', {
                 events: run.events, subscribe: run.subscribe, checkpoint: run.checkpoint,
-                state: () => ({ event: run.event, beat: run.beat, held: run.held, choice: run.choice, preview: run.preview })
+                state: () => ({ event: run.event, beat: run.beat, held: run.held, choice: run.choice, position: audio.position(), ms: clock.now })
             });
         }
     });

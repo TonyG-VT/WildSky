@@ -3,7 +3,6 @@ import { beforeAll, expect, it, vi } from 'vitest';
 import { BOARD_MARKS } from '../../engine-tests/greybox/src/ferry.mjs';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { GameClock } from '../../library/rh-game-clock/index.ts';
-import { ferrySound } from '../../src/direction/audio.ts';
 import { catalog, greeting } from '../../src/direction/greeting.ts';
 import { runner, type Runner, type Stage } from '../../src/direction/runner.ts';
 import { groundGait } from '../../src/game/morning/ground-gait.ts';
@@ -36,7 +35,7 @@ vi.mock('../../src/parts/ferry/effects.ts', () => ({ ferryEffects: () => ({ dest
 // project supplies the JS ferry's tuple declarations, the test project
 // infers number[] from its JS. Only the stage methods below cross that seam.
 type ActorFrame = Pick<FerryFrame, 'frame' | 'yaw'> & { dt: number };
-type Deck = Pick<Stage, 'camera' | 'animation'> & { draw(dt: number, seconds: number, run: Runner): boolean };
+type Deck = Pick<Stage, 'camera' | 'animation' | 'ready'> & { draw(dt: number, seconds: number, run: Runner): boolean };
 const { stageDeck } = await vi.importActual<{
     stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, sheet: ReturnType<typeof greeting>): Promise<Deck>
 }>('../../src/direction/deck.ts');
@@ -84,7 +83,7 @@ async function deck() {
     } as FerryWalk;
     const stage = await stageDeck(shell, sky, walking, scene);
     const run = runner(scene, catalog.ferry.greeting, new GameClock(), {
-        camera: stage.camera, animation: stage.animation, sound() {}, caption() {}, input() {}
+        ready: stage.ready, camera: stage.camera, animation: stage.animation, sound() {}, caption() {}, input() {}
     });
     function frames(n: number, inspect?: () => void) {
         for (let i = 0; i < n; i++) {
@@ -93,77 +92,57 @@ async function deck() {
         }
     }
     run.start();
-    frames(60);
+    frames(54);
+    expect(run.beat).toBe('Meet');
+    frames(48);
     expect(run.beat).toBe('Greet');
+    frames(158);
     run.signal(run.event, 'line.ended');
     frames(60);
+    expect(run.beat).toBe('Choose');
     return { run, frames, boy, gale, steps, camera, idle };
 }
 
-it('keeps Gale at the wheel and the boy silent for the whole card preview', async () => {
+it('keeps Gale at the wheel and the boy silent until a reply is picked', async () => {
     const { run, frames, boy, gale } = await deck();
     const mouth = boy.findByName('Mouth')!;
     const jacket = gale.findByName('Jacket')!;
     const closed = mouth.getLocalScale().y;
-    run.listen('1.02');
     frames(101, () => {
         expect(mouth.getLocalScale().y).toBe(closed);
         expect(jacket.getLocalEulerAngles().y).toBeCloseTo(0);
     });
-    run.signal(run.event, 'sound.ended');
-    frames(5);
     expect(jacket.getLocalEulerAngles().y).toBeCloseTo(0);
     run.signal(run.event, 'player.acted', '1.02');
+    expect(run.choice).toBe('1.02');
+    expect(run.checkpoint().resume).toBe('Ask');
+    frames(42);
+    expect(run.beat).toBe('Ask');
     frames(13);
     expect(mouth.getLocalScale().y).toBeGreaterThan(closed);
     expect(jacket.getLocalEulerAngles().y).toBeGreaterThan(0);
 });
 
-it('plays the card on the voice volume without speaking, then speaks once on commit', async () => {
-    const clock = new GameClock();
-    const speak = vi.fn(), stop = vi.fn();
-    const start = vi.fn(() => ({ stop }));
-    const sound = { tap() {}, load: async () => ({}), start, voice: {
-        line: (id: string) => ({ duration: scene.lines[id].duration, words: [], play: speak, stop() {} })
-    } };
-    const audio = await ferrySound({ clock, sound } as unknown as Shell, scene, (id, type) => run.signal(id, type));
-    const run = runner(scene, catalog.ferry.greeting, clock, {
-        camera() {}, animation() {}, caption() {}, input() {}, sound: audio.play
-    });
-    run.start();
-    run.signal(run.event, 'actor.arrived');
-    clock.advance(3000);
-    speak.mockClear();
-    run.listen('1.02');
-    clock.advance(0);
-    expect(start).toHaveBeenCalledWith(expect.anything(), 'voice', expect.objectContaining({
-        what: 'preview/1.02', highpass: 520, gain: 0.62, pan: -0.46
-    }));
-    clock.advance(200);
-    clock.pause();
-    expect(stop).toHaveBeenCalledOnce();
-    clock.resume();
-    expect(start).toHaveBeenLastCalledWith(expect.anything(), 'voice', expect.objectContaining({ offset: 0.2 }));
-    clock.advance(1481);
-    expect(run.preview).toBeNull();
-    expect(run.choice).toBeNull();
-    expect(speak).not.toHaveBeenCalled();
+it('uses slow for the lead, turn and full pointing gesture', async () => {
+    expect(scene.paces.slow).toEqual({ turnDegPerSec: 174, lead: .6, gesture: 1 });
+    const { run, frames } = await deck();
     run.signal(run.event, 'player.acted', '1.02');
-    clock.advance(0);
-    expect(speak).toHaveBeenCalledOnce();
-    expect(run.beat).toBe('Ask');
-    audio.destroy();
+    frames(60);
+    run.signal(run.event, 'line.ended');
+    frames(56);
+    expect(run.beat).toBe('React');
+    frames(3);
+    expect(run.beat).toBe('Answer');
 });
 
 async function answer(reply = '1.02') {
     const view = await deck();
     const { run, frames, steps } = view;
     const meet = steps.splice(0);
-    run.listen(reply);
     run.signal(run.event, 'player.acted', reply);
     frames(60);
     run.signal(run.event, 'line.ended');
-    frames(42);
+    frames(62);
     expect(run.beat).toBe('Answer');
     frames(170);
     run.signal(run.event, 'line.ended');
@@ -192,10 +171,10 @@ it('lowers the glove and head through intermediate poses on Return', async () =>
         frames(1);
         const height = glove.getLocalPosition().y;
         expect(Math.abs(height - previous)).toBeLessThan(i === 1 ? 0.01 : 0.1);
-        if (i === 18) {
+        if (i === 17) {
             expect(height).toBeLessThan(top - 0.1);
             expect(height).toBeGreaterThan(0.95);
-            expect(pitch()).toBeCloseTo(raised / 2);
+            expect(pitch()).toBeCloseTo(raised / 2, 2);
         }
         previous = height;
     }

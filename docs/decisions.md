@@ -4,6 +4,11 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
+## 2026-12-16
+
+- About 12:20 AM (to the world thread): "Can you give me a beautiful video of the world and it assests that are pretty much finished / I need to show something to the cto / / Sky ferry flighing / Times of day/night / Town, homes, streets, plant life / Beautiful settings / Maybe the main Character from behind in places / / Think cinematic trailer / / Thoughts, opinions, ideas or suggestions?"
+  - Claude's note: at 12:38 AM the world thread started a trailer job on Codex (GPT-6.3 Astra). The trailer runs 60 to 90 seconds and is rendered in Blender from the world's newest pieces in the game's own light, the same way as the 11 December showcase films. It goes through one day, from the sky ferry at dawn to night, following the owner's fly-over direction of 12 December. The boy is shown only from behind. The great tree and the waterfall stay far away, and the other characters are left out. The only words on screen are WildSky, at the end. Night isn't in the game yet, so the trailer gets a night look of its own, for the owner to judge. A rough cut comes to the owner first, then the finished cut with music. The overnight frame run waits until the trailer's renders are done.
+
 ## 2026-12-15
 
 - About 10:44 PM (to the Direction thread, after the account switch): "resume"

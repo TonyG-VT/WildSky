@@ -8,11 +8,27 @@ function state(game,stored) {
         scaffold:s.scaffoldSoloCount};
     return {saveKind:game.save.kind,part:game.run.state().current,resumed:game.run.state().resumed,
         progress:progress(town),stored:progress(stored?.sections?.town),
-        credits:stored?.sections?.gearlingLessons?.state?.roost?.acceptedArrivalIds??[]};
+        credits:stored?.sections?.gearlingLessons?.state?.roost?.acceptedArrivalIds};
 }
 
 export async function capture(ctx) {
     const {game,app}=ctx;
+    // Entering the roost accepts roost.held-on (lesson.ts), a real
+    // idempotent reward. Re-enter it before and after the town checkpoint.
+    await game.run.jump('roost');
+    await game.save.settled();
+    const checkpoint=()=>({frame:ctx.draw(),ms:game.now(),paused:game.paused(),
+        credits:game.save.read().sections?.gearlingLessons?.state?.roost?.acceptedArrivalIds});
+    const pause=[];
+    game.pause();
+    try {
+        pause.push(checkpoint());
+        await game.waitFrames(2);
+        pause.push(checkpoint());
+    } finally {game.resume();}
+    await game.run.jump('roost');
+    await game.save.settled();
+    const replay=checkpoint();
     await game.run.jump('town');
     game.morning.place([-78,0,11.5],-90);
     const frames=[];
@@ -27,7 +43,7 @@ export async function capture(ctx) {
         }
     } finally {app.off('frameupdate',tick);}
     await game.save.settled();
-    return {frames,before:state(game,await game.save.stored())};
+    return {route:"persistence",pause,replay,frames,before:state(game,await game.save.stored())};
 }
 
 export async function resume(ctx) {
@@ -64,8 +80,21 @@ export default function check(run,spec) {
         issues.push('Completed visit missing or changed across reload');
     if (!Array.isArray(after?.credits) || !eq(before?.credits,after.credits) ||
         new Set(after.credits).size!==after.credits.length) issues.push('Lost or duplicate reward');
+    if (run.route==='persistence') {
+        const {pause,replay}=run, [start,end]=pause??[];
+        if (!before?.credits?.length || !start?.credits?.length || !end?.credits?.length ||
+            !replay?.credits || !Number.isFinite(start.ms) || !Number.isFinite(end.ms) ||
+            !(end.frame>start.frame) || !Number.isFinite(replay.ms) || !Number.isFinite(replay.frame))
+            issues.push('no reading: pause, replay or earned arrival credit');
+        else {
+            if (!start.paused || !end.paused || end.ms!==start.ms || !eq(start.credits,end.credits))
+                issues.push('Clock or reward changed during pause');
+            if (replay.paused || !eq(end.credits,replay.credits) || !eq(replay.credits,before.credits))
+                issues.push('Reward lost or duplicated on replay');
+        }
+    }
     if (![run.loadMs,run.reloadMs].every(t=>Number.isFinite(t) && t>=0)) issues.push('no reading: load or reload time');
     return result(spec,run,{fps,under17:under(17),under20:under(20),p50:p(.5),p95:p(.95),p99:p(.99),
-        conditions:run.conditions,loadMs:run.loadMs,reloadMs:run.reloadMs,before,after,
+        pause:run.pause,replay:run.replay,conditions:run.conditions,loadMs:run.loadMs,reloadMs:run.reloadMs,before,after,
         resumeFrame:run.resumeFrame,resumeMs:run.resumeMs},issues,frames);
 }

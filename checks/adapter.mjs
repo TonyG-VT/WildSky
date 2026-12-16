@@ -60,7 +60,7 @@ export function drawContext(app,game,log,frame) {
 export function installDefaults(game,inspector,stage) {
     const log=directionLog(game), events=[];
     let last, previousLine, lastSound=[], serial=0, current, tracking;
-    function record(kind,fields) { events.push({seq:++serial,t:game.now(),kind,...fields}); }
+    function record(kind,fields) { events.push({...fields,seq:++serial,t:game.now()/1000,kind}); }
     const scan=(app)=>{
         if (!game.ready) return;
         const entry=log.current(), cap=game.captions();
@@ -74,12 +74,12 @@ export function installDefaults(game,inspector,stage) {
         previousLine=cap.line;
         const sound=game.sound().started, tail=lastSound.at(-1);
         const start=tail?sound.findLastIndex(s=>s.at===tail.at && s.what===tail.what)+1:0;
-        for (const s of sound.slice(start)) record('sound',{id:s.what,bus:s.bus});
+        for (const s of sound.slice(start)) record('sound',{id:s.what,bus:s.bus,file:stage.soundFile?.(s.what)});
         lastSound=sound;
         const bodies=cast(app.root);
         const scene=stage.draw(app,entry,bodies);
         const lens=app.root.findComponents('camera').find(c=>c.enabled && c.entity.enabled)?.entity;
-        current={t:game.now(),moment,resume_moment:game.save.read().run?.current??moment,
+        current={t:game.now()/1000,moment,resume_moment:game.save.read().sections?.run?.current??moment,
             w:innerWidth,h:innerHeight,camera:lens && {pos:vec(lens.getPosition()),target:vec(lens.getPosition().clone().add(lens.forward))},
             line:cap.line?{id:cap.line,speaker:cap.speaker,text:cap.words.join(' '),playing:cap.playing}:null,
             ...scene.frame};
@@ -88,13 +88,18 @@ export function installDefaults(game,inspector,stage) {
     };
     inspector.listeners.add(scan);
     window.__checks={version:1,get ready(){return game.ready && !!current;},errors:()=>game.errors.slice(),
-        declared:()=>({...stage.declared(),moments:game.run.parts().map(p=>p.id)}),
+        declared:()=>{
+            const declaration=stage.declared();
+            return {...declaration,moments:[...new Set([declaration.first,...game.run.parts().map(p=>p.id),
+                ...(declaration.moments??[])])]};
+        },
         frame:()=>current,track:()=>tracking,state:()=>game.save.read(),events:since=>events.filter(e=>e.seq>since)};
     return ()=>{inspector.listeners.delete(scan);log.close();};
 }
 
 export function result(spec,run,reading,issues,evidence) {
-    if (!evidence.length) issues.push('Missing observed frames');
+    if (!evidence.length || evidence.some(f=>!Number.isFinite(f.frame) || !Number.isFinite(f.ms)))
+        issues.push('Missing observed frames or clock');
     if (run.errors?.length) issues.push(...run.errors.map(e=>'Game or capture error: '+e));
     const failures=[...new Set(issues)];
     return {id:spec.id,version:spec.version,fingerprint:run.fingerprint,status:failures.length?'fail':'pass',

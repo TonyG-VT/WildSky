@@ -6,6 +6,15 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 2:47 PM (to the Game Director's thread, about the sky threads, after seeing the full-HD film from the ferry, with the design, stage 10 and stage 11 side by side as an extra picture), answered: "While I like the look and color of it and all of that, it's a little hard to see because there's so much white. It feels like it's overblown and hard to see what I'm looking at."
+  - Claude's note: the Game Director passed this on to the world thread for this log. The round ledger recorded it at 2:47 PM as the owner's words on wildsky/threads, so the threads get a fresh set of up to 3 rounds. The threads patch stays out of the game.
+    - **What stays, as the Director reads it:** the threads' look and colour: the soft see-through beams, the gold orbs and the travelling waves.
+    - **What changes:** the washed-out white. White haze, white clouds and white glow everywhere leave the eye nothing to hold on to, so the threads and the islands are hard to find.
+      - The fix: less white haze and less overall brightness in the sky view; a deeper sky; shaded clouds; islands that read against the sky; and no beam core or glow blown out to white.
+      - If the white comes from the base sky and fog rather than the threads patch, it's fixed there too.
+    - **How it's measured:** the share of near-white pixels, and the contrast between a beam and what's behind it, before and after, in the same ferry film and at Gale's reveal.
+    - **Who:** Codex Astra makes it, each try starting from stage 11. A different AI checks it: Fable on slot 6, or Opus on slot 7.
+    - **What the owner gets:** the same 6-second ferry film at full HD, plus a before-and-after picture of Gale's reveal.
 - About 2:42 PM (to the Game Director's thread, replying to its answer to the dog's-or-cat's-tail line below), typed: "Yes, that's much more aligned with what I'm thinking. When I mention a dog or cat's tail, you don't need to mimic them literally—just use them as general references for how a tail can express emotion. For example, dropping down when scared, raising up when frightened, or staying perked up and wagging when happy. Overall, the Tassel's back tail should really help bring the character to life. Let me know if that makes sense!"
   - Claude's note: the Game Director passed this on to the world thread for this log.
     - **Time:** its relay put it at about 2:50 PM, but the round ledger recorded it at 2:42 PM as the owner's words on wildsky/tassel, and the clock read 2:43 PM when the relay arrived.

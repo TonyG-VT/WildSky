@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 5:37 PM (to the world thread, a few minutes after the statement below), typed: "And that statement refers to the head, face, eyes and hairs"
+  - Claude's note: this narrows the 5:34 PM statement to what it covers on Orin: his head, face, eyes and hair. "Hairs" is taken to cover the hair on his head and his beard. It's still a statement, and it changes no job.
+
 - About 5:34 PM (to the world thread, while it was doing its hourly check, soon after the boy's eyes and Orin's beard finished their third rounds and the bucket-lines work on the water mill started), typed: "The the character process on which you're building Orin has been the smoothest and most accurate that I've seen so far."
   - Claude's note: a statement, recorded as said. It changes no job by itself.
     - **Orin's pieces so far:** his hair (10q, passed about 1:20 PM, "Pass it as is"); his eyes, lids and socket, which the owner named at about 2:17 PM as the most natural-looking and the way to rebuild the boy's eyes; and his beard (round 3 of 3 finished at 5:27 PM, on its way to the owner through the Game Director).

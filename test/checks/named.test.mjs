@@ -4,7 +4,7 @@ import registry from '../../checks/registry.json' with {type:'json'};
 import check from '../../checks/live/named.mjs';
 test('a named target hidden on just one draw or revealed late fails',()=>{
     const frames=[0,1,2].map(frame=>({frame,ms:frame*16,target:'sails',line:frame?'town.3.01':null,
-        speaking:!!frame,pixels:32,depthM:12}));
+        speaking:!!frame,pointingHand:true,pixels:32,depthM:12}));
     const run=()=>check({frames},registry.checks.find(s=>s.live===1));
     assert.equal(run().status,'pass');
     frames[2].pixels=0;

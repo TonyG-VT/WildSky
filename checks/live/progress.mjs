@@ -39,6 +39,11 @@ export default function check(run,spec) {
     const issues=[];
     for (const f of run.frames) {
         const n=f.seats;
+        if (![f.credits,f.marks,f.chalk,f.perches,f.saved].every(Array.isArray) ||
+            !Number.isInteger(n) || !Number.isInteger(f.board)) {
+            issues.push('no reading: credits, marks, board, seats, perches or save');
+            continue;
+        }
         const board=n>=10?10:n>=8?8:n>=5?5:n===3 && f.board===0?0:n;
         if (!Number.isInteger(n) || n<0 || n>crew.length || f.board!==board ||
             f.chalk.length!==1 || f.chalk[0]!==board) issues.push('Board and credited group disagree');
@@ -51,6 +56,6 @@ export default function check(run,spec) {
         if (!unique(f.credits??[]) || !unique(f.marks??[])) issues.push('Duplicate credit');
         if (f.arrivals?.some(a=>!a.visible)) issues.push('Off-screen credit');
     }
-    return result(spec,run,{counts:run.frames.map(f=>[f.board,f.seats,f.perches.length,f.saved?.length]),
+    return result(spec,run,{counts:run.frames.map(f=>[f.board,f.seats,f.perches?.length,f.saved?.length]),
         arrivals:run.frames.reduce((n,f)=>n+(f.arrivals?.length??0),0)},issues,run.frames);
 }

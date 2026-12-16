@@ -57,12 +57,20 @@ export async function capture(ctx) {
 
 // Each promise consumes a separate start. Keep audio seconds separate from
 // game milliseconds. A nonzero master alone could be just the music bed.
+export function hasLevels(f) {
+    const level=n=>Number.isFinite(n) && n>=0;
+    const pair=a=>Array.isArray(a) && a.length===2 && a.every(level);
+    return level(f.voice) && level(f.beds) && pair(f.effects) && pair(f.master);
+}
+
 export default function check(run,spec) {
     const {frames}=run,issues=[],promises=[],starts=[];
     for (const [i,f] of frames.entries()) {
-        for (const s of f.starts) starts.push({...s,frame:f.frame,ms:f.ms+(s.at-f.audio)*1000});
+        if (!hasLevels(f) || !Number.isFinite(f.audio)) issues.push('no reading: mix or audio clock');
+        if (!Array.isArray(f.starts) || !Array.isArray(f.requests)) issues.push('no reading: mixer or cue log');
+        for (const s of f.starts??[]) starts.push({...s,frame:f.frame,ms:f.ms+(s.at-f.audio)*1000});
         if (f.line && f.line!==frames[i-1]?.line) promises.push({what:f.line,voice:true,frame:f.frame,ms:f.ms});
-        for (const c of f.requests) promises.push({...c,what:c.command+':'+c.file,frame:f.frame,ms:c.at});
+        for (const c of f.requests??[]) promises.push({...c,what:c.command+':'+c.file,frame:f.frame,ms:c.at});
     }
     if (!promises.length) issues.push('No promised sound observed');
     for (const p of promises) {
@@ -74,13 +82,15 @@ export default function check(run,spec) {
         if (Math.abs(s.frame-p.frame)>1 || Math.abs(p.lagMs)>16.67) failed('out of sync');
         const window=frames.filter(f=>f.frame>=s.frame && (p.voice?f.line===p.what:f.ms<=s.ms+100));
         const peak=fn=>Math.max(0,...window.map(fn));
-        p.busPeak=peak(f=>p.voice?f.voice:Math.max(...f.effects));
-        p.masterPeak=peak(f=>Math.max(...f.master));
+        p.busPeak=peak(f=>p.voice?f.voice:Math.max(...(f.effects??[])));
+        p.masterPeak=peak(f=>Math.max(...(f.master??[])));
         if (!p.busPeak || !p.masterPeak || window.some(f=>f.masked)) failed('silent or masked');
+        if (p.pan && (!Number.isFinite(p.expectedSide) || !Number.isFinite(p.approachGain)))
+            failed('no reading: independent source side or approach');
         if (p.pan && window.length) {
-            const energy=[0,1].map(k=>window.reduce((acc,f)=>acc+f.effects[k]**2,0));
+            const energy=[0,1].map(k=>window.reduce((acc,f)=>acc+f.effects?.[k]**2,0));
             p.channelEnergy=energy;
-            if ((energy[1]-energy[0])*(p.expectedSide??p.pan)<=0) failed('wrong louder side');
+            if ((energy[1]-energy[0])*p.expectedSide<=0) failed('wrong louder side');
         }
         if (p.approachGain!=null && !(p.approachGain>0)) failed('no increase on approach');
     }

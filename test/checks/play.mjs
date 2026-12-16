@@ -23,7 +23,7 @@ try {
     page.on('pageerror',err=>errors.push(err.message));
     await page.addInitScript({content:'globalThis.__liveInspector=('+installInspector.toString()+')();'});
     // Test modules stay outside the site, served only inside this Playwright page.
-    const modules=new Set([...registry.checks.filter(c=>c.live).map(c=>c.file),'adapter.mjs','motion/reader.mjs']);
+    const modules=new Set([...registry.checks.filter(c=>c.live).map(c=>c.file),'adapter.mjs','motion/reader.mjs','settings.mjs']);
     await page.route(address+'/__probe/**',r=>{
         const file=new URL(r.request().url()).pathname.slice('/__probe/'.length);
         return modules.has(file)?r.fulfill({path:join('checks',file),contentType:'text/javascript'}):r.abort();
@@ -35,7 +35,7 @@ try {
     const url=address+'/?'+input;
     async function ready() {
         await page.waitForFunction(()=>globalThis.__game?.ready,null,{timeout:90000});
-        if ([1,2,9].includes(spec.live)) await page.addScriptTag({path:'node_modules/playcanvas/build/playcanvas.js'});
+        if ([1,2,7,9].includes(spec.live)) await page.addScriptTag({path:'node_modules/playcanvas/build/playcanvas.js'});
         await page.evaluate(async file=>{
             const adapter=await import('/__probe/adapter.mjs');
             const task=await import('/__probe/'+file);
@@ -50,7 +50,7 @@ try {
     const collect=async (method='capture',arg)=>page.evaluate(async ({method,arg})=>{
         const {task,ctx}=globalThis.__liveJob;
         const data=await task[method](ctx,arg);
-        return {...data,events:ctx.log.events,errors:ctx.game.errors,build:ctx.game.build,device:ctx.game.device().type};
+        return {...data,events:ctx.log.events,runnerAttached:ctx.log.attached,errors:ctx.game.errors,build:ctx.game.build,device:ctx.game.device().type};
     },{method,arg});
     const run=check.play?await check.play({page,collect,ready,loadMs}):await collect();
     run.errors=[...errors,...run.errors];

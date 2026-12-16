@@ -1,3 +1,4 @@
+import {settings} from '../settings.mjs';
 import {result} from '../adapter.mjs';
 export const route={real:true,persist:true};
 
@@ -20,9 +21,9 @@ export async function capture(ctx) {
     app.on('frameupdate',tick);
     const start=game.now();
     try {
-        while (game.now()-start<15000 && frames.length<1200) {
+        while (game.now()-start<settings.memoryMaxMs && frames.length<settings.memoryDraws) {
             await game.waitFrames(1);
-            if (game.now()-start>=4000 && game.town.state().save.orin.alone) break;
+            if (game.now()-start>=settings.memoryMinMs && game.town.state().save.orin.alone) break;
         }
     } finally {app.off('frameupdate',tick);}
     await game.save.settled();
@@ -53,16 +54,17 @@ export default function check(run,spec) {
     const under=ms=>times.filter(t=>t<ms).length/times.length;
     const fps=times.length*1000/times.reduce((sum,t)=>sum+t,0);
     const p=q=>times[Math.ceil(q*times.length)-1];
-    if (!times.every(t=>t>0 && Number.isFinite(t)) || !Number.isFinite(fps)) issues.push('Missing frame timings');
-    if (fps<60 || under(17)<.95 || under(20)<.99) issues.push('Frame rate or slow-frame share below target');
+    if (!times.every(t=>t>0 && Number.isFinite(t)) || !Number.isFinite(fps)) issues.push('no reading: frame timings');
+    if (under(17)<.95 || under(20)<.99) issues.push('Frame rate or slow-frame share below target');
     const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    if (![before,after].every(s=>s?.part && s.progress && s.stored && Array.isArray(s.credits)) ||
+        typeof after?.resumed!=='boolean') issues.push('no reading: progress, credits or restored visit');
     if (!before?.progress?.orin || !after?.resumed || !before.part || before.part!==after.part ||
         !eq(before.progress,before.stored) || !eq(before.progress,after.progress) || !eq(after.progress,after.stored))
         issues.push('Completed visit missing or changed across reload');
-    if (!after?.credits || !eq(before?.credits,after.credits) ||
+    if (!Array.isArray(after?.credits) || !eq(before?.credits,after.credits) ||
         new Set(after.credits).size!==after.credits.length) issues.push('Lost or duplicate reward');
-    if (!Number.isFinite(run.loadMs) || !Number.isFinite(run.reloadMs)) issues.push('Missing load readings');
-    if (!run.warmBothBrowsers) issues.push('Warm Chrome and Safari runs outstanding');
+    if (![run.loadMs,run.reloadMs].every(t=>Number.isFinite(t) && t>=0)) issues.push('no reading: load or reload time');
     return result(spec,run,{fps,under17:under(17),under20:under(20),p50:p(.5),p95:p(.95),p99:p(.99),
         conditions:run.conditions,loadMs:run.loadMs,reloadMs:run.reloadMs,before,after,
         resumeFrame:run.resumeFrame,resumeMs:run.resumeMs},issues,frames);

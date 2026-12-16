@@ -1,4 +1,5 @@
 import {result} from '../adapter.mjs';
+import {settings} from '../settings.mjs';
 import {cast,positions} from '../motion/reader.mjs';
 import {viewReader} from './named.mjs';
 
@@ -39,6 +40,7 @@ export async function capture(ctx) {
             const direct=sight(ctx.app,globalThis.pc,find(speaker),find(listener));
             const {stats,actors}=await view(f);
             return {...f,speaker,listener,source:actors[speaker],to:actors[listener],...direct,
+                inEarshot:Number.isFinite(direct.distanceM)?direct.distanceM<=settings.earshotM:null,
                 speakerFace:stats[speaker]?.face??0,listenerFace:stats[listener]?.face??0};
         });
         if (row) frames.push(row);
@@ -48,16 +50,21 @@ export async function capture(ctx) {
 
 export default function check(run,spec) {
     const issues=[],frames=run.frames;
-    for (const id of run.expected??[]) if (!frames.some(f=>f.line===id)) issues.push('Missing start '+id);
+    for (const id of run.expected??[]) if (!frames.some(f=>f.line===id)) issues.push('no reading: start '+id);
     for (const f of frames) {
         const add=s=>issues.push(f.line+' '+s);
+        if (!Number.isFinite(f.speakerFace) || !Number.isFinite(f.listenerFace)) add('no reading: face pixels');
+        if (!Number.isFinite(f.listenerDot) || !Number.isFinite(f.speakerDot)) add('no reading: facing');
+        if (typeof f.clear!=='boolean') add('no reading: line of sight');
+        if (!Number.isFinite(f.distanceM)) add('no reading: separation');
         if (!(f.speakerFace>0 && f.listenerFace>0)) add('missing speaker or listener face');
         if (!f.clear) add('blocked or unknown line of sight');
         if (!(f.listenerDot>0)) add('listener turned away');
         if (!(f.distanceM>0)) add('no measurable separation');
-        if (f.farCall && !(f.reason && f.reply && f.speakerFace>0)) add('unanswered or unexplained distant call');
-        if (f.inEarshot===false && !f.farCall) add('out of earshot');
+        if (f.distanceM>settings.earshotM || f.inEarshot===false || f.farCall) {
+            if (!f.farCall || !f.reason || !f.reply) add('no reading: unanswered or unexplained distant call');
+        }
     }
     return result(spec,run,{starts:frames.length,unseen:frames.filter(f=>!f.speakerFace||!f.listenerFace).length,
-        distancesM:frames.map(f=>f.distanceM),earshot:'Watcher unless the sheet supplies a reach'},issues,frames);
+        distancesM:frames.map(f=>f.distanceM),earshotM:settings.earshotM},issues,frames);
 }

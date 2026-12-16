@@ -34,6 +34,11 @@ export async function capture(ctx) {
 
 export default function check(run,spec) {
     const {input,frames}=run,issues=[],response={};
+    if (!input?.binding || !Number.isFinite(input.frame) || !Number.isFinite(input.ms))
+        issues.push('no reading: binding or page receipt');
+    if (frames.some(f=>!Number.isFinite(f.tapRms) || !Number.isFinite(f.masterRms) ||
+        ![f.sound,f.change,f.reaction].every(v=>typeof v==='boolean')))
+        issues.push('no reading: tap level, mix or visible response');
     if (!input?.accepted || !input.shown) issues.push('Binding did not commit');
     if (input?.early || input?.repeat || run.effects!==1 || !run.saved) issues.push('Lost or duplicate effect');
     for (const channel of ['sound','change','reaction']) {

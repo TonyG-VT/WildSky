@@ -31,7 +31,14 @@ export default function check(run,spec) {
     const issues=[],turns=[],frames=run.frames;
     let turn,previous;
     for (const f of frames) {
+        if (!Number.isFinite(f.voiceRms) || !Number.isFinite(f.audio) || !Array.isArray(f.starts))
+            issues.push('no reading: voice level, clock or starts');
+        if (![f.voices,f.cards].every(n=>Number.isInteger(n) && n>=0) ||
+            ![f.cut,f.choice,f.buried,f.playing].every(v=>typeof v==='boolean'))
+            issues.push('no reading: voice count, captions, choice, cut or masking');
         const line=f.playing ? f.line : null;
+        if (f.playing && (!line || !f.card || !Number.isFinite(f.listenerDot)))
+            issues.push('no reading: active line, caption or listener');
         if (turn && turn.line!==line) {
             const signal=run.events?.find(e=>e.event && e.event===turn.event && e.cause==='line.ended');
             turn.endMs=signal?.ms??f.ms;
@@ -47,9 +54,9 @@ export default function check(run,spec) {
         }
         if (turn) {
             turn.peak=Math.max(turn.peak,f.voiceRms);
-            turn.starts+=f.starts.length;
-            if (turn.gapMs<0 || f.starts.length>1 || turn.starts>1 ||
-                f.starts.some(s=>previous && (f.ms+(s.at-f.audio)*1000)<previous.endMs-16.67))
+            turn.starts+=(f.starts??[]).length;
+            if (turn.gapMs<0 || (f.starts??[]).length>1 || turn.starts>1 ||
+                (f.starts??[]).some(s=>previous && (f.ms+(s.at-f.audio)*1000)<previous.endMs-16.67))
                 issues.push('Overlapping voice starts near '+line);
         }
         if (f.voices>1 || f.cards>1) issues.push('Stacked lines');

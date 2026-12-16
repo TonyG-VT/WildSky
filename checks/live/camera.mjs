@@ -32,6 +32,9 @@ export async function capture(ctx) { return sample(ctx,116); }
 
 export default function check(run,spec) {
     const {frames,inputMs}=run,issues=[];
+    if (!Number.isFinite(inputMs) || frames.some(f=>!Number.isFinite(f.fraction) || f.fraction<0 || f.fraction>1 ||
+        !Number.isFinite(f.angle) || !Number.isFinite(f.weight) || f.glance===undefined))
+        issues.push('no reading: player mask, heading or help timing');
     const visible=frames.filter(f=>f.fraction>=.3).length;
     const hidden=frames.filter(f=>!(f.fraction>0)).length;
     if (hidden) issues.push(hidden+' fully hidden or unmeasured draws');

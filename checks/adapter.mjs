@@ -22,17 +22,19 @@ export function installInspector() {
 // and subscribe synchronously so there is no gap at the first beat.
 export function directionLog(game) {
     const events=[];
-    let source,off,entry;
+    let source,off,entry,attached=false;
     function receive(e) {
         events.push(e);
         if (e.applications) entry=e;
     }
     return {
         events,
+        get attached(){return attached;},
         current(){
             if (source!==game.direction) {
                 off?.();
                 source=game.direction;
+                if (source) attached=true;
                 entry=undefined;
                 source?.events().forEach(receive);
                 off=source?.subscribe(receive);
@@ -48,7 +50,7 @@ export function drawContext(app,game,log,frame) {
     const event=log.current(), cap=game.captions(), town=game.town?.state?.();
     const camera=app.root.findComponents('camera').find(c=>c.enabled && c.entity.enabled);
     const cardTop=cap.showing && town?.stage?.mounted ? game.town.measureFraming('mara')?.captionTopPx : null;
-    return {frame,ms:game.now(),event:event?.id,line:cap.line??event?.line,speaker:cap.speaker,playing:cap.playing,
+    return {frame,ms:game.now(),event:event?.id,beat:event?.beat,line:cap.line??event?.line,speaker:cap.speaker,playing:cap.playing,
         card:cap.showing?cap.line:null,cardTop:cardTop??null,choice:town?.beaPromptVisible??false,
         glance:town?.stage?.activeGlance,weight:town?.stage?.glanceWeight,
         camera:camera && {position:vec(camera.entity.getPosition()),forward:vec(camera.entity.forward),fov:camera.fov}};
@@ -99,7 +101,17 @@ export function installDefaults(game,inspector,stage) {
 
 export function result(spec,run,reading,issues,evidence) {
     if (!evidence.length || evidence.some(f=>!Number.isFinite(f.frame) || !Number.isFinite(f.ms)))
-        issues.push('Missing observed frames or clock');
+        issues.push('no reading: observed frames or game clock');
+    const entries=run.events?.filter(e=>e.kind==='beat.enter')??[];
+    if (run.runnerAttached && !entries.length) issues.push('no reading: runner beat history');
+    for (const beat of entries) {
+        const channels=['camera','animation','sound','caption','input'];
+        if (!beat.id || !Number.isFinite(beat.ms) || !Number.isInteger(beat.draw) ||
+            beat.applications?.length!==channels.length ||
+            channels.some(c=>!beat.applications.some(a=>a.channel===c && a.event===beat.id))) {
+            issues.push('no reading: runner applications for '+beat.id);
+        }
+    }
     if (run.errors?.length) issues.push(...run.errors.map(e=>'Game or capture error: '+e));
     const failures=[...new Set(issues)];
     return {id:spec.id,version:spec.version,fingerprint:run.fingerprint,status:failures.length?'fail':'pass',

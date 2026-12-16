@@ -1,0 +1,104 @@
+// Install before AppBase.init(). The postrender listener is registered
+// before the town restores its temporary camera. No game patch or frame pump.
+import {cast, motionReader} from './motion/reader.mjs';
+
+export function installInspector() {
+    const key=Symbol.for('playcanvas.inspector'), previous=globalThis[key];
+    const apps=previous?.playcanvasApps ?? new Map();
+    const listeners=new Set();
+    function attach(app) {
+        app.on('postrender',()=>{ for (const read of listeners) read(app); });
+    }
+    for (const app of apps.keys()) attach(app);
+    globalThis[key]={
+        playcanvasApps:apps,
+        register(app,info){ apps.set(app,info); attach(app); previous?.register?.(app,info); },
+        unregister(app){ apps.delete(app); previous?.unregister?.(app); }
+    };
+    return {apps,listeners};
+}
+
+// The runner replaces its hook on scene changes. Keep history on attachment
+// and subscribe synchronously so there is no gap at the first beat.
+export function directionLog(game) {
+    const events=[];
+    let source,off,entry;
+    function receive(e) {
+        events.push(e);
+        if (e.applications) entry=e;
+    }
+    return {
+        events,
+        current(){
+            if (source!==game.direction) {
+                off?.();
+                source=game.direction;
+                entry=undefined;
+                source?.events().forEach(receive);
+                off=source?.subscribe(receive);
+            }
+            return entry;
+        },
+        close(){ off?.(); }
+    };
+}
+
+const vec = p=>[p.x,p.y,p.z];
+export function drawContext(app,game,log,frame) {
+    const event=log.current(), cap=game.captions(), town=game.town?.state?.();
+    const camera=app.root.findComponents('camera').find(c=>c.enabled && c.entity.enabled);
+    const cardTop=cap.showing && town?.stage?.mounted ? game.town.measureFraming('mara')?.captionTopPx : null;
+    return {frame,ms:game.now(),event:event?.id,line:cap.line??event?.line,speaker:cap.speaker,playing:cap.playing,
+        card:cap.showing?cap.line:null,cardTop:cardTop??null,choice:town?.beaPromptVisible??false,
+        glance:town?.stage?.activeGlance,weight:town?.stage?.glanceWeight,
+        camera:camera && {position:vec(camera.entity.getPosition()),forward:vec(camera.entity.forward),fov:camera.fov}};
+}
+
+// A read-only build-checks v1 adapter. The stage supplies page geometry
+// (drawn boxes, never collider boxes) and the current sheet declarations.
+// Refuse to declare a level checked when that evidence is absent.
+export function installDefaults(game,inspector,stage) {
+    const log=directionLog(game), events=[];
+    let last, previousLine, lastSound=[], serial=0, current, tracking;
+    function record(kind,fields) { events.push({seq:++serial,t:game.now(),kind,...fields}); }
+    const scan=(app)=>{
+        if (!game.ready) return;
+        const entry=log.current(), cap=game.captions();
+        const moment=game.run?.state().current??game.place();
+        if (moment!==last) record('moment',{id:moment});
+        last=moment;
+        if (previousLine!==cap.line) {
+            if (previousLine) record('line-end',{id:previousLine});
+            if (cap.line) record('line-start',{id:cap.line,speaker:cap.speaker,text:cap.words.join(' ')});
+        }
+        previousLine=cap.line;
+        const sound=game.sound().started, tail=lastSound.at(-1);
+        const start=tail?sound.findLastIndex(s=>s.at===tail.at && s.what===tail.what)+1:0;
+        for (const s of sound.slice(start)) record('sound',{id:s.what,bus:s.bus});
+        lastSound=sound;
+        const bodies=cast(app.root);
+        const scene=stage.draw(app,entry,bodies);
+        const lens=app.root.findComponents('camera').find(c=>c.enabled && c.entity.enabled)?.entity;
+        current={t:game.now(),moment,resume_moment:game.save.read().run?.current??moment,
+            w:innerWidth,h:innerHeight,camera:lens && {pos:vec(lens.getPosition()),target:vec(lens.getPosition().clone().add(lens.forward))},
+            line:cap.line?{id:cap.line,speaker:cap.speaker,text:cap.words.join(' '),playing:cap.playing}:null,
+            ...scene.frame};
+        tracking=scene.track;
+        for (const event of scene.events??[]) record(event.kind,event);
+    };
+    inspector.listeners.add(scan);
+    window.__checks={version:1,get ready(){return game.ready && !!current;},errors:()=>game.errors.slice(),
+        declared:()=>({...stage.declared(),moments:game.run.parts().map(p=>p.id)}),
+        frame:()=>current,track:()=>tracking,state:()=>game.save.read(),events:since=>events.filter(e=>e.seq>since)};
+    return ()=>{inspector.listeners.delete(scan);log.close();};
+}
+
+export function result(spec,run,reading,issues,evidence) {
+    if (!evidence.length) issues.push('Missing observed frames');
+    if (run.errors?.length) issues.push(...run.errors.map(e=>'Game or capture error: '+e));
+    const failures=[...new Set(issues)];
+    return {id:spec.id,version:spec.version,fingerprint:run.fingerprint,status:failures.length?'fail':'pass',
+        result:{reading,limit:spec.limit,source:spec.source,evidence,
+            why:failures.length?failures.join(' / '):'Within the measured limit on this route',
+            runnerEvents:run.events??[],watcher:spec.watcher}};
+}

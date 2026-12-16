@@ -1,0 +1,308 @@
+{
+  "version": 1,
+  "defaults": "0.4.0",
+  "checks": [
+    {
+      "id": "library-copies",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "Every copied file's size and sha256 against the game's library.lock.json, then the lock against the library record it was made from.",
+      "limit": "Both commands exit 0.",
+      "source": "The approved plan, part 1: 'library check: a game's copies haven't changed'.",
+      "watcher": "A game's copy of a library file changed, or its library.lock.json was edited, without anyone knowing."
+    },
+    {
+      "id": "camera-hides-action",
+      "file": "adapter.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "In every settled picture (the camera held still: under 0.03 units between reads 100 ms apart for 700 ms, build-checks step 7) and every spoken line's picture (450 ms in, once the camera holds still), each point of each thing the game marks as must-see, and of whoever is talking, as the game's hook reports it: in the picture or not, and whether anything drawn is in front of it.",
+      "limit": "Every point of every must-see thing, and of whoever is talking, is in the picture with nothing drawn in front of it, in every settled picture and every line's picture, and the camera holds still within 9 s at every ask.",
+      "source": "The approved plan's stage director: 'so you always see who's talking and what they're doing'; the user: 'the character is still blocking every aspect of the playable game so far' (2026-11-26). What must be seen is the game's own list, from its design, never the check's.",
+      "watcher": "The camera hid the action."
+    },
+    {
+      "id": "scripted-walk-misses",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "Whole plays of the frozen build by play.mjs with real clicks and keys only, from the title screen in a fresh browser profile, with nothing added to the address and at the game's own speed: the moments and choice options reached, against the lists the build itself declares; every tap made where the thing is drawn, once it holds still; and one child's play with a wrong answer, a decoy, an empty tap, a quiet spell, at every ask a right tap near the thing's edge (toward the middle of a side) or, every third time, a double tap, and walking off the wrong way first.",
+      "limit": "Every moment and every option the build declares is reached and every play reaches the end; every right thing takes a tap where it is drawn, near its edge too; after every wrong move a way on opens again within 5 s; reaching a place by any way counts; nothing is stuck, trapped or without anything to do for 20 s; no page, console or game errors and no missing files.",
+      "source": "The user, 2026-11-30: 'it needs to test it like a child would and make wrong moves or walk somewhere it shouldn't' and 'if you don't perfectly click on them then it wont progress the game'; the approved plan's playtester: 'Plays each build in a browser from the title screen through every route'. The 5 s and 20 s are measuring tolerances (lib.mjs), not the user's.",
+      "watcher": "Scripted test walks missed what a real player hits."
+    },
+    {
+      "id": "where-to-go-next",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "A blind judge sees the first settled picture of each ask, with a lettered grid and the line just heard, and says where they would go or tap next and whether they are sure; look_pack.mjs grades the answers against where the game's next right thing is (from the hook), a key the judge never sees.",
+      "limit": "Every answer is where the game expects the player to go or tap next, and the judge is sure (a right square reached by guessing fails).",
+      "source": "The approved plan, item 9: 'it wasn't clear where to go next'; the user: 'so you can see where you're going' (2026-11-30).",
+      "watcher": "You are playing this game and this is what you see. You heard the line(s) given with the picture. Where would you go or tap next?",
+      "look": {
+        "question": "You are playing this game and this is what you see. You heard the line(s) given with the picture. Where would you go or tap next?",
+        "fail_if": "For any picture, the judge points somewhere other than where the game expects the player to go or tap next, says they can't tell, or is only guessing.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only where-to-go-next"
+      }
+    },
+    {
+      "id": "first-load-slow",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "Cold first visits by first_load.mjs (a new browser and profile each, Chromium's shader cache off and macOS's Metal shader cache emptied before each unless the config says \"load_empty_metal_cache\": false, the build served on 127.0.0.1, Chrome's own throttling) at each network in checks/config.json \"load_networks\", three each: time to the first picture, to ready, the longest stretch the picture didn't visibly change, the longest with nothing painted, main-thread time in long tasks, and bytes and files before ready.",
+      "limit": "Record time and bytes to interaction and first play on both networks. No wait or byte limit.",
+      "source": "docs/performance.md, owner on 27 Oct 2026",
+      "watcher": "The first load was slow."
+    },
+    {
+      "id": "walks-through-things",
+      "file": "motion/reader.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "Every 100 ms of every play: each body the hook gives (an upright cylinder: feet, radius, height) against each solid as it is drawn, never its collider (circles and turned boxes with heights), against the other bodies and against the drawn ground under it; and the camera's position against every body and solid.",
+      "limit": "No body goes more than 10% of its radius into anything drawn or into another body, no feet are more than 5% of the body's height under or over the drawn ground, and the camera is never inside a body or a solid.",
+      "source": "The approved plan's stage director: 'nobody walks through things'; the user: 'if she walked at the staircase, she gets stuck' and 'The little people part way in the floor or objects' (2026-11-30). The 10% and 5% are measuring tolerances (lib.mjs), not the user's.",
+      "watcher": "Characters walked through things."
+    },
+    {
+      "id": "choice-follow-up-skipped",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "Over every play: each follow-up the game declares (declared().follow_ups, or a file at checks/config.json \"follow_ups\": after a choice, a moment or an event, then a moment, a line or an event, optionally within a time and with who must be seen) against what happened; and every body on screen followed from sample to sample, 100 ms apart with no cut, for vanishing.",
+      "limit": "Whatever the design says follows a choice or a moment happens on every play where its cause happened, with who must be seen seen; a game with choices declares what follows them; nobody vanishes while on screen.",
+      "source": "The approved plan, item 9: 'what should follow a choice got skipped'; the continuity checker's job: 'lines, narration and world must agree with what happened'.",
+      "watcher": "What should follow a choice got skipped."
+    },
+    {
+      "id": "captions-cover",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "In every settled and line picture, each caption, card, title and button box the hook reports against the must-see points and the speaker's points; and every 100 ms, which line's caption is up across each camera cut.",
+      "limit": "No caption, card, title or button covers a must-see point or whoever is talking, and no caption of a line that has ended is still up 0.25 s after a camera cut.",
+      "source": "The approved plan, item 9: 'captions covered what mattered'; its stage director: 'captions never cover what matters'. The 0.25 s is a measuring tolerance (one or two samples), not the user's.",
+      "watcher": "Captions covered what mattered."
+    },
+    {
+      "id": "wrong-idea-look",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "A blind judge names each thing marked on the pictures (what it is, what it looks made of, whether they could tap it); look_pack.mjs grades the words against the approved look's words for each thing (checks/config.json \"look_words\": what it should read as, what it must not, whether it can be tapped), a key the judge never sees.",
+      "limit": "Every marked thing is named as one of the things it should read as and none it must not, and looks tappable exactly when it is.",
+      "source": "The approved plan's lighting and materials: 'Light and surfaces that show what matters and what you can tap'; the user: 'The \"Socks\" look like some type of weird oven mitt' and 'the fog looks like some smiley ghost' (2026-11-30). The words come from the look the user approves, per game.",
+      "watcher": "For each numbered mark in the picture: what is it, and what does it look like it is made of? Could you tap it or use it?",
+      "look": {
+        "question": "For each numbered mark in the picture: what is it, and what does it look like it is made of? Could you tap it or use it?",
+        "fail_if": "Any marked thing is named as something it must not look like (a word the approved look rules out), or as none of the things it should look like, or it looks tappable when it isn't (or the other way round).",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only wrong-idea-look"
+      }
+    },
+    {
+      "id": "nobody-listened",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "Every sound file the build ships, by its sha256, against checks/listens.json (listen.mjs record: who listened, their own words, the listening file or film they heard); one listen to this frozen build's mix; and whether any sound started in the plays after the first tap.",
+      "limit": "A person has heard every sound file as it ships and said it passes, a person has heard this frozen build with the sound on and said it passes, and sound starts after the first tap. Speech-to-text, loudness numbers and AI listeners never count as a listen.",
+      "source": "The approved plan, item 9: 'sound was measured but nobody listened'; its audio role: 'listening with the sound on'; AITMPL's 'Checks for sound on the first tap', borrowed in the plan's links table. Who may listen (the user, or staff they name) is the user's call.",
+      "watcher": "Sound was measured but nobody listened."
+    },
+    {
+      "id": "save-resume",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "In the first play, the game is quit (page and browser closed, the same profile kept) at the first two asks (the second after a move) and at the first ask after each of the first two choices, opened again, and the title's first button pressed when it reopened on the title: the moment and the hook's state() (what a save must keep) before and after, and whether the first move afterwards works; a reopen that fails, or after which no move can be made (unless the game reached its end first), is a finding.",
+      "limit": "Every time, the game carries on at the moment it promised (frame().resume_moment, else the same moment) with the same state, never promising to start over, and the first move after reopening works.",
+      "source": "The approved plan, item 9: 'reopening a save didn't pick up where it left off'; its playtester: 'quits and reopens to check it resumes'.",
+      "watcher": "Reopening a save didn't pick up where it left off."
+    },
+    {
+      "id": "camera-hides-action-look",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "A person or a fresh AI looks at every line picture and every ask picture of the plays (look_pack.mjs make) and answers for each; a line the hook gives with no speaker is marked as a voice, so it has no one to show.",
+      "limit": "Every picture passes.",
+      "source": "The approved plan's stage director: 'so you always see who's talking and what they're doing'; the user: 'You can't see all the dragons names when needing to pick the name' (2026-11-30).",
+      "watcher": "Look at each picture. Who is talking, if anyone, and what are they doing? What does the caption or the task ask you to look at, and can you see it clearly?",
+      "look": {
+        "question": "Look at each picture. Who is talking, if anyone, and what are they doing? What does the caption or the task ask you to look at, and can you see it clearly?",
+        "fail_if": "In any picture someone is talking and you can't tell who, or they are on screen but tiny, too small or too far away to see what they are doing; or what the caption or task is about is off the picture, too small to make out, or behind something. A line marked as a voice has no one in the game saying it, so there is no one to show.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only camera-hides-action-look"
+      }
+    },
+    {
+      "id": "first-load-looks-stuck",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "A person or a fresh AI watches the first-visit films first_load.mjs keeps at the user's networks (checks/config.json \"load_networks\", so it waits until the plan sets them, as first-load-slow does) (frames every 0.5 or 1 s with their times, and a contact sheet for each network) and answers once for each network's visit.",
+      "limit": "Every picture passes.",
+      "source": "The user, 2026-11-30 about 7:21 PM, on b9-04 over the internet: 'But its not seeming to load', then 'N/m now it does'.",
+      "watcher": "These frames show a first visit at each network, one folder each, from opening the link until the game can be played (each frame says its time). Does it ever look like it isn't loading?",
+      "look": {
+        "question": "These frames show a first visit at each network, one folder each, from opening the link until the game can be played (each frame says its time). Does it ever look like it isn't loading?",
+        "fail_if": "The screen is blank, or stands still with nothing showing that it is still loading, for long enough that you'd wonder whether it is broken.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/first_load.mjs ensure {game} && node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only first-load-looks-stuck"
+      }
+    },
+    {
+      "id": "walks-through-things-look",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "A person or a fresh AI looks closely at every line picture and every ask picture of the plays and answers for each.",
+      "limit": "Every picture passes.",
+      "source": "The user, 2026-11-30: 'There are parts where the back of her head and neck are glitching, and it's see-through' and 'The little people part way in the floor or objects'.",
+      "watcher": "Look closely at each picture. Is anyone or anything partly inside the floor, a wall, a step or another thing, or see-through where it should be solid?",
+      "look": {
+        "question": "Look closely at each picture. Is anyone or anything partly inside the floor, a wall, a step or another thing, or see-through where it should be solid?",
+        "fail_if": "Any body, body part, piece of clothing or object goes into or through another thing, sinks into the floor or floats above it, or shows a gap or see-through patch where it should be solid.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only walks-through-things-look"
+      }
+    },
+    {
+      "id": "choice-follow-up-look",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "A person or a fresh AI looks at every line picture after the player's first choice, with the line's words and what the player chose, and answers for each.",
+      "limit": "Every picture passes.",
+      "source": "The user, 2026-11-30: 'when it says it grew up overnight there isn't even a dragon there, when Tib say he sneezed on him that never happened' and 'When you look out the window and they said all the lights are out, all of the lights are on.'",
+      "watcher": "Each picture comes after the player chose something, with the line being said. Does what you see match what the line says and what the player chose?",
+      "look": {
+        "question": "Each picture comes after the player chose something, with the line being said. Does what you see match what the line says and what the player chose?",
+        "fail_if": "A line talks about something you can't see or that didn't happen, or the picture shows something different from what the line says (for example, the line says the lights are out and they are on).",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only choice-follow-up-look"
+      }
+    },
+    {
+      "id": "captions-cover-look",
+      "file": "default_checks.mjs",
+      "runner": "default_checks.mjs",
+      "version": "0.4.0",
+      "reads": "A person or a fresh AI looks at every picture with a caption, card, title or button up and answers for each.",
+      "limit": "Every picture passes.",
+      "source": "The approved plan's stage director: 'captions never cover what matters'; its accessibility and child safety role: 'Tap sizes, captions, text read aloud'.",
+      "watcher": "Look at each picture. Is anything you need to see under or behind a caption, card, title or button?",
+      "look": {
+        "question": "Look at each picture. Is anything you need to see under or behind a caption, card, title or button?",
+        "fail_if": "A caption, card, title or button sits over a face, a hand, something being counted or tapped, or what the line is talking about.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only captions-cover-look"
+      }
+    },
+    {
+      "id": "live-1",
+      "live": 1,
+      "file": "live/named.mjs",
+      "version": "1.0.0",
+      "reads": "Camera at draw, named mesh pixels and depth before and during the line",
+      "limit": "Named pixels with depth before and on every draw of the line. No missing or covered target or pointing hand.",
+      "source": "PLAN-APPROVED.md B4 row 1, 01/standards.md CAM-4",
+      "watcher": "Point to the named thing before speech, even through glass or mist."
+    },
+    {
+      "id": "live-2",
+      "live": 2,
+      "file": "live/speaker.mjs",
+      "version": "1.0.0",
+      "reads": "Speaker and listener faces, positions, facing, separation and sight",
+      "limit": "Both faces at the start, listener turned to the speaker, clear sight and within earshot. A distant call needs a visible source, a reason and a reply.",
+      "source": "PLAN-APPROVED.md B4 row 2, 01/standards.md STG-1",
+      "watcher": "Identify who spoke to whom and from where."
+    },
+    {
+      "id": "live-3",
+      "live": 3,
+      "file": "live/sound.mjs",
+      "version": "1.0.0",
+      "reads": "Cue requests, actual starts, bus and master samples and stereo placement",
+      "limit": "Every promise has the right audible start within one draw and 16.67 ms. No masking. Louder side follows the source and level rises on approach.",
+      "source": "PLAN-APPROVED.md B4 row 3, 01/standards.md SND-1…4",
+      "watcher": "Identify and follow the sound with labels hidden. Repeat the words and count rings."
+    },
+    {
+      "id": "live-4",
+      "live": 4,
+      "file": "live/bodies.mjs",
+      "version": "1.0.0",
+      "reads": "Every live rig, joint pose, soles, springs, tail, eyes and rotors",
+      "limit": "No stand-ins, hover, slide, frozen joints or repeating float. Both rotors powered in flight. Tassel eyes, lids and tail cannot all stay still for 500 ms.",
+      "source": "PLAN-APPROVED.md B4 row 4, 01/standards.md ANI-1…5, B4 Motion",
+      "watcher": "Confirm preparation, weight, effort, contacts and settling."
+    },
+    {
+      "id": "live-5",
+      "live": 5,
+      "file": "live/contact.mjs",
+      "version": "1.0.0",
+      "reads": "Ground, soles, hubs, paths, grips and seams",
+      "limit": "Loaded boot drift <0.01 mm, wheel slip ≤0.0001 mm/tick. No floating, sinking, pops or passing through solids. Grip gap ≤3 mm and penetration ≤1 mm. Seam ≤1 mm, other penetration ≤2 mm.",
+      "source": "PLAN-APPROVED.md B4 row 5, 01/standards.md MOV-4, WLD-3, ANI-1/6/7, docs/performance.md Characters and World",
+      "watcher": "Follow feet, wheels, hands and travel through the move."
+    },
+    {
+      "id": "live-6",
+      "live": 6,
+      "file": "live/turns.mjs",
+      "version": "1.0.0",
+      "reads": "Voice end, next start, gaze, reactions, caption position and choices",
+      "limit": "No voice overlap, buried cue, shifting caption, shared card or shared choice frame. Cut sound and card on the same draw. No prescribed gap.",
+      "source": "PLAN-APPROVED.md B4 row 6, 01/standards.md STG-1…4",
+      "watcher": "Listen for warmth, turn taking and enough time to look."
+    },
+    {
+      "id": "live-7",
+      "live": 7,
+      "file": "live/progress.mjs",
+      "version": "1.0.0",
+      "reads": "Shown count, slate, seated bodies, successful moves and persisted seats",
+      "limit": "Exact on-screen, board, perch and saved agreement for this step. Count each visible arrival once.",
+      "source": "PLAN-APPROVED.md B4 row 7, 01/standards.md FBK-2, TIE-2, src/parts/roost/lesson.ts",
+      "watcher": "Say what remains and follow each arrival."
+    },
+    {
+      "id": "live-8",
+      "live": 8,
+      "file": "live/action.mjs",
+      "version": "1.0.0",
+      "reads": "Binding, contact, effect, response draw and game time",
+      "limit": "Every committed input gets sound, a visible change and a reaction in ≤1 draw and ≤16.67 ms. No duplicate effect or credit for failed attempts.",
+      "source": "PLAN-APPROVED.md B4 row 8, 01/standards.md MOV-1, FBK-1…3, TIE-1, docs/performance.md Feel",
+      "watcher": "Try early, held, repeated and wrong moves."
+    },
+    {
+      "id": "live-9",
+      "live": 9,
+      "file": "live/camera.mjs",
+      "version": "1.0.0",
+      "reads": "Player mask and depth, help, controls, return and heading",
+      "limit": "Never fully hidden. ≥30% of the player visible on ≥99.5% of draws. Help skippable, ≤8 s including return. Start returning on movement, 2 s after an iPad drag. Measure settling to 5° without a time bar.",
+      "source": "PLAN-APPROVED.md B4 row 9, 01/standards.md CAM-1…3, docs/performance.md Feel, docs/slice/contract.yaml",
+      "watcher": "Run, turn, climb and reverse. Check the hand back."
+    },
+    {
+      "id": "live-10",
+      "live": 10,
+      "file": "live/memory.mjs",
+      "version": "1.0.0",
+      "reads": "Frame intervals, load, checkpoint, stored progress and reload",
+      "limit": "60 fps, ≥95% under 17 ms, ≥99% under 20 ms. Warm Chrome and Safari after 30 minutes with tabs. Record loads without a time bar. No lost or duplicated actions or rewards.",
+      "source": "PLAN-APPROVED.md B4 row 10, 01/standards.md TIE-2/3, docs/performance.md Frame rate, Stability and 27 Oct change",
+      "watcher": "Start, quit and resume after acting."
+    }
+  ]
+}

@@ -1,0 +1,790 @@
+{
+  "format": "nerdy-game-default-checks/1",
+  "game": "WildSky",
+  "list": {
+    "from": "/Users/tony.guillaro/.claude/skills/new-game/default-checks.json",
+    "version": "0.4.0",
+    "sha256": "ce9ef8a0053773da9cf662f8fe7d08651f2108a786542f51dce9ca7329f1a458",
+    "copied_at": "2026-12-16T19:30:17.592Z"
+  },
+  "note": "This game's copy of the studio's default checks (the new-game skill). The plan (docs/plan.md) sets applies (true or false, with the direction's reason, which docs/plan.md holds word for word) and any bar the user approved for this game. No role changes a bar or turns a check off on its own.",
+  "config_keys": {
+    "build": "the frozen build's site folder (index.html inside), set by the engineer when a build is frozen",
+    "playwright": "a folder whose node_modules has Playwright, when the game itself doesn't have it",
+    "load_ready_seconds": "the user's number: every cold first visit must be ready within it (first-load-slow waits until it is set)",
+    "load_networks": "the user's networks for that number, each { \"name\", \"down_mbps\" (null for no limit), \"latency_ms\" }",
+    "load_ready_expr": "optional: a page expression that is true when the game can be played (default: window.__checks && window.__checks.ready === true)",
+    "load_empty_metal_cache": "optional: false keeps macOS's Metal shader cache between timed visits. By default first_load.mjs empties it before every visit, because a warm cache makes a 3D game load faster than a player's first visit; it is shared with every other Playwright Chromium, so time a game when no other browser job runs",
+    "look_words": "a file listing what each marked thing should read as, must not read as, and whether it can be tapped, from the approved look (wrong-idea-look waits until it is set)",
+    "follow_ups": "optional: a file of follow-ups and allowed_vanish entries, when the game's hook doesn't declare them",
+    "check_tolerances": "optional: measuring tolerances to change for this game (build-checks scripts/defaults/lib.mjs TOLERANCES), each with its reason in the plan"
+  },
+  "checks": [
+    {
+      "id": "library-copies",
+      "problem": "A game's copy of a library file changed, or its library.lock.json was edited, without anyone knowing.",
+      "from": "Studio setup plan, part 1 ('library check: a game's copies haven't changed'); the studio-library skill, part 4.",
+      "applies_when": "The game has copied something from the library (it has a library.lock.json).",
+      "owner": "engineer",
+      "stage": "every gate",
+      "kind": "script",
+      "status": "ready",
+      "measure": "Every copied file's size and sha256 against the game's library.lock.json, then the lock against the library record it was made from.",
+      "bar": "Both commands exit 0.",
+      "needs": [
+        "library.lock.json"
+      ],
+      "when_missing": "pass",
+      "pass_unless": [
+        "library"
+      ],
+      "run": [
+        "{library} check {game}",
+        "node {skills}/studio-library/scripts/lock_audit.mjs {game} --root {library_root}"
+      ],
+      "look": null,
+      "planted": "Change one byte of a copied file (same size): library check exits 1 and names the file CHANGED. Delete library.lock.json and change a byte of a copy: the runner fails on pass_unless (library/ holds copies the lock no longer describes). Set applies false: the runner still runs it, and check_game fails the game's list. The new-game self-test plants all three in the gate runner's copy.",
+      "today": [
+        {
+          "skill": "studio-library",
+          "use": "Part 4, prove the copies: library check and lock_audit.mjs, and what to do when either fails.",
+          "scripts": [
+            "scripts/lock_audit.mjs"
+          ]
+        }
+      ],
+      "bar_from": "The approved plan, part 1: 'library check: a game's copies haven't changed'.",
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "camera-hides-action",
+      "problem": "The camera hid the action.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'the camera hid the action'.",
+      "applies_when": "The game has a camera that moves, follows someone or frames scenes.",
+      "owner": [
+        "stage-director",
+        "playtester"
+      ],
+      "stage": "each frozen build",
+      "kind": "script",
+      "status": "ready",
+      "measure": "In every settled picture (the camera held still: under 0.03 units between reads 100 ms apart for 700 ms, build-checks step 7) and every spoken line's picture (450 ms in, once the camera holds still), each point of each thing the game marks as must-see, and of whoever is talking, as the game's hook reports it: in the picture or not, and whether anything drawn is in front of it.",
+      "bar": "Every point of every must-see thing, and of whoever is talking, is in the picture with nothing drawn in front of it, in every settled picture and every line's picture, and the camera holds still within 9 s at every ask.",
+      "bar_from": "The approved plan's stage director: 'so you always see who's talking and what they're doing'; the user: 'the character is still blocking every aspect of the playable game so far' (2026-11-26). What must be seen is the game's own list, from its design, never the check's.",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [
+        "node {skills}/build-checks/scripts/defaults/play.mjs ensure {game} --quiet",
+        "node {skills}/build-checks/scripts/defaults/judge.mjs camera {game}"
+      ],
+      "look": null,
+      "planted": "The player stands over the squares to be counted (the test page's plant body-covers: \"counter-2: 3 of 5 points behind something drawn\"), as Build 3's shoulder hid 6 or 7 of the ferry's 10 seats; and a speaker talks from off the picture (plant speaker-off), as 40 of b9-01's 104 lines did. Both FAIL; the clean test page PASSES (build-checks scripts/defaults/selftest.mjs).",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "The default checks' recorder and judges (scripts/defaults, references/default-checks.md): the game gives the hook window.__checks; play.mjs plays the frozen build with real input; judge.mjs judges the play log.",
+          "scripts": [
+            "scripts/defaults/play.mjs",
+            "scripts/defaults/judge.mjs"
+          ]
+        },
+        {
+          "skill": "work-spots",
+          "use": "Settled pictures of each task: everything the player must see in view and uncovered; the layout checker.",
+          "scripts": [
+            "scripts/check_frame_layout.py"
+          ]
+        },
+        {
+          "skill": "scene-staging",
+          "use": "Is someone on screen, and where to go to be out of view; nobody vanishes on screen.",
+          "scripts": [
+            "scripts/offstage.mjs"
+          ]
+        },
+        {
+          "skill": "movement-and-camera",
+          "use": "Turns and jolts per frame from a camera log; views solved from points.",
+          "scripts": [
+            "scripts/camera-motion.mjs"
+          ]
+        },
+        {
+          "skill": "build-checks",
+          "use": "Step 7: wait for the camera to settle before a picture that judges framing."
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "scripted-walk-misses",
+      "problem": "Scripted test walks missed what a real player hits.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'scripted test walks missed what a real player hits'.",
+      "applies_when": "The game has a build someone can play.",
+      "owner": "playtester",
+      "stage": "each frozen build",
+      "kind": "script",
+      "status": "ready",
+      "measure": "Whole plays of the frozen build by play.mjs with real clicks and keys only, from the title screen in a fresh browser profile, with nothing added to the address and at the game's own speed: the moments and choice options reached, against the lists the build itself declares; every tap made where the thing is drawn, once it holds still; and one child's play with a wrong answer, a decoy, an empty tap, a quiet spell, at every ask a right tap near the thing's edge (toward the middle of a side) or, every third time, a double tap, and walking off the wrong way first.",
+      "bar": "Every moment and every option the build declares is reached and every play reaches the end; every right thing takes a tap where it is drawn, near its edge too; after every wrong move a way on opens again within 5 s; reaching a place by any way counts; nothing is stuck, trapped or without anything to do for 20 s; no page, console or game errors and no missing files.",
+      "bar_from": "The user, 2026-11-30: 'it needs to test it like a child would and make wrong moves or walk somewhere it shouldn't' and 'if you don't perfectly click on them then it wont progress the game'; the approved plan's playtester: 'Plays each build in a browser from the title screen through every route'. The 5 s and 20 s are measuring tolerances (lib.mjs), not the user's.",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [
+        "node {skills}/build-checks/scripts/defaults/play.mjs ensure {game} --quiet",
+        "node {skills}/build-checks/scripts/defaults/judge.mjs coverage {game}"
+      ],
+      "look": null,
+      "planted": "A box that takes a click only in a small circle off its middle, as b9-04's boxes did (plant small-hit: \"dead-tap: tapped counter-3 in the middle where it is drawn\"); a moment the build declares that nothing plays, as b9-03's two fog cutscenes (moment-unreachable); a wrong answer that leaves no way on (no-way-back); a place that counts only when its ring is clicked, as the user found with the box (ring-only); a spot that traps the player, as the staircase did (trap). Each FAILS; the clean test page PASSES.",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "The default checks' recorder and judges (scripts/defaults, references/default-checks.md): the game gives the hook window.__checks; play.mjs plays the frozen build with real input; judge.mjs judges the play log.",
+          "scripts": [
+            "scripts/defaults/play.mjs",
+            "scripts/defaults/judge.mjs"
+          ]
+        },
+        {
+          "skill": "build-checks",
+          "use": "Step 7: the by-hand walk with real clicks and keys that taps only what holds still; serve the frozen build with no port.",
+          "scripts": [
+            "scripts/pw.mjs",
+            "scripts/serve_dir.mjs"
+          ]
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "where-to-go-next",
+      "problem": "It wasn't clear where to go next.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'it wasn't clear where to go next'.",
+      "applies_when": "The player moves between places, screens or steps.",
+      "owner": [
+        "game-designer",
+        "playtester"
+      ],
+      "stage": "each frozen build",
+      "kind": "look",
+      "status": "ready",
+      "measure": "A blind judge sees the first settled picture of each ask, with a lettered grid and the line just heard, and says where they would go or tap next and whether they are sure; look_pack.mjs grades the answers against where the game's next right thing is (from the hook), a key the judge never sees.",
+      "bar": "Every answer is where the game expects the player to go or tap next, and the judge is sure (a right square reached by guessing fails).",
+      "bar_from": "The approved plan, item 9: 'it wasn't clear where to go next'; the user: 'so you can see where you're going' (2026-11-30).",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [],
+      "look": {
+        "question": "You are playing this game and this is what you see. You heard the line(s) given with the picture. Where would you go or tap next?",
+        "fail_if": "For any picture, the judge points somewhere other than where the game expects the player to go or tap next, says they can't tell, or is only guessing.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only where-to-go-next"
+      },
+      "planted": "The test page's plant place-hidden zooms the walk camera so the ring is off the picture with nothing pointing to it, as b9-02's walk place sat at x 2,249 of a 1,920-wide screen. Every scripted check passes that build (build-checks selftest.mjs); only a look catches it. Blind judges (Fable 5.2, each seeing only the packet, 2026-12-02): the first answered \"off the picture: right\" and said \"This is a guess from the path; nothing here points to the ring\", and the grader passed it, so the answer form now asks whether the judge is sure. The next gave the same side with sure \"no\" (\"No yellow ring anywhere in this picture ... that is a guess\"): FAIL, \"off: right, guessing\". On the clean test page two judges named the right squares and were sure: PASS.",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "Look packets and grading: look_pack.mjs make, a person or a fresh AI answers, look_pack.mjs grade, then --report with the graded file as evidence.",
+          "scripts": [
+            "scripts/defaults/look_pack.mjs"
+          ]
+        },
+        {
+          "skill": "build-checks",
+          "use": "The look job and its findings (references/check-and-look-jobs.md)."
+        },
+        {
+          "skill": "scene-staging",
+          "use": "One glow on the thing to tap."
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "first-load-slow",
+      "problem": "The first load was slow.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'the first load was slow'.",
+      "applies_when": "Always: every game loads before it can be played.",
+      "owner": "engineer",
+      "stage": "each frozen build",
+      "kind": "script",
+      "status": "ready",
+      "measure": "Cold first visits by first_load.mjs (a new browser and profile each, Chromium's shader cache off and macOS's Metal shader cache emptied before each unless the config says \"load_empty_metal_cache\": false, the build served on 127.0.0.1, Chrome's own throttling) at each network in checks/config.json \"load_networks\", three each: time to the first picture, to ready, the longest stretch the picture didn't visibly change, the longest with nothing painted, main-thread time in long tasks, and bytes and files before ready.",
+      "bar": "Every cold visit at every network is ready within checks/config.json \"load_ready_seconds\". The number and the networks are the user's: the check waits until the plan sets them.",
+      "bar_from": "The approved plan's engineer: 'load time'. The user gave Riverheart no load number and dropped Aetherwild's ('drop the 20 MB limit and the 20- and 30-second wait limits too. Keep measuring the wait', 2026-10-27), so each game's plan asks, with a recommendation.",
+      "needs": [
+        "config.build",
+        "config.load_networks"
+      ],
+      "when_missing": "wait",
+      "run": [
+        "node {skills}/build-checks/scripts/defaults/first_load.mjs ensure {game}"
+      ],
+      "look": null,
+      "planted": "The test page's plant slow-load fetches 3 MB and keeps the main thread busy 4 s: ready after 4.2 s with no limit and 5.3 s at 25 Mbit/s and 40 ms a request, against a 2 s test bar: FAIL. The clean page is ready in 0.2 to 0.4 s: PASS. On Riverheart, read only (2026-12-02, three cold visits each, Metal cache emptied before each, the Mac busy with other jobs): b9-09 was ready after 26.9 to 28.3 s with no limit and 37.4 to 38.4 s at that office speed; b9-10 after 26.8 to 28.0 s and 37.3 to 39.2 s. Join 5 timed its Start screen at 24.1 to 24.8 s and 39.5 to 39.7 s, while the build's own probe passed on frames alone.",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "First visits timed cold, with a film for the look check.",
+          "scripts": [
+            "scripts/defaults/first_load.mjs"
+          ]
+        },
+        {
+          "skill": "playcanvas-web",
+          "use": "First-visit speed with an empty cache, and estimates for an older device.",
+          "scripts": [
+            "scripts/first-visit.mjs"
+          ]
+        },
+        {
+          "skill": "build-checks",
+          "use": "First-visit speed as part of each build's check."
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": "Record time and bytes to interaction and first play on both networks. No wait or byte limit.",
+      "bar_source": "docs/performance.md, owner on 27 Oct 2026"
+    },
+    {
+      "id": "walks-through-things",
+      "problem": "Characters walked through things.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'characters walked through things'.",
+      "applies_when": "Characters or the player move through a place with solid things in it.",
+      "owner": [
+        "stage-director",
+        "playtester"
+      ],
+      "stage": "each frozen build",
+      "kind": "script",
+      "status": "ready",
+      "measure": "Every 100 ms of every play: each body the hook gives (an upright cylinder: feet, radius, height) against each solid as it is drawn, never its collider (circles and turned boxes with heights), against the other bodies and against the drawn ground under it; and the camera's position against every body and solid.",
+      "bar": "No body goes more than 10% of its radius into anything drawn or into another body, no feet are more than 5% of the body's height under or over the drawn ground, and the camera is never inside a body or a solid.",
+      "bar_from": "The approved plan's stage director: 'nobody walks through things'; the user: 'if she walked at the staircase, she gets stuck' and 'The little people part way in the floor or objects' (2026-11-30). The 10% and 5% are measuring tolerances (lib.mjs), not the user's.",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [
+        "node {skills}/build-checks/scripts/defaults/play.mjs ensure {game} --quiet",
+        "node {skills}/build-checks/scripts/defaults/judge.mjs contacts {game}"
+      ],
+      "look": null,
+      "planted": "A rock drawn out to 1.5 that blocks only to 0.9, as Build 4's boulder blocked 0.92 of a radius drawn to 1.3 (plant walk-through: \"player goes 0.38 into rock (76% of its radius 0.5)\"); feet sunk 35% of the height (plant sink), as Tib hip-deep in the slab. Both FAIL; the clean test page PASSES.",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "The default checks' recorder and judges (scripts/defaults, references/default-checks.md): the game gives the hook window.__checks; play.mjs plays the frozen build with real input; judge.mjs judges the play log.",
+          "scripts": [
+            "scripts/defaults/play.mjs",
+            "scripts/defaults/judge.mjs"
+          ]
+        },
+        {
+          "skill": "world-building",
+          "use": "Walkable ground that matches what is drawn; keep-outs round solid things.",
+          "scripts": [
+            "scripts/world_checks.mjs"
+          ]
+        },
+        {
+          "skill": "movement-and-camera",
+          "use": "Path finding and the walker's wall slides.",
+          "scripts": [
+            "scripts/walk-grid.mjs",
+            "scripts/walker.mjs"
+          ]
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "choice-follow-up-skipped",
+      "problem": "What should follow a choice got skipped.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'what should follow a choice got skipped'.",
+      "applies_when": "The player makes choices, or what is said depends on what the player did.",
+      "owner": [
+        "continuity-checker",
+        "game-designer"
+      ],
+      "stage": "each frozen build",
+      "kind": "script",
+      "status": "ready",
+      "measure": "Over every play: each follow-up the game declares (declared().follow_ups, or a file at checks/config.json \"follow_ups\": after a choice, a moment or an event, then a moment, a line or an event, optionally within a time and with who must be seen) against what happened; and every body on screen followed from sample to sample, 100 ms apart with no cut, for vanishing.",
+      "bar": "Whatever the design says follows a choice or a moment happens on every play where its cause happened, with who must be seen seen; a game with choices declares what follows them; nobody vanishes while on screen.",
+      "bar_from": "The approved plan, item 9: 'what should follow a choice got skipped'; the continuity checker's job: 'lines, narration and world must agree with what happened'.",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [
+        "node {skills}/build-checks/scripts/defaults/play.mjs ensure {game} --quiet",
+        "node {skills}/build-checks/scripts/defaults/judge.mjs follow-ups {game}"
+      ],
+      "look": null,
+      "planted": "Choosing B skips the scene that follows it (plant skip-follow-up: \"after choice choice-1, option b, moment after-b should follow and never did\"); two riders vanish mid-screen instead of walking off, as Build 4's ten riders vanished mid-river (plant vanish). Both FAIL; the clean test page PASSES.",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "The default checks' recorder and judges (scripts/defaults, references/default-checks.md): the game gives the hook window.__checks; play.mjs plays the frozen build with real input; judge.mjs judges the play log.",
+          "scripts": [
+            "scripts/defaults/play.mjs",
+            "scripts/defaults/judge.mjs"
+          ]
+        },
+        {
+          "skill": "story-continuity",
+          "use": "Walk every path through the story or lessons and check every line against what the player did on that path. Before the build: the continuity checker walks the story itself.",
+          "scripts": [
+            "scripts/continuity.mjs",
+            "scripts/ink-walk.mjs",
+            "scripts/lesson-walk.mjs"
+          ]
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "captions-cover",
+      "problem": "Captions covered what mattered.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'captions covered what mattered'.",
+      "applies_when": "The game shows captions or other text over the picture.",
+      "owner": [
+        "stage-director",
+        "accessibility-and-child-safety"
+      ],
+      "stage": "each frozen build",
+      "kind": "script",
+      "status": "ready",
+      "measure": "In every settled and line picture, each caption, card, title and button box the hook reports against the must-see points and the speaker's points; and every 100 ms, which line's caption is up across each camera cut.",
+      "bar": "No caption, card, title or button covers a must-see point or whoever is talking, and no caption of a line that has ended is still up 0.25 s after a camera cut.",
+      "bar_from": "The approved plan, item 9: 'captions covered what mattered'; its stage director: 'captions never cover what matters'. The 0.25 s is a measuring tolerance (one or two samples), not the user's.",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [
+        "node {skills}/build-checks/scripts/defaults/play.mjs ensure {game} --quiet",
+        "node {skills}/build-checks/scripts/defaults/judge.mjs captions {game}"
+      ],
+      "look": null,
+      "planted": "A three-row card over the squares, as b9-01's 250 px First Words card covered the ferry's front row (plant caption-covers); an ended line's caption left up across a cut (plant caption-stays: \"still up 0.9 s after the camera cut ... (the limit is 0.25 s)\"), as Tib's \"Whoa. You're really tall.\" over the first sunset shot. Both FAIL; the clean test page PASSES.",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "The default checks' recorder and judges (scripts/defaults, references/default-checks.md): the game gives the hook window.__checks; play.mjs plays the frozen build with real input; judge.mjs judges the play log.",
+          "scripts": [
+            "scripts/defaults/play.mjs",
+            "scripts/defaults/judge.mjs"
+          ]
+        },
+        {
+          "skill": "work-spots",
+          "use": "The layout checker with the caption's box against what the player must see.",
+          "scripts": [
+            "scripts/check_frame_layout.py"
+          ]
+        },
+        {
+          "skill": "build-checks",
+          "use": "Step 7: the settled walk's layout log says what sits under the caption."
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "wrong-idea-look",
+      "problem": "Colors and surfaces gave the wrong idea.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'colors and surfaces gave the wrong idea'.",
+      "applies_when": "Always: every game shows a picture.",
+      "owner": "lighting-and-materials",
+      "stage": "each frozen build",
+      "kind": "look",
+      "status": "ready",
+      "measure": "A blind judge names each thing marked on the pictures (what it is, what it looks made of, whether they could tap it); look_pack.mjs grades the words against the approved look's words for each thing (checks/config.json \"look_words\": what it should read as, what it must not, whether it can be tapped), a key the judge never sees.",
+      "bar": "Every marked thing is named as one of the things it should read as and none it must not, and looks tappable exactly when it is.",
+      "bar_from": "The approved plan's lighting and materials: 'Light and surfaces that show what matters and what you can tap'; the user: 'The \"Socks\" look like some type of weird oven mitt' and 'the fog looks like some smiley ghost' (2026-11-30). The words come from the look the user approves, per game.",
+      "needs": [
+        "config.build",
+        "config.look_words"
+      ],
+      "when_missing": "wait",
+      "run": [],
+      "look": {
+        "question": "For each numbered mark in the picture: what is it, and what does it look like it is made of? Could you tap it or use it?",
+        "fail_if": "Any marked thing is named as something it must not look like (a word the approved look rules out), or as none of the things it should look like, or it looks tappable when it isn't (or the other way round).",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only wrong-idea-look"
+      },
+      "planted": "Fog drawn as one flat, lit blue sheet with the houses mirrored in it (the test page's plant flat-fog), as Riverheart's fog read 'as a lake, a flood or ice' while it passed its 92% grey bar. Every scripted check passes it (build-checks selftest.mjs). Blind judges (Fable 5.2, 2026-12-02): flat-fog was \"blue water: a flat blue rectangle with thin pale ripple lines, like a pond or a flood\": FAIL (named as water, pond); the clean page's soft white bands were \"a pale, see-through patch of mist or fog\": PASS.",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "Look packets and grading: look_pack.mjs make, a person or a fresh AI answers, look_pack.mjs grade, then --report with the graded file as evidence.",
+          "scripts": [
+            "scripts/defaults/look_pack.mjs"
+          ]
+        },
+        {
+          "skill": "look-and-light",
+          "use": "Targets from the approved look, then the game's own pictures measured: brightest places, contrast, darks, what reads first.",
+          "scripts": [
+            "scripts/hero.mjs",
+            "scripts/contrast.mjs",
+            "scripts/brightest.mjs",
+            "scripts/regions.mjs"
+          ]
+        },
+        {
+          "skill": "build-checks",
+          "use": "The look job that judges a build's pictures against the approved look."
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "nobody-listened",
+      "problem": "Sound was measured but nobody listened.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'sound was measured but nobody listened'.",
+      "applies_when": "The game has voices, sound effects or music.",
+      "owner": [
+        "audio",
+        "playtester"
+      ],
+      "stage": "each frozen build",
+      "kind": "script",
+      "status": "ready",
+      "measure": "Every sound file the build ships, by its sha256, against checks/listens.json (listen.mjs record: who listened, their own words, the listening file or film they heard); one listen to this frozen build's mix; and whether any sound started in the plays after the first tap.",
+      "bar": "A person has heard every sound file as it ships and said it passes, a person has heard this frozen build with the sound on and said it passes, and sound starts after the first tap. Speech-to-text, loudness numbers and AI listeners never count as a listen.",
+      "bar_from": "The approved plan, item 9: 'sound was measured but nobody listened'; its audio role: 'listening with the sound on'; AITMPL's 'Checks for sound on the first tap', borrowed in the plan's links table. Who may listen (the user, or staff they name) is the user's call.",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [
+        "node {skills}/build-checks/scripts/defaults/play.mjs ensure {game} --quiet",
+        "node {skills}/build-checks/scripts/defaults/judge.mjs listens {game}"
+      ],
+      "look": null,
+      "planted": "Only an AI \"listened\" (\"only gemini, which doesn't count\"); one sound re-recorded after its listen (FAIL for that file and for the mix); the audio never starts after the first tap (plant silent). A person's records for every sound and the mix: PASS.",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "Listen records: listen.mjs todo (what still needs ears, and a plan for listen_file.py), listen.mjs record.",
+          "scripts": [
+            "scripts/defaults/listen.mjs"
+          ]
+        },
+        {
+          "skill": "voices-and-sounds",
+          "use": "Blind rounds with known-bad controls, a listening file for the user, a film's loudness.",
+          "scripts": [
+            "scripts/blind_round.py",
+            "scripts/listen_file.py",
+            "scripts/film_loudness.py"
+          ]
+        },
+        {
+          "skill": "voice-caption-sync",
+          "use": "Hear each recording back and compare it with its caption; a short film with sound.",
+          "scripts": [
+            "scripts/check.mjs",
+            "scripts/film-check.mjs"
+          ]
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "save-resume",
+      "problem": "Reopening a save didn't pick up where it left off.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'reopening a save didn't pick up where it left off'.",
+      "applies_when": "The game saves progress, so a player can stop and come back.",
+      "owner": [
+        "playtester",
+        "engineer"
+      ],
+      "stage": "each frozen build",
+      "kind": "script",
+      "status": "ready",
+      "measure": "In the first play, the game is quit (page and browser closed, the same profile kept) at the first two asks (the second after a move) and at the first ask after each of the first two choices, opened again, and the title's first button pressed when it reopened on the title: the moment and the hook's state() (what a save must keep) before and after, and whether the first move afterwards works; a reopen that fails, or after which no move can be made (unless the game reached its end first), is a finding.",
+      "bar": "Every time, the game carries on at the moment it promised (frame().resume_moment, else the same moment) with the same state, never promising to start over, and the first move after reopening works.",
+      "bar_from": "The approved plan, item 9: 'reopening a save didn't pick up where it left off'; its playtester: 'quits and reopens to check it resumes'.",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [
+        "node {skills}/build-checks/scripts/defaults/play.mjs ensure {game} --quiet",
+        "node {skills}/build-checks/scripts/defaults/judge.mjs resume {game}"
+      ],
+      "look": null,
+      "planted": "Continue starts over (plant resume-restart), as b9-03's 'Quit, then Start, starts over'; a pick is lost (resume-lose-world), as Build 5's jump lost her sweater; the first tap after reopening is ignored (resume-frozen), as b9-05's Start left the camera held. Each FAILS; the clean test page PASSES.",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "The default checks' recorder and judges (scripts/defaults, references/default-checks.md): the game gives the hook window.__checks; play.mjs plays the frozen build with real input; judge.mjs judges the play log.",
+          "scripts": [
+            "scripts/defaults/play.mjs",
+            "scripts/defaults/judge.mjs"
+          ]
+        },
+        {
+          "skill": "game-mechanics",
+          "use": "Saves as plain code the engine can't reach, with tests in Node (golden and property tests)."
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "camera-hides-action-look",
+      "problem": "The camera hid the action, in ways points can't measure (a speaker too small to make out, a face turned away).",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'the camera hid the action'; the look half of camera-hides-action.",
+      "applies_when": "The game has a camera that moves, follows someone or frames scenes.",
+      "owner": [
+        "stage-director",
+        "playtester"
+      ],
+      "stage": "each frozen build",
+      "kind": "look",
+      "status": "ready",
+      "measure": "A person or a fresh AI looks at every line picture and every ask picture of the plays (look_pack.mjs make) and answers for each; a line the hook gives with no speaker is marked as a voice, so it has no one to show.",
+      "bar": "Every picture passes.",
+      "bar_from": "The approved plan's stage director: 'so you always see who's talking and what they're doing'; the user: 'You can't see all the dragons names when needing to pick the name' (2026-11-30).",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [],
+      "look": {
+        "question": "Look at each picture. Who is talking, if anyone, and what are they doing? What does the caption or the task ask you to look at, and can you see it clearly?",
+        "fail_if": "In any picture someone is talking and you can't tell who, or they are on screen but tiny, too small or too far away to see what they are doing; or what the caption or task is about is off the picture, too small to make out, or behind something. A line marked as a voice has no one in the game saying it, so there is no one to show.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only camera-hides-action-look"
+      },
+      "planted": "The test page's plant speaker-tiny: while someone drawn talks, the camera pulls back to a wide shot, so the speaker is 26 to 31 px tall in a 1920x1080 picture, still in the picture and seen, as Riverheart b9-01's line pictures had whoever talks \"on screen but tiny for 31\" of 104 lines. Every scripted check passes it (build-checks selftest.mjs). Blind judges (Fable 5.2, each seeing only a copy of its packet, 2026-12-02; build-checks scripts/defaults/look-trials/camera-hides-action-look.json): with list 0.3.0's fail rule both judges failed the clean page's 10 narration lines and the planted judge passed every tiny speaker (\"I could still make both out\"), so the packet now marks a line the hook gives with no speaker as a voice, and the fail rule names a speaker on screen but tiny. Fresh judges then: the planted packet FAILED on its 12 tiny-speaker pictures (\"a speck about 20 by 30 pixels in a 1920 by 1080 picture, too small to see what it is doing\"); the clean packet PASSED all 40 (\"the purple figure at left has the speech bubble, so it is the one talking ... small, roughly 9% of the picture's height, but plain to see\").",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "Look packets and grading: look_pack.mjs make, a person or a fresh AI answers, look_pack.mjs grade, then --report with the graded file as evidence.",
+          "scripts": [
+            "scripts/defaults/look_pack.mjs"
+          ]
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "first-load-looks-stuck",
+      "problem": "The first load looked as if it wasn't loading.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'the first load was slow'; the look half of first-load-slow.",
+      "applies_when": "Always: every game loads before it can be played.",
+      "owner": [
+        "engineer",
+        "playtester"
+      ],
+      "stage": "each frozen build",
+      "kind": "look",
+      "status": "ready",
+      "measure": "A person or a fresh AI watches the first-visit films first_load.mjs keeps at the user's networks (checks/config.json \"load_networks\", so it waits until the plan sets them, as first-load-slow does) (frames every 0.5 or 1 s with their times, and a contact sheet for each network) and answers once for each network's visit.",
+      "bar": "Every picture passes.",
+      "bar_from": "The user, 2026-11-30 about 7:21 PM, on b9-04 over the internet: 'But its not seeming to load', then 'N/m now it does'.",
+      "needs": [
+        "config.build",
+        "config.load_networks"
+      ],
+      "when_missing": "wait",
+      "run": [],
+      "look": {
+        "question": "These frames show a first visit at each network, one folder each, from opening the link until the game can be played (each frame says its time). Does it ever look like it isn't loading?",
+        "fail_if": "The screen is blank, or stands still with nothing showing that it is still loading, for long enough that you'd wonder whether it is broken.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/first_load.mjs ensure {game} && node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only first-load-looks-stuck"
+      },
+      "planted": "Riverheart b9-09's first visit (a plain dark screen until 24.5 s, the title at 26.5 s) and b9-10's (the same \"Riverheart / Loading...\" from 0.7 s to 26.7 s), filmed by first_load.mjs. Blind judges (Fable 5.2, each seeing only the packet, 2026-12-02) failed both: \"no spinner, no bar, no words, no movement\"; \"a frozen screen whose only sign is a word that never changes\". A control with the same 26 s wait and a bar that fills (a scratch copy of the test page) passed: \"the bar keeps moving the whole time\".",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "Look packets and grading: look_pack.mjs make, a person or a fresh AI answers, look_pack.mjs grade, then --report with the graded file as evidence.",
+          "scripts": [
+            "scripts/defaults/look_pack.mjs"
+          ]
+        },
+        {
+          "skill": "build-checks",
+          "use": "The first-visit films, one for each network.",
+          "scripts": [
+            "scripts/defaults/first_load.mjs"
+          ]
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "walks-through-things-look",
+      "problem": "Characters, clothes and things went into or through each other in ways an upright body can't measure.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'characters walked through things'; the look half of walks-through-things.",
+      "applies_when": "Characters or things are drawn in the picture.",
+      "owner": [
+        "stage-director",
+        "playtester"
+      ],
+      "stage": "each frozen build",
+      "kind": "look",
+      "status": "ready",
+      "measure": "A person or a fresh AI looks closely at every line picture and every ask picture of the plays and answers for each.",
+      "bar": "Every picture passes.",
+      "bar_from": "The user, 2026-11-30: 'There are parts where the back of her head and neck are glitching, and it's see-through' and 'The little people part way in the floor or objects'.",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [],
+      "look": {
+        "question": "Look closely at each picture. Is anyone or anything partly inside the floor, a wall, a step or another thing, or see-through where it should be solid?",
+        "fail_if": "Any body, body part, piece of clothing or object goes into or through another thing, sinks into the floor or floats above it, or shows a gap or see-through patch where it should be solid.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only walks-through-things-look"
+      },
+      "planted": "The test page's plant sunk-in-path: at choice-1, after-a and after-b the player is drawn sunk into the path to its hips while the hook still gives its feet on the ground, as Riverheart b9-02 and b9-03's Tib \"sunk into the path\" with the slab's edge at his hips. Every scripted check passes it (build-checks selftest.mjs). Blind judges (Fable 5.2, each seeing only a copy of its packet, 2026-12-02; build-checks scripts/defaults/look-trials/walks-through-things-look.json): the planted packet FAILED on its 11 pictures with the plant (\"The orange figure on the tan path is cut off flat at the waist: only its head and shoulders show, so its lower half has sunk into the path\"); the clean packet PASSED all 40 (\"The orange figure stands whole on the tan path ... the houses are solid shapes behind a veil of mist\"). Proven on sinking only: the test page's flat shapes have no shadows, so floating, clothing and see-through patches are not tried (\"floats above the floor cannot be judged from them\", the clean judge).",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "Look packets and grading: look_pack.mjs make, a person or a fresh AI answers, look_pack.mjs grade, then --report with the graded file as evidence.",
+          "scripts": [
+            "scripts/defaults/look_pack.mjs"
+          ]
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "choice-follow-up-look",
+      "problem": "What is said didn't match what was shown or what the player did.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'what should follow a choice got skipped'; the look half of choice-follow-up-skipped.",
+      "applies_when": "The player makes choices, or what is said depends on what the player did.",
+      "owner": [
+        "continuity-checker",
+        "playtester"
+      ],
+      "stage": "each frozen build",
+      "kind": "look",
+      "status": "ready",
+      "measure": "A person or a fresh AI looks at every line picture after the player's first choice, with the line's words and what the player chose, and answers for each.",
+      "bar": "Every picture passes.",
+      "bar_from": "The user, 2026-11-30: 'when it says it grew up overnight there isn't even a dragon there, when Tib say he sneezed on him that never happened' and 'When you look out the window and they said all the lights are out, all of the lights are on.'",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [],
+      "look": {
+        "question": "Each picture comes after the player chose something, with the line being said. Does what you see match what the line says and what the player chose?",
+        "fail_if": "A line talks about something you can't see or that didn't happen, or the picture shows something different from what the line says (for example, the line says the lights are out and they are on).",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only choice-follow-up-look"
+      },
+      "planted": "The test page's plant line-contradicts: after option b, the line says \"The two of them have left.\" while both riders are still in the picture, as Riverheart's \"Everyone's across. Thanks for the help.\" played while a crowd still waited on the jetty. Every scripted check passes it (build-checks selftest.mjs). Blind judges (Fable 5.2, each seeing only a copy of its packet, 2026-12-02; build-checks scripts/defaults/look-trials/choice-follow-up-look.json): the planted packet FAILED on its 2 pictures with the plant (\"Line says \"The two of them have left\", but a blue figure and a green figure are still standing side by side at the lower left, in full colour, while the purple figure says it\"); the clean packet PASSED all 13 (\"Line \"We are going now.\" after choice b; a mint-green figure with the speech bubble and a light-blue figure beside it stand below the path, so both of the \"we\" are in view\").",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "Look packets and grading: look_pack.mjs make, a person or a fresh AI answers, look_pack.mjs grade, then --report with the graded file as evidence.",
+          "scripts": [
+            "scripts/defaults/look_pack.mjs"
+          ]
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    },
+    {
+      "id": "captions-cover-look",
+      "problem": "Captions, cards or buttons covered something the player needed, beyond what the game marks as must-see.",
+      "from": "Studio setup plan, 'Gaps that matter most', item 9: 'captions covered what mattered'; the look half of captions-cover.",
+      "applies_when": "The game shows captions or other text over the picture.",
+      "owner": [
+        "stage-director",
+        "accessibility-and-child-safety"
+      ],
+      "stage": "each frozen build",
+      "kind": "look",
+      "status": "ready",
+      "measure": "A person or a fresh AI looks at every picture with a caption, card, title or button up and answers for each.",
+      "bar": "Every picture passes.",
+      "bar_from": "The approved plan's stage director: 'captions never cover what matters'; its accessibility and child safety role: 'Tap sizes, captions, text read aloud'.",
+      "needs": [
+        "config.build"
+      ],
+      "when_missing": "wait",
+      "run": [],
+      "look": {
+        "question": "Look at each picture. Is anything you need to see under or behind a caption, card, title or button?",
+        "fail_if": "A caption, card, title or button sits over a face, a hand, something being counted or tapped, or what the line is talking about.",
+        "who": "A person, or a fresh AI that hasn't seen the game's code or design (Fable 5.2 for fine visual work, by the studio's rules). An AI outside the studio (Codex, Gemini, Grok, Kimi, Devin or an online tool) may see the packet only when every library entry in its pictures says outside_ai: yes (library.lock.json; studio-library, part 2, the rights rule); the studio's own Claude jobs aren't outside it. The report names who.",
+        "packet": "node {skills}/build-checks/scripts/defaults/look_pack.mjs make {game} --only captions-cover-look"
+      },
+      "planted": "The test page's plant caption-over-ring: walk-1's caption (\"Walk to the yellow ring.\") sits over most of the ring it talks about, as Riverheart b9-03's caption sat over the left box at the window seat; the ring isn't a must-see thing in the hook, so every scripted check passes it (build-checks selftest.mjs). Blind judges (Fable 5.2, each seeing only a copy of its packet, 2026-12-02; build-checks scripts/defaults/look-trials/captions-cover-look.json): the planted packet FAILED on its 4 pictures with the plant (\"The caption sits mid-screen on the path, right on top of the yellow ring the line is about; it hides the ring's left side and middle, and only the right-hand arc sticks out\"); the clean packet PASSED all 29 (\"Caption at the bottom middle over plain green ground\").",
+      "today": [
+        {
+          "skill": "build-checks",
+          "use": "Look packets and grading: look_pack.mjs make, a person or a fresh AI answers, look_pack.mjs grade, then --report with the graded file as evidence.",
+          "scripts": [
+            "scripts/defaults/look_pack.mjs"
+          ]
+        }
+      ],
+      "applies": null,
+      "applies_why": null,
+      "bar_for_this_game": null,
+      "bar_source": null
+    }
+  ]
+}

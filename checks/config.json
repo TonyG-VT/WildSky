@@ -1,0 +1,14 @@
+{
+  "build": "dist",
+  "load_empty_metal_cache": false,
+  "load_networks": [
+    {
+      "name": "25 Mbps",
+      "down_mbps": 25
+    },
+    {
+      "name": "7.2 Mbps",
+      "down_mbps": 7.2
+    }
+  ]
+}

@@ -9,7 +9,7 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 - About 6:43 PM (to the Game Director's thread, answering its question "The boy's eyes (the pictures and film I sent at 5:36): fix the eyelid seen from the side, or pass them as they are?"), typed: "Pass them"
   - Claude's note: the boy's eyes pass as they are: round 3 of 3, in char-child/eyes-r3/build/stages/r3-eyes. Fable's three fix-now points from that round's check (the lid seen from the side, the raised reddish skin beside the nose, and the blunt lash ends with the red slit in the shut fold) aren't made.
     - **The ledger:** the Game Director recorded it as wildsky/boy-eyes: passed by the owner.
-    - **How it reached this log:** the Director passed it on to the world thread, which read it as the owner's own message in the Director's transcript, at 6:42 PM.
+    - **How it reached this log:** the Director passed it on to the world thread, which read it as the owner's own message in the Director's transcript (sent there at 6:42:47 PM).
     - **What's next:** the boy's next pieces build on these eyes.
 
 - About 5:37 PM (to the world thread, a few minutes after the statement below), typed: "And that statement refers to the head, face, eyes and hairs"

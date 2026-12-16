@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 4:10 PM (to the Game Director's thread, answering its question "Give the scene-script format one more round to fix the replay gap?"): "Yes, fix the script."
+  - Claude's note: the Game Director passed this on to the world thread for this log, giving the time as about 4:15 PM; the round ledger recorded it at 4:10 PM as the owner's words on wildsky/beat-contract, which starts a fresh set of up to 3 rounds. The gap is the one the beat-sheet contract's round 3 check left open: a Skip during the heard tail of an answer, then a reload, returns to the scene and can play the answer again, because the format's fields can't say where to pick up after that Skip. The demo lead runs that work.
+
 - About 4:04 PM (to the world thread, sending back round 1's places.png of the sky threads' white fix: stage 11 on the left as "Before", round 1 on the right as "After", at 1.23, 1.25, 1.26 and the town at dawn), typed: "Come to a happy medium between these two.
 Then show me"
   - Claude's note: the round ledger recorded it at 4:05 PM as the owner's words on wildsky/threads, which starts a fresh set of up to 3 rounds. The white fix's round 2 (started 3:58 PM to darken less while keeping round 1's sky) was stopped at 4:05 PM, six minutes in, because the target changed.

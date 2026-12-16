@@ -6,6 +6,11 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 4:56 PM (to the world thread, after it sent the sky threads' happy medium at 4:48 PM: places, Gale's reveal and the ferry comparison, each as Stage 11, Round 1 and the happy medium side by side, plus the 6-second ferry film), typed: "Much better. The happy medium is approved."
+  - Claude's note: the round ledger recorded it at 4:56 PM as the owner's pass on wildsky/threads, which closes the piece.
+    - **What's approved:** the look staged as aetherwild-world/sky-threads-medium/build/stages/m1-medium. Its patch is skyloom-white.patch (SHA-256 091cdf11…d967), cumulative against the game base bd652db8. It changes six sky files under src/core/sky and src/world/sky; it applied cleanly in a dry run and passed 211 of 211 tests.
+    - **What's next:** the demo lead, the only thread that changes game code, brings the patch into the game. Fable 5.2's blind check of the stage had been running since 4:46 PM. Under the owner's never-redo-what's-approved rule, its notes become proposals only: anything worth doing goes to the owner as one question.
+
 - About 4:46 PM (to the Game Director's thread, after playing Gale's greeting in the lab, answering its question "Which pace feels right for Gale's greeting: quick, middle or slow?"), typed: "The child speaks twice on each selection. You have to select it, and then it speaks. Then you have to select it again to create the action to speak with Gale. Slow and middle seem to be exactly the same. I'm guessing slow is a better choice."
   - Claude's note: the Game Director passed this on to the world thread for this log, with the time as about 4:46 PM. The world thread read it as the owner's own message in the Director's transcript, where the exact minute isn't shown. The Director's calls on it: the talking pace is slow, and one selection makes one line, with no spoken preview and no second press. The child says the chosen reply once, and Gale answers. The fix goes into Gale's greeting, the code that plays every scene, and the first stretch's script. Because slow and middle sounded the same, the fix round measures how far apart the two paces really are, and gives "Are we there yet?" a pause you can feel before Gale answers. The greeting goes back to the owner to play once its check passes.
 

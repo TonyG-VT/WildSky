@@ -66,7 +66,9 @@ export default function check(run,spec) {
             issues.push('no reading: credits, marks, board, seats, perches or save');
             continue;
         }
-        const board=n>=10?10:n>=8?8:n>=5?5:n===3 && f.board===0?0:n;
+        // lesson.ts:130. Until counted the slate is blank. For isolated
+        // snapshots from the old adapter, no count event means pre-count.
+        const board=n>=10?10:n>=8?8:n>=5?5:f.counted?n:0;
         if (n<0 || n>crew.length || f.board!==board || f.chalk.length!==1 || f.chalk[0]!==board)
             issues.push('Board and credited group disagree');
         if (f.total!=null && f.total!==n) issues.push('Shown total differs from home count');

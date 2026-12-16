@@ -109,11 +109,12 @@ export default function check(run,spec) {
                 turn.heardThroughMs=f.audio*1000;
                 sounding=turn;
             }
-            if (!Number.isFinite(f.cardTop) || !Number.isFinite(f.cardSlide)) issues.push('no reading: caption position');
-            else {
+            if (!Number.isFinite(f.cardTop) || !Number.isFinite(f.cardSlide))
+                issues.push('no reading: caption position or entry transform');
+            if (Number.isFinite(f.cardTop)) {
                 // Discount the measured CSS transform only while it enters,
                 // still testing the card's layout during the transition.
-                const top=Math.round(f.cardTop-f.cardSlide);
+                const top=Math.round(f.cardTop-(f.cardSlide??0));
                 turn.cardTop??=top;
                 if (top!==turn.cardTop || f.cardSlide<0 || f.cardSlide>settings.captionEntryPx ||
                     (f.cardSlide && f.ms-turn.ms>settings.captionEntryMs) ||

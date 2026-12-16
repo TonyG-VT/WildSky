@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 4:12 AM (to the Game Director's thread, answering its proposal to rebuild Rafi's upper eyelid on Codex Astra, allowed to reshape the brow above it): "Yes, rebuild it"
+  - Claude's note: the Game Director passed this word on to the world thread at about 4:14 AM. Under the owner's human-in-the-loop policy (about 4 AM that day), the world thread started the rebuild at 4:16 AM on Codex Astra (Codex account 1) under the job guard: one try, and one blind check by a fresh Astra on the other Codex account. Then the job stops, and its close-ups beside her head sheet, what changed and the check's findings go to the owner; a second try waits for the owner's call. The face around the eye and the brow's lower edge may change, because the owner passed her 2D sheets (about 2:42 PM and 3:27 PM on 15 December), not her 3D face.
 - About 3:36 AM (to the world thread, answering Claude's question "Is full HD (1920x1080) enough for the trailer, or do you want a 4K one too?"): "Full HD is more than enough"
   - Claude's note: the trailer renders at 1920x1080 only, with no 4K version.
 - About 3:15 AM (to the world thread): "Is there a video for me to see yet, or what? It's been hours.  And I don't know why you keep sending me such low-res things and assuming I'm on a cell phone for some reason when you know I'm working on a highend Mac."

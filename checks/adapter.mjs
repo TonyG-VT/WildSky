@@ -102,3 +102,32 @@ export function result(spec,run,reading,issues,evidence) {
             why:failures.length?failures.join(' / '):'Within the measured limit on this route',
             runnerEvents:run.events??[],watcher:spec.watcher}};
 }
+
+// Browser reads are timestamped synchronously. A GPU read can finish after
+// postrender but the next step waits for that specific promise.
+export function observe(game,inspector) {
+    const app=[...inspector.apps.keys()].at(-1);
+    if (!app) throw Error('No PlayCanvas app announced to inspector');
+    const log=directionLog(game);
+    log.current();
+    let draw=0, pending;
+    function onDraw(a) {
+        if (a!==app) return;
+        draw++;
+        log.current();
+        if (!pending) return;
+        const {read,resolve,reject}=pending;
+        pending=null;
+        try { resolve(read(drawContext(app,game,log,draw))); } catch(e) { reject(e); }
+    }
+    inspector.listeners.add(onDraw);
+    return {game,app,log,inspector,bodyReader:motionReader(app,game),
+        draw:()=>draw,context:()=>drawContext(app,game,log,draw),
+        async step(read,ms=1000/60) {
+            if (pending) throw Error('Await the preceding draw');
+            if (ms) await game.advance(ms);
+            return new Promise((resolve,reject)=>{ pending={read,resolve,reject}; });
+        },
+        close(){inspector.listeners.delete(onDraw);log.close();}
+    };
+}

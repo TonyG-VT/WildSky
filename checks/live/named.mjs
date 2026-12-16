@@ -1,4 +1,5 @@
 import {result} from '../adapter.mjs';
+import {settings} from '../settings.mjs';
 import {cast} from '../motion/reader.mjs';
 
 // Adapted from lab/scenes/camera/visibility. Count pixels in one matched
@@ -10,7 +11,7 @@ export function viewReader(app,pc,fullBoy=false) {
     const solo=fullBoy && new pc.Picker(app,2*width,2*height);
     const pixels=rt=>rt.colorBuffer.read(0,0,rt.width,rt.height,{immediate:true,renderTarget:rt});
     const idAt=(b,i)=>((b[i+3]<<24)|(b[i]<<16)|(b[i+1]<<8)|b[i+2])>>>0;
-    return async function read(f) {
+    return async function read(f,subject) {
         const lens=app.root.findComponents('camera').find(c=>c.enabled && c.entity.enabled);
         if (!lens) throw Error('No camera');
         const {nearClip:near,farClip:far,fov}=lens, nodes=cast(app.root);
@@ -24,14 +25,13 @@ export function viewReader(app,pc,fullBoy=false) {
                 if (/head|face|eye\.|lid/i.test(m.node.name)) heads.add(m.id);
                 // The rig's Point mesh is a finger extended along local up.
                 // Counting a generic hand would also count an idle pose.
-                if (m.node.name==='Point') fingers.set(m.id,m.node);
+                if (subject && m.node.name==='Point') fingers.set(m.id,m.node);
             }
         }
-        const target=app.root.findByName('windmill_sails');
-        for (const r of target?.findComponents('render')??[]) for (const m of r.meshInstances)
-            names.set(m.id,'windmill_sails');
-        const stats={},pointing={};
+        const target=subject ? app.root.findByName(subject) : null;
         const targetMeshes=target?.findComponents('render').flatMap(r=>r.meshInstances)??[];
+        for (const m of targetMeshes) names.set(m.id,subject);
+        const stats={},pointing={};
         for (const [id,finger] of fingers) {
             const ray=new pc.Ray(finger.getPosition(),finger.up);
             pointing[names.get(id)]={pixels:0,aimed:targetMeshes.some(m=>m.aabb.intersectsRay(ray))};
@@ -86,51 +86,83 @@ export function viewReader(app,pc,fullBoy=false) {
     };
 }
 
-export async function capture(ctx) {
+// Explicit references on the town hill route (town/lines.ts). Supply the
+// line, target node, named word and optional pointing actor on other routes.
+const hill={
+    'town.3.01':{target:'windmill_sails',word:'windmill'},
+    'town.3.04':{target:'Mara',word:'mara'},
+    'town.3.05':{target:'windmill_sails',word:'windmill'}
+};
+
+export async function capture(ctx,mentions=hill) {
     const view=viewReader(ctx.app,globalThis.pc);
-    const frames=[];
-    const line='town.3.01',target='windmill_sails';
-    let entered=false,named=false;
-    for (let i=0;i<360;i++) {
+    const frames=[],expected=Object.keys(mentions),seen=new Set();
+    let named=false,complete=false;
+    for (let i=0;i<settings.namedDraws;i++) {
         const f=await ctx.step(draw=>{
+            const speaking=draw.playing && Object.hasOwn(mentions,draw.line);
+            const id=speaking?draw.line:expected[seen.size];
+            if (!id) return null;
+            const {target,word,pointer}=mentions[id];
             const {words,lit}=ctx.game.captions();
-            return view({...draw,word:words[lit]});
+            const litWord=words?.[lit]?.toLowerCase().match(/\p{L}+/gu);
+            if (!speaking || frames.at(-1)?.line!==id) named=false;
+            if (speaking) {
+                seen.add(id);
+                named ||= !!litWord?.includes(word.toLowerCase());
+            }
+            return view({...draw,target,speaking,named,pointer:pointer??draw.speaker},target);
         });
-        if (entered && f.line!==line) break;
-        entered ||= f.line===line;
-        named ||= f.line===line && /^windmill\b/i.test(f.word);
-        const hand=f.pointing[f.speaker];
-        frames.push({frame:f.frame,ms:f.ms,event:f.event,line:f.line,camera:f.camera,target,
-            speaking:f.line===line,named,hand,pointingHand:hand?hand.aimed&&hand.pixels>0:null,...f.stats[target]});
+        if (!f) {complete=true;break;}
+        const {frame,ms,event,line,camera,target,speaking,pointer}=f;
+        const hand=f.pointing[pointer];
+        frames.push({frame,ms,event,line,camera,target,speaking,named,pointer,hand,
+            pointingHand:hand?hand.aimed&&hand.pixels>0:null,...f.stats[target]});
     }
-    return {frames};
+    return {frames,expected,complete};
 }
 
 export default function check(run,spec) {
-    const frames=run.frames, issues=[];
-    const lines=frames.filter(f=>f.speaking);
-    const seen=f=>Number.isFinite(f?.pixels) && f.pixels>0 && Number.isFinite(f.depthM) && f.depthM>0;
+    const frames=run.frames??[],issues=[],mentions=[];
+    const seen=f=>Number.isFinite(f?.pixels) && f.pixels>=settings.targetPixels &&
+        Number.isFinite(f.depthM) && f.depthM>0;
     const checkTarget=f=>{
         if (!f?.target || !Number.isFinite(f.pixels) || !Number.isFinite(f.depthM))
             issues.push('no reading: target pixels or depth');
     };
-    const starts=lines.filter(f=>!frames[frames.indexOf(f)-1]?.speaking ||
-        frames[frames.indexOf(f)-1].line!==f.line);
-    if (!starts.length) issues.push('no reading: named line');
-    for (const f of starts) {
-        const before=frames[frames.indexOf(f)-1];
-        checkTarget(before);
-        if (before?.target!==f.target || !seen(before)) issues.push('Target absent before '+f.line);
-    }
-    for (const f of lines) {
+    if (run.complete===false) issues.push('no reading: end of named speech');
+    let draws=0,missing=0;
+    for (const [i,f] of frames.entries()) {
+        if (!f.speaking) continue;
+        const before=frames[i-1];
+        if (!before?.speaking || before.line!==f.line) {
+            checkTarget(before);
+            let start=i;
+            while (start>0 && frames[start-1].target===f.target && seen(frames[start-1])) start--;
+            if (start===i) issues.push('Target absent before '+f.line);
+            mentions.push({line:f.line,target:f.target,leadMs:f.ms-frames[start].ms,
+                nameMs:null,draws:0,missingTarget:0,missingHand:0});
+        }
+        const mention=mentions.at(-1);
+        if (!f.line || f.target!==mention.target) issues.push('no reading: line or consistent target');
         checkTarget(f);
-        if (f.named!==false && typeof f.pointingHand!=='boolean') issues.push('no reading: pointing hand for '+f.line);
+        draws++;
+        mention.draws++;
+        if (!seen(f)) mention.missingTarget++;
+        if (f.named!==false) mention.nameMs??=f.ms;
+        const needsHand=mention.nameMs!=null;
+        if (needsHand && typeof f.pointingHand!=='boolean') issues.push('no reading: pointing hand for '+f.line);
+        if (needsHand && f.pointingHand!==true) mention.missingHand++;
+        if (!seen(f) || (needsHand && f.pointingHand!==true)) missing++;
     }
-    if (lines.length && lines.every(f=>f.named===false)) issues.push('no reading: name timing');
-    const missed=lines.filter(f=>!seen(f) || (f.named!==false && f.pointingHand!==true));
-    if (missed.length) issues.push(missed.length+' named draws lack visible pixels, depth or the pointing hand');
-    const visible=frames.filter(seen);
-    return result(spec,run,{draws:lines.length,missing:missed.length,firstVisibleMs:visible[0]?.ms??null,
-        leadMs:visible.length && lines.length ? lines[0].ms-visible[0].ms:null,
-        grid:[320,180],target:lines[0]?.target},issues,frames);
+    if (!mentions.length) issues.push('no reading: named line');
+    for (const id of run.expected??[]) {
+        if (!mentions.some(m=>m.line===id)) issues.push('no reading: named line '+id);
+    }
+    for (const m of mentions) {
+        if (m.nameMs==null) issues.push('no reading: name timing for '+m.line);
+        if (m.missingTarget) issues.push(m.missingTarget+' named draws lack visible pixels or depth for '+m.line);
+        if (m.missingHand) issues.push(m.missingHand+' named draws lack a visible pointing hand for '+m.line);
+    }
+    return result(spec,run,{draws,missing,mentions,grid:[320,180],targetPixels:settings.targetPixels},issues,frames);
 }

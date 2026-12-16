@@ -1,5 +1,7 @@
 // Browser module. Inspect actual poses, including the three players that
 // don't use AnimComponent. All positions in metres, time in game ms.
+import {settings} from '../settings.mjs';
+
 const xyz = p => [p.x,p.y,p.z];
 const quat = q => [...xyz(q),q.w];
 const local = n => [...xyz(n.getLocalPosition()),...quat(n.getLocalRotation())];
@@ -27,8 +29,8 @@ export function positions(mesh) {
     return p;
 }
 
-function soles(root) {
-    const feet = ['L_Foot','R_Foot'].map(name => root.findByName(name));
+export function soles(root,names=['L_Foot','R_Foot']) {
+    const feet = names.map(name => root.findByName(name));
     if (feet.some(f => !f)) return [];
     const boots = feet.map(() => []);
     for (const r of root.findComponents('render')) for (const {mesh,skinInstance:s} of r.meshInstances) {
@@ -53,24 +55,79 @@ function soles(root) {
             boot.push(links);
         }
     }
-    return boots.map((boot,i) => toSupport => {
+    return boots.map((boot,i) => (toSupport,support) => {
         const p = root.getPosition().clone(), q = p.clone();
-        let low = Infinity;
+        let low = Infinity, nearest = Infinity, supported = 0;
         for (const links of boot) {
             p.set(0,0,0);
             for (const {bone,point,weight} of links)
                 p.addScaled(bone.getWorldTransform().transformPoint(point,q),weight);
-            low = Math.min(low,toSupport ? toSupport.transformPoint(p,q).y : p.y);
+            // Compare each deformed vertex to the surface under that vertex.
+            // An open patch contributes no hit (movement/boots.mjs).
+            const point = toSupport ? toSupport.transformPoint(p,q) : p;
+            const height = toSupport ? 0 : support(point.x,point.z);
+            low = Math.min(low,point.y);
+            if (Number.isFinite(height)) {
+                nearest = Math.min(nearest,point.y-height);
+                supported++;
+            }
         }
         const ankle = feet[i].getPosition();
         return {vertices:boot.length,ankle:xyz(toSupport ? toSupport.transformPoint(ankle,q) : ankle),
-            low:boot.length ? low : null};
+            low:boot.length ? low : null,supported,gapMm:supported ? 1000*nearest : null};
     });
+}
+
+// Static geometry through the inspector. Index the same island meshes as
+// props.ts floorSteps, plus actual deck boxes and roost pads. Unlike a cast
+// from the sky, choose the support closest to the actor's expected sole
+// level (foot-placement.ts footFloor), including ground below zero.
+export function supportHeight(root) {
+    const surfaces=/^island\.(ground|rock|steps|pier-crowns)\.collision$|^island\.beds\.soil$|^Deck board$|^Landing$|^pad\.\d+$|^deck\.plank\.\d+$/;
+    const cells=new Map();
+    for (const node of root.find(n=>surfaces.test(n.name))) {
+        for (const mi of node.render?.meshInstances??[]) {
+            if (!mi.mesh) continue;
+            const points=positions(mi.mesh), indices=[], m=mi.node.getWorldTransform().data;
+            mi.mesh.getIndices(indices);
+            if (!indices.length) for(let j=0;j<points.length/3;j++) indices.push(j);
+            for (let i=0;i<points.length;i+=3) {
+                const x=points[i],y=points[i+1],z=points[i+2];
+                for (let j=0;j<3;j++) points[i+j]=x*m[j]+y*m[j+4]+z*m[j+8]+m[j+12];
+            }
+            for (let i=0;i<indices.length;i+=3) {
+                const a=3*indices[i],b=3*indices[i+1],c=3*indices[i+2];
+                const x=points[a],y=points[a+1],z=points[a+2];
+                const dx=points[b]-x,dz=points[b+2]-z,ex=points[c]-x,ez=points[c+2]-z;
+                const det=dx*ez-dz*ex;
+                if (det>=0) continue; // Only top faces support an actor.
+                const tri={x,y,z,dx,dz,ex,ez,det,dy:points[b+1]-y,ey:points[c+1]-y};
+                const minX=Math.floor(Math.min(x,x+dx,x+ex)), maxX=Math.floor(Math.max(x,x+dx,x+ex));
+                const minZ=Math.floor(Math.min(z,z+dz,z+ez)), maxZ=Math.floor(Math.max(z,z+dz,z+ez));
+                for (let u=minX;u<=maxX;u++) for (let v=minZ;v<=maxZ;v++) {
+                    const key=u+','+v;
+                    if (!cells.has(key)) cells.set(key,[]);
+                    cells.get(key).push(tri);
+                }
+            }
+        }
+    }
+    return (x,z,expected)=>{
+        let nearest=null;
+        for (const t of cells.get(Math.floor(x)+','+Math.floor(z))??[]) {
+            const u=((x-t.x)*t.ez-(z-t.z)*t.ex)/t.det;
+            const v=(t.dx*(z-t.z)-t.dz*(x-t.x))/t.det;
+            if (u<0 || v<0 || u+v>1) continue;
+            const y=t.y+u*t.dy+v*t.ey;
+            if (y<=expected+.45 && (nearest===null || Math.abs(y-expected)<Math.abs(nearest-expected))) nearest=y;
+        }
+        return nearest;
+    };
 }
 
 export function motionReader(app,game) {
     const cache = new WeakMap();
-    let serial = 0;
+    let serial = 0, groundNode, roostNode, heightAt;
     function bind(n) {
         const kind = n.name.startsWith('Skywright') ? 'boy' : gear.test(n.name) ? 'gearling' :
             n.name === 'tassel' ? 'tassel' : 'person';
@@ -82,43 +139,103 @@ export function motionReader(app,game) {
         const pose = nodes.filter(b => kind !== 'boy' || /Foot|Hip|Head|Arm|Hand|Spine|Leg/.test(b.name));
         const wheels = nodes.filter(b=>/^wheel($|[-.])/i.test(b.name));
         const rotors = nodes.filter(b=>/^rotor\.[LR]$/.test(b.name));
+        const chassis = /flyer/.test(n.name) && n.findByName('chassis');
+        const skids = chassis ? soles(n,['skid.L','skid.R']) : [];
         const eyes = nodes.filter(b=>/^eye\..*\.(ball|lid)$/.test(b.name));
         const tail = n.findByName('tail.20'), body = n.findByName('body');
         const id = n.name+'#'+(++serial);
         return () => {
             const position = xyz(n.getPosition()), at = xyz(n.getLocalPosition());
             const deck = kind==='boy' && game.ferry?.read() ? n.parent.getWorldTransform().clone().invert() : null;
-            const ground = deck ? 0 : game.morning?.ground(position[0],position[2])?.y;
-            const boots = feet.map(read=>read(deck));
-            const gap = boots.filter(b=>b.low!==null).map(b=>(b.low-ground)*1000);
+            const floor=(x,z)=>heightAt(x,z,position[1]);
+            const ground = deck ? 0 : floor(position[0],position[2]);
+            const boots = feet.map(read=>read(deck,floor));
+            const gap = boots.map(b=>b.gapMm).filter(Number.isFinite);
             const hub = wheels.map(w => ({name:w.name,at:xyz(w.getPosition()),q:quat(w.getLocalRotation()),
-                radius:w.name.startsWith('wheel-') && /rover/.test(n.name) ? .079 :
+                // library/aw-gearling-*/rig-map.json, wheels.radius_m
+                radius:/rover/.test(n.name) ? .079 : /grabber/.test(n.name) ? .084 :
+                    /tractor/.test(n.name) ? (/front/.test(w.name) ? .083875 : .122) :
                     w.findByName('tyre')?.render?.meshInstances[0]?.aabb.halfExtents.y}));
-            const height = kind==='gearling' && /^(waiting|roost)\./.test(n.name) && Math.abs(at[2]+.274)<.001
-                ? (at[1]>.8 ? 1.2 : .4) : null;
-            const support = height!==null ? at[1]-height : position[1]-ground;
+            const support = Number.isFinite(ground) ? position[1]-ground : null;
             const clip = anim?.baseLayer?.activeState;
             return {id,kind,standIn,position,at,clip,clipTime:anim?.baseLayer?.activeStateCurrentTime,
-                pose:pose.flatMap(local),ground:deck ? 'deck' : ground,boots:boots.map((b,i)=>({...b,gapMm:gap[i]})),
-                gapMm:kind==='boy' ? (gap.length && Number.isFinite(ground) ? Math.min(...gap) : null)
+                pose:pose.flatMap(local),ground:deck ? 'deck' : ground,boots,
+                gapMm:kind==='boy' ? (gap.length ? Math.min(...gap) : null)
                     : kind==='gearling' && Number.isFinite(support) ? 1000*support : null,
-                wheels:hub,rotors:rotors.map(b=>quat(b.getLocalRotation())),up:xyz(n.up),
+                wheels:hub,rotors:rotors.map(b=>quat(b.getLocalRotation())),up:xyz(chassis ? chassis.up : n.up),
+                ...(chassis && {chassis:xyz(chassis.getPosition()),
+                    skiGaps:skids.map(read=>read(null,floor).gapMm)}),
                 ...(kind==='tassel' && {bob:body?.getLocalPosition().y,eyes:eyes.map(b=>quat(b.getLocalRotation())),
-                    tail:tail && xyz(n.getWorldTransform().clone().invert().transformPoint(tail.getPosition()))})};
+                    tailLocal:tail && body && xyz(body.getWorldTransform().clone().invert().transformPoint(tail.getPosition()))})};
         };
     }
-    return (nodes=cast(app.root)) => nodes.map(n=>{
-        if (!cache.has(n)) cache.set(n,bind(n));
-        return cache.get(n)();
-    });
+    return (nodes=cast(app.root)) => {
+        // Build once per scene, not on every postrender or for non-motion checks.
+        const ground=app.root.findByName('island.ground.collision');
+        const roost=app.root.findByName('Rafi.roost');
+        if (!heightAt || ground!==groundNode || roost!==roostNode) {
+            groundNode=ground;
+            roostNode=roost;
+            heightAt=supportHeight(app.root);
+        }
+        return nodes.map(n=>{
+            if (!cache.has(n)) cache.set(n,bind(n));
+            return cache.get(n)();
+        });
+    };
 }
 
 const angle = (a,b) => 2*Math.acos(Math.min(1,Math.abs(a.reduce((s,v,i)=>s+v*b[i],0))));
 const peak = (previous,value,f) => !previous || value>previous.value ? {frame:f.frame,ms:f.ms,value} : previous;
 
+const vector=(a,n)=>a?.length===n && a.every(Number.isFinite);
+const tip=f=>f.tailLocal??(f.tail && [f.tail[0],f.tail[1]-f.bob,f.tail[2]]);
+const tasselPose=f=>Number.isFinite(f.bob) && vector(tip(f),3) &&
+    f.eyes?.length && f.eyes.every(q=>vector(q,4));
+
+// A sampled sine obeys y[i+1] + y[i-1] = 2*cos(step)*y[i] + constant.
+// Fit this relation across the trace to discover the period and centre,
+// then verify the whole waveform in clock time, at the observed phase.
+function repeatingFloat(track) {
+    const n=track.length, y=track.map(t=>t.bob);
+    const amplitude=(Math.max(...y)-Math.min(...y))/2;
+    if (!amplitude || n<5) return;
+    const periodAt=i=>track[i].ms-track[0].ms;
+    const span=periodAt(n-1);
+    const repeated=(period,error)=>({amplitudeMm:amplitude*1000,residualMm:error*1000,periodMs:period});
+    const tolerance=amplitude*settings.sineResidual;
+    // Also catch a loop with a shape other than a sine.
+    for (let lag=2;lag<=n/2;lag++) {
+        let residual=0;
+        for (let i=lag;i<n && residual<=tolerance;i++) residual=Math.max(residual,Math.abs(y[i]-y[i-lag]));
+        if (residual<=tolerance) return repeated(periodAt(lag),residual);
+    }
+    const mean=y.slice(1,-1).reduce((s,v)=>s+v,0)/(n-2);
+    let xy=0, xx=0, sum=0;
+    for (let i=1;i<n-1;i++) {
+        const neighbours=y[i+1]+y[i-1];
+        xy+=(y[i]-mean)*neighbours;
+        xx+=(y[i]-mean)**2;
+        sum+=neighbours;
+    }
+    if (!xx) return;
+    const slope=xy/xx, omega=Math.acos(slope/2)*(n-1)/span;
+    if (!(omega*span>=2*Math.PI)) return;
+    const mid=(sum/(n-2)-slope*mean)/(2-slope), c=y[0]-mid;
+    let s=0, weight=0;
+    for (let i=1;i<n;i++) {
+        const phase=omega*periodAt(i);
+        s+=Math.sin(phase)*(y[i]-mid-c*Math.cos(phase));
+        weight+=Math.sin(phase)**2;
+    }
+    s/=weight;
+    const error=Math.max(...y.map((v,i)=>Math.abs(v-mid-c*Math.cos(omega*periodAt(i))-s*Math.sin(omega*periodAt(i)))));
+    if (error<=tolerance) return repeated(2*Math.PI/omega,error);
+}
+
 // Work on the loaded interval, not a succession of small one-frame deltas.
 // A running clip clock with identical joint transforms still fails.
-export function motionReadings(frames) {
+export function motionReadings(frames=[]) {
     const tracks = new Map();
     for (const f of frames) for (const b of f.bodies ?? []) {
         if (!tracks.has(b.id)) tracks.set(b.id,[]);
@@ -127,66 +244,130 @@ export function motionReadings(frames) {
     return [...tracks.values()].map(track => {
         const first = track[0], last = track.at(-1), anchors = [], faults = {};
         const report = {id:first.id,kind:first.kind,frame:first.frame,ms:first.ms,samples:track.length,
-            spanMs:last.ms-first.ms,joints:first.pose.length/7,firstPosition:first.position,lastPosition:last.position,
+            spanMs:last.ms-first.ms,joints:(first.pose?.length??0)/7,firstPosition:first.position,lastPosition:last.position,
             clip:first.clip,clipAdvance:last.clipTime-first.clipTime,firstBoots:first.boots,faults};
         const flag = (key,value,f) => { faults[key] = peak(faults[key],value,f); };
-        let still = first, unchanged = first, moved = false;
+        const missing = field => { (report.missing??=new Set()).add(field); };
+        let still=first, unchanged=first, stationary=first;
+        const flyer=/flyer/.test(first.id);
         for (let i=0; i<track.length; i++) {
             const f=track[i], p=track[i-1], dt=p && f.ms-p.ms;
             if (f.standIn) flag('standIn',1,f);
-            if (f.gapMm!=null && !/jump|mantle|climb/.test(f.clip) && !/flyer|hopper/.test(f.id)) {
-                report.gapMm = peak(report.gapMm,f.gapMm,f);
-                if (f.gapMm>.0001) flag('hoverMm',f.gapMm,f);
-                if (f.gapMm<-.0001) flag('sinkMm',-f.gapMm,f);
+            const grounded=!/jump|mantle|climb/.test(f.clip);
+            const boy=f.kind==='boy', gearling=f.kind==='gearling';
+            if (!f.pose?.length || !f.pose.every(Number.isFinite) ||
+                p && p.pose?.length!==f.pose.length) {
+                missing('joints');
+                continue;
             }
+            if (f.position?.length!==3 || !f.position.every(Number.isFinite) || i && !p.position) {
+                missing('position');
+                continue;
+            }
+            if (boy && (f.boots?.length!==2 || f.boots.some(b=>!(b.vertices>0)))) missing('boots');
+            const gaps=(f.boots??[]).map(b=>b.gapMm).filter(Number.isFinite);
+            const gap=boy && gaps.length ? Math.min(...gaps) : f.gapMm;
+            if ((boy && grounded && !gaps.length) || (gearling && !Number.isFinite(gap))) missing('support');
+            if (Number.isFinite(gap) && grounded && (boy || gearling)) {
+                report.gapMm=peak(report.gapMm,gap,f);
+                if (gap>settings.hoverMm && !/flyer|hopper/.test(f.id)) flag('hoverMm',gap,f);
+                if (gap < -settings.sinkNoiseMm) flag('sinkMm',-gap,f);
+            }
+            // movement/contacts.mjs counts a loaded sole up to 10 mm.
+            // Check both soles, not just the nearer of the two (MOV-4).
             for (const [j,b] of (f.boots??[]).entries()) {
                 if (!(Number.isFinite(b.gapMm) && b.gapMm<=10)) { anchors[j]=null; continue; }
+                if (grounded && b.gapMm>settings.hoverMm) flag('hoverMm',b.gapMm,f);
+                if (b.ankle?.length!==3 || !b.ankle.every(Number.isFinite)) { missing('ankle'); continue; }
                 const drift=horizontal(b.ankle,anchors[j]??=b.ankle);
                 report.driftMm=peak(report.driftMm,drift,f);
                 if (drift>=.01) flag('slideMm',drift,f);
             }
-            if (!p || dt<=0) continue;
+            if (f.kind==='tassel' && !tasselPose(f)) missing('Tassel eyes, tail or bob');
+            if (!p) continue;
+            if (!(dt>0)) { missing('clock'); continue; }
             const travel=horizontal(f.position,p.position);
             report.stepMm=peak(report.stepMm,travel,f);
+            // mm/ms == m/s. MOV-2 (movement/READY.md:73,130) and CMP-2.
+            const limit=boy && grounded ? 3.5 : gearling ? 5.25 : null;
+            if (limit && travel>dt*limit+settings.sinkNoiseMm) flag('discontinuityMm',travel,f);
             const delta=distance(f.pose,p.pose);
-            if (delta>0) { unchanged=f; moved=true; }
-            report.frozenMs=peak(report.frozenMs,f.ms-unchanged.ms,f);
+            if (delta>0) unchanged=f;
+            const frozen=f.ms-unchanged.ms;
+            report.frozenMs=peak(report.frozenMs,frozen,f);
+            if (frozen>=settings.freezeMs) flag('freezeMs',frozen,f);
             if (!delta && travel>0 && !/flyer|tassel/.test(f.id)) flag('slideMm',travel,f);
             for (const [j,w] of (f.wheels??[]).entries()) {
-                const prev=p.wheels[j];
-                if (!prev || !w.radius || Math.abs(f.gapMm)>.0001) continue;
+                const prev=p.wheels?.[j];
+                if (Math.abs(gap)>settings.hoverMm) continue;
+                if (!prev || !w.radius || !w.q || !prev.q || !w.at || !prev.at) { missing('wheel'); continue; }
                 const slip=Math.abs(horizontal(w.at,prev.at)-1000*w.radius*angle(w.q,prev.q))*1000/(60*dt);
                 report.wheelSlipMmPerTick=peak(report.wheelSlipMmPerTick,slip,f);
                 if (slip>.0001) flag('wheelSlideMmPerTick',slip,f);
             }
-            if (/flyer/.test(f.id) && f.gapMm>0) {
-                const rps=f.rotors.map((q,j)=>angle(q,p.rotors[j])*1000/(2*Math.PI*dt));
-                const powered=rps.filter(r=>r>.01).length;
+            if (flyer) {
+                if (f.skiGaps && !vector(f.skiGaps,2)) missing('skid contact');
+                // gearling/flight.ts:160 and measure.py:216-219. The lab
+                // reads the minimum skid gap in metres, above 0.0001 m.
+                const air=(f.skiGaps ? Math.min(...f.skiGaps) : gap)>.1;
+                const from=p.chassis??p.position, to=f.chassis??f.position;
+                if (!air || distance(from,to)>0) stationary=f;
+                if (!air) continue;
+                const hold=f.ms-stationary.ms;
+                if (hold>=settings.freezeMs) flag('stillHoverMs',hold,f);
+                if (!vector(f.up,3) || ![p,f].every(t=>t.rotors?.length===2 && t.rotors.every(q=>vector(q,4)))) {
+                    missing('flight pose and rotor spin');
+                    continue;
+                }
+                const powered=f.rotors.filter((q,j)=>angle(q,p.rotors[j])*1000/(2*Math.PI*dt)>.01).length;
                 if (powered<2) flag('unpoweredRotors',2-powered,f);
-                if (travel>0 && f.up[0]*(f.position[0]-p.position[0])+f.up[2]*(f.position[2]-p.position[2])<=0)
-                    flag('noLeanAtStepMm',travel,f);
+                report.airTicks=(report.airTicks??0)+1;
+                // Project chassis lean along the path and bank into the bend.
+                // Centred direction avoids counting forward lean as bank.
+                const next=track[i+1]?.chassis??track[i+1]?.position??to;
+                const dx=next[0]-from[0], dz=next[2]-from[2], length=Math.hypot(dx,dz);
+                if (!length) continue;
+                const lean=(dx*f.up[0]+dz*f.up[2])/length;
+                report.lean=peak(report.lean,lean,f);
+                const turn=(to[0]-from[0])*(next[2]-to[2])-(to[2]-from[2])*(next[0]-to[0]);
+                if (turn) {
+                    const bank=Math.sign(turn)*(dx*f.up[2]-dz*f.up[0])/length;
+                    report.bank=peak(report.bank,bank,f);
+                }
             }
-            if (f.kind==='tassel') {
-                if (f.eyes?.some((q,j)=>angle(q,still.eyes[j])>Math.PI/180) ||
-                    f.tail && distance(f.tail,still.tail)>.001) still=f;
+            if (f.kind==='tassel' && tasselPose(f)) {
+                // tassel/READY.md:51. Old traces stored the tip in the
+                // root frame. Remove the body's Y motion from those too.
+                if (!tasselPose(still) || f.eyes.length!==still.eyes.length ||
+                    f.eyes.some((q,j)=>angle(q,still.eyes[j])>Math.PI/180) ||
+                    tip(f).some((v,j)=>Math.abs(v-tip(still)[j])>.001)) still=f;
                 if (f.ms-still.ms>=500) flag('stillEyesAndTailMs',f.ms-still.ms,f);
             }
         }
-        if (!moved && report.spanMs>0) flag('freezeMs',report.spanMs,last);
-        if (first.kind==='tassel' && report.spanMs>=4000 && track.every(t=>Number.isFinite(t.bob))) {
-            // Fit the kit's exact two-second sine, any phase. Require two full
-            // cycles and a nonzero excursion, not just two equal samples.
-            const y=track.map(t=>t.bob), mid=(Math.max(...y)+Math.min(...y))/2;
-            const a=track[0], b=track.find(t=>Math.abs(Math.sin((t.ms-a.ms)*Math.PI/1000))>.9);
-            if (b) {
-                const phase=t=>(t.ms-a.ms)*Math.PI/1000, c=a.bob-mid;
-                const s=(b.bob-mid-c*Math.cos(phase(b)))/Math.sin(phase(b));
-                const error=Math.max(...track.map(t=>Math.abs(t.bob-mid-c*Math.cos(phase(t))-s*Math.sin(phase(t)))));
-                const amplitude=Math.hypot(c,s);
-                report.float={amplitudeMm:amplitude*1000,residualMm:error*1000,periodMs:2000};
-                if (amplitude>0 && error<amplitude*.001) flag('lifelessFloatMm',amplitude*1000,last);
-            }
+        for (const axis of ['lean','bank']) {
+            const measured=report[axis];
+            // Discard numerical cancellation at zero for a centred chord.
+            if (measured && measured.value<=Number.EPSILON*track.length)
+                flag(axis==='lean'?'noLean':'noBank',measured.value,measured);
         }
+        if (first.kind==='tassel' && track.every(t=>Number.isFinite(t.bob))) {
+            report.float=repeatingFloat(track);
+            if (report.float) flag('lifelessFloatMm',report.float.amplitudeMm,last);
+        }
+        if (report.missing) report.missing=[...report.missing];
         return report;
+    });
+}
+
+// workshop.ts builds the brake deck from a row of axis-aligned box meshes.
+// Measure their visible edges, without assuming the authored width or pitch.
+export function deckSeams(root) {
+    const boards=root.find(n=>n.name==='Deck board' && n.enabled)
+        .flatMap(n=>n.render?.meshInstances??[]).map(m=>m.aabb)
+        .sort((a,b)=>a.center.x-b.center.x);
+    return boards.slice(1).map((b,i)=>{
+        const left=boards[i];
+        return {part:'Deck board '+(i+1)+' to '+(i+2),
+            mm:1000*(b.center.x-b.halfExtents.x-left.center.x-left.halfExtents.x)};
     });
 }

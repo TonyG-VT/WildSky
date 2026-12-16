@@ -13,8 +13,8 @@ test('running clock with frozen joints, sliding body, hover and stand-ins fail i
     assert.match(run(()=>({standIn:true})).result.why,/standIn/);
 });
 test('a perfect two-second bob fails even when the tail moves',()=>{
-    const tassel=i=>({id:'tassel',kind:'tassel',tail:[i*.002,0,0],bob:.006*Math.sin(i*Math.PI/60)});
+    const tassel=i=>({id:'tassel',kind:'tassel',eyes:[[0,0,0,1]],tailLocal:[i*.002,0,0],bob:.006*Math.sin(i*Math.PI/60)});
     assert.match(run(tassel).result.why,/lifelessFloatMm/);
     assert.equal(run(i=>({...tassel(i),bob:tassel(i).bob+i*.0001})).status,'pass');
-    assert.match(run(i=>({...tassel(i),tail:[0,0,0]})).result.why,/stillEyesAndTailMs/);
+    assert.match(run(i=>({...tassel(i),tailLocal:[0,0,0]})).result.why,/stillEyesAndTailMs/);
 });

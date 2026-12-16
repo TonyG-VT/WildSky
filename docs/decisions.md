@@ -6,6 +6,19 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 6:53 PM (to the Game Director's thread, about a minute and a half after the words below), typed: "I mean, the thin tapered band doesn't look bad. The eyelashes, little hairs can be built on top of it. And see how that looks together."
+  - Claude's note: this refines the 6:51 PM words. Mara's closed lash stays a thin band that tapers at both ends, thinner than round 3's, with little lash hairs built on top of it, and the two are shown together beside her drawing. The Game Director recorded both on wildsky/mara-blink, which starts a fresh set of up to 3 rounds. The world thread makes it from round 3, changing only the closed lash.
+
+- About 6:51 PM (to the Game Director's thread, answering its question "Mara's blink: thin the closed lash a little, or pass it?", whose buttons were "Thin the lash" and "Pass it"), typed: "Thin the eyelash because eyelashes are hairs anyway."
+  - Claude's note: Mara's blink (round 3) isn't passed: only her closed lash changes. The Game Director noted "eyelashes are hairs" in its standards. It doesn't reopen what's passed, so the boy's eyes and Gale's blink stay as passed.
+
+- About 6:49 PM (to the Game Director's thread, answering its question "Orin's beard: fix the sideburns and the edge under his jaw, or pass it?", whose buttons were "Fix the sideburns" and "Pass it"): "Fix the sideburns"
+  - Claude's note: that's the first button, so the fix covers both things the question named: the sideburns, and the edge under his jaw. Everything else stays as round 3. The Game Director recorded it on wildsky/orin-beard, which starts a fresh set of up to 3 rounds.
+
+- About 6:46 PM (to the Game Director's thread, answering its question "Gale's blink: pass it, or fix it?", whose buttons were "Pass it" and "Fix it"): "Pass it"
+  - Claude's note: Gale's blink passes as round 3 (char-gale/blink-r3/build/stages/r3-blink). The three small points from Fable's check of that round aren't made. The Game Director recorded it as wildsky/gale-blink: passed by the owner.
+    - **The times** for this answer and the three above are from the Director's transcript. The Director's messages to the world thread gave them as about 6:53 to 7:06 PM.
+
 - About 6:43 PM (to the Game Director's thread, answering its question "The boy's eyes (the pictures and film I sent at 5:36): fix the eyelid seen from the side, or pass them as they are?"), typed: "Pass them"
   - Claude's note: the boy's eyes pass as they are: round 3 of 3, in char-child/eyes-r3/build/stages/r3-eyes. Fable's three fix-now points from that round's check (the lid seen from the side, the raised reddish skin beside the nose, and the blunt lash ends with the red slit in the shut fold) aren't made.
     - **The ledger:** the Game Director recorded it as wildsky/boy-eyes: passed by the owner.

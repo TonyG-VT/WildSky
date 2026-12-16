@@ -6,6 +6,12 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 4:04 PM (to the world thread, sending back round 1's places.png of the sky threads' white fix: stage 11 on the left as "Before", round 1 on the right as "After", at 1.23, 1.25, 1.26 and the town at dawn), typed: "Come to a happy medium between these two.
+Then show me"
+  - Claude's note: the round ledger recorded it at 4:05 PM as the owner's words on wildsky/threads, which starts a fresh set of up to 3 rounds. The white fix's round 2 (started 3:58 PM to darken less while keeping round 1's sky) was stopped at 4:05 PM, six minutes in, because the target changed.
+    - **The new try** (Codex Astra on Codex 2, from 4:06 PM; aetherwild-world/sky-threads-medium/build): rebuild round 1's change from its patch on stage 11, then set the look between the two. Less white haze than stage 11; brighter, warmer light on the deck, the people and the town than round 1; the sky and clouds between the two; the beams still see-through and never blown out.
+    - **What the owner gets:** places.png with stage 11, round 1 and the happy medium side by side at the same four views, Gale's reveal the same way, and the 6-second ferry film. The world thread shows them as soon as it's staged; Fable 5.2 checks it alongside.
+
 - Between about 3:56 and 3:59 PM (to the Game Director's thread, two messages), typed: "Use fable on the Key for the needed Fable jobs (When I say fable I, of course, mean the most updated version of Fable 5.2)  
 Make sure they are focused on their task and don't waste tokens with huge amounts of unnecessary context" and then "Use the account with Fable usage before you move to the key, though."
   - Claude's note: the Game Director passed these on to the world thread for this log, at about 3:58 and 3:59 PM by its clock. The world thread read both as the owner's own messages in the Director's transcript, after the demo lead's 3:56 PM message reached it; the exact minutes aren't shown there. The first message also asked the Director what the other AIs are doing on their own servers; that question is the Director's to answer. The second came with a screenshot of the owner's menu, which the Director described as slot 6 at 19% of its 5-hour window, 5% of its week and 10% of its weekly Fable allowance (resets Wed 23 Dec, 2:59 PM).

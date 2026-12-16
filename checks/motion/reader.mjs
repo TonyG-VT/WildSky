@@ -5,12 +5,12 @@ const quat = q => [...xyz(q),q.w];
 const local = n => [...xyz(n.getLocalPosition()),...quat(n.getLocalRotation())];
 const distance = (a,b) => Math.hypot(...a.map((v,i) => v-b[i]));
 const horizontal = (a,b) => 1000*Math.hypot(a[0]-b[0],a[2]-b[2]);
-const gear = /^(?:Gearling(?: |$)|(?:roost\.|waiting\.|Story )(?:lift|rover|lamp|crawler|flyer|hopper|digger|tractor|grabber|paddleboat)$)/i;
-const people = /^(?:Rafi(?:\.roost)?|Mara|Bea|Orin|Captain Gale|Plum)$/i;
+const gear = /^(?:Gearling$|(?:Gearling |roost\.|waiting\.|Story )(?:lift|rover|lamp|crawler|flyer|hopper|digger|tractor|grabber|paddleboat)$)/i;
+const people = /^(?:Rafi|Mara|Bea|Orin|Captain Gale|Plum)$/i;
 
 export function cast(root) {
     return root.find(n => n.enabled && (people.test(n.name) || gear.test(n.name) ||
-        n.name === 'Skywright' || n.name === 'tassel' && n.findByName('tail.20')));
+        n.name === 'Skywright' || n.name === 'Skywright at a work spot' || n.name === 'tassel' && n.findByName('tail.20')));
 }
 
 // Same dominant joint assignment and weighted inverse bind poses as
@@ -72,13 +72,13 @@ export function motionReader(app,game) {
     const cache = new WeakMap();
     let serial = 0;
     function bind(n) {
-        const kind = n.name === 'Skywright' ? 'boy' : gear.test(n.name) ? 'gearling' :
+        const kind = n.name.startsWith('Skywright') ? 'boy' : gear.test(n.name) ? 'gearling' :
             n.name === 'tassel' ? 'tassel' : 'person';
         const nodes = n.find(b => b !== n);
         const feet = kind === 'boy' ? soles(n) : [];
         const anim = n.findComponents('anim')[0];
         const standIn = kind === 'person' && !anim && !n.findByName('BoneRoot') ||
-            !!n.findByName('Plain head') || /^(Gearling|waiting\..+)$/.test(n.name);
+            n.name==='Skywright at a work spot' || !!n.findByName('Plain head') || /^(Gearling|waiting\..+)$/.test(n.name);
         const pose = nodes.filter(b => kind !== 'boy' || /Foot|Hip|Head|Arm|Hand|Spine|Leg/.test(b.name));
         const wheels = nodes.filter(b=>/^wheel($|[-.])/i.test(b.name));
         const rotors = nodes.filter(b=>/^rotor\.[LR]$/.test(b.name));

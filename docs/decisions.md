@@ -6,6 +6,8 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 6:10 AM (to the Game Director's thread, after hearing about the two things the trailer's check found: the water seam in the paddle-boat shot and the ferry's nose touching the cliff as it docks): "No, don't worry about it. I'm going to send it as is."
+  - Claude's note: the Game Director passed these words to the world thread, which logged them at 6:11 AM. The trailer the owner already has is the final one: 73 seconds, full HD, sent at 5:58 AM and kept in pieces/_for-you/trailer-2026-12-16/. Its fix round, started at 6:05 AM, was stopped at about 6:11 AM before it rendered anything. The rounds ledger records the trailer as passed by the owner.
 - About 5:15 AM (to the Game Director's thread, about the jumping scene): "the jumping scene is not correct, and you're utilizing the wrong type of video game to model it after. You're using old-school Mario, which is a 2D pixelated character jumping, which basically jumps up straight and down. You need to model it after how 3D characters jump in games."
   - Claude's note: the Game Director gave the time as about 5:20 AM, but its message passing this on reached the world thread for this log at 5:17 AM. The studio thread is studying the jump again, from how characters jump in 3D third-person games.
 - About 5:00 AM (to the world thread, sending back a picture of three great trees side by side: the best earlier version first, then the current one, then the design): "Use version A, the first one, the sequence, whatever one that is. No need to worry about rebuilding anymore. Just go to that version."

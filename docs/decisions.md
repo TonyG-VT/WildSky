@@ -6,6 +6,16 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- Between about 3:56 and 3:59 PM (to the Game Director's thread, two messages), typed: "Use fable on the Key for the needed Fable jobs (When I say fable I, of course, mean the most updated version of Fable 5.2)  
+Make sure they are focused on their task and don't waste tokens with huge amounts of unnecessary context" and then "Use the account with Fable usage before you move to the key, though."
+  - Claude's note: the Game Director passed these on to the world thread for this log, at about 3:58 and 3:59 PM by its clock. The world thread read both as the owner's own messages in the Director's transcript, after the demo lead's 3:56 PM message reached it; the exact minutes aren't shown there. The first message also asked the Director what the other AIs are doing on their own servers; that question is the Director's to answer. The second came with a screenshot of the owner's menu, which the Director described as slot 6 at 19% of its 5-hour window, 5% of its week and 10% of its weekly Fable allowance (resets Wed 23 Dec, 2:59 PM).
+    - **What it approves:** the owner's direct approval under "Nothing runs on the key unless I directly give approval." (16 Dec, about 5:34 AM), for the needed Fable jobs only, on Fable 5.2, after the accounts' Fable room is used.
+    - **As the Director reads it (its words to the world thread):**
+      - Fable jobs use the accounts' Fable room first (slot 6 now, slot 8 from 7 PM), then the key, on Fable 5.2 only.
+      - No more falling back from Fable to Opus, and nothing else goes on the key.
+      - Every Fable job stays lean: only the files its deliverable needs, grep rather than whole files, pictures reduced, heavy reading in sub-agents, batched tool calls, and a restart reads PROGRESS.md only.
+      - The Studio thread is adding the key step to the starters.
+
 - About 3:18 PM (to the Game Director's thread, in the follow-sound blind test, answering "Which try made the Gearling easier to find by ear?"): "I mean, neither try was easier. They were both identical. At least I couldn't tell any difference. Also the "sound" they make sucks it sounds like a random thud not a gearling playing or doing something"
   - Claude's note: the Game Director passed this on to the world thread for this log, as said at about 3:25 PM. The round ledger recorded it at 3:18 PM as the owner's words on wildsky/follow-sound, which starts a fresh set of up to 3 rounds. The question and its two tries are the Director's test. The Director's call: that question (P18) was a tie, so the 3D positional sound wins. The second part of the answer is about the Gearling's sound itself: to the owner it sounds like a random thud, not a Gearling playing or doing something.
 - About 2:47 PM (to the Game Director's thread, about the sky threads, after seeing the full-HD film from the ferry, with the design, stage 10 and stage 11 side by side as an extra picture), answered: "While I like the look and color of it and all of that, it's a little hard to see because there's so much white. It feels like it's overblown and hard to see what I'm looking at."

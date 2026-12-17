@@ -4,7 +4,7 @@ import type { GameClock } from '../../library/rh-game-clock/index.ts';
 export const timings = {
     first_cue_after_s: 8, unprompted_line_gap_s: 30,
     stuck_no_progress_s: { below_independent: 20, independent_and_above: 40 },
-    stuck_mismatches: 2, help_request_gap_s: 4, declined_offer_quiet_s: 90
+    stuck_mismatches: 2, help_request_gap_s: 4, declined_offer_quiet_s: 90, camera_help_max_s: 8
 };
 export const ladder = ['world', 'attention', 'strategy', 'scaffold', 'steps', 'together'] as const;
 export interface Activity {
@@ -15,6 +15,9 @@ export interface Activity {
     placing?: boolean;
     counting?: boolean;
     exploring?: boolean;
+    cameraIdle?: boolean;
+    targetVisible?: boolean;
+    speechReady?: boolean;
 }
 export interface Cue {
     cause: 'idle' | 'request' | 'stuck' | 'mismatches';
@@ -26,9 +29,9 @@ export interface Cue {
 // a reminder. An offer is a separate, silent event. It never takes a rung.
 export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) => void, stop: () => void) {
     let active = false, independent = false, offered = false, accepted = false;
-    let askedLine = false;
+    let askedLine = false, waitingForView = false;
     let level = 0, misses = 0, changed = 0, due = Infinity;
-    let quietUntil = 0, nextLine = 0, nextTap = 0;
+    let quietUntil = 0, nextLine = 0, nextTap = 0, cameraUntil = 0;
     let activity: Activity = {};
     function blocked(asked = false) {
         const a = activity;
@@ -36,7 +39,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
             a.climbing || a.carrying || a.placing || a.counting || (!asked && a.exploring);
     }
     function act() {
-        active = offered = askedLine = false;
+        active = offered = askedLine = waitingForView = false;
         due = Infinity;
         stop();
     }
@@ -44,7 +47,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         if (!active || clock.paused) return;
         changed = clock.now;
         misses = 0;
-        offered = accepted = askedLine = false;
+        offered = accepted = askedLine = waitingForView = false;
         due = changed + timings.first_cue_after_s * 1000;
         stop();
     }
@@ -58,6 +61,12 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         if (level >= ladder.length) return false;
         const line = lines[level] ?? null;
         if (!asked && line && clock.now < nextLine) return false;
+        // Keep the rung and the voice budget until the stage can show the line.
+        if (line && activity.speechReady === false) {
+            waitingForView = asked;
+            return asked;
+        }
+        waitingForView = false;
         if (line) askedLine = asked;
         if (!asked && line) nextLine = clock.now + timings.unprompted_line_gap_s * 1000;
         due = clock.now + timings.unprompted_line_gap_s * 1000;
@@ -69,6 +78,10 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         const mismatched = misses >= timings.stuck_mismatches;
         if (offered || accepted || blocked() || (!mismatched && clock.now - changed < threshold * 1000)) return;
         offered = true;
+        // Only the instant the stuck offer fires can borrow the view. The
+        // offer itself can outlast the shot or wait for a manual look back.
+        cameraUntil = !mismatched && activity.cameraIdle && activity.targetVisible === false
+            ? clock.now + timings.camera_help_max_s * 1000 : 0;
         send({ cause: mismatched ? 'mismatches' : 'stuck', level: 'attention', line: null });
     }
     function reset() {
@@ -79,18 +92,29 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     const off = clock.on('rewound', reset);
     return {
         ask, act, progress, reset,
-        get available() { return !blocked(true) && level < ladder.length; },
-        get offering() { return offered && !blocked(); },
+        get available() { return !waitingForView && !blocked(true) && level < ladder.length; },
+        get canShowHint() { return activity.targetVisible !== false && !blocked(); },
+        get offering() { return offered && this.canShowHint; },
+        wantsCamera(returnMs: number) {
+            return offered && clock.now + returnMs < cameraUntil;
+        },
+        // Give the camera a lead without starting a second reminder timer.
+        wantsLine(leadMs: number) {
+            return active && !!lines[level] && (waitingForView ||
+                clock.now + leadMs >= Math.max(quietUntil, nextLine, due));
+        },
         update(facts: Activity) {
             activity = facts;
             if (clock.paused || !active) return;
+            if (!facts.cameraIdle) cameraUntil = 0;
+            if (waitingForView && !blocked(true) && facts.speechReady !== false) cue(true);
             if (blocked()) {
                 // Exploration suppresses automatic speech only. The child
                 // can still listen to a line they asked for while exploring.
                 if (!askedLine || blocked(true)) stop();
                 return;
             }
-            if (clock.now >= due) cue(false);
+            if (!waitingForView && clock.now >= due) cue(false);
             offer();
         },
         mismatch() {
@@ -99,7 +123,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
             offer();
         },
         request() {
-            if (blocked(true) || clock.now < nextTap || !cue(true)) return false;
+            if (waitingForView || blocked(true) || clock.now < nextTap || !cue(true)) return false;
             accepted = true;
             offered = false;
             nextTap = clock.now + timings.help_request_gap_s * 1000;

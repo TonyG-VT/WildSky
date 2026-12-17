@@ -1,5 +1,6 @@
 // The loading page and title share one illustration. The ship keeps its proportions
 // when the cloud sea stretches, including when a tablet turns on the title screen.
+import { readParams } from '../core/params.ts';
 import './dawn.css';
 
 const clouds = `
@@ -219,4 +220,10 @@ export function mountDawn(screen: HTMLElement): void {
 // Module evaluation runs before the game waits for graphics and the player's save.
 // Leave the initial HTML status and its pulse intact even if the module cannot load.
 const loading = typeof document === 'undefined' ? null : document.getElementById('aw-loading');
-if (loading) mountDawn(loading);
+if (loading) {
+    // A restored ferry excerpt goes straight to the deck. Keep its first
+    // HTML card in place instead of switching to the title illustration.
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const reloadDeck = import.meta.env.DEV && navigation?.type === 'reload' && readParams(location.search).place === 'direction.ferry';
+    if (!reloadDeck) mountDawn(loading);
+}

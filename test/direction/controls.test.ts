@@ -2,20 +2,39 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { GameClock } from '../../library/rh-game-clock/index.ts';
 import { controls } from '../../src/direction/controls.ts';
 import { ferrySound } from '../../src/direction/audio.ts';
-import { catalog, greeting } from '../../src/direction/greeting.ts';
-import { runner, type Runner } from '../../src/direction/runner.ts';
+import { catalog, greeting, hornBindings, hornVisit, type DeckScene } from '../../src/direction/greeting.ts';
+import { runner, type Checkpoint, type Runner } from '../../src/direction/runner.ts';
 import type { Shell } from '../../src/game/shell.ts';
+import type { ReadingSpeaker } from '../../src/captions/speaker.ts';
 
 vi.mock('../../src/parts/ferry/effects.ts', () => ({ ferryEffects: () => ({ destroy() {} }) }));
 vi.mock('../../src/captions/palette.ts', () => ({ applyCardTheme() {} }));
-vi.mock('../../src/captions/card.ts', () => ({
-    mountCaptionCard: () => ({ element: { classList: { add() {} } }, setHidden() {}, setBig() {}, destroy() {} })
-}));
+const card = vi.hoisted(() => vi.fn((_source: ReadingSpeaker) => ({
+    element: { classList: { add() {} } }, setHidden() {}, setBig() {}, destroy() {}
+})));
+vi.mock('../../src/captions/card.ts', () => ({ mountCaptionCard: card }));
 afterEach(() => vi.unstubAllGlobals());
 
-// Native buttons deliver one click for a mouse press or a touch activation.
-// Exercise the mounted handlers and real voice path with no browser or speaker.
-async function atCards(scene = greeting()) {
+it.each([
+    ['direction.ferry', 'reload', false],
+    ['direction.ferry', 'navigate', true],
+    ['ferry', 'reload', true]
+] as const)('keeps the first loading layout only for a deck reload (%s, %s)', async (place, type, illustrated) => {
+    vi.resetModules();
+    const loading = { prepend:vi.fn() };
+    vi.stubGlobal('location', { search:'?fresh=1&place=' + place });
+    vi.stubGlobal('document', {
+        getElementById: (id:string) => id === 'aw-loading' ? loading : null,
+        createElement: () => ({ style:{}, setAttribute() {}, append() {} })
+    });
+    const navigation = vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as PerformanceNavigationTiming]);
+    try {
+        await import('../../src/ui/dawn.ts');
+        expect(loading.prepend).toHaveBeenCalledTimes(illustrated ? 1 : 0);
+    } finally { navigation.mockRestore(); }
+});
+
+async function mount(scene: DeckScene = greeting(), offer = true, saved?: Checkpoint) {
     const win = new EventTarget();
     vi.stubGlobal('window', win);
     type Button = { dataset: Record<string,string>; disabled:boolean; hidden?:boolean; textContent?:string; onclick?: (event:Event) => void };
@@ -36,18 +55,106 @@ async function atCards(scene = greeting()) {
     let run: Runner;
     const audio = await ferrySound(shell, scene, (id, type) => run.signal(id, type));
     let framed = false;
-    run = runner(scene, catalog.ferry.greeting, clock, {
+    run = runner(scene, scene.visit === 'horn' ? hornBindings : catalog.ferry.greeting, clock, {
         camera(){}, animation(){}, sound:audio.play,
-        ready:wait => wait !== 'committedView' || framed,
+        ready:wait => wait === 'offer' ? offer : wait !== 'committedView' || framed,
         input:(a,e) => ui.input(a,e), caption:(a,e) => ui.caption(a,e)
-    });
-    const ui = controls(shell, scene, make() as unknown as HTMLElement, run, () => {});
-    run.start();
-    run.signal(run.event, 'actor.arrived', 'framed');
+    }, { position: audio.position });
+    const ui = controls(shell, scene, make() as unknown as HTMLElement, run, () => run.start(saved), !!saved);
+    if (!saved) {
+        expect(nodes.find(n => n.dataset.directionStart !== undefined)?.textContent).toBe('Start');
+        run.start();
+        if (scene.visit === 'greeting') run.signal(run.event, 'actor.arrived', 'framed');
+    }
     clock.advance(0);
+    return { clock, audio, ui, run, nodes, sound, win, played, frame: () => { framed = true; } };
+}
+
+it('shows only Replay from the first restored frame through the skipped answer’s Return', async () => {
+    const scene = greeting();
+    const live = await mount(scene);
+    live.clock.advance(2700);
+    live.frame();
+    live.run.signal(live.run.event, 'player.acted', '1.02');
+    live.clock.advance(2200);
+    live.run.signal(live.run.event, 'actor.arrived', 'landed');
+    const line = scene.lines['1.05'];
+    live.clock.advance((line.last - Math.max(0, line.start - .045)) * 1000 + 1);
+    expect(live.run.interrupt('skip')).toBe(true);
+    const saved = live.run.checkpoint();
+    expect(saved.resume).toBe('Return');
+    live.ui.destroy();
+    live.audio.destroy();
+    live.run.destroy();
+
+    const { clock, audio, ui, run, nodes, played } = await mount(scene, true, saved);
+    function check() {
+        const labels = nodes.filter(n => !n.hidden).map(n => n.textContent);
+        expect(labels).not.toContain('Start');
+        expect(labels.filter(label => label === 'Replay')).toHaveLength(1);
+    }
+    check();
+    nodes.find(n => n.dataset.directionStart !== undefined)!.onclick!(new Event('click'));
+    clock.advance(1000 / 60);
+    expect(run.held).toBe('reload');
+    check();
+    run.signal(run.event, 'player.acted', 'snapshotLoaded');
+    clock.advance(1000 / 60);
+    ui.update(audio.position(), true);
+    check();
+    expect(run.beat).toBe('Return');
+    expect(played).toEqual([]);
+    ui.destroy();
+    audio.destroy();
+    run.destroy();
+});
+
+it('leaves the held greeting unlit after the voice ends, until the offer is ready', async () => {
+    const { clock, audio, ui, run } = await mount(greeting(), false);
+    const source = card.mock.calls.at(-1)![0];
+    ui.update(audio.position(), true);
+    expect(source.state().token).toBe(0);
+    clock.advance(2400);
+    ui.update(audio.position(), true);
+    expect(source.state().token).toBe(4);
+    clock.advance(230);
+    expect(run.checkpoint().resume).toBe('Choose');
+    expect(run.beat).toBe('Greet');
+    for (let i = 0; i < 6; i++) {
+        ui.update(audio.position(), true);
+        expect(source.state().plan?.line).toBe('1.01');
+        expect(source.state().token).toBe(-1);
+        clock.advance(1000 / 30);
+    }
+    ui.destroy();
+    audio.destroy();
+    run.destroy();
+});
+
+it('hides the mounted close button off screen and in the air, even during a live offer', async () => {
+    const { clock, audio, ui, run, nodes } = await mount(hornVisit());
+    const close = nodes.find(b => b.textContent === '×')!;
+    clock.advance(4600);
+    run.signal(run.event, 'actor.arrived', 'wheelAgain');
+    clock.advance(20000);
+    for (const [targetVisible, jumping] of [[true, false], [false, false], [true, true], [true, false]]) {
+        clock.advance(16);
+        run.help.update({ targetVisible, jumping });
+        ui.update(audio.position(), false);
+        expect(close.hidden).toBe(!targetVisible || jumping);
+    }
+    ui.destroy();
+    audio.destroy();
+    run.destroy();
+});
+
+// Native buttons deliver one click for a mouse press or a touch activation.
+// Exercise the mounted handlers and real voice path with no browser or speaker.
+async function atCards(scene = greeting()) {
+    const { clock, audio, ui, run, nodes, sound, win, played, frame } = await mount(scene);
     clock.advance(2700);
     expect(run.beat).toBe('Choose');
-    return { win, nodes, run, sound, played, clock, frame: () => { framed = true; },
+    return { win, nodes, run, sound, played, clock, frame,
         destroy() { ui.destroy(); audio.destroy(); run.destroy(); } };
 }
 

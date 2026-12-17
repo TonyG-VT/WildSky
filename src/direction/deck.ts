@@ -14,6 +14,10 @@ import { standinArms, standinFace } from './standins.ts';
 const degrees = 180 / Math.PI;
 const wrap = (a: number) => a - 360 * Math.round(a / 360);
 const reach = (from: number, to: number, step: number) => from + Math.max(-step, Math.min(step, to - from));
+// Stay on the gangway side with the follow camera. Crossing the ship for
+// the reminder adds a sideways sweep just as the eye lifts after landing.
+const overDeck = { eye: [6.4, 3.35, -2.6], aim: [0.45, 1.52, 0.05], ease: 1.2, hintEase: 3 } as const;
+const hornMouth: V3 = [0.80, 1.645, 1.16]; // hornCord in parts/ferry/actors.ts
 
 // Marks live on the moving ship. Poses approach those marks on game ticks.
 // A line waits for both actual head projections and, for the cloud, the pointing hand.
@@ -58,7 +62,8 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
         walk.place(cast.child, cast.yaw);
         yaw = cast.yaw;
         time = heading = gesture = wide = 0;
-        guide = horn ? 0 : 1;
+        guide = 1;
+        cloudView = 0;
         square = offer = 0;
         framed = airborne = glint = pulled = false;
     }
@@ -76,7 +81,6 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
             run.activity(jumping ? 'airborne' : 'grounded');
         }
         if (!horn && run?.beat && !near && !run.held) run.interrupt('away');
-        if (run?.held === 'reload') guide = 0;
 
         time += dt;
         const cruise = { time, gust: -1, reveal: -1, fourth: -1, ripple: -1, haven: -1, mill: -1, dock: -1 };
@@ -96,20 +100,30 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
             keepCloud ? cloudTurn : owner ? w.yaw : cast.yaw;
         const gap = wrap(target - yaw);
         const speed = Math.min(slow.turnDegPerSec, Math.sqrt(1360 * Math.abs(gap)));
-        yaw = reach(yaw, yaw + gap, dt * speed);
-        // The gait and sole solver read child.facing. Give them the same turn
-        // as the hips, without steering the player or their follow camera.
-        const frame = { ...w.frame, child: { ...w.frame.child, facing: yaw } };
-        actors.update({ ...w, frame, yaw, dt, time, grounded: child.grounded, hint: glint });
+        yaw = horn ? w.yaw : reach(yaw, yaw + gap, dt * speed);
 
         // Blend to the walker's own camera when the player takes control. At
         // the cards, keep both faces in the shot while following the child.
-        const framing = !horn && ((!owner && !run?.held) || (attending && shot === 'pair'));
-        guide = reach(guide, framing ? 1 : attending ? 0.84 : 0, dt / 0.59);
-        wide = reach(wide, (subject && attending) || keepCloud ? 1 : 0, dt / 0.46);
+        const rig = w.frame.camera;
+        const looking = w.frame.held || Math.abs(rig.lookYaw) >= .5 || Math.abs(rig.tilt) >= .5 || rig.settling;
+        const climbing = w.mode === 'climb' || w.mode === 'mantle';
+        const gliding = w.mode === 'glide', carrying = !!child.carried, placing = w.mode === 'place';
+        const idle = !w.skip && !jumping && !looking && !climbing && !gliding && !carrying && !placing;
+        // Ease into the silent offer more slowly than the spoken reminder.
+        // Reserve the full return. Input starts that return on this draw.
+        const easeMs = overDeck.ease * 1000;
+        const hintView = horn && idle && run?.help.wantsCamera(easeMs);
+        const framing = horn
+            ? !owner || shot === 'overDeck' || hintView || (idle && (run?.helpLine || run?.help.wantsLine(easeMs)))
+            : (!owner && !run?.held) || (attending && shot === 'pair');
+        const ease = hintView ? overDeck.hintEase : horn ? overDeck.ease : 0.59;
+        guide = reach(guide, framing ? 1 : attending ? 0.84 : 0, dt / ease);
+        // Leave from the shot actually on screen. A restored Return never
+        // showed the wide pointing shot and needn't pass through it.
+        if (!keepCloud) wide = reach(wide, subject && attending ? 1 : 0, dt / 0.46);
         const aim: V3 = [view.aim[0] + (x - cast.child[0]) / 2, view.aim[1], view.aim[2] + (z - cast.child[2]) / 2];
-        const pairEye = lerp3(view.eye, [0.809, 4.11, -2.02], smooth(wide));
-        const pairAim = lerp3(aim, [-3.484, 3.23, -1.769], smooth(wide));
+        const pairEye = horn ? overDeck.eye : lerp3(view.eye, [0.809, 4.11, -2.02], smooth(wide));
+        const pairAim = horn ? overDeck.aim : lerp3(aim, [-3.484, 3.23, -1.769], smooth(wide));
         // Ease straight from the point to the live follow eye. Frame the
         // boy's chest and the high billow together until the first input.
         cloudView = reach(cloudView, keepCloud ? 1 : 0, dt / 0.46);
@@ -121,6 +135,31 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
         camera.setPosition(lens.world(lerp3(w.eye, pairEye, k)));
         camera.lookAt(lens.world(lerp3(followAim, pairAim, k)));
         camera.camera!.fov = lerp(followFov, view.fov, k);
+
+        // Project against this draw's camera. The same movement sample gates
+        // speech, the ring in the scene and the close button in the UI.
+        const pull = horn && lens.project(actors.horn.getPosition());
+        const targetVisible = !!pull && !!lens.project(lens.world(hornMouth));
+        const speechReady = !horn || (targetVisible && !!lens.project(galeHead.getPosition()) &&
+            !!lens.project(childHead.getPosition()) && (framing ? guide === 1 : guide === 0));
+        if (run && horn) {
+            if (run.beat === 'Dock' && seconds === 0 && run.checkpoint().resume === 'Go')
+                run.signal(run.event, 'actor.arrived', 'wheelAgain');
+            const inReach = Math.hypot(x - horn[0], z - horn[2]) < 1.32 && y < .42;
+            if (run.beat === 'Go' && inReach) run.signal(run.event, 'actor.arrived', 'hornReach');
+            if (run.beat === 'Ready' && w.interact && inReach && run.settle(run.event, 'cordPress')) {
+                pulled = true;
+                glint = false;
+                run.help.act();
+                void shell.cues.play('horn-pull');
+            }
+            walk.horn(pull, !pulled && run.beat === 'Ready' && inReach, p => lens.project(lens.world(p)));
+        }
+        run?.help.update({ jumping, climbing, gliding, carrying, placing, cameraIdle: idle,
+            targetVisible: !horn || targetVisible, speechReady });
+        // Only the greeting stages a turn. The horn uses the player's pose unchanged.
+        const frame = horn ? w.frame : { ...w.frame, child: { ...child, facing: yaw } };
+        actors.update({ ...w, frame, yaw, dt, time, grounded: child.grounded, hint: glint && run?.help.canShowHint });
 
         const facing = subject ? Math.atan2(cast.gale[2] - cast.cloud[2], cast.cloud[0] - cast.gale[0]) * degrees
             : Math.atan2(-dz, dx) * degrees;
@@ -150,26 +189,11 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
         galeFace(dt, time, addressing ? (subject ? cloud : childHead).getPosition() : undefined, id, seconds, nod);
 
         if (!run) return near;
-        const idle = !w.skip && child.grounded;
         const gate = run.returning;
-        if (gate && (gate.wait === 'snapshotLoaded' || (idle && guide === 0 && (near || horn))))
+        if (gate && (gate.wait === 'snapshotLoaded' || (!w.skip && child.grounded &&
+            (horn ? speechReady : guide === 0 && near))))
             run.signal(run.event, gate.trigger, gate.wait);
 
-        if (horn) {
-            const inReach = Math.hypot(x - horn[0], z - horn[2]) < 1.32 && y < .42;
-            if (run.beat === 'Dock' && seconds === 0 && run.checkpoint().resume === 'Go')
-                run.signal(run.event, 'actor.arrived', 'wheelAgain');
-            if (run.beat === 'Go' && inReach) run.signal(run.event, 'actor.arrived', 'hornReach');
-            if (run.beat === 'Ready' && w.interact && inReach && run.settle(run.event, 'cordPress')) {
-                pulled = true;
-                glint = false;
-                run.help.act();
-                void shell.cues.play('horn-pull');
-            }
-            walk.horn(lens.project(actors.horn.getPosition()), !pulled && run.beat === 'Ready' && inReach, p => lens.project(lens.world(p)));
-        }
-        run.help.update({ jumping, climbing: w.mode === 'climb' || w.mode === 'mantle',
-            gliding: w.mode === 'glide', carrying: !!child.carried });
         framed = attending && guide === 1 && facingGale && Math.abs(wrap(heading - facing)) < 2 &&
             !!lens.project(childHead.getPosition()) && !!lens.project(galeHead.getPosition());
         if (owner && framed && !run.held) {
@@ -192,7 +216,7 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
             return wait !== 'offer' || offer === 1;
         },
         help(entry: Entry) {
-            if (horn && entry.level === 'world') glint = true;
+            if (horn && (entry.level === 'world' || entry.cause === 'stuck' || entry.cause === 'mismatches')) glint = true;
         },
         camera(action: string) { shot = action; },
         animation(action: string, entry: Entry) {
@@ -202,7 +226,7 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
             owner = entry;
             cloudReply = !!entry.choice && scene.lines[scene.pairs[entry.choice]].subject === 'cloud';
             keepCloud = cloudReply && action === 'settle' && entry.kind === 'beat.enter';
-            cloudView = keepCloud ? 1 : 0;
+            glint = false;
             return { standin: 'Gale and the boy’s head' };
         },
         destroy() {

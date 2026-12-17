@@ -11,7 +11,7 @@ import type { Scene } from './sheet.ts';
 import '../parts/ferry/lines-ui.css';
 import './ferry.css';
 
-export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Runner, start: () => void) {
+export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Runner, start: () => void, restoring = false) {
     const { clock, settings } = shell;
     const bar = el('nav', 'direction-bar');
     const button = (label: string, act: () => void) => {
@@ -21,7 +21,8 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
         bar.append(b);
         return b;
     };
-    const begin = button('Start', start);
+    // A reload still needs a tap to wake sound and enter the saved turn.
+    const begin = button(restoring ? 'Replay' : 'Start', start);
     begin.dataset.directionStart = '';
     const skip = button('Skip', () => { run.interrupt('skip'); });
     const back = button('Return to Gale', () => { if (near) run.back(); });
@@ -126,8 +127,10 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
             decline.hidden = help.hidden || !run.help.offering;
             back.hidden = !run.canReturn || !near;
             const plan = state.plan;
-            if (plan) draw(plan, plan.screens[0].tokens.findIndex(w =>
-                w.start !== null && w.end !== null && seconds >= w.start && seconds < w.end));
+            // Between clips the cursor is zero, even if the card is still
+            // waiting for a gesture. A first word can also start at zero.
+            if (plan) draw(plan, seconds > 0 ? plan.screens[0].tokens.findIndex(w =>
+                w.start !== null && w.end !== null && seconds >= w.start && seconds < w.end) : -1);
         },
         destroy() {
             off();

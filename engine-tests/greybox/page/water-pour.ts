@@ -17,10 +17,10 @@
 // THE GAME FILES, THE SIDE FILE AND THIS CODE ARE ONE SET: applyPour() reads version 12's point data on fall meshes
 // (TEXCOORD_1 = drop, across; COLOR_0 = side, top, strand, way down) and the side file's "pour" numbers.
 //
-// Use: after Water.add('fall', ...), call applyPour(piece.material, entry.pour). It replaces all five of the material's
+// Use: after Water.add('fall', ...), call applyPour(device, piece.material, entry.pour). It replaces all five of the material's
 // water chunks, so applyPlus() is not used on a fall that pours.
-import { SHADERLANGUAGE_WGSL, type StandardMaterial } from 'playcanvas';
-import { CULLFACE_BACK } from 'playcanvas';
+import { ADDRESS_REPEAT, CULLFACE_BACK, FILTER_LINEAR, FILTER_LINEAR_MIPMAP_LINEAR, PIXELFORMAT_RGBA8, SHADERLANGUAGE_WGSL, Texture, type GraphicsDevice, type StandardMaterial } from 'playcanvas';
+import { FOAM_TALL, FOAM_WIDE, paintFoam } from './water-paint.ts';
 
 export interface PourOptions {
     g?: number;         // m/s2: how fast the fall gathers speed
@@ -115,8 +115,30 @@ uniform aw_wheel2: vec4f;        // (v13) where the wheel is wet, in degrees fro
 uniform aw_wheel3: vec4f;        // (v13) froth spilling over that wheel's boards: how white, how far down the bay (a share of it), how much piles against the next board, the froth's own whiteness
 uniform aw_pourNew5: vec4f;      // (v13, stage 03's note 3) the least the white's shade falls to, where the lumps' contrast number applies (0 = as it was: all the way down to the shade colour); y the share of the ropes' sideways sway taken away there (0 = as it was); z short-fall coverage, w length factor on the fifth bend
 uniform aw_pourLip: vec4f;       // the clear sheet at the lip: its opacity (0 = none), metres it reaches up the stream, seconds below the lip where it ends; and how much longer the lumps are drawn
+// The mill wheel's foam, painted at load (water-paint.ts): the picture keeps the square root of a quarter of the thickness.
+var aw_foamPaint: texture_2d<f32>;
+var aw_foamPaintSampler: sampler;
+fn awFoam(p: vec2f, lod: f32) -> vec4f {
+    var c: vec4f = textureSampleLevel(aw_foamPaint, aw_foamPaintSampler, p, lod);
+    return 4.0 * c * c;
+}
+fn awStroke(p: vec2f, lod: f32) -> f32 { return dot(awFoam(p, lod), vec4f(1.0, 0.6, 0.0, 0.0)); }
+fn awFroth(p: vec2f, lod: f32) -> f32 { return awFoam(p, lod).z; }
+fn awSheet(p: vec2f, lod: f32) -> f32 { return awFoam(p, lod).w; }
+// One stream of the wheel's last fall: a soft band that sways, swells and thins with the water it was born with.
+fn awStream(x: f32, born: f32, seed: f32, wide: f32) -> f32 {
+    let swayS = awWNoise(vec2f(4.1 * born + seed, seed));
+    let swellS = awWNoise(vec2f(8.4 * born + 2.0 * seed, 7.0 + seed));
+    let offS = (x - 0.126 * (swayS - 0.5)) / (wide * (0.48 + 1.08 * swellS));
+    return (0.24 + 1.42 * swellS) * exp(-offS * offS);
+}
 var<private> awPDone: bool = false;
 var<private> awPlungeCool: f32 = 0.0;
+var<private> awMillShade: f32 = 0.0;
+var<private> awPaddleFoam: f32 = 0.0;
+var<private> awFootLight: f32 = 0.0;
+var<private> awDeepShade: f32 = 0.0;
+var<private> awFarLanes: vec2f = vec2f(0.0);
 var<private> awPlungeSpray: f32 = 0.0;
 #ifdef AW_TWIN
 var<private> awTwin: f32 = 0.0;      // 1 on the low file's last fall
@@ -186,6 +208,433 @@ fn awPour() -> vec4f {
         tau = (vt / g) * log((1.0 + vv) / (1.0 + r0)) + he / vt;
     }
     tau = tau + min(heRaw, 0.0) / v0;      // on the apron the water is still on its way to the lip
+#ifdef AW_CHUTE
+    // The mouth and the first paddle share one continuous film. Flight time
+    // is independent of height, including the nearly horizontal first rows.
+    let tC = vUv1.x;
+    let uC = vUv1.y;
+    let slipC = 0.363*tC-uniform.aw_waterClock.x;
+    let waveC = awWNoise(vec2f(5.6*uC+4.9,3.6*slipC));
+    let rippleC = awWNoise(vec2f(17.0*uC+9.1,6.4*slipC+2.8));
+    let driftC = uC+0.038*(waveC-0.5)+0.019*(rippleC-0.5);
+    // Four uneven folds catch the sky. A soft shoulder around each
+    // reflection keeps the clear body visible between passing highlights.
+    let foldC = min(min(abs(driftC-0.133)*0.84,abs(driftC-0.397)*1.12),
+                    min(abs(driftC-0.586)*0.75,abs(driftC-0.878)*1.04));
+    let shoulderC = 1.0-smoothstep(0.012,0.102,foldC);
+    let lineC = 1.0-smoothstep(0.002,0.026+0.38*pxAcross+0.018*waveC,foldC);
+    let fleckC = awWNoise(vec2f(34.0*driftC+13.5,9.0*slipC+4.9));
+    let crestC = 1.0-smoothstep(0.03,0.30,abs(tC-0.42+0.13*(waveC-0.5)));
+    let clarityC = 1.0-smoothstep(0.034,0.095,pxAcross);
+    let glintC = clarityC*(0.46*shoulderC+0.54*lineC)*(0.30+0.74*rippleC+0.43*fleckC);
+    let catchC = smoothstep(0.41,0.80,rippleC+0.19*(fleckC-0.5))*shoulderC;
+    let shineC = glintC*(0.64+0.21*crestC)+0.31*catchC;
+    let edgeC = smoothstep(0.0,0.071,min(uC,1.0-uC)+0.022*(waveC-0.5));
+    let endsC = smoothstep(0.0,0.21,tC)*(1.0-smoothstep(0.76,1.0,tC+0.057*(rippleC-0.5)));
+    let lightC = 0.406+0.144*waveC+0.108*fleckC+0.106*crestC+0.396*shineC;
+    let filmC = 0.367+0.090*waveC+0.059*crestC+0.213*shineC;
+    awPaddleFoam = 1.01+0.78*shineC;
+    awMillShade = lightC;
+    awPOut = vec4f(1.0,lightC,edgeC*endsC*filmC,0.0);
+    return awPOut;
+#endif
+    // The wheel's water: one see-through pour that turns to froth where it lands and spills over each paddle.
+    // COLOR_0 blue: 0.706 pour, 0.78 froth standing on a lip, 0.86 landing, 0.92 last fall, 0.98 foam at the foot.
+    if (uniform.aw_pourNew4.y < 16.0 && uniform.aw_pourNew4.y > 14.0 && vVertexColor.b > 0.675) {
+        let clockW = uniform.aw_waterClock.x;
+        let acrossW = vUv1.y-31.5;
+        let outerW = min(acrossW,1.0-acrossW);
+        let kindW = vVertexColor.b;
+        let pathW = vVertexColor.a;
+        let fineW = 1.0-smoothstep(0.022,0.050,pxAcross);
+        let lodW = clamp(log2(max(256.0*pxAcross,0.001))-0.25,0.0,6.0);
+        if (kindW > 0.95 && vVertexColor.g < 0.5) {
+            // Froth thrown up where the last fall lands: the lips' painted moments again, larger and slower, at two depths.
+            let midF = (acrossW-0.36)/0.26;
+            let swayF = awWNoise(vec2f(4.0*acrossW+3.0,1.1*clockW+5.0));
+            let edgeF = smoothstep(0.0,0.10,outerW+0.068*(swayF-0.5));
+            let secondF = (acrossW-0.70)/0.19;
+            let tallF = (0.27+0.61*exp(-midF*midF)+0.49*exp(-secondF*secondF)+0.32*(swayF-0.5))*(0.38+0.62*edgeF);
+            let riseF = pathW/max(tallF,0.08);
+            let rowF = clamp(7.5+50.0*riseF,3.0,60.0)/1024.0;
+            let lodF = clamp(lodW-0.8,0.0,3.0);
+            let beatF = 16.0*fract(1.17*clockW+0.31);
+            let nowF = floor(beatF);
+            let nextF = nowF+1.0-16.0*step(14.5,nowF);
+            let sprayF = mix(awFroth(vec2f(0.42*acrossW+0.11,rowF+0.0625*nowF),lodF),awFroth(vec2f(0.42*acrossW+0.11,rowF+0.0625*nextF),lodF),beatF-nowF);
+            let beatG = 16.0*fract(0.93*clockW+0.77);
+            let nowG = floor(beatG);
+            let nextG = nowG+1.0-16.0*step(14.5,nowG);
+            let sprayG = mix(awFroth(vec2f(0.63-0.29*acrossW,rowF+0.0625*nowG),lodF),awFroth(vec2f(0.63-0.29*acrossW,rowF+0.0625*nextG),lodF),beatG-nowG);
+            // Below the spray the foam heaps up in lumps that churn and rise, white on top with blue-grey shade under each.
+            let churnF = awWNoise(vec2f(3.0*acrossW-0.7*clockW,2.2*pathW-0.8*clockW+9.0));
+            let lumpX = 7.0*acrossW+3.2*(churnF-0.5)-0.8*clockW;
+            let lumpY = 4.6*pathW+2.2*(churnF-0.5)-1.5*clockW;
+            let bumpX = 2.4*lumpX+5.0;
+            let bumpY = 2.3*lumpY+0.8*clockW;
+            let bodyF = 0.60*awWNoise(vec2f(lumpX,lumpY))+0.40*awWNoise(vec2f(bumpX,bumpY));
+            let bodyH = 0.60*awWNoise(vec2f(lumpX,lumpY+0.40))+0.40*awWNoise(vec2f(bumpX,bumpY+0.92));
+            let fineF = awStroke(vec2f(0.30*pathW+0.34*(churnF-0.5)+0.10*(bodyF-0.5),0.36*acrossW-0.15*clockW+0.12*(bodyF-0.5)),lodW+0.7);
+            let throwF = (1.0-smoothstep(0.85,1.05,riseF))*(0.95*sprayF+0.70*sprayG);
+            let topF = 1.0-smoothstep(0.45,1.05,riseF+0.60*(bodyF-0.5));
+            let rollF = topF*(1.0-smoothstep(0.17,0.52,riseF+0.25*(churnF-0.5)));
+            let wakeF = smoothstep(0.03,0.33,pathW+0.16*(churnF-0.5));
+            let laceF = smoothstep(0.41,0.68,bodyF+0.22*fineF);
+            let ridgeF = (1.0-smoothstep(0.07,0.26,abs(pathW-0.46+0.09*(bodyF-0.5))))*smoothstep(0.0,0.115,outerW);
+            let heapF = 2.40*ridgeF+mix(0.015+0.10*laceF,0.70,wakeF)*edgeF*(topF*(0.74+3.6*bodyF*bodyF+1.3*fineF)+(0.48+1.3*bodyF)*throwF+0.87*rollF);
+            let litF = clamp(0.46+1.65*(bodyF-bodyH)+0.53*(bodyF-0.5)+0.45*fineF+0.30*throwF+0.21*rollF,0.0,1.0);
+            let levelF = mix(0.41,0.87,litF)+0.18*ridgeF;
+            awPaddleFoam = 1.4+0.6*litF;
+            awMillShade = levelF;
+            awPOut = vec4f(1.0, levelF, 1.0-exp(-heapF), 0.0);
+            return awPOut;
+        }
+        if (kindW > 0.95) {
+            // Foam on the race: the heap's lumps lying down, drifting away with the current and thinning as they go.
+            let alongS = 2.0*acrossW-0.85*clockW;
+            let overS = 1.25*pathW;
+            let churnS = awWNoise(vec2f(1.9*alongS+7.0,2.1*overS+0.6*clockW));
+            let swirlS = awWNoise(vec2f(2.2*alongS-5.0,1.8*overS-0.5*clockW+13.0));
+            let lumpX = 3.4*alongS+2.4*(churnS-0.5);
+            let lumpY = 4.2*overS+2.4*(swirlS-0.5);
+            let bodyS = 0.60*awWNoise(vec2f(lumpX,lumpY))+0.40*awWNoise(vec2f(2.3*lumpX+11.0,2.3*lumpY+0.6*clockW));
+            let bodyU = 0.60*awWNoise(vec2f(lumpX,lumpY+0.42))+0.40*awWNoise(vec2f(2.3*lumpX+11.0,2.3*lumpY+0.97+0.6*clockW));
+            let fineS = awStroke(vec2f(0.17*overS+0.16*(churnS-0.5)+0.12*(swirlS-0.5),0.178*alongS+0.15*(swirlS-0.5)),lodW+0.9);
+            let denseS = (1.0-smoothstep(0.41,1.0,acrossW+0.22*(churnS-0.5)))*smoothstep(0.0,0.14,acrossW)*smoothstep(0.0,0.51,pathW)*(1.0-smoothstep(0.78,1.0,pathW));
+            // Advect broken windrows along the race. The blue between them
+            // is the actual receiving water, visible through both foam layers.
+            let curlS = 3.5*overS+0.42*swirlS+0.34*churnS+0.11*alongS;
+            let laceS = 1.0-smoothstep(0.035,0.29,abs(fract(curlS)-0.5));
+            let gapsS = mix(1.0,laceS,smoothstep(0.035,0.28,acrossW));
+            let foamS = 1.0-exp(-denseS*gapsS*(0.08+3.8*bodyS*bodyS*(0.63+1.8*fineS)));
+            let litS = clamp(0.25+2.0*(bodyS-bodyU)+0.50*(bodyS-0.5)+0.50*fineS,0.0,1.0);
+            let milkS = 0.15*gapsS*smoothstep(0.18,0.8,denseS);
+            let overAllS = foamS*0.90+(1.0-foamS*0.90)*milkS;
+            let whiteS = mix(0.50,0.95,litS);
+            let levelS = sqrt((0.90*foamS*whiteS*whiteS+(1.0-0.90*foamS)*milkS*0.23)/max(overAllS,0.001));
+            // The surface sits over the submerged base of the upstanding splash.
+            // Tint the troughs with the race's blue, leaving the crests bright.
+            let clearS = (1.0-laceS)*smoothstep(0.31,0.55,acrossW)*smoothstep(0.03,0.47,pathW)*(1.0-smoothstep(0.73,0.98,pathW))*(1.0-smoothstep(0.72,0.96,acrossW));
+            let coverS = overAllS+0.83*clearS*(1.0-overAllS);
+            let shadeS = sqrt((levelS*levelS*overAllS+0.071*clearS*(1.0-overAllS))/max(0.001,coverS));
+            awPaddleFoam = 1.0+foamS*litS; awMillShade = shadeS;
+            awPOut = vec4f(1.0, shadeS, coverS, 0.0);
+            return awPOut;
+        }
+        let looseW = step(0.89,kindW);
+        let landW = step(0.83,kindW)*(1.0-looseW);
+        let crestW = step(0.74,kindW)*(1.0-step(0.83,kindW));
+        let pourW = 1.0-step(0.74,kindW);
+        // A pour lasts under a third of a second, so a quarter more keeps an edge pixel from reading the board before.
+        let boardW = mix(floor(vUv1.x+0.25),38.0,looseW);
+        // Seconds since this water left its lip. Below zero it is still foaming across the paddle toward it.
+        // The crest now carries the sheet coordinate at its actual position.
+        // The mill's axle is parallel to X, centred at -80.925 m in both tiers.
+        let axleW = abs(vPositionW.x+80.925);
+        let leanW = crestW*clamp(2.0*(vUv1.x-boardW),0.0,1.0);
+        let overW = acrossW;
+        let ageW = mix(max(vUv1.x-boardW,0.0)*pourW-0.11*landW*(1.0-pathW)-1.18*crestW*(0.52*pathW-0.135),tau+0.16,looseW);
+        var fellW = max(ageW,0.0)*(0.85+3.5*max(ageW,0.0));
+        // Each bit of water keeps the pattern it was born with, so it travels with the water and stretches as it falls.
+        let bornW = ageW-clockW;
+        let wide0 = 1.7*overW+5.31*fract(0.618*boardW);
+        let wideW = wide0+mix(0.10,0.22,looseW)*(awWNoise(vec2f(1.6*wide0+17.0,mix(3.4,3.0,looseW)*bornW+40.0))-0.5)+0.34*looseW*pathW*(awWNoise(vec2f(3.1*wide0+9.0,6.0*bornW+11.0))-0.5);
+        // The painted foam (water-paint.ts): strands of fine hairs, and the soft sheet of water between them. The picture gives a
+        // thickness, never a mask: thin places fall apart into single hairs and thick ones turn white, so no edge is ever cut.
+        var clumpW = awWNoise(vec2f(4.6*wide0+3.0,8.0*bornW+21.0));
+        var hairW = awStroke(vec2f(0.43*wideW+0.37,0.1953*bornW+0.53),lodW+1.0);
+        var strokeW = awStroke(vec2f(0.2941*wideW,mix(0.1953,0.46,looseW)*bornW),lodW+0.45);
+        var sheetW = awSheet(vec2f(0.2941*wideW+0.37,0.1953*bornW+0.21),lodW);
+        var swayW = wideW-wide0;
+        let sourceP = boardW-landW+30.0*landW*step(boardW,0.5);
+        // Compressed crossings near the top are almost edge on. The green
+        // channel already describes this part of the turn on both surfaces.
+        let shallowW = smoothstep(0.10,0.65,vVertexColor.g);
+        let exitW = smoothstep(0.0,0.35,pathW);
+        let arriveW = landW*(1.0-smoothstep(0.0,0.76,pathW));
+        if (landW > 0.5) {
+            // Begin with the incoming water at its actual flight time. Blend
+            // samples, so a change of blade cannot sweep the texture sideways.
+            let flightP = max(vUv1.x-boardW,0.0);
+            let bornP = flightP-clockW;
+            let originP = 1.7*overW+5.31*fract(0.618*sourceP);
+            let wideP = originP+0.10*(awWNoise(vec2f(1.6*originP+17.0,3.4*bornP+40.0))-0.5);
+            swayW = mix(swayW,wideP-originP,arriveW);
+            fellW = flightP*(0.85+3.5*flightP)*arriveW;
+            clumpW = mix(clumpW,awWNoise(vec2f(4.6*originP+3.0,8.0*bornP+21.0)),arriveW);
+            hairW = mix(hairW,awStroke(vec2f(0.43*wideP+0.37,0.1953*bornP+0.53),lodW+1.0),arriveW);
+            strokeW = mix(strokeW,awStroke(vec2f(0.2941*wideP,0.1953*bornP),lodW+0.45),arriveW);
+            sheetW = mix(sheetW,awSheet(vec2f(0.2941*wideP+0.37,0.1953*bornP+0.21),lodW),arriveW);
+        }
+        let breakW = 0.35+1.3*clumpW;
+        // The last fall is one continuous body. Only its travelling foam
+        // separates into ribbons. Higher up, both layers share clear margins.
+        var ribbonW = 1.0;
+        var coreW = 0.0;
+        if (looseW > 0.5) {
+            let roughL = awWNoise(vec2f(11.0*wide0+31.0,13.0*bornW));
+            let raggedL = 0.062*(roughL-0.5)+0.064*(awWNoise(vec2f(4.2*wide0+9.0,7.0*bornW+11.0))-0.5);
+            let streamL = awStream(acrossW-0.137+raggedL,bornW,3.0,0.087)+awStream(acrossW-0.36+raggedL,bornW,17.0,0.078)+awStream(acrossW-0.617+raggedL,bornW,29.0,0.106)+awStream(acrossW-0.88+raggedL,bornW,41.0,0.081);
+            let fleckL = awFoam(vec2f(0.37*wideW+0.11,0.40*bornW+0.83),lodW+0.6).y;
+            strokeW = streamL*(0.092+0.85*roughL*roughL+1.07*strokeW+2.8*fleckL)+0.10*strokeW+0.42*fleckL;
+        } else {
+            // Key the three persistent cores to the physical blade, including
+            // the wrap at board zero. The outer fingers vary with the blade.
+            let phaseP = 2.399963*sourceP;
+            let pullW = overW+0.044*(clumpW-0.5)+0.18*swayW;
+            var shiftA = sin(phaseP);
+            var shiftB = sin(phaseP+1.41);
+            var shiftC = sin(phaseP+2.62);
+            var shiftD = sin(phaseP+3.64);
+            let countP = fract(0.381966*sourceP+0.34);
+            var gapD = step(countP,0.26);
+            var gapE = step(countP,0.72);
+            if (landW > 0.5 || (pourW > 0.5 && pathW < 0.25)) {
+                // Continue the turn over the first quarter of the departing
+                // ribbon. Match the offset and slope on both sides of the seam.
+                // The fall itself keeps its original vertices and centres.
+                let prevP = 2.399963*(boardW-1.0+30.0*step(boardW,0.5));
+                let alongP = mix(pathW,1.0+2.0*pathW,pourW);
+                let bendP = smoothstep(0.0,1.50,alongP);
+                let exitP = 2.399963*boardW;
+                let tipsP = fract(0.381966*boardW+0.34);
+                // Round the outside of the bend towards the wood before the
+                // sheet straightens. This offset dies at both ends of the turn.
+                let roundP = smoothstep(0.0,1.0,alongP)*(1.0-smoothstep(1.0,1.5,alongP));
+                shiftA = mix(sin(prevP),sin(exitP),bendP)+0.63*roundP*(1.0-shallowW);
+                shiftB = mix(sin(prevP+1.41),sin(exitP+1.41),bendP);
+                shiftC = mix(sin(prevP+2.62),sin(exitP+2.62),bendP);
+                shiftD = mix(sin(prevP+3.64),sin(exitP+3.64),bendP);
+                let prevTipsP = fract(0.381966*(boardW-1.0+30.0*step(boardW,0.5))+0.34);
+                gapD = mix(step(prevTipsP,0.26),step(tipsP,0.26),bendP);
+                gapE = mix(step(prevTipsP,0.72),step(tipsP,0.72),bendP);
+            }
+            let aP = abs(pullW-0.163-0.045*shiftA)/0.080;
+            let bP = abs(pullW-0.377-0.048*shiftB)/0.084;
+            let cP = abs(pullW-0.576-0.042*shiftC)/0.074;
+            let dP = abs(pullW-0.759-0.043*shiftD)/0.068;
+            let eP = abs(pullW-0.877-0.02*shiftA)/0.044;
+            let distP = min(min(aP,bP),min(cP,min(dP+2.0*gapD,eP+2.0*gapE)));
+            let sizeP = 0.87+0.24*clumpW+0.10*min(1.0,hairW);
+            ribbonW = 1.0-smoothstep(0.44*sizeP,1.06*sizeP,distP);
+            coreW = 1.0-smoothstep(0.05,(0.42+0.32*clumpW)*sizeP,distP);
+            // A finger that appears on this board starts as a transparent
+            // strand. Raising its distance instead would clip it from the sides.
+            if (landW > 0.5 || (pourW > 0.5 && pathW < 0.25)) {
+                let fingersP = max((1.0-gapD)*(1.0-smoothstep(0.44*sizeP,1.06*sizeP,dP)),(1.0-gapE)*(1.0-smoothstep(0.44*sizeP,1.06*sizeP,eP)));
+                let fixedP = min(aP,min(bP,cP));
+                ribbonW = max(1.0-smoothstep(0.44*sizeP,1.06*sizeP,fixedP),fingersP);
+                coreW = min(coreW,ribbonW);
+            }
+            let reachP = 0.405+0.12*sin(phaseP+15.0*overW)+0.062*(clumpW-0.5);
+            let tailP = 1.0-smoothstep(0.035,reachP,fellW);
+            strokeW = (breakW*strokeW+0.42*exp(-5.0*fellW)*hairW)*(0.49+0.72*min(hairW,1.5));
+            strokeW += coreW*(0.10+tailP*(0.26+1.05*clumpW+0.51*min(1.0,hairW)))*(1.0-0.78*vVertexColor.g);
+        }
+        var frayW = 0.0;
+        if (looseW > 0.5) { frayW = 0.032*awWNoise(vec2f(9.0*step(0.5,acrossW),5.5*bornW+70.0)); }
+        // Metres above the lip this water is heading for, and the across-the-wheel place that lip's froth uses.
+        let leftW = 1.0-pathW;
+        let nearW = leftW*(0.93-0.33*leftW);
+        let frothX = 1.7*acrossW+5.31*fract(0.618*(boardW+pourW-30.0*step(29.5,boardW+pourW)));
+        let frothY = (0.12+nearW)*pourW+0.12*leftW*landW+(0.52*pathW-0.135)*crestW;
+        // Froth spills over each lip, thins to soft strands over clear water, and whitens again where it lands.
+        let downW = mix(1.0-exp(-2.8*fellW),0.85,looseW);
+        let landsW = mix(pourW*(1.0-smoothstep(0.12,0.36,frothY))+arriveW,0.8*smoothstep(0.91,1.0,pathW),looseW);
+        let brimW = mix(smoothstep(0.01,0.14,min(overW,0.96-overW)+0.10*(sheetW-0.5)),smoothstep(-0.03,0.08,outerW-frayW+0.08*(sheetW-0.5))*smoothstep(0.0,0.03,outerW),looseW);
+        let thickW = strokeW*brimW*(1.40-0.45*downW+0.75*landsW);
+        let coverL = ribbonW*(1.0-exp(-thickW/(1.0+0.22*thickW)));
+        let whiteL = mix(mix(0.52,0.46,looseW),mix(0.90,0.75,downW*(1.0-0.6*landsW)),smoothstep(0.10,2.0,thickW));
+        if (crestW > 0.5) {
+            // A translucent bead on the wood, fuller where individual strands arrive.
+            let upB = boardW-1.0+30.0*step(boardW,0.5);
+            let overU = overW-0.02-0.32*(1.0-leanW);
+            let feed0 = 1.7*overU+5.31*fract(0.618*upB);
+            let bornU = 0.31-clockW+0.33*(0.12-frothY);
+            let feedX = feed0+0.10*(awWNoise(vec2f(1.6*feed0+17.0,3.4*bornU+40.0))-0.5);
+            let feedC = 1.0-exp(-1.4*awStroke(vec2f(0.2941*feedX,0.1953*bornU),lodW+2.5));
+            let swellC = awWNoise(vec2f(3.6*frothX+40.0,1.3*clockW+3.0*boardW));
+            let farC = 1.0-smoothstep(0.10,0.50,acrossW);
+            let sideC = smoothstep(0.0,0.16,0.5-axleW/0.78);
+            let growC = (0.46+0.76*swellC+0.22*feedC)*(0.82+0.18*sideC)*(1.0-0.48*vVertexColor.g)*(1.27-0.35*leanW);
+            // Sixteen painted moments of water thrown up off a ledge, each melting into the next; every board keeps its own time.
+            let rowC = clamp(7.5+178.0*frothY/growC,3.0,60.0)/1024.0;
+            let beatC = 16.0*fract(1.5625*clockW+0.382*boardW);
+            let nowC = floor(beatC);
+            let nextC = nowC+1.0-16.0*step(14.5,nowC);
+            let sprayC = mix(awFroth(vec2f(0.2941*frothX,rowC+0.0625*nowC),min(lodW,3.0)),awFroth(vec2f(0.2941*frothX,rowC+0.0625*nextC),min(lodW,3.0)),beatC-nowC);
+
+            let pillarC = awWNoise(vec2f(5.2*frothX+3.0*boardW,2.2*frothY-2.6*clockW));
+            // Keep the base wet across the lip. Let the moving spray and
+            // strand pattern break up only the brighter part of the bead.
+            let beadC = smoothstep(0.12,0.88,awWNoise(vec2f(9.2*frothX+boardW,2.4*bornW+3.1*frothY)));
+            let offsetC = 0.016*(swellC-0.5)+0.016*(pillarC-0.5)+0.022*(beadC-0.5);
+            let bandC = 1.0-smoothstep(0.0,0.038+0.018*beadC,abs(frothY-0.009+offsetC));
+            let veilC = smoothstep(-0.018,0.022,frothY)*(1.0-smoothstep(0.038,0.132,frothY));
+            let heapC = sideC*(1.0-0.16*farC)*(bandC*(0.23+0.36*feedC+0.34*pillarC+0.29*ribbonW+0.55*beadC)+veilC*(0.12*pillarC+0.56*sprayC));
+            let bankC = (1.0-exp(-heapC))*(1.0-0.27*vVertexColor.g);
+            let whiteC = 0.39+0.19*smoothstep(0.32,1.64,heapC)+0.06*feedC+0.06*beadC;
+            awPaddleFoam = 1.26+0.39*bankC;
+            awMillShade = whiteC;
+            awPOut = vec4f(1.0,whiteC,sqrt(sqrt(side))*bankC,0.0);
+            return awPOut;
+        }
+        // The wet surface turns into a streak before leaving the board.
+        let onOakW = 1.0-smoothstep(0.21,0.39,axleW);
+        let seatW = landW*onOakW*(1.0-smoothstep(0.54,1.0,pathW));
+        let streakW = mix(1.0,0.39+0.61*exitW,pourW);
+        let turnW = mix(0.39-0.14*seatW,smoothstep(0.074,0.158,0.12),arriveW);
+        let coverR = coverL*mix(mix(smoothstep(0.074,0.158,frothY),1.0,looseW)*streakW,turnW,landW);
+        // Confine the soft bank to the board. Beyond it use streaks and
+        // a transparent body, with a short blend at the incoming seam.
+        let lumpW = awWNoise(vec2f(5.2*frothX+3.0,7.0*frothY-1.5*clockW));
+        let richW = (1.0-smoothstep(0.0,0.30,frothY))*(1.0-looseW);
+        let bankW = mix(1.0,mix(1.0,0.36*seatW,smoothstep(0.0,0.32,pathW)),landW);
+        let coverT = ribbonW*richW*(0.38+0.44*lumpW)*smoothstep(0.0,0.26,min(acrossW,0.96-acrossW)+0.14*(lumpW-0.5))*bankW;
+        let coverF = 1.0-(1.0-coverR)*(1.0-coverT);
+        let mistW = 0.56+0.22*lumpW;
+        let whiteW = sqrt((coverR*whiteL*whiteL+(1.0-coverR)*coverT*mistW*mistW)/max(coverF,0.001));
+        // Both foam and water reach zero in the same valleys, even beside a board.
+        let fallEnd = 1.0-pourW*smoothstep(0.84,1.06,pathW+0.08*(clumpW-0.5));
+        let headW = 0.52+0.48*exitW;
+        let tailW = 1.0-smoothstep(0.84,1.06,1.0+0.08*(clumpW-0.5));
+        let filmW = ribbonW*fallEnd*mix(1.0,headW,pourW)*mix(1.0,mix(0.52-0.13*seatW,tailW,arriveW),landW);
+        let wetW = (0.8+0.20*coreW)*(1.0-looseW);
+        let endW = mix(2.0*(0.97-acrossW),1.0-acrossW,looseW);
+        let coverB = clamp(mix(0.19,0.30,looseW)+0.21*wetW+mix(0.36,0.24,looseW)*(sheetW-0.35),0.37*wetW+0.205*looseW,0.63)*smoothstep(0.0,0.092,min(acrossW,endW)-frayW+0.038*(sheetW-0.4))*filmW;
+        let bodyW = mix(0.298+0.046*coreW,0.36,looseW)+mix(0.10,0.14,looseW)*clamp(sheetW,0.0,1.0);
+        let coverW = coverF+(1.0-coverF)*coverB;
+        let levelW = sqrt((coverF*whiteW*whiteW+(1.0-coverF)*coverB*bodyW*bodyW)/max(coverW,0.001));
+        let fillW = mix(side,sqrt(sqrt(side)),vVertexColor.g);
+        let doneW = mix(1.0,smoothstep(0.012,0.217,pathW+0.052*(clumpW-0.5))*(1.0-smoothstep(0.95,1.01,pathW+0.05*(sheetW-0.4))),looseW);
+        awPaddleFoam = 1.0+coverF*whiteW/max(coverW,0.001);
+        awMillShade = levelW;
+        // Let the backing show through the shallow overspill and the unsupported
+        // edges of lower turns. Keep the incoming seam and free flight intact.
+        let lipW = landW*smoothstep(0.0,0.24,pathW)+pourW*(1.0-exitW);
+        let clearW = mix(0.27*(1.0-onOakW),0.61+0.06*(1.0-onOakW),shallowW);
+        awPOut = vec4f(1.0, levelW, fillW*coverW*doneW*(1.0-lipW*clearW), 0.0);
+        return awPOut;
+    }
+    // The old inlet under the flume (blue 0.64) would leave a second
+    // diagonal strip behind the sheet. The moving spills above use 0.706+.
+    if (uniform.aw_pourNew4.y < 16.0 && uniform.aw_pourNew4.y > 14.0 && vVertexColor.b > 0.53) {
+        awPOut = vec4f(0.0);
+        return awPOut;
+    }
+    // The same coordinates pin the two layers to one sheet. Use flight
+    // time instead of height so that the lanes stretch as they accelerate.
+    // Return before evaluating the short falls, overhangs and stone masks.
+    if (vt > 0.5 && uniform.aw_pourNew2.x > 0.5 && he > 1.25) {
+        let fallTime = uniform.aw_waterClock.x;
+        let slip = tau - fallTime;
+        let slower = tau - fallTime * 0.81;
+        let fast = tau - fallTime * 1.09;
+        let across = vUv1.y - 12.0;
+        let flick = awWNoise(vec2f(across * 0.61 + 4.2, slip * 1.63));
+        let sweep = across + (flick - 0.5) * 0.71;
+        let folds = awWNoise(vec2f(sweep * 0.92 + 15.6, slower * 1.18));
+        let ropes = awWNoise(vec2f(sweep * 2.03, slip * 3.63 + 2.76));
+        let lace = awWNoise(vec2f(sweep * 5.7 + 3.7, fast * 6.35));
+        let scaleFade = 1.0 - smoothstep(0.102, 0.297, pxAcross);
+        let fleck = mix(0.5, lace, scaleFade);
+        // A broad aerated face interrupted by thinner moving rivulets.
+        // Keep narrow flecks on the fast layer, including over the pale body.
+        let mass = 0.32 * folds + 0.41 * ropes + 0.27 * fleck;
+        let foam = smoothstep(0.246, 0.59, mass);
+        // A shorter travelling texture breaks up broad white highlights.
+        // Suppress very fine detail as the fall recedes.
+        let grain = awWNoise(vec2f(sweep * 4.6 - 1.9, fast * 10.8 + 4.75));
+        let flecks = (grain - 0.5) * (1.0 - smoothstep(0.09, 0.24, pxAcross));
+        let sparkle = smoothstep(0.58, 0.83, fleck * 0.58 + ropes * 0.42);
+        let foamCore = max(foam, sparkle * 0.94);
+        let shear = abs(across) / 6.8;
+        let breeze = smoothstep(2.0, 56.0, he);
+        let wind = (0.12 + 0.23 * breeze) * (0.32 * flick + 0.42 * ropes + 0.26 * fleck);
+        let torn = 1.0 - smoothstep(0.79 - wind * 0.59, 1.0 - wind * 0.22, shear);
+        let frothEdge = smoothstep(0.66, 0.94, shear) * smoothstep(0.48, 0.81, ropes * 0.62 + fleck * 0.38);
+        let foamWhite = max(foamCore, frothEdge);
+        // Stop the denser white at the old transition to airborne spray.
+        let body = 1.0 - smoothstep(82.0, 112.0, he);
+        let ripple = mix(smoothstep(0.27, 0.70, 0.37 * folds + 0.37 * ropes + 0.26 * fleck), foamWhite, body);
+        let bubbles = max(max(ripple, sparkle * 0.94), frothEdge);
+        let water = mix(0.46, 0.810, body);
+        let tint = mix(0.28, 0.697, body);
+        let feather = max(torn, frothEdge * (1.0 - smoothstep(0.92, 1.0, shear)));
+        let front = abs(dot(normalize(uniform.view_position - vPositionW), normalize(vNormalW)));
+        let endSpray = smoothstep(114.0, 149.0, he + 9.0 * (flick - 0.5));
+        let wash = 1.0 - smoothstep(139.0 + 7.4 * ropes, 150.0, he);
+        let veil = smoothstep(0.11, 0.43, front) * (0.06 + 0.22 * bubbles + 0.08 * endSpray);
+        let wetBody = (0.70 + 0.28 * bubbles + 0.135 * body * (1.0 - bubbles)) * (1.0 - 0.58 * endSpray);
+        // Disperse falling threads into the moving spray before losing
+        // their coverage. Both layers share one noisy transition.
+        let bank = smoothstep(0.18, 0.94, shear);
+        let fallRange = smoothstep(54.0, 127.0, length(uniform.view_position - vPositionW));
+        let disperse = mix(smoothstep(113.0,143.0,he+18.0*bank+(flick-0.5)*14.0),
+                           smoothstep(132.0,150.0,he+9.0*bank+(flick-0.5)*8.0),fallRange);
+        // At the cloud bank the light cools first. Keep the downward
+        // motion on the lower strands until they spread out sideways.
+        let coolSpray = smoothstep(57.0, 80.0, he + (flick - 0.5) * 7.5);
+        // Break the outer margin with the travelling water. Keep the core
+        // untouched. The free wisps beyond this edge share the spray batch.
+        let rag = (0.56 * flick + 0.29 * folds + 0.15 * fleck) - 0.5;
+        let rimSoft = 1.0 - smoothstep(0.67 + 0.24 * rag, 1.0 + 0.16 * rag, shear);
+        let edgeAlpha = mix(feather, min(feather + 0.13 * frothEdge, rimSoft), breeze);
+        let liquid = mix(wetBody, veil, mist) * edgeAlpha * wash;
+        var thickness = liquid;
+        // At impact moving droplets obscure the nearly vertical film.
+        // Use the expanded span of this part of the fan in metres.
+        // The two halves peel outwards. Differentiate them by phase,
+        // with a smooth turn at the centre so there is no seam.
+        if (he > 21.0) {
+            let lateral = across * 1.55;
+            let bend = awWNoise(vec2f(lateral * 0.24 + 38.0, he * 0.24 + fallTime * 0.32));
+            let stream = sqrt(lateral * lateral + 0.32) + 0.37 * (bend - 0.5)
+                + 0.55 * smoothstep(-1.8, 1.8, lateral) - fallTime * 1.03;
+            let wisp = awWNoise(vec2f(stream * 0.91 + 22.7, he * 0.095 + fallTime * 0.061));
+            let curl = awWNoise(vec2f(stream * 1.86 + 31.1, he * 0.154 + fallTime * 0.093));
+            let vapor = smoothstep(0.205, 0.81, 0.74 * wisp + 0.26 * curl);
+            let driftMask = 1.0 - smoothstep(0.69 + 0.15 * (vapor - 0.5), 1.0, shear);
+            // Narrow wet strands run into a wider, sideways travelling
+            // bank. Vary both shade and density to keep the curls visible
+            // over a bright sky as well as over the darker fallback sky.
+            let swirl = 0.83 * vapor + 0.17 * bubbles;
+            let evaporate = 1.0 - smoothstep(131.0, 149.0, he + 8.0 * (0.5 - swirl));
+            let haze = (0.67 + 0.32 * swirl) * driftMask * evaporate * mix(1.0, 0.24, mist);
+            thickness = mix(liquid, haze, disperse);
+            // A faster layer crosses the broad folds. Keep a cool base in
+            // the troughs so the cloud cannot warm the sheet through them.
+            let ribs = smoothstep(0.32, 0.611, 0.50 * folds + 0.37 * ropes + 0.13 * fleck);
+            let run = smoothstep(49.0, 78.0, he) * (1.0 - disperse);
+            let streakLight = mix(0.22 + 0.55 * ripple + 0.23 * mass,
+                                  0.39 + 0.49 * ribs + 0.11 * sparkle, run);
+            thickness = max(thickness, 0.92 * edgeAlpha * run * (1.0 - mist));
+            awFootLight = mix(coolSpray,smoothstep(21.0,52.0,he),fallRange) * mix(streakLight, 0.31 + 0.69 * swirl, disperse);
+            // The spray is additive in appearance. Keep contrast in the
+            // ropes underneath it, right up to the last lateral drift.
+            let deepWater = mix(smoothstep(63.0,95.0,he),smoothstep(21.0,52.0,he),fallRange) * (1.0 - smoothstep(143.0, 151.0, he));
+            let deepRope = smoothstep(0.31, 0.61, 0.52 * folds + 0.35 * ropes + 0.13 * fleck);
+            let longLane = awWNoise(vec2f(sweep * 0.76 + 18.1, slower * 0.63));
+            let longFoam = smoothstep(0.30, 0.70, 0.46*longLane + 0.29*deepRope + 0.25*ropes);
+            // Use shaded water in the gaps at both hours. Preserve the
+            // lateral drift where the camera resolves the impact spray.
+            let longGap = 1.0 - smoothstep(0.04,0.965,longFoam);
+            awDeepShade = deepWater * mix(0.16+0.60*(1.0-deepRope),0.135+0.38*longGap,fallRange);
+            awFarLanes = vec2f(fallRange*deepWater, (0.13*longFoam+0.47*smoothstep(0.13,0.85,mass)+0.24*ropes+0.16*fleck)*(1.0-0.068*smoothstep(74.0,125.0,he)));
+            thickness *= 1.0 - fallRange*mist*smoothstep(24.0,59.0,he);
+            awFootLight = mix(awFootLight, 0.48 + 0.445 * longFoam, deepWater * 0.59 * fallRange);
+            thickness = max(thickness, deepWater * edgeAlpha * (1.0 - mist) * 0.98 * wash);
+        }
+        // Keep the lower mist inside the irregular silhouette. The
+        // arcing splash and drifting close spray have separate draws.
+        thickness *= 1.0 - fallRange*smoothstep(27.0,58.0,he)*smoothstep(0.62+rag*0.22,0.876+rag*0.20,shear);
+        let blendIn = smoothstep(1.25, 3.9, he);
+        let start = mix(0.94, 0.17 * smoothstep(0.1, 0.4, front), mist) * (1.0 - smoothstep(0.83, 1.0, shear));
+        awPOut = vec4f(mix(0.95, water + (0.99 - water) * bubbles, blendIn),
+                       mix(0.82, tint + (0.94 - tint) * bubbles + 0.06 * fleck, blendIn),
+                       mix(start, thickness, blendIn), 0.11 * bubbles * breeze + body * (0.064 + 0.18 * flecks * bubbles) * blendIn);
+        return awPOut;
+    }
     // the pattern rides the water: it is drawn at (across, when this bit of water left the lip), so every lump keeps
     // to its own water, races down with it and stretches as it speeds up. Nothing here changes faster than about
     // eight times a second at one place, so thirty pictures a second can follow it.
@@ -723,6 +1172,19 @@ fn awPour() -> vec4f {
         awPlungeSpray = mist15;
         awPlungeCool = drop15 * (0.17 + 0.52 * (1.0 - stream15));
     }
+    // White threads on the four short ledge faces. The underlying
+    // glass, the first row and the foot of each fall keep their fade.
+    if (vPositionW.y > 9.85 && vPositionW.y < 19.70 && vPositionW.z < -64.0 && vPositionW.x < -63.5) {
+        // Fade at all four bounds. The foam shelf ends at 17.57 m
+        // but the top fall continues up to its 19.32 m crest.
+        let endBounds = smoothstep(9.85, 10.37, vPositionW.y) * (1.0 - smoothstep(19.12, 19.70, vPositionW.y));
+        let sideBounds = smoothstep(64.0, 65.2, -vPositionW.z) * smoothstep(63.5, 64.6, -vPositionW.x);
+        let downStep = smoothstep(0.05, 0.39, heRaw) * smoothstep(0.10, 0.55, awPOut.z) * endBounds * sideBounds;
+        let bubbles = smoothstep(0.26, 0.75, 0.26 * lump + 0.27 * lane2 + 0.17 * mix(0.5, streak, fStreak) + 0.30 * awWNoise(vec2f(vUv1.y * 8.7, born * 5.3)));
+        awPOut.x = mix(awPOut.x, 0.30 + 0.68 * bubbles, downStep * 0.83);
+        awPOut.y = mix(awPOut.y, 0.21 + 0.76 * bubbles, downStep * 0.83);
+        awPOut.z *= 1.0 - 0.24 * downStep * (1.0 - bubbles);
+    }
     return awPOut;
 }
 #endif
@@ -730,19 +1192,36 @@ fn awPour() -> vec4f {
 
 export const POUR_NORMAL_WGSL = /* wgsl */ `
 #include "awWaterPS"
+#include "awAirPS"
 fn getNormal() {
     dNormalW = normalize(dVertexNormalW);
+    // Froth scatters light from every side, so it takes the low sun even where its sheet stands edge-on
+    // to it. The engine runs this after getAlbedo, which has already marked the wheel's water.
+    if (awPaddleFoam > 0.5) {
+        dNormalW = normalize(mix(dNormalW,uniform.aw_airSunDir.xyz,0.65*smoothstep(0.58,0.90,uniform.aw_airSunDir.z)));
+    }
 }
 `;
 
 export const POUR_DIFFUSE_WGSL = /* wgsl */ `
 #include "awWaterPS"
+#include "awAirPS"
 fn getAlbedo() {
     let s = awPour();
     // thin white water is a little blue-grey (the look-and-light skill's splash recipe: shade between strands), a rope's core white
     let wet = mix(uniform.aw_waterFoam * mix(vec3f(0.5, 0.74, 1.0), vec3f(0.32, 0.58, 0.98), uniform.aw_pourTop.z), uniform.aw_waterFoam, s.y);
     // up the stream from the lip the clear sheet is the stream's own blue; it pales to the glass colour at the lip
     dAlbedo = mix(uniform.aw_pourGlass.rgb * mix(vec3f(0.62, 0.8, 0.92), vec3f(1.0), smoothstep(-0.7 * uniform.aw_pourLip.y, -0.05, vUv1.x)), wet, s.x);
+    // Reduce the warm diffuse response as airborne droplets replace
+    // the sheet. Their skylight is already included in emission.
+    if (awMillShade > 0.0) { dAlbedo *= 0.028; }
+    // The mill's wall is in shade at dawn and midday. From the afternoon on the sun comes round
+    // to it, and the wheel's water takes that light as the wood behind it does.
+    if (awPaddleFoam > 0.5) {
+        let roundW = smoothstep(0.58,0.90,uniform.aw_airSunDir.z);
+        dAlbedo += vec3f(0.24,0.25,0.26)*(roundW*awMillShade*awMillShade);
+    }
+    dAlbedo *= 1.0 - smoothstep(0.0, 0.46, awFootLight);
 #ifdef AW_TWIN
     dAlbedo *= s.z / max(max(s.z, 0.06 * awGap), 0.0001);
 #endif
@@ -765,6 +1244,13 @@ export const POUR_EMISSION_WGSL = /* wgsl */ `
 uniform aw_waterSheen: vec4f;
 fn getEmission() {
     let s = awPour();
+    // Froth is a neutral white and the thin water a light blue-grey, as in the design.
+    // No sky reflection: the water's own cover says how much of each shows.
+    if (awPaddleFoam > 0.5) {
+        let frostW = clamp(awPaddleFoam-1.0,0.0,1.0);
+        dEmission = mix(vec3f(0.63,0.94,1.33),vec3f(0.99,1.0,1.015),frostW) * (awMillShade*awMillShade);
+        return;
+    }
     let p = vPositionW;
     let v = normalize(uniform.view_position - p);
     let n = dNormalW;
@@ -780,6 +1266,31 @@ fn getEmission() {
     dEmission = sky * (fres * uniform.aw_waterSheen.x * (1.0 - s.x)) + glow + inside;
     dEmission *= mix(vec3f(1.0), vec3f(0.52, 0.813, 1.118), awPlungeCool);
     dEmission += vec3f(0.253, 0.345, 0.453) * awPlungeSpray;
+    if (awMillShade > 0.0) {
+        dEmission = mix(vec3f(0.013,0.021,0.030),vec3f(1.02,1.09,1.15),awMillShade*awMillShade);
+        // The timber contributes warm reflected light to the
+        // descending water. Keep the four outlet ropes in skylight.
+        let clearW = 1.0-smoothstep(0.39,0.79,awMillShade);
+        dEmission *= mix(vec3f(1.0),vec3f(0.94,1.005,1.065),clearW);
+    }
+    // The long fall alone carries this signal. Keep the sky and
+    // other water unchanged, including the rim and upper fringe.
+    if (awFootLight > 0.0) {
+        dEmission = mix(dEmission, mix(vec3f(0.88,1.01,1.17),vec3f(0.96,0.99,1.08),smoothstep(54.0,127.0,length(uniform.view_position-vPositionW))) * (0.41 + 1.21 * awFootLight),
+                        smoothstep(0.0, 0.365, awFootLight));
+        dEmission *= 1.0 - awDeepShade;
+        // Early light boosts the whole scene. Use the game's actual
+        // sun direction so the same grey channels survive that change.
+        let earlyLight = smoothstep(0.54,0.90,-uniform.aw_airSunDir.x)
+                       * (1.0-smoothstep(0.13,0.54,uniform.aw_airSunDir.y));
+        // Dawn exposure rises against the pale sky. Lower only the
+        // shaded parts of the distant streams, before the cloud fade.
+        let dawnDepth = earlyLight*smoothstep(54.0,118.0,vUv1.x);
+        let floorLight = mix(0.377,0.16,earlyLight) - 0.063*dawnDepth;
+        let laneLight = mix(awFarLanes.y,smoothstep(0.084,0.94,awFarLanes.y),dawnDepth);
+        let topLight = mix(1.06,0.785,earlyLight);
+        dEmission = mix(dEmission,vec3f(0.94,0.986,1.065)*mix(floorLight,topLight,laneLight),awFarLanes.x);
+    }
 #ifdef AW_TWIN
     // the game draws a faint glow over the whole picture on the high tier only (src/world/sky/tone.ts); this is what it adds to this fall
     let hold = max(max(s.z, 0.06 * awGap), 0.0001);
@@ -797,18 +1308,50 @@ fn getEmission() {
  * Turn a game fall material into water that pours. Call after `Water.add('fall', ...)` (each call there makes its own
  * material); do not call applyPlus on the same material. Needs version 12's game files (see the top of this file).
  */
-export function applyPour(material: StandardMaterial, opts: PourOptions = {}): void {
+// The wheel's painted foam. The picture is made from numbers kept in memory, so a restored graphics device gets it back by itself.
+const foamPaint = new WeakMap<GraphicsDevice, Texture>();
+function foamTexture(device: GraphicsDevice): Texture {
+    let texture = foamPaint.get(device);
+    if (!texture) {
+        texture = new Texture(device, { name: 'aww-foam-strokes', width: FOAM_WIDE, height: FOAM_TALL, format: PIXELFORMAT_RGBA8, mipmaps: true, addressU: ADDRESS_REPEAT, addressV: ADDRESS_REPEAT,
+            minFilter: FILTER_LINEAR_MIPMAP_LINEAR, magFilter: FILTER_LINEAR, levels: [paintFoam()] });
+        foamPaint.set(device, texture);
+    }
+    return texture;
+}
+
+export function applyPour(device: GraphicsDevice, material: StandardMaterial, opts: PourOptions = {}, chute = false): void {
     (material as StandardMaterial & { forceUv1: boolean }).forceUv1 = true;     // the drop below the lip and the place across reach the shader as vUv1
     material.diffuseVertexColor = true;     // side, top, strand and the way down reach it as vVertexColor (these chunks use them their own way)
-    material.alphaTest = 0.02;      // the gaps between ropes write no depth, so what is drawn later (white water, mist, spray) shows through them
+    material.alphaTest = (opts.veilTurn ?? 0) > 0.5 ? 0.0006 : 0.02;      // the gaps between ropes write no depth, so what is drawn later (white water, mist, spray) shows through them
     const chunks = material.getShaderChunks(SHADERLANGUAGE_WGSL);
+    // Retain the scene's air above the spray. The suspended water in
+    // the last stretch scatters skylight locally, as the impact mist does.
+    // The game translates this material hook on the WebGL path.
+    if ((opts.vt ?? 0) > 0.5 && (opts.veilTurn ?? 0) > 0.5) {
+        chunks.set('fogPS', /* wgsl */ `
+#if (FOG == AWHAZE)
+    var<private> dBlendModeFogFactor: f32 = 1.0;
+    #include "awAirPS"
+    fn addFog(color: vec3f) -> vec3f {
+        let veilAir = 1.0 - 0.99 * mix(smoothstep(59.0,81.0,vUv1.x),smoothstep(21.0,52.0,vUv1.x),smoothstep(54.0,127.0,length(uniform.view_position-vPositionW)));
+        let airAmount = awHazeAmount(uniform.view_position, vPositionW) * veilAir;
+        return mix(color, awHazeColour(vPositionW - uniform.view_position) * dBlendModeFogFactor, vec3f(airAmount));
+    }
+#else
+    #include "awSceneFogPS"
+#endif
+`);
+    }
     chunks.set('awWaterPS', POUR_WGSL);
     chunks.set('normalMapPS', POUR_NORMAL_WGSL);
     chunks.set('diffusePS', POUR_DIFFUSE_WGSL);
     chunks.set('opacityPS', POUR_OPACITY_WGSL);
     chunks.set('emissivePS', POUR_EMISSION_WGSL);
     material.shaderChunksVersion = '2.24';
+    material.setDefine('AW_CHUTE', chute);
     material.setDefine('AW_TWIN', (opts.stretch ?? 1) > 2.5);      // only the low file's falls (water.lite.falls) are drawn out by more than 2.5
+    material.setParameter('aw_foamPaint', foamTexture(device));
     material.setParameter('aw_pour', [opts.g ?? 7.0, opts.v0 ?? 1.1, opts.vt ?? 0, opts.size ?? 1]);
     material.setParameter('aw_pourLook', [opts.foot ?? 0.92, opts.mist ?? 0, opts.glassy ?? 0.24, opts.glassAlpha ?? 0.62]);
     material.setParameter('aw_pourGlass', [...(opts.glass ?? [0.2, 0.5, 0.57]), opts.back ?? 0]);

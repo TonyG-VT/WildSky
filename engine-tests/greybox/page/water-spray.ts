@@ -206,6 +206,20 @@ fn awSpray() -> vec4f {
     let sunlit = uniform.aw_sprayLight.rgb + sky * 0.25;
     // (stage 03c's note 1) held at or under the whitest white asked: less white, the same hue
     awSOut = vec4f(min(mix(mix(thin, white, 0.2 + 0.8 * crest), sunlit, glint), vec3f(uniform.aw_sprayGlint.y)), alpha);      // white along each strand's crest, blue-grey shade toward its rim
+    // The mill's tufts are torn into soft uprights, so they read as mist and never as smooth white lobes.
+    if (froth && tuft > 0.5) {
+        let torn = awSNoise(vec2f(q.x * 1.6 + sd, q.y * 3.4 - sd * 0.7));
+        awSOut = vec4f(awSOut.rgb, awSOut.a * (0.16 + 0.80 * smoothstep(0.30, 0.72, torn)));
+    }
+    // Each impact strand now has a separate launch and trajectory.
+    // Taper across its own strip and let the widths follow launch time.
+    if (band > 2.5) {
+        let pulse = vVertexColor.b;
+        let breadth = (0.53 + 0.43*pulse) * (1.0-0.33*smoothstep(0.32,0.74,age));
+        let centre = 0.084*sin(19.0*age + 4.1*pulse);
+        let waterJet = 1.0-smoothstep(0.04,breadth,abs(q.y-centre));
+        awSOut = vec4f(vec3f(0.94,0.99,1.0)*(1.38+0.16*pulse),cover*waterJet*(0.59+0.21*pulse));
+    }
     return awSOut;
 }
 #endif
@@ -238,7 +252,7 @@ const hash = (i: number, n: number, k: number): number => {
     return (x >>> 0) / 4294967296;
 };
 
-interface Line { ax: number; ay: number; az: number; bx: number; by: number; bz: number; ox: number; oz: number; dx: number; dz: number; u: number; size: number; spread: number; tufts: number; pause: number; ring: boolean; bead: number; burst: number; lift: number; tone: number; tuftSize: number; band: number; len: number; stones: number[][]; off0: number; off1: number; lean: number; long: number; dim: number; bias: number }
+interface Line { fork?: number; ax: number; ay: number; az: number; bx: number; by: number; bz: number; ox: number; oz: number; dx: number; dz: number; u: number; size: number; spread: number; tufts: number; pause: number; ring: boolean; bead: number; burst: number; lift: number; tone: number; tuftSize: number; band: number; len: number; stones: number[][]; off0: number; off1: number; lean: number; long: number; dim: number; bias: number }
 interface Drop { line: Line; li: number; no: number; gi: number; tuft: boolean; period: number; phase: number; cycle: number; x0: number; y0: number; z0: number; vx: number; vy: number; vz: number; v0: number; life: number; seed: number }
 
 /** Makes the spray's drops and returns what to call each frame: the game's seconds, the camera, the way to the sun (the sun
@@ -258,7 +272,7 @@ export function bindSpray(device: GraphicsDevice, root: Entity, data: SprayDrops
     const lines: Line[] = src.map((l) => {
         const dx = l.b[0]! - l.a[0]!, dz = l.b[2]! - l.a[2]!, len = Math.hypot(dx, dz) || 1, ol = Math.hypot(l.out[0]!, l.out[1]!) || 1;
         return { ax: l.a[0]!, ay: l.a[1]!, az: l.a[2]!, bx: l.b[0]!, by: l.b[1]!, bz: l.b[2]!, ox: l.out[0]! / ol, oz: l.out[1]! / ol, dx: dx / len, dz: dz / len,
-            u: Math.sqrt(2 * g * l.rise), size: Math.min(Math.max(0.42 * l.rise + 0.03, 0.08), 0.4) * (data.size ?? 1), spread: l.spread ?? 1, tufts: l.tufts ?? data.tufts ?? 0.3, pause: l.pause ?? 1, ring: !!l.ring, bead: l.bead ?? 1, burst: l.burst ?? 0, lift: l.lift ?? 1, tone: l.tone ?? tuftTone, tuftSize: l.tuftSize ?? 1, band: l.holdBead ? 1 : l.froth ? 2 : 0, len,
+            u: Math.sqrt(2 * g * l.rise), size: Math.min(Math.max(0.42 * l.rise + 0.03, 0.08), 0.4) * (data.size ?? 1), spread: l.spread ?? 1, tufts: l.tufts ?? data.tufts ?? 0.3, pause: l.pause ?? 1, ring: !!l.ring, bead: l.bead ?? 1, burst: l.burst ?? 0, lift: l.lift ?? 1, tone: l.tone ?? tuftTone, tuftSize: l.tuftSize ?? 1, band: l.fall === 'water.fall.rim' ? 3 : l.holdBead ? 1 : l.froth ? 2 : 0, len,
             off0: l.off ? l.off[0]! : 0.05, off1: l.off ? l.off[1]! : l.burst ? 0.15 : 0.05, lean: (l.lean ?? widest) * RAD, long: l.long ?? 0, dim: l.dim ?? data.drop ?? 1, bias: l.bias ?? 1,
             // (stage 01's note 1) the stones a drop of this line could be drawn across: those within 12 m of its middle
             stones: opts.stones === false ? [] : (data.stones ?? []).filter((S) => Math.hypot(S[0]! - (l.a[0]! + l.b[0]!) / 2, S[2]! - (l.a[2]! + l.b[2]!) / 2) < 12) };      // (stage 03's note 1) cards less than half as big as first made (0.9 x rise + 0.05, up to 0.85)
@@ -270,6 +284,23 @@ export function bindSpray(device: GraphicsDevice, root: Entity, data: SprayDrops
     lines.forEach((line, li) => {
         next = src[li]!.first ?? next;
         const nl = src[li]!.n ?? Math.max(2, Math.round(data.count * weight[li]! / total * (src[li]!.more ?? 1)));
+        if (line.band === 3) {
+            // Retain the original numbers for every other source. The
+            // three lines split the launch into a core and shorter throws.
+            for (let fork=0; fork<3; fork++) {
+                const strand = { ...line, fork };
+                const count = fork ? Math.min(nl,46) : nl;
+                const period = count * (fork ? 0.068 : 0.047);
+                for (let j=0; j<count; j++) {
+                    const i = next+j;
+                    drops.push({ line:strand, li, no:i, gi:next, tuft:false, period,
+                        phase:(j+0.13*hash(i,-1,9))/count + hash(next,-1,6+fork),
+                        cycle:NaN, x0:0,y0:0,z0:0,vx:0,vy:1,vz:0,v0:1,life:1,seed:0 });
+                }
+            }
+            next += nl;
+            return;
+        }
         for (let j = 0; j < nl; j++) {
             const i = next++, longest = 2 * line.u * 1.1 / g, gi = line.burst ? i - (j % line.burst) : i;      // a burst's drops share its first drop's place (each leaves up to a tenth of a flight later)
             // (stage 01b's note 2: "overlap low-tier bursts") a line's bursts share one loop and leave in turn, evenly through it
@@ -277,18 +308,37 @@ export function bindSpray(device: GraphicsDevice, root: Entity, data: SprayDrops
             drops.push({ line, li, no: i, gi, tuft: hash(i, -1, 8) < line.tufts, period: longest * (1.05 + 0.6 * hash(g0, -1, 7)) * line.pause, phase: hash(g0, -1, 6) + turn + (line.burst ? 0.1 * hash(i, -1, 9) / (1.35 * line.pause) : 0), cycle: NaN, x0: 0, y0: 0, z0: 0, vx: 0, vy: 1, vz: 0, v0: 1, life: 1, seed: 0 });
         }
     });
+    // Keep the original landing ranges. Only the cloud-sea splash is
+    // watched from a distant ferry, well beyond the brook fade distance.
+    const distanceLimit = src.map(l => l.fall === 'water.fall.rim' ? [245, 340] as const : data.far);
     const n = drops.length;
+    // Each side has its own loop of launch times. Link the next older
+    // point on that side, including when the index rolls back to zero.
+    const nextJet = new Int32Array(n);
+    for (let end = 0; end < n;) {
+        const start = end, line = drops[start]!.line;
+        while (end < n && drops[end]!.line === line) end++;
+        if (line.band === 3) {
+            for (let i = start; i < end; i++) nextJet[i] = i + 1 === end ? start : i + 1;
+        }
+    }
     const height = (vy: number, t: number): number => (vy + g / k) * (1 - Math.exp(-k * t)) / k - g * t / k;
     const launch = (D: Drop, i: number, cycle: number): void => {      // a new throw: where on its line, which way, how fast, and how long until it is back on the water
-        const L = D.line, h1 = L.burst ? Math.min(Math.max(hash(D.gi, cycle, 1) + (hash(i, cycle, 10) - 0.5) * 0.1 / L.len, 0), 1) : L.bias === 1 ? hash(i, cycle, 1) : Math.pow(hash(i, cycle, 1), L.bias), lean = (D.tuft ? 0.18 + 0.49 * hash(i, cycle, 2) : 0.22 + 0.78 * hash(i, cycle, 2)) * L.lean, turn = (hash(i, cycle, 3) - 0.5) * 140 * RAD * L.spread;
-        const speed = L.u * (D.tuft ? (0.55 + 0.3 * hash(i, cycle, 4)) * L.lift : L.burst ? 0.87 + 0.23 * hash(i, cycle, 4) : 0.75 + 0.35 * hash(i, cycle, 4));
+        const rim = D.line.band === 3;
+        const beadIndex = i;
+        if (rim) i = D.gi;
+        const startTime = (cycle - D.phase) * D.period;
+        const fork = D.line.fork ?? 0;
+        const angle = startTime * (1.34+0.41*fork) + D.li * 2.2 + fork*2.71;
+        const L = D.line, h1 = rim ? 0.48 + (fork === 1 ? 0.052 : fork === 2 ? -0.073 : 0) + 0.035 * Math.sin(0.73 * angle) : L.burst ? Math.min(Math.max(hash(D.gi, cycle, 1) + (hash(i, cycle, 10) - 0.5) * 0.1 / L.len, 0), 1) : L.bias === 1 ? hash(i, cycle, 1) : Math.pow(hash(i, cycle, 1), L.bias), lean = rim ? ((fork === 1 ? 0.97 : fork === 2 ? 0.685 : 0.84) + 0.03*Math.cos(angle)) * L.lean : (D.tuft ? 0.18 + 0.49 * hash(i, cycle, 2) : 0.22 + 0.78 * hash(i, cycle, 2)) * L.lean, turn = rim ? 0.063 * Math.sin(angle) + 0.039 * Math.sin(3.14*angle) : (hash(i, cycle, 3) - 0.5) * 140 * RAD * L.spread;
+        const speed = L.u * (rim ? ((fork === 1 ? 0.92 : fork === 2 ? 0.79 : 0.98) + 0.044*Math.sin(0.82*angle) + 0.024*Math.sin(3.12*angle)) : D.tuft ? (0.55 + 0.3 * hash(i, cycle, 4)) * L.lift : L.burst ? 0.87 + 0.23 * hash(i, cycle, 4) : 0.75 + 0.35 * hash(i, cycle, 4));
         const off = L.off0 + (L.off1 - L.off0) * hash(i, cycle, 11);      // a fall's drops leave 5 cm off their line; a ring's beads 5 to 15 cm, or what the line's `off` says
         const ct = Math.cos(turn), st = Math.sin(turn), sl = Math.sin(lean);
         D.x0 = L.ax + (L.bx - L.ax) * h1 + L.ox * off; D.y0 = L.ay + (L.by - L.ay) * h1 + 0.02; D.z0 = L.az + (L.bz - L.az) * h1 + L.oz * off;
         D.vx = speed * sl * (L.ox * ct + L.dx * st); D.vy = speed * Math.cos(lean); D.vz = speed * sl * (L.oz * ct + L.dz * st); D.v0 = speed;
         let lo = Math.log(1 + k * D.vy / g) / k, hi = 2 * D.vy / g + 0.05;      // between its highest point and its flight time without air
         for (let j = 0; j < 20; j++) { const m = 0.5 * (lo + hi); if (height(D.vy, m) > 0) lo = m; else hi = m; }
-        D.life = 0.5 * (lo + hi); D.seed = hash(i, cycle, 5); D.cycle = cycle;
+        D.life = 0.5 * (lo + hi); D.seed = hash(beadIndex, cycle, 5); D.cycle = cycle;
     };
     const pos = new Float32Array(n * 12), nrm = new Float32Array(n * 12), uv0 = new Float32Array(n * 8), uv1 = new Float32Array(n * 8), col = new Uint8Array(n * 16), idx = new Uint32Array(n * 6);
     for (let i = 0; i < n; i++) {
@@ -343,17 +393,37 @@ export function bindSpray(device: GraphicsDevice, root: Entity, data: SprayDrops
             // round where it turns over, a streak again as it falls back. A tuft the same, up to solo[3] (far off, where a tuft is
             // too small to show its strands, it was the round disc: the old measure, metres a second, left it 1.0 times as long as wide)
             const va = Math.abs(sy), jet = sstep(0.3, 2.5, va);
-            const stretch = solo ? 1 + ((D.tuft ? solo[3] ?? solo[0]! : D.line.long || solo[0]!) - 1) * sstep(solo[1]!, solo[2]!, va / D.v0) : 1 + jet * Math.min(va * 0.3, data.stretch), rs = Math.sqrt(stretch);
-            const lx = (sy < 0 ? -1 : 1) * Math.min(Math.max(sx, -tilt * va), tilt * va), ly = va + 0.5, ll = Math.hypot(lx, ly);
-            const size = D.line.size * (D.tuft ? D.line.tuftSize : 0.3 * D.line.bead) * (0.8 + 0.3 * age);      // it spreads a little as it flies (more, and it read as cotton)
+            const hem = D.line.band === 3;
+            const stretch = hem ? 3.46 + 0.35 * sstep(0.1, 0.65, Math.hypot(sx, sy) / D.v0) : solo ? 1 + ((D.tuft ? solo[3] ?? solo[0]! : D.line.long || solo[0]!) - 1) * sstep(solo[1]!, solo[2]!, va / D.v0) : 1 + jet * Math.min(va * 0.3, data.stretch), rs = Math.sqrt(stretch);
+            const lx = hem ? sx : (sy < 0 ? -1 : 1) * Math.min(Math.max(sx, -tilt * va), tilt * va), ly = hem ? sy : va + 0.5, ll = Math.hypot(lx, ly) || 1;
+            // Scale with screen-space speed so slowed drops at the apex
+            // keep the same separation as those just leaving the water.
+            const size = hem ? (0.032 + 0.0235 * Math.hypot(sx, sy)) *
+                (1.16 + 0.16*Math.sin((seconds-t)*5.4 + D.li)) :
+                D.line.size * (D.tuft ? D.line.tuftSize : 0.3 * D.line.bead) * (0.8 + 0.3 * age);
             now[o] = x; now[o + 1] = y; now[o + 2] = z;
             now[o + 3] = lx / ll; now[o + 4] = ly / ll;
             now[o + 5] = size * rs; now[o + 6] = size / rs;
-            now[o + 7] = age; now[o + 8] = D.seed; now[o + 10] = sy < 0 ? -1 : 1;
-            now[o + 9] = sstep(0, 0.08, age) * (1 - sstep(0.65, 1, age)) * (1 - sstep(data.far[0], data.far[1], d)) * sstep(0.6, 2, d) * (D.tuft ? D.line.tone : D.line.dim);      // (stage 01b's note 1) a single drop's opacity cut
+            now[o + 7] = age; now[o + 8] = hem ? 0.5 + 0.5*Math.sin(4.17*(seconds-t) + D.li*2.7) : D.seed; now[o + 10] = sy < 0 ? -1 : 1;
+            now[o + 9] = sstep(0, 0.08, age) * (1 - sstep(D.line.band === 3 ? 0.88 : 0.65, 1, age)) * (1 - sstep(distanceLimit[D.li]![0], distanceLimit[D.li]![1], d)) * sstep(0.6, 2, d) * (D.tuft ? D.line.tone : D.line.dim);      // (stage 01b's note 1) a single drop's opacity cut
             // (job water v13b; stage 03c's note 1 and stage 03e's Keep: nothing stamped across a front stone) a stone's ring is not
             // drawn on the side of the stone that faces the camera: its drops would fly up across the stone's face. Thrown to the
             // side they show whole, thrown away from the camera the stone itself hides their start
+            if (hem) {
+                const fork = D.line.fork ?? 0, born = seconds-t;
+                const beat = 0.5+0.32*Math.sin(born*(6.8+fork)+D.li*2.7+fork*1.81)
+                    + 0.18*Math.sin(born*12.3+fork*2.72+D.li);
+                now[o+8] = beat;
+                // The strand lifts a thick tongue of water, stretches on
+                // its return, then spreads where it touches the mist.
+                const taper = 1.0-0.58*sstep(0.23,0.76,age);
+                const landing = sstep(0.76,0.955,age);
+                const pulse = 0.72+0.67*beat;
+                const root = 0.09+0.095*(1-sstep(0.05,0.31,age));
+                const weight = fork===1 ? 0.83 : fork===2 ? 0.67 : 1.0;
+                now[o+6] = weight*(root*taper*pulse+0.149*landing*(0.63+beat));
+                now[o+9] *= (1-sstep(56,142,d)) * (fork ? 0.28+0.69*sstep(0.18,0.76,beat) : 0.61+0.39*beat);
+            }
             if (D.line.ring) { const cx = C.x - x, cz = C.z - z; now[o + 9] *= 1 - sstep(-0.1, 0.5, (D.line.ox * cx + D.line.oz * cz) / (Math.hypot(cx, cz) || 1)); }
             // (job water v13b, stage 01's note 1: "spray crosses the stones") no drop is drawn across a stone: it fades out where the
             // line from the eye through it goes on into a stone's rounded block above the water (grown by the drop's own size). Past
@@ -380,6 +450,29 @@ export function bindSpray(device: GraphicsDevice, root: Entity, data: SprayDrops
         for (let j = 0; j < n; j++) {
             const o = order[j]! * 12, ax = now[o + 3]!, ay = now[o + 4]!, along = now[o + 5]!, across = now[o + 6]!, cover = now[o + 9]!;
             const band = drops[order[j]!]!.line.band;
+            if (band === 3) {
+                const end = nextJet[order[j]!]! * 12;
+                // Both faces use the same centre and cross-section at a
+                // shared point. Never bridge a landing to the next launch.
+                const live = cover > 0 && now[end + 9]! > 0 && now[end + 7]! > now[o + 7]!;
+                for (let c = 0; c < 4; c++) {
+                    const head = c === 1 || c === 2, u = live && head ? end : o;
+                    const v = j * 4 + c, side = c >= 2 ? 1 : -1;
+                    const radius = now[u + 6]!;
+                    const flare = sstep(0.08, 0.57, now[u + 7]!);
+                    const w = live ? side*radius*(2.02+0.4*flare) : 0;
+                    const px = -now[u + 4]! * w, py = now[u + 3]! * w;
+                    pos[v * 3] = now[u]! + rx * px + ux * py;
+                    pos[v * 3 + 1] = now[u + 1]! + ry * px + uy * py;
+                    pos[v * 3 + 2] = now[u + 2]! + rz * px + uz * py;
+                    uv1[v * 2] = head ? 13 : 11;
+                    col[v * 4] = live ? Math.round(255 * Math.min(1, now[u + 9]!)) : 0;
+                    col[v * 4 + 1] = Math.round(255 * now[u + 7]!);
+                    col[v * 4 + 2] = Math.round(255 * now[u + 8]!);
+                    col[v * 4 + 3] = 0;
+                }
+                continue;
+            }
             const lead = (along - across) * 0.85 * now[o + 10]!;      // the card trails behind the drop (below it while it rises, above once it falls)
             const ang = (Math.floor(((Math.atan2(ay, ax) / (2 * Math.PI) + 1) % 1) * 256) & 127) | now[o + 11]!;      // a card never points down the screen: the byte's upper half says whether it is a tuft
             for (let c = 0; c < 4; c++) {

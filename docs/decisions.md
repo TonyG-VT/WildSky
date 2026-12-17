@@ -6,6 +6,13 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 7:01 PM (to the Game Director's thread, typed while it was working): "Also we should start preparing the hair skill for the AI game studio based off what's been done with Orin. Because his is also looking good"
+  - Claude's note: Studio's librarian builds the studio skill character-hair from Orin's hair and brows, which the owner passed. The world thread, which built them, writes the hand-over (~/ai-runs/studio/skills-in-progress/hair/HANDOVER.md): the build order, the scripts behind the passed results, the checks that proved them and each job's know-how. The beard's sideburn and jaw-edge lessons go in only as pitfalls until the owner passes that fix. Once the skill exists, the boy's hair job reads it. Skills hold tools, steps and checks only, never how a character looks.
+
+- About 6:55 PM (to the Game Director's thread, typed while it was working): "We should also start preparing to craft this eye skill that has passed in almost all the characters for the AI game studio for future use because these are looking good. so we need to lock it in."
+  - Claude's note: Studio's librarian builds the studio skill character-eyes from the eyes the owner passed: Orin's, the boy's (round 3, passed 6:42 PM) and Gale's blink (round 3, passed 6:46 PM). The world thread writes the hand-over (~/ai-runs/studio/skills-in-progress/eyes/HANDOVER.md). Mara's and Rafi's eyes and Bea's eyes and mouth aren't passed yet, so they add only the pitfalls their rounds found, marked as not yet passed.
+    - **The times** for these two are from the Director's transcript.
+
 - About 6:53 PM (to the Game Director's thread, about a minute and a half after the words below), typed: "I mean, the thin tapered band doesn't look bad. The eyelashes, little hairs can be built on top of it. And see how that looks together."
   - Claude's note: this refines the 6:51 PM words. Mara's closed lash stays a thin band that tapers at both ends, thinner than round 3's, with little lash hairs built on top of it, and the two are shown together beside her drawing. The Game Director recorded both on wildsky/mara-blink, which starts a fresh set of up to 3 rounds. The world thread makes it from round 3, changing only the closed lash.
 

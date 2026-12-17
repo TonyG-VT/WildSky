@@ -5,7 +5,7 @@
 // live-1.json ... live-10.json, reviews/ID.json, runner.json, observer/
 // {observer-evidence,report}.json, freshPlay.json and findings.json.
 // The blind rig's archive belongs beside seal.json, where strict hashes it.
-// Only write creates a file. A complete failed run is evidence of failure.
+// list inventories the inputs. Only write audits and publishes the candidate.
 import { createHash } from 'node:crypto';
 import {
     copyFileSync, cpSync, createReadStream, lstatSync, mkdirSync, mkdtempSync,
@@ -81,6 +81,7 @@ function runnerRecord(row) {
 }
 
 function findingsRecord(row) {
+    need(text(row.standardsVersion), 'missing standardsVersion');
     need(Array.isArray(row.findings), 'missing findings list');
     for (const finding of row.findings) {
         const level = finding?.severity;
@@ -113,9 +114,10 @@ async function preflight(proof, body, capture) {
             for (const name of ['moves.json', 'moves.pending', 'receipts']) copy(join(proof, name), join(scratch, name));
             copy(releaseRecords(proof), records);
             writeFileSync(join(scratch, 'evidence.json'), body, { flag: 'wx', mode: 0o600 });
-            const { problems } = await audit(scratch, 'strict');
-            // Like release.mjs, distinguish invalid evidence from a real failed run.
-            need(!problems.length, 'strict audit: ' + problems.join('\n'));
+            // Match used.mjs --stage strict, including recorded check failures.
+            const { problems, failed } = await audit(scratch, 'strict');
+            const blocking = [...problems, ...failed];
+            need(!blocking.length, 'strict audit: ' + blocking.join('\n'));
         } finally {
             rmSync(records, { recursive: true });
         }
@@ -155,8 +157,10 @@ async function collect(mode, runs) {
             specs.some(s => s.live === n && s.id === 'live-' + n)), 'expected 16 defaults and 10 live checks');
 
     const files = new Map([[sealPath, sealTime]]);
-    const afterSeal = value => need(Date.parse(value) > start && Date.parse(value) <= Date.now(),
-        'stale or invalid run time');
+    function afterSeal(value) {
+        const time = text(value) && Date.parse(value);
+        need(time && time > start && time <= Date.now(), 'stale or invalid run time');
+    }
     function fresh(file) {
         const time = plain(file).mtimeNs;
         need(time > sealTime && time > BigInt(start) * 1000000n, 'input not newer than the seal');
@@ -230,7 +234,7 @@ async function collect(mode, runs) {
             if (spec.live !== 4) need(someRows(row.result.evidence, reading), 'missing measured live evidence');
             if ([3, 6, 8, 10].includes(spec.live)) {
                 const control = row.result.captureControl;
-                need(text(capture?.gpuLoad) && control?.intervals > 0 && typeof control.settled === 'boolean',
+                need(text(capture.gpuLoad) && control?.intervals > 0 && typeof control.settled === 'boolean',
                     'missing load or simultaneous empty-page measurement');
                 need(row.status === 'pass' || control.settled, 'unsettled under load');
             }
@@ -285,7 +289,8 @@ async function collect(mode, runs) {
     if (freshPlay) {
         const { file, sha256 } = freshPlay.capture;
         const path = join(proof, file);
-        if (inspect(path, () => { fresh(path); return true; })) {
+        // For write, strict hashes the scratch copy of this file.
+        if (inspect(path, () => { fresh(path); return true; }) && mode === 'list') {
             const hash = createHash('sha256');
             for await (const chunk of createReadStream(path)) hash.update(chunk);
             inspect('fresh-play capture SHA-256', () => need(hash.digest('hex') === sha256, 'capture changed'));

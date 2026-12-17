@@ -107,6 +107,7 @@ function refusal(g, message, tool) {
     assert.deepEqual(snapshot(join(g.proof, '..')), before);
     assert.equal(result.code, 2, result.log);
     assert.match(result.log, message);
+    return result.log;
 }
 
 test('list is read-only, write once, then strict copy installs only the sealed site', async t => {
@@ -180,7 +181,7 @@ const plants = [
     ['missing capture', /capture.bin/, /capture missing, empty or changed/, g => {
         renameSync(join(g.proof, 'capture.bin'), join(g.proof, '../held.bin'));
     }],
-    ['changed capture', /capture changed/, /capture missing, empty or changed/, g => g.record('capture.bin', 'changed')],
+    ['changed capture', /capture missing, empty or changed/, /capture missing, empty or changed/, g => g.record('capture.bin', 'changed')],
     ['other runner fingerprint', /runner.json.*fingerprint/, /runner missing for this sealed fingerprint/, ({ files, hand }) => {
         files['runner.json'].fingerprint = hand.runner.fingerprint = other;
     }],
@@ -314,10 +315,23 @@ test('keeps failed checks, every windmill route and open findings so release ref
     g.files['--steer/live-1.json'].status = 'fail';
     g.files['findings.json'].findings.push({ id: 'fixture', severity: 'confuses', status: 'open' });
     g.supply();
-    const result = g.run('write');
-    assert.equal(result.code, 0, result.log);
-    const row = g.load('evidence.json').checks[16];
-    assert.deepEqual(row.result.routes.map(r => r.status), ['pass', 'fail', 'pass', 'pass']);
+    const list = g.run('list');
+    assert.equal(list.code, 0, list.log);
+    assert.match(list.log, /Failed checks or open findings: library-copies, live-1, fixture/);
+    const log = refusal(g, /check library-copies failed/);
+    assert.match(log, /check live-1 failed/);
+
+    // A completed failure also blocks the strict CLI. Exercise the release
+    // handler independently with the same failed runs in hand-made evidence.
+    Object.assign(g.hand.checks[0], { status: 'fail', result: first });
+    const routes = variants.map(v => g.files[v + '/live-1.json']);
+    assert.deepEqual(routes.map(r => r.status), ['pass', 'fail', 'pass', 'pass']);
+    Object.assign(g.hand.checks[16], { status: 'fail', result: { town: g.files['live-1.json'], routes } });
+    g.hand.findings = g.files['findings.json'].findings;
+    g.record('evidence.json', g.hand);
+    const strict = g.used('--stage', 'strict');
+    assert.equal(strict.code, 1, strict.output);
+    assert.match(strict.output, /check live-1 failed/);
     const copy = g.copy();
     assert.equal(copy.code, 1, copy.output);
     assert.match(copy.output, /live-1 failed/);
@@ -425,4 +439,89 @@ test('F12 preserve preexisting evidence byte for byte', async () => {
     assert.equal(result.code, 2, result.log);
     assert.match(result.log, /EEXIST/);
     assert.deepEqual(snapshot(join(g.proof, '..')), before);
+});
+
+test('rejects a future seal file even with valid JSON dates', async () => {
+    const g = await setup();
+    g.supply();
+    futureFile(join(g.proof, 'seal.json'));
+    refusal(g, /seal.json.*future/);
+});
+
+test('requires the registered plain town hill in addition to all four windmill routes', async () => {
+    const g = await setup();
+    delete g.files['live-1.json'];
+    g.supply();
+    refusal(g, /missing or invalid live-1.json/);
+});
+
+test('a failed town hill alone blocks the live-1 verdict', async () => {
+    const g = await setup();
+    g.files['live-1.json'].status = 'fail';
+    g.supply();
+    refusal(g, /check live-1 failed/);
+});
+
+// F13 covers live-2. Include timed and untimed runs and a route variant.
+for (const file of ['--stand/live-1.json', ...[1, 3, 4, 5, 6, 7, 8, 9, 10].map(n => 'live-' + n + '.json')]) {
+    test('requires the capture on ' + file, async () => {
+        const g = await setup();
+        delete g.files[file].result.capture;
+        g.supply();
+        refusal(g, /missing live capture/);
+    });
+}
+
+for (const [key, why] of [
+    ['fingerprint', /different sealed fingerprint/], ['sourceCommit', /different source commit/],
+    ['sealedAt', /different seal time/], ['at', /invalid run time/]
+]) test('checks outer freshPlay field ' + key + ' independently', async () => {
+    const g = await setup();
+    g.files['freshPlay.json'][key] = badWrapper[key];
+    g.supply();
+    refusal(g, why);
+});
+
+test('matching metadata on both freshPlay layers is accepted', async () => {
+    const g = await setup();
+    const { fingerprint, sourceCommit, sealedAt } = g.hand;
+    const fields = { fingerprint, sourceCommit, sealedAt, at: g.files['defaults.json'].at };
+    const wrapper = g.files['freshPlay.json'];
+    Object.assign(wrapper, fields);
+    Object.assign(wrapper.freshPlay, fields);
+    g.supply();
+    const result = g.run('write');
+    assert.equal(result.code, 0, result.log);
+    assert.deepEqual(g.load('evidence.json').freshPlay, wrapper.freshPlay);
+    assert.equal(g.used('--stage', 'strict').code, 0);
+});
+
+test('strict checks shared beats even when every visit has its own bindings', async () => {
+    const g = await setup();
+    g.put('content/story/beats/ferry.json', {
+        part: 'ferry', visits: [g.sheet], beats: [{ id: 'SharedBeat' }]
+    });
+    g.supply();
+    refusal(g, /ferry.json beat SharedBeat has no binding in code/);
+});
+
+test('strict sees on-disk sheets outside the run list', async () => {
+    const g = await setup();
+    g.put('content/story/beats/extra.json', { ...g.sheet, part: 'extra' });
+    g.supply();
+    refusal(g, /runner did not load content\/story\/beats\/extra.json/);
+});
+
+test('strict checks the real earlier site against its recorded absolute path', async () => {
+    const g = await setup();
+    g.put(join(g.target, 'index.html'), 'changed outside release');
+    g.supply();
+    refusal(g, /target missing from moves.json or changed without a release/);
+});
+
+test('strict sees unfinished moves in the proof', async () => {
+    const g = await setup();
+    g.record('moves.pending', []);
+    g.supply();
+    refusal(g, /unfinished release in moves.pending/);
 });

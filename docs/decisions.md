@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 1:23 PM (to the Game Director's thread, typed after the full-size picture of Gale's nine expressions (natural.png) and her face film (face.mp4) from round 3 of her face): "Happy laugh, and surprise need to be worked on. The happy laugh is unnatural-looking."
+  - Claude's note: Gale's face (wildsky/gale-face) gets a fresh set of up to 3 rounds for the happy laugh and the surprise only, the two the owner named; the other seven expressions and the blink stay exactly as round 3 has them, without being called passed. The bar is the owner's own words: the laugh and the surprise should look natural, like a real person ("Look at how humans have those facial expressions", about 12:20 AM), built from the course lessons on expressions (about 1:28 AM). The Director recorded the owner's word in the round ledger. Each try starts from round 3's files.
+
 - About 5:03 AM (to the Game Director's thread, typed while it was working): "I'm going to bed. I'll be up at 9:30."
   - Claude's note: a statement. Under the round cap, pieces that have used their 3 rounds wait for the owner's word, and the rest of the work goes on while they sleep; the full update with the work itself is ready for them at about 9:30 AM.
 

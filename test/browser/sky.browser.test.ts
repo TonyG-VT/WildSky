@@ -52,6 +52,11 @@ function blueness(p: Picture, box: { x: number; y: number; w: number; h: number 
     return sum / Math.max(1, n);
 }
 
+/** A picture halfway between two others, channel by channel (the picture-level negative control). */
+function halfway(a: Picture, b: Picture): Picture {
+    return { ...a, rgba: a.rgba.map((v, i) => Math.round((v + b.rgba[i]!) / 2)) };
+}
+
 const settle = (p: Page): Promise<unknown> => p.waitForFunction(() => !document.getElementById('aw-loading') && !document.querySelector('.aw-cover'), undefined, { timeout: 30_000 });
 
 beforeAll(async () => {
@@ -98,8 +103,17 @@ describe('the sky in Chromium', () => {
             // The roost shot faces the horizon (view.ts, 50° field of view).
             // Its top quarter crosses the upper stop, well below the zenith.
             const top = { x: 0, y: 0, w: W, h: Math.round(H / 4) };
+            // The bar comes from the passed colours' own source, never from a measurement of the build (the Game
+            // Director, 17 Dec 2026, about 4:33 AM). The upper stop is #729fd9 at dawn (sky.ts:177) and #81befd at
+            // day (look.ts:275, DAY_AIR), both at 1a7ad1a1, the owner-passed threads set 3. look.ts limits bright
+            // channels before conversion to scene light: displayToScene (look.ts:63) holds every channel under
+            // DISPLAY_MOST = 0.94 (look.ts:92), so day's blue of 253 shows as about 240. Blue less red overhead is
+            // then 110.70 levels at day and 103.00 at dawn, so the drawn day must be more than 7.70 levels bluer.
             const contrast = upperBlue(daySky) - upperBlue(dawnSky);
-            expect(blueness(day, top) - blueness(dawn, top)).toBeGreaterThan(contrast);
+            // Picture-level negative control (the Director): the gradient stays exactly right, but the drawn
+            // overhead difference is halved toward dawn (about 6.7 levels against the 7.70 bar). It must fail here.
+            const drawn = process.env['WILDSKY_PLANT_HALF'] === '1' ? halfway(day, dawn) : day;
+            expect(blueness(drawn, top) - blueness(dawn, top), 'day bluer overhead than dawn').toBeGreaterThan(contrast);
             expect(changedShare(dawn, day)).toBeGreaterThan(0.3);
         } finally {
             if (plant) {

@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 4:03 AM (to the Game Director's thread, typed in answer to its question "Add a third Codex account for more room?", after the Director had slowed the studio's Codex use because both Codex accounts were near a quarter of their week): "You have plenty of room to work on Codex. I don't need to add another account."
+  - Claude's note: no third Codex account; the Director's Codex pacing (about 3:03 AM) is lifted. Codex Astra goes back to its planned uses: the hardest visual work (with Fable), watching and listening checks, and hard code. Checks moved to Claude Opus only to spare Codex may go back to a fresh Astra where it is the better grader, keeping room on both accounts for independent checks; hourly lines carry both Codex accounts' percentages.
+
 - About 3:56 AM (to the Game Director's thread, typed while it was resuming after the Mac's crash at 3:49 AM; the Mac had restarted on its own after a GPU fault): "Resume everything as well. The computer shut down to some type of error."
   - Claude's note: every job that was running at 3:49 AM starts again from its own files as a carry-on of the same round, not a new try (the boy's hair and mouth, Rafi's eyes, Gale's face), with the checks and the jobs that were waiting to start (blocking round 2 at 5 AM) going on as planned.
 

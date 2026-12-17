@@ -358,6 +358,20 @@
       "status": "pending owner"
     },
     {
+      "id": "STG-5",
+      "title": "One selection, one line",
+      "check": "live-6",
+      "field": "pairs",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/staging/card.md"],
+      "scenes": ["greeting"],
+      "status": "kept",
+      "citation": {
+        "words": "The child speaks twice on each selection. You have to select it, and then it speaks. Then you have to select it again to create the action to speak with Gale.",
+        "time": "16 Dec, about 4:45 PM",
+        "file": "~/ai-runs/aetherwild-direction-2026-12-14/owner-words-1121pm-1246am.md"
+      }
+    },
+    {
       "id": "FLW-1",
       "title": "Nothing runs on a timer",
       "check": "live-6",

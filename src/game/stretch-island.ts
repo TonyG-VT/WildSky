@@ -16,6 +16,7 @@ import type { Point3 } from '../core/child-pose.ts';
 import type { Mark, StageScene } from './stretch-stage.ts';
 import { stretchBell } from './stretch-bell.ts';
 import { pierCrowd } from './stretch-crowd.ts';
+import { callingPose } from './stretch-point.ts';
 
 const make = shapes();
 const townContext = { withRafi: true, metRafiAtBank: true, followers: 0, allHome: false, millFixed: false };
@@ -76,6 +77,8 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         make(body, 'Nose', 'sphere', '#b9774f', 0, 1.2, .182, .055, .055, .055);
         mouths.set(who, make(body, 'Mouth', 'sphere', '#572a25', 0, 1.14, .17, .09, .01, .02));
     }
+    const call = callingPose(people.rafi);
+    const maraHead = local(people.mara, 'head');
     const cast = (name: string) => (scenes.get(name) as StageScene).cast;
     const clock = group(root, 'Clock face', ...cast('town/orin').clock);
     make(clock, 'Dial', 'cylinder', '#f7dfaa', 0, 0, 0, 1.36, .12, 1.36).setLocalEulerAngles(0, 0, 90);
@@ -165,6 +168,6 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         if (action === 'beaPan') town.tipScale(12 * Math.cos(age * 4));
         countBell.draw(visit, beat, action, age, total);
     }
-    return { root, walk, pose, show, draw, people, head, path, pat, atHome, chimney,
+    return { root, walk, pose, show, draw, people, head, path, pat, atHome, chimney, call, maraHead,
         destroy() { path.dispose(); town.dispose(); roost.destroy(); root.destroy(); } };
 }

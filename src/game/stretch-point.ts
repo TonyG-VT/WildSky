@@ -25,6 +25,7 @@ function armRig(body: GraphNode) {
         const hand = hands[i];
         const centre = sleeve.getLocalPosition().clone(), rest = hand.getLocalPosition().clone();
         const rotation = sleeve.getLocalRotation().clone();
+        const scale = sleeve.getLocalScale().clone();
         const shoulder = centre.clone().mulScalar(2).sub(rest);
         const reach = rest.clone().sub(shoulder);
         return {
@@ -33,6 +34,18 @@ function armRig(body: GraphNode) {
                 hand.setLocalPosition(rest);
                 sleeve.setLocalPosition(centre);
                 sleeve.setLocalRotation(rotation);
+                sleeve.setLocalScale(scale);
+            },
+            cup(palm: Vec3, weight: number) {
+                const to = palm.clone().sub(shoulder);
+                const arc = new Quat().setFromDirections(reach.clone().normalize(), to.clone().normalize());
+                const stretch = 1 + weight * (to.length() / reach.length() - 1);
+                const delta = new Quat().slerp(Quat.IDENTITY, arc, weight).transformVector(reach).mulScalar(stretch);
+                hand.setLocalPosition(shoulder.clone().add(delta));
+                sleeve.setLocalPosition(shoulder.clone().addScaled(delta,.5));
+                const raised = new Quat().setFromDirections(Vec3.DOWN, to.normalize());
+                sleeve.setLocalRotation(new Quat().slerp(rotation,raised,weight));
+                sleeve.setLocalScale(scale.x, scale.y * stretch, scale.z);
             },
             aim(at: Vec3, weight: number) {
                 const dir = at.clone().sub(shoulder).normalize();
@@ -45,6 +58,41 @@ function armRig(body: GraphNode) {
             }
         };
     });
+}
+
+// Scene 21 Tell. Rafi cups both hands round her mouth and calls up.
+// Turn the face and hat together around the head, leaving the feet on
+// their mark and the mouth free to articulate the actual recording.
+export function callingPose(rafi: GraphNode) {
+    const body = rafi.findByName('body')!;
+    const arms = armRig(body);
+    const centre = body.findByName('head')!.getLocalPosition().clone();
+    const mouth = body.findByName('Mouth')!;
+    const face = body.children.filter(n => ['head','Eye','Nose','Mouth','rafi-beanie','rafi-beanie-cuff'].includes(n.name))
+        .map(node => ({ node, offset: node.getLocalPosition().clone().sub(centre), rest: node.getLocalRotation().clone() }));
+    const aim = new Quat();
+    let phase = 0;
+    return (listener: GraphNode | undefined, dt: number, lead: number) => {
+        if (!listener && phase === 0) return;
+        if (listener) {
+            const target = new Mat4().invert(body.getWorldTransform()).transformPoint(listener.getPosition());
+            aim.setFromDirections(Vec3.BACK, target.sub(centre).normalize());
+        }
+        phase = Math.max(0, Math.min(1, phase + (listener ? dt : -dt) / lead));
+        const weight = smooth(phase);
+        const turn = new Quat().slerp(Quat.IDENTITY, aim, weight);
+        for (const {node,offset,rest} of face) {
+            node.setLocalPosition(turn.transformVector(offset).add(centre));
+            node.setLocalRotation(new Quat().mul2(turn, rest));
+        }
+        for (const arm of arms) {
+            if (!phase) arm.restore();
+            else {
+                const beside = new Vec3(arm.right ? .12 : -.12, 0, .055);
+                arm.cup(turn.transformVector(beside).add(mouth.getLocalPosition()), weight);
+            }
+        }
+    };
 }
 
 export function pointingArm() {

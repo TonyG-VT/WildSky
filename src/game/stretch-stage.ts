@@ -423,7 +423,10 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (island?.root.enabled) {
             const places = onLand ? { ...row, ...(rafi && { rafi }), ...(captain && { gale: captain }) } : row;
             island.draw(scene, beat, action, at, places, dt, time, age, line, seconds, count);
-            if (onLand) arm(island.people.rafi, cue, dt, pace.gesture);
+            if (onLand) {
+                arm(island.people.rafi, cue, dt, pace.gesture);
+                island.call(tag === 'mara.Tell' && !released ? island.maraHead : undefined, dt, pace.lead);
+            }
         }
         const busy = !child.grounded || child.jumping || w.mode === 'mantle' || w.mode === 'climb';
         const framed = k >= 1 && settledYaw && !childPath.active &&

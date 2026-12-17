@@ -19,7 +19,7 @@ import { dot, qmul, qrot, sub, unit, type V3 } from '../../src/actors/tassel/cor
 import type { Scene } from '../../src/direction/sheet.ts';
 import { proposedTakes, voiceOffset } from '../../src/direction/timing.ts';
 import { tailPointer } from '../../src/parts/ferry/actors-knot.ts';
-import { pointCue, pointingArm, type PointCue } from '../../src/game/stretch-point.ts';
+import { callingPose, pointCue, pointingArm, type PointCue } from '../../src/game/stretch-point.ts';
 import { wordTime } from '../../src/game/stretch-views.ts';
 
 // Keep the game's pose hierarchy, transforms and deck physics without a GPU.
@@ -122,6 +122,49 @@ it('18 Tell has the near hand out before the first word, keeps aiming through a 
     }
     arm(rafi,undefined,1,1);
     for (const pair of pairs) expect(pair.hand.getLocalPosition().y).toBeCloseTo(.704);
+});
+
+it('21 Tell cups both hands at Rafi’s mouth and faces the scaffold by the first word, then releases', () => {
+    const marks = blocking['town.mara'].marks.Tell;
+    const rafi = new GraphNode('Rafi') as Entity;
+    rafi.setPosition(new Vec3(...marks.rafi.position));
+    rafi.setEulerAngles(0, marks.rafi.yaw, 0);
+    rafi.setLocalScale(.88,.88,.88);
+    const body = group(rafi,'body');
+    const head = group(body,'head',0,1.22,.01);
+    const mouth = group(body,'Mouth',0,1.14,.17);
+    const eye = group(body,'Eye',.073,1.255,.163);
+    const cap = group(body,'rafi-beanie',0,1.41,-.02);
+    const hands = [-1,1].map(sign => {
+        group(body,'sleeve',sign*.244,.841,.058);
+        return group(body,'hand',sign*.241,.704,.154);
+    });
+    const mara = new GraphNode('head');
+    mara.setPosition(new Vec3(...marks.mara.position).add(new Vec3(0,1.35,0)));
+    const call = callingPose(rafi), lead = scene.paces.slow.lead;
+    const before = body.children.map(n => n.getLocalPosition().clone());
+    const feet = rafi.getPosition().clone();
+    call(mara,lead/2,lead);
+    expect(hands[0].getLocalPosition().y).toBeGreaterThan(.71);
+    expect(hands[0].getLocalPosition().y).toBeLessThan(1.14);
+    for (let i=0; i<120; i++) {
+        body.setLocalEulerAngles(3*Math.sin(i*dt*5),0,0);
+        call(mara,i ? dt : lead/2,lead);
+        const aim = mara.getPosition().clone().sub(head.getPosition()).normalize();
+        expect(-head.forward.dot(aim)).toBeGreaterThan(.99);
+        for (const [index, hand] of hands.entries()) {
+            const offset = hand.getPosition().clone().sub(mouth.getPosition());
+            expect(offset.length()).toBeLessThan(.14);
+            expect(offset.dot(head.right)*(index ? 1 : -1)).toBeGreaterThan(.08);
+            expect(offset.dot(aim)).toBeGreaterThan(0);
+        }
+        expect(eye.getPosition().distance(head.getPosition())).toBeCloseTo(before[2].distance(before[0])*.88);
+        expect(cap.getPosition().distance(head.getPosition())).toBeCloseTo(before[3].distance(before[0])*.88);
+        expect(rafi.getPosition()).toEqual(feet);
+    }
+    call(undefined,lead,lead);
+    for (const [i,n] of body.children.entries()) expect(n.getLocalPosition().distance(before[i])).toBeLessThan(1e-6);
+    expect(head.getLocalRotation().w).toBeCloseTo(1);
 });
 
 type Lens = GraphNode & { camera?: { fov: number } };

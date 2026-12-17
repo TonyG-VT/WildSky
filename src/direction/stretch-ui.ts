@@ -5,7 +5,8 @@ import type { ReadingSpeaker, ReadingState } from '../captions/speaker.ts';
 import { actions } from '../game/morning/lines.json';
 import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
-import { el } from '../ui/dom.ts';
+import { replies } from '../parts/ferry/lines-pictures.ts';
+import { el, picture } from '../ui/dom.ts';
 import { hasTemporarySound } from './audio.ts';
 import { captionWords, temporary } from './timing.ts';
 import type { Play } from './play.ts';
@@ -19,6 +20,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
     const bar = el('nav','direction-bar');
     const badge = el('span','rough-mark');
     const choices = el('div','ferry-choices greeting-replies');
+    choices.setAttribute('role', 'group');
     const tasks = el('div','rough-actions');
     const hints = el('div','rough-guide');
     const buttons = el('div','rough-buttons');
@@ -92,6 +94,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
         if (signature === key) return;
         signature = key;
         keys.clear();
+        choices.dataset.kind = scene.visit === 'name' ? 'name' : 'reply';
         for (const part of [buttons,choices,tasks,hints]) part.replaceChildren();
         const cast = Object.keys((scene as Scene & { actors:Record<string,unknown> }).actors)
             .filter(id => id in names).map(id => names[id as keyof typeof names]).join(', ');
@@ -111,7 +114,10 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
             if (a.event === 'commit' && digit && a.outcome.choice && command === 'choose') {
                 const reply = a.outcome.choice;
                 keys.set('Digit' + digit, name);
-                button(choices,name,scene.lines[reply].text,press,digit).dataset.ferryReply = reply;
+                const card = button(choices,name,scene.lines[reply].text,press,digit);
+                card.dataset.ferryReply = reply;
+                card.setAttribute('aria-keyshortcuts',digit);
+                if (replies[reply]) card.prepend(picture(replies[reply],'ferry-reply-picture'));
             } else if (a.event === 'skip' && !skip && !a.outcome.after) {
                 skip = true;
                 keys.set('Key'+keyboard,name);

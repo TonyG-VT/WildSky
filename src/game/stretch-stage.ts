@@ -3,6 +3,7 @@ import blocking from '../../content/story/blocking.json';
 import { lerp, lerp3, smooth } from '../core/sky/vec.ts';
 import type { Point3 } from '../core/child-pose.ts';
 import type { Scene } from '../direction/sheet.ts';
+import type { Greeting } from '../direction/greeting.ts';
 import type { Entry, Runner } from '../direction/runner.ts';
 import { standinArms, standinFace } from '../direction/standins.ts';
 import { createActors } from '../parts/ferry/actors.ts';
@@ -24,7 +25,6 @@ type Block = { frame: 'world'|'ferry'; shots: Record<string, Shot>; marks: Recor
 export type StageScene = Scene & { cast: Record<string, Point3>; view: View };
 const blocks = blocking as unknown as Record<string, Block>;
 const turn = (a: number) => a - 360 * Math.round(a / 360);
-const pace = { turnDegPerSec: 174, lead: .6, gesture: 1 };
 const move = (x: number, goal: number, step: number) => x + Math.max(-step, Math.min(step, goal - x));
 const distance = (p: Point3, q: Point3) => Math.hypot(p[0]-q[0],p[2]-q[2]);
 const blend = (a: View, b: View, t: number): View => ({
@@ -37,6 +37,7 @@ const walks = new Set(['aboard.Step', 'job.Explore', 'tassel.Up', 'islands.Walk'
 // Local coordinates ride with the deck. Island coordinates and the follow
 // camera come straight from the island walker after the gate opens.
 export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElement, scenes: Map<string, Scene>) {
+    const pace = (scenes.get('ferry/greeting') as Greeting).paces.slow;
     const walk = await ferryWalk(shell, container);
     const actors = await createActors(shell, sky, walk.world);
     const { boy, gale, root, tassel, wheel } = actors;
@@ -114,12 +115,14 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const change = land !== onLand;
         onLand = land;
         if (change || !shown) walk.ashore(land ? island!.walk : null);
-        const index = Object.keys(blocks).indexOf(key);
+        const aboard = scene.part === 'ferry';
+        const pastGust = aboard && ['tassel','loom','name','islands','approach','horn','dock'].includes(scene.visit);
+        const approaching = aboard && ['approach','horn','dock'].includes(scene.visit);
         if (fresh) {
-            if (index >= 1) void preload().catch(e => shell.onError(String(e)));
-            if (index >= 6 && gust < 0) gust = 4;
-            if (index >= 10 && reveal < 0) reveal = 15;
-            if (index >= 11 && haven < 0) haven = 13;
+            if (aboard && !loading) void preload().catch(e => shell.onError(String(e)));
+            if ((land || pastGust) && gust < 0) gust = 4;
+            if ((land || approaching) && reveal < 0) reveal = 15;
+            if ((land || scene.visit === 'horn' || scene.visit === 'dock') && haven < 0) haven = 13;
             if (land) dock = 11;
             if (scene.part === 'pick') {
                 gust = reveal = fourth = haven = mill = dock = pull = -1;
@@ -133,7 +136,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (tag === 'approach.Kick') mill = 0;
         if (tag === 'dock.Near') dock = 0;
         if (animation === 'pullCord' && beat.startsWith('Pull')) pull = 0;
-        island?.show(index >= 10, land);
+        island?.show(approaching || land, land);
         const nextShot = block.shots[cameraName] ?? (cameraName === 'follow'
             ? { ...scene.view, in: .59, follow: 'child' as const } : { ...scene.view, in: 0 });
         setShot(nextShot, !shown || change || tag === 'greeting.Meet' || tag === 'gust.Level');

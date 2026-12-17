@@ -5,8 +5,96 @@ import {cast} from '../test/checks/support/motion/reader.mjs';
 // Adapted from lab/scenes/camera/visibility. Count pixels in one matched
 // asynchronous ID/depth pass. A widened player-only pass at the same pitch
 // includes even the missing part of a body cut by the edge of the frame.
+// camera/READY.md:103,196 and the 1920×1080 viewport in test/checks/play.mjs.
 const width=320,height=180;
 const areaAt1080=pixels=>pixels*(1920/width)*(1080/height);
+
+// Match aim and visible pixels on the same limb. A hand pointing behind
+// a wall must not borrow the other hand's visible samples.
+function pointers(pc,lens,nodes,flags,names,targets) {
+    const pointers=new Map();
+    function add(m,kind,origin,axis,tip) {
+        const ray=new pc.Ray(origin,axis);
+        const aimed=axis.lengthSq()>0 && targets.some(t=>t.aabb.intersectsRay(ray));
+        pointers.set(m.id,{kind,aimed,pixels:0,tip});
+    }
+    for (const actor of nodes) {
+        const parts=actor.findComponents('render').flatMap(r=>r.meshInstances);
+        // Morning props.ts:76–79 creates one sleeve followed by its hand
+        // on each side. The round hand alone has no pointing direction.
+        const sleeves=parts.filter(m=>m.node.name==='sleeve');
+        let side=0;
+        for (const m of parts) {
+            const n=m.node;
+            if (n.name==='Point') add(m,'finger',n.getPosition(),n.up); // actors-gale.ts:68–72
+            if (n.name==='hand') {
+                const sleeve=sleeves[side++]?.node;
+                if (sleeve) add(m,'hand',n.getPosition(),n.getPosition().clone().sub(sleeve.getPosition()).normalize());
+            }
+        }
+        if (actor.name!=='tassel') continue;
+        // tassel.ts:142–155,164–188. Yarn is a separate root. Identify its
+        // skin by the actual joint, then count only samples at the last
+        // segment. motion.ts:335–347 defines aim relative to body centre.
+        const last=actor.findByName('tail.20'), body=actor.findByName('body');
+        if (!last || !body) continue;
+        for (const m of flags.keys()) if (m.skinInstance?.bones?.includes(last)) {
+            names.set(m.id,'tassel');
+            const start=last.getPosition(), length=start.distance(last.parent.getPosition());
+            const end=start.clone().addScaled(last.up,length);
+            const grid=p=>lens.camera.worldToScreen(p,width,height);
+            const a=grid(start),b=grid(end);
+            const tip=(x,y)=>x>=Math.floor(Math.min(a.x,b.x)) && x<=Math.floor(Math.max(a.x,b.x)) &&
+                y>=Math.floor(Math.min(a.y,b.y)) && y<=Math.floor(Math.max(a.y,b.y));
+            add(m,'tail',body.getPosition(),last.up,tip);
+        }
+    }
+    return pointers;
+}
+
+// Capture the DOM rectangle before waiting for GPU readback. As in
+// lab/scenes/camera/visibility/index.ts:151–161, sample at pixel centres.
+function cardBounds(app,f) {
+    const canvas=app.graphicsDevice.canvas?.getBoundingClientRect?.();
+    const w=canvas?.width??globalThis.innerWidth??1920,h=canvas?.height??globalThis.innerHeight??1080;
+    let box;
+    if (globalThis.document) {
+        const card=document.querySelector('.aw-caption[data-shown="true"]');
+        if (!card || !card.checkVisibility({opacityProperty:true,visibilityProperty:true})) return;
+        box=card.getBoundingClientRect();
+    } else if (f.cardTop!=null) {
+        // Older DOM-free captures only stored the top. Bound their possible
+        // cover by the centred maximum in src/captions/card.css:8,12.
+        const size=Math.min(.92*w,1180,w-24);
+        box={left:(w-size)/2,right:(w+size)/2,top:f.cardTop,bottom:h};
+    } else return;
+    const x=canvas?.left??0,y=canvas?.top??0;
+    return {left:(box.left-x)*width/w,right:(box.right-x)*width/w,
+        top:(box.top-y)*height/h,bottom:(box.bottom-y)*height/h};
+}
+
+// CAM-1 needs the entire outline at the same pitch as the visible pass.
+// Project the current posed bounds before the town restores its camera.
+// Start with the lab's doubled view. Reserve one empty edge cell to prove
+// completeness. Bound the texture by the 1920×1080 capture size. If even
+// that clips, the reading still fails closed.
+function outlineScale(pc,lens,meshes,names) {
+    const max=1920/width;
+    let scale=2;
+    for (const m of meshes) {
+        if (names.get(m.id)!=='boy' || m.visible===false) continue;
+        const lo=m.aabb.getMin(),hi=m.aabb.getMax();
+        for (const x of [lo.x,hi.x]) for (const y of [lo.y,hi.y]) for (const z of [lo.z,hi.z]) {
+            const point=lens.camera.worldToScreen(new pc.Vec3(x,y,z),width,height);
+            const sx=(Math.abs(point.x-width/2)+1)/(width/2);
+            const sy=(Math.abs(point.y-height/2)+1)/(height/2);
+            scale=Math.max(scale,Math.ceil(sx),Math.ceil(sy));
+            if (!Number.isFinite(scale) || scale>=max) return max;
+        }
+    }
+    return scale;
+}
+
 export function viewReader(app,pc,fullBoy=false) {
     const scene=new pc.Picker(app,width,height,true);
     const solo=fullBoy && new pc.Picker(app,2*width,2*height);
@@ -16,7 +104,7 @@ export function viewReader(app,pc,fullBoy=false) {
         const lens=app.root.findComponents('camera').find(c=>c.enabled && c.entity.enabled);
         if (!lens) throw Error('No camera');
         const {nearClip:near,farClip:far,fov}=lens, nodes=cast(app.root);
-        const names=new Map(), flags=new Map(), actors={}, heads=new Set(), fingers=new Map();
+        const names=new Map(), flags=new Map(), actors={}, heads=new Set();
         for (const n of nodes) {
             const name=n.name==='Skywright'?'boy':n.name.toLowerCase();
             const p=n.getPosition(), d=n.forward;
@@ -24,25 +112,23 @@ export function viewReader(app,pc,fullBoy=false) {
             for (const r of n.findComponents('render')) for (const m of r.meshInstances) {
                 names.set(m.id,name);
                 if (/head|face|eye\.|lid/i.test(m.node.name)) heads.add(m.id);
-                // The rig's Point mesh is a finger extended along local up.
-                // Counting a generic hand would also count an idle pose.
-                if (subject && m.node.name==='Point') fingers.set(m.id,m.node);
             }
         }
-        const target=subject ? app.root.findByName(subject) : null;
+        // Town has two Maras. The scaffold actor is enabled while the
+        // lower one is disabled (src/parts/town/stage.ts:610–627).
+        const target=subject ? nodes.find(n=>n.name===subject)??app.root.findByName(subject) : null;
         const targetMeshes=target?.findComponents('render').flatMap(r=>r.meshInstances)??[];
         for (const m of targetMeshes) names.set(m.id,subject);
         const stats={},pointing={};
-        for (const [id,finger] of fingers) {
-            const ray=new pc.Ray(finger.getPosition(),finger.up);
-            pointing[names.get(id)]={pixels:0,aimed:targetMeshes.some(m=>m.aabb.intersectsRay(ray))};
-        }
+        for (const layer of new Set(app.scene.layers.layerList)) for (const m of layer.meshInstances)
+            flags.set(m,m.pick);
+        const fingers=subject?pointers(pc,lens,nodes,flags,names,targetMeshes):new Map();
         for (const name of new Set(names.values())) stats[name]={pixels:0,covered:0,depthM:null,face:0};
+        const card=cardBounds(app,f);
+        const scale=solo && outlineScale(pc,lens,flags.keys(),names);
         let ids,z,mask;
         try {
-            for (const layer of new Set(app.scene.layers.layerList)) for (const m of layer.meshInstances) {
-                if (flags.has(m)) continue;
-                flags.set(m,m.pick);
+            for (const m of flags.keys()) {
                 m.pick=names.has(m.id) || (m.material?.blendType===pc.BLEND_NONE && !m.material.shaderDesc);
             }
             scene.prepare(lens,app.scene);
@@ -50,7 +136,9 @@ export function viewReader(app,pc,fullBoy=false) {
             z=pixels(scene.renderTargetDepth);
             if (solo) {
                 for (const m of flags.keys()) m.pick=names.get(m.id)==='boy';
-                lens.fov=Math.atan(2*Math.tan(fov*Math.PI/360))*360/Math.PI;
+                solo.resize(scale*width,scale*height);
+                lens.fov=Math.atan(scale*Math.tan(fov*Math.PI/360))*360/Math.PI;
+                lens.camera.updateFrustum();
                 solo.prepare(lens,app.scene);
                 mask=pixels(solo.renderTarget);
             }
@@ -66,22 +154,33 @@ export function viewReader(app,pc,fullBoy=false) {
             const id=idAt(surface,i), s=stats[names.get(id)];
             if (!s) continue;
             const row=Math.floor(i/4/width), y=app.graphicsDevice.isWebGL2?height-1-row:row;
-            if (f.cardTop!=null && (y+.5)*innerHeight/height>=f.cardTop) { s.covered++; continue; }
+            const x=(i/4)%width;
+            if (card && x+.5>=card.left && x+.5<card.right && y+.5>=card.top && y+.5<card.bottom) {
+                s.covered++;
+                continue;
+            }
             const d=dv.getFloat32(i);
             if (!(d>=0 && d<=1)) throw Error('Invalid pick depth');
             s.pixels++;
             if (heads.has(id)) s.face++;
-            if (fingers.has(id)) pointing[names.get(id)].pixels++;
+            const finger=fingers.get(id);
+            if (finger && (!finger.tip || finger.tip(x,y))) finger.pixels++;
             s.depthM=Math.min(s.depthM??Infinity,near+(far-near)*d);
         }
+        for (const [id,{kind,aimed,pixels}] of fingers) {
+            const actor=names.get(id),other=pointing[actor];
+            if (!other || pixels && (!other.pixels || aimed)) pointing[actor]={kind,aimed,pixels};
+        }
         if (alone && stats.boy) {
+            const w=scale*width,h=scale*height;
+            if (alone.length!==w*h*4) throw Error('Incomplete isolated pass');
             let full=0,clipped=false;
             for (let i=0;i<alone.length;i+=4) if (names.get(idAt(alone,i))==='boy') {
                 full++;
-                const x=(i/4)%(2*width),y=Math.floor(i/4/(2*width));
-                if (!x || !y || x===2*width-1 || y===2*height-1) clipped=true;
+                const x=(i/4)%w,y=Math.floor(i/4/w);
+                if (!x || !y || x===w-1 || y===h-1) clipped=true;
             }
-            Object.assign(stats.boy,{full,clipped,fraction:full?Math.min(1,stats.boy.pixels/full):0});
+            Object.assign(stats.boy,{full,clipped,outlineScale:scale,fraction:full?Math.min(1,stats.boy.pixels/full):0});
         }
         return {...f,stats,actors,pointing};
     };
@@ -128,7 +227,8 @@ export default function check(run,spec) {
     const seen=f=>Number.isFinite(f?.pixels) && areaAt1080(f.pixels)>=settings.targetPixels1080 &&
         Number.isFinite(f.depthM) && f.depthM>0;
     const checkTarget=f=>{
-        if (!f?.target || !Number.isFinite(f.pixels) || !Number.isFinite(f.depthM))
+        // An empty mask is evidence of absence. Only drawn samples have depth.
+        if (!f?.target || !Number.isFinite(f.pixels) || (f.pixels!==0 && !Number.isFinite(f.depthM)))
             issues.push('no reading: target pixels or depth');
     };
     if (run.complete===false) issues.push('no reading: end of named speech');

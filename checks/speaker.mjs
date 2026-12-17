@@ -5,10 +5,12 @@ import {viewReader} from './named.mjs';
 
 // src/parts/town/{lines,shared}.ts, runHillExchange. The last three lines
 // cross the hill to the scaffold. A declared reply still has to be observed.
-const hill={
+// Mara's greeting addresses the boy. Rafi's following line calls Mara
+// about the Gearlings, so it cannot count as the boy's answer.
+export const hill={
     'town.3.01':{speaker:'tassel',listener:'rafi'},
     'town.3.02':{speaker:'rafi',listener:'tassel'},
-    'town.3.03':{speaker:'mara',listener:'boy',reason:'scaffold',reply:'town.3.04'},
+    'town.3.03':{speaker:'mara',listener:'boy',reason:'scaffold'},
     'town.3.04':{speaker:'rafi',listener:'mara',reason:'scaffold',reply:'town.3.05'},
     'town.3.05':{speaker:'mara',listener:'boy',reason:'scaffold'}
 };
@@ -77,7 +79,9 @@ export async function capture(ctx,pairs=hill) {
             const [{stats,actors},direct]=await Promise.all([
                 view(f),sight(ctx.app,pc,picker,find(speaker),find(listener))]);
             const inEarshot=Number.isFinite(direct.distanceM)?direct.distanceM<=settings.earshotM:null;
-            return {...f,speaking,observedSpeaker:f.speaker??null,speaker,listener,source:actors[speaker],to:actors[listener],
+            // Town captions use child for the Skywright (lines.ts:42).
+            const observedSpeaker=f.speaker==='child'?'boy':f.speaker??null;
+            return {...f,speaking,observedSpeaker,speaker,listener,source:actors[speaker],to:actors[listener],
                 ...direct,inEarshot,farCall:inEarshot===false,reason,
                 speakerFace:stats[speaker]?.face,listenerFace:stats[listener]?.face};
         });
@@ -120,7 +124,8 @@ export default function check(run,spec) {
         if ('observedSpeaker' in f && !f.observedSpeaker) add('no reading: speaker identity');
         else if (f.observedSpeaker && f.observedSpeaker!==f.speaker) add('wrong speaker');
         if (f.distanceM>settings.earshotM || f.inEarshot===false || f.farCall) {
-            if (!f.farCall || !f.reason || !f.reply) add('no reading: unanswered or unexplained distant call');
+            if (typeof f.farCall!=='boolean' || f.reply===undefined) add('no reading: distant call or reply');
+            else if (!f.farCall || !f.reason || !f.reply) add('unanswered or unexplained distant call');
         }
     }
     for (const f of run.before??[]) judge(f,true);

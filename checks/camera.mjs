@@ -2,7 +2,9 @@ import {result} from '../test/checks/support/adapter.mjs';
 import {settings} from '../test/checks/support/settings.mjs';
 import {viewReader} from './named.mjs';
 
-const helpMs=8000,dragMs=2000,tick=1000/60; // CAM-2 and CAM-3
+// CAM-1–3, 01/standards.md:195–196,206–207,217–218 and camera/READY.md:40.
+// The stepped reader advances 1000/60 ms per draw (support/adapter.mjs).
+const helpMs=8000,dragMs=2000,tick=1000/60;
 const settled=f=>!f.glance && f.angle<=5;
 
 export async function play({page,collect,ready}) {
@@ -17,7 +19,8 @@ export async function play({page,collect,ready}) {
 
     // Chromium delivers touch pointers through walk-input.ts. Keep the
     // sideways thumb down after releasing the right-hand orbit. This is
-    // the game's touch path, not a hardware iPad or WebKit measurement.
+    // the game's touch path. Repeat 1fac61a2 checks/camera.mjs:23–31
+    // at its original 1920×1080 viewport (test/checks/play.mjs).
     const cdp=await page.context().newCDPSession(page);
     const send=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
     const left={x:350,y:650,id:1},right={x:1450,y:450,id:2};
@@ -93,12 +96,15 @@ export default function check(run,spec) {
         if (!atInput?.position || after.some(f=>!f.position)) issues.push('no reading: player movement');
         else if (!after.some(f=>f.position[0]!==atInput.position[0] || f.position[2]!==atInput.position[2]))
             issues.push('Movement control had no effect');
-        if (!released?.held || !Number.isFinite(released.lookYaw) || !released.lookYaw ||
+        if (!released?.held || !Number.isFinite(released.lookYaw) ||
             touch.length<2 || touch.some(f=>!Number.isFinite(f.behind)) || touch.slice(1).some(f=>f.held) ||
             !touch.some(f=>f.touchMoving)) issues.push('no reading: touch drag or moving thumb');
+        else if (released.lookYaw===0) issues.push('Touch drag did not turn the view');
         // 2 s may fall between two draws. The first change must be on
         // that boundary or its immediately following sample.
-        if (!follow || delay<dragMs-1e-6 || delay>dragMs+tick+1e-6)
+        // Bound the roundoff from accumulating one tick per sample.
+        const rounding=Number.EPSILON*touch.length*follow?.ms;
+        if (!follow || delay<dragMs-rounding || delay>dragMs+tick+rounding)
             issues.push('Touch follow did not start 2 s after drag');
     }
     return result(spec,run,{draws:evidence.length,visible,hidden,ratio:visible/evidence.length,

@@ -80,6 +80,19 @@ Findings before their required stage print as `used: report: ...` and do not cou
 
 The Game Director (17 Dec 2026, about 3:08 AM): “Gate now on every branch: the registry with the 16 defaults, and the standards manifest (my kept rule, with the continuity check on the kept list).” “The story parts gate from 4b on. 4b brings the 26 sheets into the repo, its runner plays them, and the beat map, caption map and runner record are part of its done-when.” And of the run.json markers: “At 4b's check, it also fails when any first-stretch part (pick, ferry, way-in, town, roost) is still marked. The marker list only shrinks.”
 
+### Kept check: open items
+
+Codex's independent check of the kept check's last round ([kept.mjs](../tools/direction/kept.mjs), 17 Dec 2026, about 8:42 AM) found all nine current kept citations genuine, and four holes that no current kept row uses. They stay open until the owner starts a fix set. Until then, Stop 2's sealed-build receipts list each kept citation's source file, which must be decisions.md or an owner-words file, and confirm that no kept row uses the one-line question-and-answer form.
+
+1. **Must-fix: a test file can supply an owner's pass.** Codex: “`tools/direction/kept.mjs:9,41–48` reads whichever file the citation names.” “This gap predates the three changes.”
+2. **Must-fix: a labelled question can count as the answer.** Codex: “`tools/direction/kept.mjs:16,19–21,32–36` takes the first quotation after a colon outside parentheses.” “These are constructed examples. No current kept row uses this form.”
+3. **Minor: the end of the clock can still be part of a longer token.** Codex: “`kept.mjs:13,16` allows the text following the captured time to start immediately with more letters.”
+4. **Minor: removing Vitest removes the guard that checks for it.** Codex: “But `library/rh-gate/gate.mjs:63–79` only executes commands still in the step.”
+
+**End condition** — The owner's fix set closes each hole with a planted test that fails on the current check. Remove this section then.
+
+The Game Director (17 Dec 2026, about 8:54 AM): “Until the owner starts a fix set: put the four holes in KNOWN-LIMITS as this piece's open items, quoting Codex.”
+
 ## Ignored world files
 
 Run `npm run check:world-files` before a local visit. [The inventory](../tools/game/world-files.json) lists destinations, SHA-256 hashes and original sources for a self-contained checkout. It includes the 56 files in `main-1/world-files.tsv` (47 greybox assets, six replacement ground models and three water files) and the two cached cast originals. The roost and scatter-height files are tracked.

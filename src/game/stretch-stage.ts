@@ -83,7 +83,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     sky.show();
     let scene = scenes.get('pick/title') as StageScene;
     let block = blocks['pick.title'], shot: Shot, view = scene.view, from = view;
-    let selectShot: (steering: boolean) => Shot;
+    let selectShot: (steering: boolean, heldSeconds?: number) => Shot;
+    let steeringLastFrame = false, townReleased = false, townHoldSeconds = 0;
     let row = block.marks.Load, beat = '', action = '', take = '', tag = '', follow = false;
     let age = 0, blendTime = 0, blendLength = 0, yaw = row.child.yaw, heading = 0, hand = 0;
     let released = false, free = false, onLand = false, wasSteering = false;
@@ -108,6 +109,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const key = scene.part + '.' + scene.visit;
         block = blocks[key];
         const land = block.frame === 'world';
+        const fromJerk = tag === 'walk.Jerk';
         beat = entry.beat;
         tag = scene.visit + '.' + beat;
         if (tag !== 'horn.Dock') holdingCord = false;
@@ -145,8 +147,16 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         island?.show(approaching || land, land);
         const nextShot = block.shots[cameraName] ?? (cameraName === 'follow'
             ? { ...scene.view, in: .59, follow: 'child' as const } : { ...scene.view, in: 0 });
-        selectShot = beatShot<Shot>(nextShot, released ? '' : beat);
-        setShot(selectShot(false), !shown || change || tag === 'greeting.Meet' || tag === 'gust.Level');
+        const continuing = fromJerk && tag === 'walk.Shake';
+        if (!continuing) {
+            townReleased = false;
+            townHoldSeconds = 0;
+        }
+        const live = steeringLastFrame || continuing && townReleased;
+        selectShot = beatShot<Shot>(nextShot, released ? '' : beat, live);
+        const firstShot = selectShot(false);
+        setShot(firstShot, !shown || change || tag === 'greeting.Meet' || tag === 'gust.Level' ||
+            live && !!nextShot.byBeat?.[beat] && firstShot === nextShot);
         if (returningToPath) {
             walk.place(last, previousYaw);
         } else if (!shown || fresh || !free && distance(last, row.child.position) > .08 && !released) {
@@ -183,8 +193,12 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const { child } = frame;
         const { visit } = scene;
         const input = moving || jump || w.skip;
-        if (w.steering && shot === selectShot(false)) {
-            const live = selectShot(true);
+        steeringLastFrame = w.steering;
+        const townHold = tag === 'walk.Jerk' || tag === 'walk.Shake';
+        if (townHold) townHoldSeconds += dt;
+        if (shot === selectShot(false)) {
+            const live = selectShot(w.steering, townHold ? townHoldSeconds : 0);
+            if (townHold && live.follow === 'child') townReleased = true;
             if (live !== shot) setShot(live, true);
         }
         last = at;

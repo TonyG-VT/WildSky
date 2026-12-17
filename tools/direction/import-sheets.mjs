@@ -26,10 +26,25 @@ const lens = shot => point(shot?.eye) && point(shot.aim) && shot.fov > 0 && shot
 const validShot = shot => lens(shot) && Number.isFinite(shot.in) && shot.in >= 0 &&
     (shot.follow === undefined || shot.follow === 'child');
 
-// Game Director, 17 Dec, received about 9:33 AM. Recognise the two exact
-// incoming edits before the ordinary full-script comparison. Neither ships
+// Game Director, 17 Dec, received about 9:33 and 9:50 AM. Recognise the exact
+// incoming edits before the ordinary full-script comparison. None ships
 // as a change to a Director beat. All other fields still have to compare.
 function followStaging(name, source, scene, stage) {
+    if (name === '18-town-walk.json') {
+        const { follow, showing } = stage.shots;
+        if (follow?.follow !== 'child' || !validShot(showing) || showing.follow)
+            throw Error('Expected town follow and held showing');
+        for (const id of ['Jerk', 'Shake']) {
+            const beat = scene.beats.find(b => b.id === id);
+            if (follow.byBeat?.[id] && !isDeepStrictEqual(follow.byBeat[id], showing))
+                throw Error('Conflicting town shot ' + id);
+            if (beat?.camera !== 'showing') continue;
+            if (source.beats.find(b => b.id === id)?.camera !== 'follow') throw Error('Expected follow for ' + id);
+            follow.byBeat = { ...follow.byBeat, [id]: showing };
+            beat.camera = 'follow';
+        }
+        return;
+    }
     const explore = name === '04-ferry-job.json';
     if (!explore && name !== '10-ferry-islands.json') return;
     const id = explore ? 'Explore' : 'Sail';

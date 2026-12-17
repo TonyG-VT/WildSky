@@ -69,7 +69,45 @@ function sail(world: Map<string, Buffer>) {
     edit(world, islands, scene => { findBeat(scene, 'Sail').camera = 'islandsView'; });
 }
 
-it('names a third camera change even with both authorised exceptions present', () => {
+function townShots() {
+    const { director, world } = sources();
+    const file = '18-town-walk.json';
+    edit(world, file, scene => {
+        for (const id of ['Jerk', 'Shake']) findBeat(scene, id).camera = 'showing';
+    });
+    const result = packSheets(director, world);
+    const walk = result.get('beats/town.json').visits[0];
+    expect(walk).toEqual(JSON.parse(director.get(file)!.toString()));
+    const { follow, showing } = result.get('blocking.json')['town.walk'].shots;
+    for (const id of ['Jerk', 'Shake']) expect(follow.byBeat[id]).toEqual(showing);
+    return follow;
+}
+
+it('18 releases the town shot on first steering and keeps following through Shake', () => {
+    const follow = townShots();
+    const shot = beatShot(follow, 'Jerk');
+    expect(shot(false)).toBe(follow.byBeat.Jerk);
+    expect(shot(true, .1)).toBe(follow);
+    expect(shot(false, .2)).toBe(follow);
+    expect(beatShot(follow, 'Shake', true)(false)).toBe(follow);
+});
+
+it('18 ends the whole Jerk and Shake hold by eight seconds', () => {
+    const follow = townShots();
+    const shot = beatShot(follow, 'Shake');
+    expect(shot(false, 7.99)).toBe(follow.byBeat.Shake);
+    expect(shot(false, 8)).toBe(follow);
+    expect(shot(false, 9)).toBe(follow);
+});
+
+it('18 never takes the camera from a child already steering when Jerk lands', () => {
+    const follow = townShots();
+    const shot = beatShot(follow, 'Jerk', true);
+    expect(shot(false, 0)).toBe(follow);
+    expect(shot(false, 1)).toBe(follow);
+});
+
+it('names any further camera change even with authorised exceptions present', () => {
     const { director, world } = sources();
     explore(world);
     sail(world);

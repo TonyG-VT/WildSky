@@ -14,10 +14,12 @@ const pair = 'pair', follow = 'follow';
 
 // A beat may start with its own framing inside the named shot. Once a
 // player steers, keep the live camera even after they let go of the keys.
-export function beatShot<T extends { follow?: 'child'; byBeat?: Record<string, T> }>(base: T, beat: string) {
+export function beatShot<T extends { follow?: 'child'; byBeat?: Record<string, T> }>(
+    base: T, beat: string, alreadySteering = false
+) {
     let current = base.byBeat?.[beat] ?? base;
-    return (steering: boolean) => {
-        if (steering && base.follow === 'child') current = base;
+    return (steering: boolean, heldSeconds = 0) => {
+        if (base.follow === 'child' && (alreadySteering || steering || heldSeconds >= 8)) current = base;
         return current;
     };
 }
@@ -222,6 +224,9 @@ export const catalog: Catalog = {
     town: {
         walk: scene({
             Path: action(at('rafiOnHerWay'), follow, 'walk', 'street', back),
+            // Game Director's ruling, 17 Dec, received about 9:50 AM. 18 uses
+            // showing inside follow for Jerk and Shake together. Never take
+            // over while steering. Give back on first steering or at 8 s.
             Jerk: action(at('townMillClear'), follow, 'townMillKick', 'jerk', back),
             Shake: action(sound('townJerkEnded'), follow, 'townSway', 'rattle', back),
             Ask: line(at('townTasselUp'), 'showing', 'point', '3.01', back),

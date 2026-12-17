@@ -74,3 +74,5 @@ export async function ferrySound(shell: Shell, scene: Scene, ended: End) {
         }
     };
 }
+
+export { hasTemporarySound, stretchSound } from './stretch-sound.ts';

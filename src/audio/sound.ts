@@ -41,6 +41,12 @@ export interface PlayOptions {
     readonly offset?: number;
     readonly fadeIn?: number;
     readonly pan?: number;
+    readonly route?: (gain: GainNode, bus: AudioNode) => () => void;
+    readonly span?: number;
+    /** The browser source ended. A cancelled source also ends, so the caller owns its identity. */
+    readonly ended?: () => void;
+    /** The runner's one foreground voice lowers the rest of the mix. */
+    readonly duck?: boolean;
     readonly highpass?: number;
     /** Playing speed for a small change of pitch (the cue table's variety); on the game clock it rides on the clock's speed. */
     readonly rate?: number;
@@ -227,19 +233,25 @@ export function createSound(options: SoundOptions): Sound {
     }
 
     /** Starts a buffer on the mixer with the menu's volume for its kind on top, and keeps it where a volume change reaches it. */
-    function start(buffer: AudioBuffer, kind: SoundKind, o: PlayOptions & { readonly rate?: number; readonly ended?: () => void }): SoundHandle | null {
+    function start(buffer: AudioBuffer, kind: SoundKind, o: PlayOptions): SoundHandle | null {
         const base = o.gain ?? 1;
         let entry: Live | null = null;
         const playing = mixer.play(buffer, {
             bus: o.bus ?? DEFAULT_BUS[kind], loop: o.loop ?? false, gain: base * kindGain(kind), music: kind === 'music',
             ...(o.at === undefined ? {} : { at: o.at }),
+            ...(o.route ? { route: o.route } : {}), ...(o.span === undefined ? {} : { span: o.span }),
             ...(o.offset === undefined ? {} : { offset: o.offset }), ...(o.rate === undefined ? {} : { rate: o.rate }),
             ...(o.fadeIn === undefined ? {} : { fadeIn: o.fadeIn }), ...(o.pan === undefined ? {} : { pan: o.pan }),
             ...(o.highpass === undefined ? {} : { highpass: o.highpass }), ...(o.what === undefined ? {} : { what: o.what }),
             // a sound that ends by itself is let go of, so later volume changes visit only what still plays
-            onEnded: () => { if (entry) live.delete(entry); o.ended?.(); }
+            onEnded: () => {
+                if (entry) live.delete(entry);
+                if (o.duck) mixer.speaking(false);
+                o.ended?.();
+            }
         });
         if (!playing) return null;
+        if (o.duck) mixer.speaking(true);
         entry = { kind, base, playing };
         if (kind !== 'music') live.add(entry);
         return {

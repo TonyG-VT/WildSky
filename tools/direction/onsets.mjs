@@ -40,6 +40,7 @@ function recording(line, temporary) {
 export function measureLines(scenes) {
     const temporary = read(join(voice, 'temporary/markers.json'));
     const clips = new Map();
+    /** @type {Record<string, { file: string, sample: number, rate: number }>} */
     const entries = {};
     for (const scene of scenes) {
         for (const line of Object.values(scene.lines)) {

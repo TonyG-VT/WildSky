@@ -37,6 +37,10 @@ export interface PlayOptions {
     readonly fadeIn?: number;
     /** Where it sits, from -1 (left) to 1 (right). Left out: the middle, with no panner at all. */
     readonly pan?: number;
+    /** Optional spatial filter between this source's gain and its bus. */
+    readonly route?: (gain: GainNode, bus: AudioNode) => () => void;
+    /** Number of source seconds to play from the offset. */
+    readonly span?: number;
     /** Rolls off everything below this many Hz (24 dB an octave: two flat high-pass stages). Left out: no filter. */
     readonly highpass?: number;
     /** A name for the log (the line's or the sound's id). */
@@ -392,15 +396,17 @@ export function createMixer(onError?: (message: string) => void): Mixer {
             }
             const panner = options.pan !== undefined && typeof audio.createStereoPanner === 'function' ? audio.createStereoPanner() : null;
             const into = options.music === true && musicBuses ? musicBuses[options.bus] : buses[options.bus];
-            if (panner) {
+            const disconnect = options.route?.(gain, into);
+            if (panner && !disconnect) {
                 panner.pan.value = Math.max(-1, Math.min(1, options.pan ?? 0));
                 gain.connect(panner);
                 panner.connect(into);
-            } else {
+            } else if (!disconnect) {
                 gain.connect(into);
             }
             const offset = Math.max(0, options.offset ?? 0);
-            source.start(now, options.loop ? offset % buffer.duration : Math.min(offset, Math.max(0, buffer.duration - 0.005)));
+            if (options.span !== undefined) source.start(now, offset, options.span);
+            else source.start(now, options.loop ? offset % buffer.duration : Math.min(offset, Math.max(0, buffer.duration - 0.005)));
             started.push({ what: options.what ?? '', bus: options.bus, at: Math.round(now * 1000) / 1000, ...(filter ? { highpass: filter.frequency.value } : {}) });
             if (started.length > LOG_LIMIT) started.splice(0, started.length - LOG_LIMIT);
             let stopped = false;
@@ -408,6 +414,7 @@ export function createMixer(onError?: (message: string) => void): Mixer {
                 stopped = true;
                 gain.disconnect();
                 panner?.disconnect();
+                disconnect?.();
                 for (const stage of stages) stage.disconnect();
                 try { options.onEnded?.(); } catch (err) { onError?.(`sound: ${text(err)}`); }
             });

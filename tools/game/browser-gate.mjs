@@ -11,11 +11,6 @@ const town = ['WebGPU high', 'WebGL2 low'].map(tier => ({
 export const limits = [
     ...town,
     {
-        file: 'test/browser/story-run.browser.test.ts',
-        name: 'the story run in Chromium > plays from the title through all 18 parts in order (including Quit + reload + Keep playing, mill-1, bea-1, and both cards) and returns to the title',
-        line: 154, column: 66, message: "expected 'intro' to be 'count' // Object.is equality"
-    },
-    {
         file: 'test/browser/part-bakery-1.browser.test.ts',
         name: "Part 5 (bakery-1 — Plum's bakery) in Chromium > enforces hunt lines 5.01, 5.02, strict roof priority 5.03 over 5.02, and roof-height guard",
         line: 240, column: 24, message: "expected '' to contain 'My oven\\'s stone cold!'", intermittent: true

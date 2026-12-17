@@ -3,6 +3,7 @@ import schema from './beat-sheet.schema.json';
 import { describe, expect, it, vi } from 'vitest';
 import { GameClock } from '../../library/rh-game-clock/index.ts';
 import { catalog, greeting } from '../../src/direction/greeting.ts';
+import { catalog as stretchCatalog } from '../../src/direction/bindings.ts';
 import { runner, type Entry, type Event, type Stage } from '../../src/direction/runner.ts';
 import { bind, channels, loadScenes } from '../../src/direction/sheet.ts';
 
@@ -31,7 +32,9 @@ describe('stage vocabulary', () => {
             const ok = valid(data);
             expect(ok, path + ' ' + JSON.stringify(valid.errors)).toBe(true);
         }
-        expect(loadScenes(catalog, files).has('ferry/greeting')).toBe(true);
+        const scenes = loadScenes(stretchCatalog, files);
+        expect(scenes.size).toBe(26);
+        expect(scenes.get('ferry/greeting')).toEqual(greeting());
     });
     it('loads the actual sheets and rejects either direction of an orphan binding', () => {
         const scene = greeting();

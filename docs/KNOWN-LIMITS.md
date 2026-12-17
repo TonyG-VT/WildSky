@@ -36,16 +36,6 @@ See `batch-1214c/BROWSER.md` lines 31–84, `batch-1214c/alone-01.log` and `alon
 
 **End condition** — Plan B5, After Stop 2, requires fixing “both direct town caption failures independently of full Start”. If the runner drives the town captions in the rough stretch, test that start separately too.
 
-### Roost reload
-
-`the story run in Chromium > plays from the title through all 18 parts in order (including Quit + reload + Keep playing, mill-1, bea-1, and both cards) and returns to the title` fails at `test/browser/story-run.browser.test.ts:154:66`. The roost phase after reload is `intro` when the assertion expects `count`. The run stops there, so it cannot prove the rest of the trip.
-
-See `batch-1214c/BROWSER.md` lines 87–104, `batch-1214c/alone-03.log`, `batch-1214d/NOTES.md` line 3 and `main-1/gate-browser-22.log` lines 95–107.
-
-**End condition** — Remove this limit when 4b passes its runner reload-at-the-count test. The player must return to the count before Stop 2.
-
-The Game Director (17 Dec 2026, about 3:01 AM): “KNOWN-LIMITS with the base evidence, but the owner must not hit it at Stop 2. The roost is inside the first stretch. So 4b's rough stretch carries a reload-at-the-count test through the runner, and it must pass: the count comes back, not the intro.” And: “The entry ends when 4b passes that test, not later.”
-
 ### Bakery first caption (intermittent)
 
 `Part 5 (bakery-1 — Plum's bakery) in Chromium > enforces hunt lines 5.01, 5.02, strict roof priority 5.03 over 5.02, and roof-height guard` may pass. The only accepted failure is at `test/browser/part-bakery-1.browser.test.ts:240:24` when the caption is exactly empty and the assertion expects it to contain “My oven's stone cold!”.

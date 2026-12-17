@@ -84,7 +84,7 @@ export function eventLog() {
 // The visible beat, the saved ID and the current clip can differ during a
 // handoff. Neither the passage of time nor a help event owns a story gate.
 export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage: Stage,
-    options: { audible?: () => boolean; position?: () => number; epoch?: number; draw?: () => number; save?: (value: Checkpoint) => void } = {}) {
+    options: { choice?: string; audible?: () => boolean; position?: () => number; epoch?: number; draw?: () => number; save?: (value: Checkpoint) => void } = {}) {
     const rows = bind(scene, bindings);
     const log = eventLog();
     const heard = new Set<string>();
@@ -116,7 +116,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     let held: 'skip' | 'away' | 'reload' | null = null;
     let tail: { event: string; stay: boolean; line: string } | undefined;
     let requested = false;
-    let choice: string | null = null;
+    let choice: string | null = options.choice ?? null;
     let applying = false, closed = false;
     let playing: string | null = null, reminder: Entry | undefined;
     const id = () => [scene.part, scene.visit, epoch, ++seq].join('/');
@@ -201,22 +201,24 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     }
     function restart() {
         help.reset();
-        choice = null;
+        choice = options.choice ?? null;
         heard.clear();
         epoch++;
         mark = clock.mark();
         begin(true);
     }
     function interrupt(reason: 'skip' | 'away', seeking = false) {
-        if (closed || !row?.next || held || applying || (clock.paused && reason !== 'skip')) return false;
+        if (closed || !row || held || applying || (clock.paused && reason !== 'skip')) return false;
+        if (!row.next && !Object.values(scene.actions).some(a => a.at.includes(row!.id) &&
+            a.event === reason && a.outcome.mode === 'suspend')) return false;
         help.act();
         const at = options.position?.() ?? -1;
-        const keep = reason === 'skip' && !seeking && playing && at >= scene.lines[playing].last &&
+        const keep = row.next && reason === 'skip' && !seeking && playing && at >= scene.lines[playing].last &&
             at < scene.lines[playing].end && Object.values(scene.actions).find(a =>
                 a.event === 'skip' && a.at.includes(row!.id) && a.outcome.after === 'line.ended');
         if (keep && playing) {
             tail = { event: owner, stay: keep.outcome.mode === 'stay', line: playing };
-            const target = select(row.next);
+            const target = select(row.next!);
             advanceList(row, target);
             savedId = target.id;
         }
@@ -257,6 +259,13 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         get event() { return owner; },
         get beat() { return row?.id; },
         get held() { return held; },
+        get playing() { return playing; },
+        get pending() { return pending; },
+        get upcoming() {
+            if (held || !row?.next) return undefined;
+            if (choice && row.nextWithChoice) return rows.get(row.nextWithChoice)!.reentry;
+            return pending ?? awaiting ?? select(row.next);
+        },
         get returning() { return requested && !tail ? recovery().reentry : undefined; },
         get canReturn() { return held === 'skip' && !tail?.stay && !requested; },
         get choice() { return choice; },
@@ -287,6 +296,16 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
                 const beat = recovery(), gate = beat.reentry!;
                 if (!requested || tail || type !== gate.trigger || value !== gate.wait) return reject('wrong reentry');
                 return enter(beat, gate.wait);
+            }
+            // A carried line may have no line.ended successor (the gust
+            // warning and the last approach reply). Record it exactly once.
+            if (row && playing && type === 'line.ended' && !row.resumeFromNextOn &&
+                (!row.next || select(row.next).trigger !== type)) {
+                if (options.audible?.()) heard.add(playing);
+                playing = null;
+                save();
+                note('signal', type, event);
+                return true;
             }
             if (!row || pending || !row.next) return reject('unexpected ' + type);
             if (choice && row.nextWithChoice) {
@@ -329,6 +348,47 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
                 return true;
             }
             return enter(target, target.wait);
+        },
+        // An explicit advance action may cut a voice without credit. The
+        // next arrival still has to come from the live stage, on a fresh ID.
+        cut(action: string) {
+            if (!row || held || closed || applying || clock.paused || pending) return false;
+            const rule = scene.actions[action];
+            if (!rule?.at.includes(row.id)) return false;
+            const to = rule.outcome.to ?? rule.outcome.routes?.[row.id];
+            if (to) {
+                if (rule.outcome.mode !== 'advance' || row.next !== to) return false;
+                pending = rows.get(to)!;
+                advanceList(row, pending);
+                savedId = to;
+            } else if (row.next || rule.event !== 'skip') return false;
+            help.act();
+            return apply('release', action, scene.release);
+        },
+        releaseView(action: string) {
+            if (!row || held || closed || applying || clock.paused) return false;
+            // Keep ownership of any live sound, card and movement.
+            return dispatch(entry('release', action, null), { camera: scene.release.camera });
+        },
+        // Sheet actions with a stay outcome can answer without inventing a
+        // beat. Give feedback the same single owner as a normal take, and
+        // persist the restart point before the first picture of a retry.
+        feedback(action: string, cue: string, restartAt?: string) {
+            if (!row || closed || applying || pending || held || clock.paused ||
+                !scene.actions[action]?.at.includes(row.id)) return false;
+            const line = Object.hasOwn(scene.lines, cue);
+            if (restartAt) {
+                if (!rows.get(restartAt)?.reentry) return false;
+                savedId = restartAt;
+            }
+            help.act();
+            return apply('commit', action, { ...row, sound: cue, caption: line ? 'line' : 'clear' });
+        },
+        finishFeedback(event: string, restart: boolean) {
+            if (!row || closed || held || applying || clock.paused || owner !== event) return false;
+            playing = null;
+            if (restart) return enter(rows.get(savedId)!, 'retry');
+            return true;
         },
         settle(event: string, condition: string) {
             if (!row || row.next || !row.until || closed || applying || held || clock.paused ||

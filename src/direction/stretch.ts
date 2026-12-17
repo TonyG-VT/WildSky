@@ -10,6 +10,8 @@ interface Facts {
     metRafi: boolean;
     metMara: boolean;
     galeVisits: number;
+    extraPulls?: number;
+    catches?: number;
 }
 export interface StretchSave {
     version: 1;
@@ -30,6 +32,8 @@ const tests: Record<string, (facts: Facts, saves: StretchSave['scenes']) => bool
     metRafi: f => f.metRafi,
     rafiWithHim: f => f.rafiWithHim
 };
+
+export const stretchFacts: WaitKinds = Object.fromEntries(Object.keys(tests).map(wait => [wait, 'fact']));
 
 export function stretchWaits(scene: Scene): WaitKinds {
     const kinds: WaitKinds = {};
@@ -86,6 +90,8 @@ export function firstStretch(scenes: Map<string, Scene>, catalog: Catalog, clock
         if (!saved && name === 'way-in.gale-again') facts.galeVisits++;
         run = runner(scene, catalog[scene.part][scene.visit], clock, { ...stage, fact }, {
             ...options,
+            // The town in the distance pays off his original answer to Gale.
+            choice: name === 'ferry.approach' ? saves['ferry.greeting']?.choice ?? undefined : undefined,
             epoch: (saves[name]?.epoch ?? 0) + 1,
             save(value) {
                 const heard = [...new Set([...(saves[name]?.heard ?? []), ...value.heard])];
@@ -115,6 +121,7 @@ export function firstStretch(scenes: Map<string, Scene>, catalog: Catalog, clock
         },
         checkpoint,
         visit: (name: string) => open(name),
+        revisit: (name: string) => open(name, saves[name]),
         reload(value: StretchSave) {
             if (run || clock.paused || value?.version !== 1 || !value.scenes?.[value.current] ||
                 !value.facts || !Number.isSafeInteger(value.facts.galeVisits) ||
@@ -140,8 +147,12 @@ export function firstStretch(scenes: Map<string, Scene>, catalog: Catalog, clock
         settle(event: string, condition: string) {
             if (!run?.settle(event, condition)) return false;
             if (current === 'town.mara' || current === 'town.detour') facts.metMara = true;
-            if (current === 'way-in.rafi') facts.metRafi = true;
+            if (current === 'way-in.rafi') facts.metRafi = facts.rafiWithHim = true;
             const { name, saved } = resolve(byName.get(current)!.exit.destination);
+            // Side visits cover Explore or Street. Exiting them restores the
+            // underlying visit, never the first line of the job or walk.
+            if (['ferry.early-horn', 'town.orin', 'town.bea'].includes(current))
+                return open(name, saves[name]);
             return open(name, saved);
         },
         destroy() { run?.destroy(); }

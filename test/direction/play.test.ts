@@ -1,0 +1,155 @@
+import { expect, it } from 'vitest';
+import { GameClock } from '../../library/rh-game-clock/index.ts';
+import { loadPlay, play } from '../../src/direction/play.ts';
+import type { StretchSave } from '../../src/direction/stretch.ts';
+import type { Entry } from '../../src/direction/runner.ts';
+
+const scenes = loadPlay();
+
+// Capture only what the stage receives. Every test starts at the title or
+// uses a real JSON round-trip from a run that started there.
+function session(saved?: StretchSave, resume?: StretchSave) {
+    const clock = new GameClock(), commands: Entry[] = [];
+    let written: StretchSave | undefined;
+    const game = play(scenes, clock, {
+        camera() {}, animation() {}, input() {}, caption() {},
+        sound(_, entry) { commands.push(entry); }
+    }, { save(s) { written = JSON.parse(JSON.stringify(s)); }, audible: () => true, resume });
+    if (!game.start(saved)) throw Error('Save refused');
+    const arrived = () => game.arrived(game.run.event);
+    const end = () => game.ended(game.run.event);
+    const sound = () => game.ended(game.run.event, 'sound.ended');
+    const lines = () => commands.flatMap(e => e.line ?? []);
+    function reach(name: string) {
+        for (let i = 0; i < 300; i++) {
+            const id = game.current + '/' + game.run.beat;
+            if (id === name) return;
+            const option = game.actions.find(id => game.scene.actions[id].outcome.mode === 'advance');
+            const ok = game.run.playing ? end() : game.run.upcoming?.trigger === 'sound.ended' ? sound() :
+                game.needsInput && option ? game.act(option) : arrived();
+            if (!ok) throw Error('Stopped at ' + id);
+        }
+        throw Error('Not reached: ' + name);
+    }
+    return { game, clock, commands, lines, arrived, end, sound, reach, save: () => written };
+}
+
+it('the count comes back from Start, including a ring already earned but not yet spoken', () => {
+    const a = session();
+    a.reach('roost.bell/Ready2');
+    const save = a.save()!;
+    expect(save.scenes['roost.bell'].resume).toBe('Ready2');
+    const b = session(save);
+    expect(b.arrived()).toBe(true);
+    expect(b.game.run.beat).toBe('Ready2');
+    expect(b.game.count).toBe(1);
+    expect(b.lines()).toEqual([]);
+    expect(b.game.act('pull')).toBe(true);
+    expect(b.game.act('pull')).toBe(false);
+    expect(b.game.count).toBe(2);
+    const old = b.game.run.event;
+    const c = session(b.save());
+    expect(c.arrived()).toBe(true);
+    expect(c.game.run.beat).toBe('Number2');
+    expect(c.game.count).toBe(2);
+    expect(c.game.ended(old, 'sound.ended')).toBe(false);
+    expect(c.lines()).toEqual(['4.06.n2']);
+    expect(c.end()).toBe(true);
+    expect(c.game.act('pull')).toBe(true);
+    expect(c.sound()).toBe(true);
+    expect(c.end()).toBe(true);
+    expect(c.game.count).toBe(3);
+    expect(c.game.act('done')).toBe(true);
+    c.reach('roost.ask/Choose');
+    expect(c.lines()).toEqual(['4.06.n2', '4.06.n3', '4.10', '4.12']);
+});
+
+it('reloading at a later beat through Keep Playing replays nothing already finished', () => {
+    const a = session();
+    a.reach('town.mara/Send');
+    const completed = a.game.run.event;
+    expect(a.end()).toBe(true);
+    const save = a.save()!;
+    expect(save.scenes['town.mara']).toMatchObject({ heard: ['3.03','3.04','3.05'], resume: 'Down' });
+    const b = session(undefined, save);
+    b.reach('pick.title/Ready');
+    expect(b.game.act('newGame') && b.game.act('cancel')).toBe(true);
+    expect(b.save()).toBeUndefined();
+    expect(b.game.act('keepPlaying')).toBe(true);
+    expect(b.arrived()).toBe(true);
+    expect(b.game.current).toBe('town.mara');
+    expect(b.game.run.beat).toBe('Down');
+    expect(b.game.ended(completed)).toBe(false);
+    b.reach('roost.ask/Choose');
+    expect(b.lines().filter(id => a.lines().includes(id))).toEqual([]);
+    expect(b.lines()[0]).toBe('4.02');
+});
+
+it('every checkpoint on the main route opens on a fresh clock, including committed replies', () => {
+    const a = session();
+    a.reach('ferry.aboard/Dawn');
+    for (let i = 0; i < 300 && !a.game.done; i++) {
+        const b = session(a.save());
+        expect(b.arrived(), a.game.current + '/' + a.game.run.beat).toBe(true);
+        expect(b.game.current).toBe(a.game.current);
+        b.game.destroy();
+        const option = a.game.actions.find(id => a.game.scene.actions[id].outcome.mode === 'advance');
+        expect(a.game.run.playing ? a.end() : a.game.run.upcoming?.trigger === 'sound.ended' ? a.sound() :
+            a.game.needsInput && option ? a.game.act(option) : a.arrived()).toBe(true);
+    }
+    expect(a.game.done).toBe(true);
+});
+
+it.each([['thereYet','1.02','1.05','1.38'], ['bed','1.03','1.06','1.39'], ['hungry','1.04','1.07','1.40']])(
+    'one selection %s plays one reply, one answer and the matching later callback', (action, reply, answer, callback) => {
+        const a = session();
+        a.reach('ferry.greeting/Choose');
+        expect(a.lines()).toEqual(['1.01']);
+        expect(a.game.act(action)).toBe(true);
+        expect(a.game.act(action)).toBe(false);
+        expect(a.save()!.scenes['ferry.greeting']).toMatchObject({ choice: reply, resume: 'Ask' });
+        expect(a.lines()).toEqual(['1.01', reply]);
+        a.reach('ferry.greeting/Return');
+        expect(a.lines()).toEqual(['1.01', reply, answer]);
+        a.reach('ferry.approach/Answer');
+        expect(a.lines().at(-1)).toBe(callback);
+    }
+);
+
+it('preserves Explore through early horn and Street through both side visits', () => {
+    const a = session();
+    a.reach('ferry.job/Explore');
+    expect(a.game.act('reachTheHorn')).toBe(true);
+    a.reach('ferry.job/Explore');
+    expect(a.lines().slice(-3)).toEqual(['1.10a','1.10b','1.10c']);
+    a.reach('town.walk/Street');
+    expect(a.game.act('stopByOrin')).toBe(true);
+    a.reach('town.walk/Street');
+    expect(a.game.act('stopByBea')).toBe(true);
+    a.reach('town.walk/Street');
+    expect(a.lines().slice(-6)).toEqual(['3.01','3.02','3.07','3.10a','3.10.boy','3.10b']);
+});
+
+it('retries an undercount and an overcount, with no credit for extra or repeated presses', () => {
+    const a = session();
+    a.reach('roost.bell/Ready2');
+    expect(a.game.act('doneTooFew')).toBe(true);
+    expect(a.game.act('pull')).toBe(false);
+    expect(a.lines().at(-1)).toBe('roost.plus0');
+    expect(a.end()).toBe(true);
+    expect(a.game.count).toBe(0);
+    a.reach('roost.bell/Decide');
+    expect(a.game.act('pullAgain')).toBe(true);
+    expect(a.game.act('pullAgain')).toBe(false);
+    expect(a.sound()).toBe(true);
+    expect(a.game.count).toBe(4);
+    const b = session(a.save());
+    expect(b.arrived()).toBe(true);
+    expect(b.game.count).toBe(4);
+    expect(b.game.act('done')).toBe(false);
+    expect(b.game.act('doneTooMany')).toBe(true);
+    expect(b.lines()).toEqual(['4.11']);
+    expect(b.end()).toBe(true);
+    expect(b.game.count).toBe(0);
+    expect(b.game.run.beat).toBe('Ready1');
+});

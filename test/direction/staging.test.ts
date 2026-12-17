@@ -283,12 +283,24 @@ async function askForHorn() {
 it('frames the ask, releases the view, then brings back Gale and the horn for the idle reminder', async () => {
     const { run, frames, camera, horn, readable, idle, clock } = await askForHorn();
     const asked = clock.now;
-    frames(350);
+    // Both handoffs include the first frame. The live follow camera is
+    // still lifting over the rail after landing when the reminder is due.
+    let aim = camera.forward.clone(), eye = camera.getPosition().clone();
+    const eased = () => {
+        expect(eye.distance(camera.getPosition())).toBeLessThan(.14);
+        expect(aim.dot(camera.forward)).toBeGreaterThan(Math.cos(2.4 * Math.PI / 180));
+        aim = camera.forward.clone();
+        eye = camera.getPosition().clone();
+    };
+    frames(350, eased);
     expect(visible(camera, horn.getPosition())).toBe(false);
     idle.jump = true;
     frames(1);
     idle.jump = false;
-    frames(128);
+    frames(49);
+    aim = camera.forward.clone();
+    eye = camera.getPosition().clone();
+    frames(79, eased);
     expect(run.helpLine).toBeFalsy();
     frames(2);
     expect(run.helpLine).toBe('1.42');

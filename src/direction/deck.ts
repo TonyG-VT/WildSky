@@ -14,9 +14,9 @@ import { standinArms, standinFace } from './standins.ts';
 const degrees = 180 / Math.PI;
 const wrap = (a: number) => a - 360 * Math.round(a / 360);
 const reach = (from: number, to: number, step: number) => from + Math.max(-step, Math.min(step, to - from));
-// Across the open foredeck, above the starboard rail. The boy, pull and
-// helm separate in this view, clear of the bottom card.
-const overDeck = { eye: [4.7, 3.7, 3.3], aim: [0.1, 1.72, 0], ease: 1.2 } as const;
+// Stay on the gangway side with the follow camera. Crossing the ship for
+// the reminder adds a sideways sweep just as the eye lifts after landing.
+const overDeck = { eye: [6.4, 3.35, -2.6], aim: [0.45, 1.52, 0.05], ease: 1.2 } as const;
 const hornMouth: V3 = [0.80, 1.645, 1.16]; // hornCord in parts/ferry/actors.ts
 
 // Marks live on the moving ship. Poses approach those marks on game ticks.

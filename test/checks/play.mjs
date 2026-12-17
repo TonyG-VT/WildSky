@@ -70,11 +70,10 @@ export function withControl(row,empty) {
     return row;
 }
 
-// Director, 17 Dec 09:50. Use the saved Start route for 18, never the
-// standalone town presenter. Hold W across the transition, then let go
-// after the first draw owned by Jerk. The normal live-1 capture starts
-// before Shake and retains its pixel, depth, lead and pointing limits.
-async function steerThroughJerk(page, ready) {
+// Director, 17 Dec 09:50 and 10:33. Use the saved Start route for 18.
+// Stand still or hold W through the first draw owned by Jerk. Both use
+// the normal live-1 capture before Shake, with the same pointing limits.
+async function walkToJerk(page, ready, steer) {
     const {stretchReach}=await import('../browser/stretch-reach.ts');
     const read=file=>JSON.parse(readFileSync('content/story/'+file+'.json','utf8'));
     const files=Object.fromEntries(read('run').parts.slice(0,5).map(({id})=>[id+'.json',read('beats/'+id)]));
@@ -90,9 +89,9 @@ async function steerThroughJerk(page, ready) {
     await ready();
     await page.locator('.aw-start-go').click();
     await page.waitForFunction(()=>window.__game.direction.state().current==='town.walk',null,{timeout:90000});
-    await page.keyboard.down('w');
+    if (steer) await page.keyboard.down('w');
     try {
-        return await page.evaluate(async ()=>{
+        return await page.evaluate(async steer=>{
             const {ctx}=globalThis.__liveJob;
             const steps=[];
             for (let i=0;i<180;i++) {
@@ -105,17 +104,18 @@ async function steerThroughJerk(page, ready) {
             }
             const i=steps.findIndex(s=>s.beat==='Jerk');
             if (i<1 || steps[i-1].beat!=='Path' || steps[i+1]?.beat!=='Jerk' ||
-                !steps.slice(i-1,i+2).every(s=>s.steering && s.follow && s.moving))
-                throw Error('Did not steer through Jerk '+JSON.stringify(steps.slice(-3)));
+                !steps.slice(i-1,i+2).every(s=>steer ? s.steering && s.follow && s.moving :
+                    s.steering===false && s.moving===false))
+                throw Error('Unexpected movement through Jerk '+JSON.stringify(steps.slice(-3)));
             return steps;
-        });
-    } finally { await page.keyboard.up('w'); }
+        },steer);
+    } finally { if (steer) await page.keyboard.up('w'); }
 }
 
 async function main() {
     const [number,out,site,manifest,variant]=process.argv.slice(2);
-    if (variant && (number!=='1' || !['--steer','--steer-proposed'].includes(variant)))
-        throw Error('Only live-1 accepts --steer or --steer-proposed');
+    if (variant && (number!=='1' || !/^--(steer|stand)(-proposed)?$/.test(variant)))
+        throw Error('Only live-1 accepts --stand or --steer, optionally suffixed with -proposed');
     const spec=registry.checks.find(c=>c.live===Number(number));
     if (!manifest || !spec) throw Error('Expected check 1–10, output directory, served site and its manifest');
     const {compareSite}=await import(join(homedir(),'.claude/skills/build-checks/scripts/site_manifest.mjs'));
@@ -140,7 +140,7 @@ async function main() {
         if (!route.persist) input.set('fresh','1');
         if (!route.real) input.set('still','1');
         if (route.part) input.set('part',route.part);
-        const proposed=variant==='--steer-proposed';
+        const proposed=variant?.endsWith('-proposed');
         if (proposed) input.set('lines','proposed');
         const url=origin+'/?'+input;
         async function ready() {
@@ -155,7 +155,7 @@ async function main() {
         }
         const began=performance.now();
         await page.goto(url,{waitUntil:'domcontentloaded'});
-        const steering=variant?await steerThroughJerk(page,ready):undefined;
+        const steering=variant?await walkToJerk(page,ready,variant.startsWith('--steer')):undefined;
         if (!variant) await ready();
         const loadMs=performance.now()-began;
         const collect=async (method='capture',arg)=>page.evaluate(async ({method,arg})=>{
@@ -178,7 +178,7 @@ async function main() {
             run.dock=JSON.parse(readFileSync(process.env.DOCK_TRACE,'utf8'));
         const row=check.default(run,spec);
         if (route.real) withControl(row,control);
-        row.result.capture={url,steering,build:run.build,device:run.device,loadMs,gpuLoad:process.env.HEAVY_GPU_LOAD??null};
+        row.result.capture={url,variant,steering,build:run.build,device:run.device,loadMs,gpuLoad:process.env.HEAVY_GPU_LOAD??null};
         const line=[row.id,row.status,row.result.why].join(' — ').replaceAll('\n',' ');
         mkdirSync(out,{recursive:true});
         writeFileSync(join(out,row.id+'.json'),JSON.stringify(row,null,2)+'\n');

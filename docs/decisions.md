@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 4:35 PM (to the Game Director's thread, answering its question "The boy's narrower mouth: pass it, or fix something?", after the picture of his mouth's width against his drawing, his whole head with the 2:44 PM mouth beside the narrowed one, and the 3-second side-by-side film of him talking): "Pass it"
+  - Claude's note: this passes the boy's narrowed mouth as round 2 of the fresh set his 2:48 PM "Narrow it" started (mouth-narrow2, stage n2-mouth). At rest it is 0.683 of his pupil spacing against his drawing's 0.684 (it was 0.892); wide open (D) 0.780 against 0.780; the rounded shape E 0.414 against 0.412. Round 1's faint ridge above a resting corner became a soft tuck, the lips keep their thickness and bow, and nothing outside the mouth moved (0 mm). It is now the boy's mouth: every later job on the boy builds from these files and doesn't change them without the owner's word. PASSED.md in the job's folder lists the files with their checksums. The small bend on the inside of the lower lip in F (the "oo" shape), seen only in an enlarged side view, stays in the notes: it is fixed only if the owner asks.
+
 - About 3:55 PM (to the Game Director's thread, answering its question "The boy's hair: pass it, or fix something?", after the before-and-after picture and the in-game film of the hair with the cowlick taken off and the crown kept full): "Pass it"
   - Claude's note: this passes the boy's hair as round 1 of the fresh set that the owner's 1:46 PM words started made it (hair-c1, stage c1-hair). It is now the boy's hair: every later job on the boy builds from these files and doesn't change them without the owner's word. PASSED.md in the job's folder lists the files with their checksums.
 

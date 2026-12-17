@@ -1,0 +1,17 @@
+body.rough-title .aw-start { justify-content: space-between; padding: 9vh 2vw 10vh; background: linear-gradient(#22304c38,transparent 38%,transparent 72%,#19283c75); }
+body.rough-title .aw-start .aw-dawn { display:none; }
+body.rough-title .aw-start-name { font-size: clamp(65px,9vw,154px); }
+body.rough-title .aw-start-actions { padding: 12px 24px; border-radius: 5em; background: #12253f73; }
+body.rough-title .rough-stretch .morning-ui { display:none; }
+.rough-stretch { pointer-events:none; }
+.rough-stretch .direction-bar { top: max(14px,env(safe-area-inset-top)); }
+.rough-stretch .direction-bar .rough-mark { font-size: clamp(11px,.8vw,15px); font-weight: 550; background: #142e3db8; }
+.rough-stretch .rough-buttons, .rough-actions { display:flex; gap:.6rem; }
+.rough-stretch .direction-bar button span { font-size:inherit; padding:0; background:none; }
+.rough-stretch kbd { font: inherit; font-size:.85em; margin-right:.55em; color:#ffdc85; }
+.rough-stretch .greeting-replies kbd {color:#754b31}
+.rough-stretch .greeting-replies .ferry-card { justify-content:center; }
+.rough-stretch .rough-actions { position:fixed; right:6%; bottom:29%; z-index:26; flex-direction:column; }
+.rough-actions button { pointer-events:auto; border:3px solid #ecc27c; border-radius:40px; padding:.8em 1.2em; background:#163746; color:#fff4d6; font:700 clamp(17px,1.4vw,24px) system-ui; box-shadow:0 4px 16px #281a2352; cursor:pointer; }
+.rough-actions button:hover { background:#225766; }
+.rough-guide { position:fixed; z-index:24; left:50%; transform:translateX(-50%); bottom:5%; color:#2c2019; padding:16px 28px; border:3px solid #b28b55; border-radius:16px; background:#fff3d9; width:min(62vw,750px); text-align:center; font:600 clamp(16px,1.45vw,25px)/1.35 system-ui; text-wrap:balance; }

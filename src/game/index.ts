@@ -27,6 +27,13 @@ export async function mountGame(shell: Shell) {
         const { mountDirection } = await import('../direction/index.ts');
         mountDirection(shell, sky);
     }
+    // Explicit part visits, the full legacy script and saves from that
+    // script still belong to the existing parts presenter.
+    const { visits, standins, place, part } = shell.params;
+    if (!visits && !standins && !place && (!part || part === 'pick') && !run.canContinue()) {
+        const { mountStretch } = await import('../direction/browser.ts');
+        await mountStretch(shell, sky);
+    }
     storyWind(shell, run);
     return run;
 }

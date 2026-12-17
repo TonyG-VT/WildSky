@@ -1,4 +1,5 @@
 import type { Point3 } from '../../core/child-pose.ts';
+import { IslandWalk } from '../../game/morning/island-walk.mjs';
 import { walkInput } from '../../game/morning/walk-input.ts';
 import words from '../../game/morning/lines.json';
 import type { Shell } from '../../game/shell.ts';
@@ -29,7 +30,15 @@ async function physics() {
 }
 
 export async function ferryWalk(shell: Shell, container: HTMLElement) {
-    const { walk, world, openGate } = deckWalk(await physics());
+    const { walk: deck, world, openGate } = deckWalk(await physics());
+    let walk = deck;
+    function ashore(island: IslandWalk | null) {
+        walk = island ? {
+            child: island.child,
+            place: island.place.bind(island),
+            step: (dt, sample) => island.step(dt, sample, null)
+        } : deck;
+    }
     const canvas = shell.stage.device.canvas as HTMLCanvasElement;
     const previousLabel = canvas.getAttribute('aria-label');
     const ui = el('div', 'morning-ui ferry-walk');
@@ -103,7 +112,7 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
         frame = walk.step(0, input.read());
     }
 
-    return { step, world, openGate, horn, reset: input.reset, place, destroy };
+    return { step, world, openGate, ashore, horn, reset: input.reset, place, destroy };
 }
 
 export type FerryWalk = Awaited<ReturnType<typeof ferryWalk>>;

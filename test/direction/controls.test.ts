@@ -3,7 +3,7 @@ import { GameClock } from '../../library/rh-game-clock/index.ts';
 import { controls } from '../../src/direction/controls.ts';
 import { ferrySound } from '../../src/direction/audio.ts';
 import { catalog, greeting, hornBindings, hornVisit, type DeckScene } from '../../src/direction/greeting.ts';
-import { runner, type Runner } from '../../src/direction/runner.ts';
+import { runner, type Checkpoint, type Runner } from '../../src/direction/runner.ts';
 import type { Shell } from '../../src/game/shell.ts';
 import type { ReadingSpeaker } from '../../src/captions/speaker.ts';
 
@@ -15,7 +15,26 @@ const card = vi.hoisted(() => vi.fn((_source: ReadingSpeaker) => ({
 vi.mock('../../src/captions/card.ts', () => ({ mountCaptionCard: card }));
 afterEach(() => vi.unstubAllGlobals());
 
-async function mount(scene: DeckScene = greeting(), offer = true) {
+it.each([
+    ['direction.ferry', 'reload', false],
+    ['direction.ferry', 'navigate', true],
+    ['ferry', 'reload', true]
+] as const)('keeps the first loading layout only for a deck reload (%s, %s)', async (place, type, illustrated) => {
+    vi.resetModules();
+    const loading = { prepend:vi.fn() };
+    vi.stubGlobal('location', { search:'?fresh=1&place=' + place });
+    vi.stubGlobal('document', {
+        getElementById: (id:string) => id === 'aw-loading' ? loading : null,
+        createElement: () => ({ style:{}, setAttribute() {}, append() {} })
+    });
+    const navigation = vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type } as PerformanceNavigationTiming]);
+    try {
+        await import('../../src/ui/dawn.ts');
+        expect(loading.prepend).toHaveBeenCalledTimes(illustrated ? 1 : 0);
+    } finally { navigation.mockRestore(); }
+});
+
+async function mount(scene: DeckScene = greeting(), offer = true, saved?: Checkpoint) {
     const win = new EventTarget();
     vi.stubGlobal('window', win);
     type Button = { dataset: Record<string,string>; disabled:boolean; hidden?:boolean; textContent?:string; onclick?: (event:Event) => void };
@@ -40,13 +59,55 @@ async function mount(scene: DeckScene = greeting(), offer = true) {
         camera(){}, animation(){}, sound:audio.play,
         ready:wait => wait === 'offer' ? offer : wait !== 'committedView' || framed,
         input:(a,e) => ui.input(a,e), caption:(a,e) => ui.caption(a,e)
-    });
-    const ui = controls(shell, scene, make() as unknown as HTMLElement, run, () => {});
-    run.start();
-    if (scene.visit === 'greeting') run.signal(run.event, 'actor.arrived', 'framed');
+    }, { position: audio.position });
+    const ui = controls(shell, scene, make() as unknown as HTMLElement, run, () => run.start(saved), !!saved);
+    if (!saved) {
+        expect(nodes.find(n => n.dataset.directionStart !== undefined)?.textContent).toBe('Start');
+        run.start();
+        if (scene.visit === 'greeting') run.signal(run.event, 'actor.arrived', 'framed');
+    }
     clock.advance(0);
     return { clock, audio, ui, run, nodes, sound, win, played, frame: () => { framed = true; } };
 }
+
+it('shows only Replay from the first restored frame through the skipped answer’s Return', async () => {
+    const scene = greeting();
+    const live = await mount(scene);
+    live.clock.advance(2700);
+    live.frame();
+    live.run.signal(live.run.event, 'player.acted', '1.02');
+    live.clock.advance(2200);
+    live.run.signal(live.run.event, 'actor.arrived', 'landed');
+    const line = scene.lines['1.05'];
+    live.clock.advance((line.last - Math.max(0, line.start - .045)) * 1000 + 1);
+    expect(live.run.interrupt('skip')).toBe(true);
+    const saved = live.run.checkpoint();
+    expect(saved.resume).toBe('Return');
+    live.ui.destroy();
+    live.audio.destroy();
+    live.run.destroy();
+
+    const { clock, audio, ui, run, nodes, played } = await mount(scene, true, saved);
+    function check() {
+        const labels = nodes.filter(n => !n.hidden).map(n => n.textContent);
+        expect(labels).not.toContain('Start');
+        expect(labels.filter(label => label === 'Replay')).toHaveLength(1);
+    }
+    check();
+    nodes.find(n => n.dataset.directionStart !== undefined)!.onclick!(new Event('click'));
+    clock.advance(1000 / 60);
+    expect(run.held).toBe('reload');
+    check();
+    run.signal(run.event, 'player.acted', 'snapshotLoaded');
+    clock.advance(1000 / 60);
+    ui.update(audio.position(), true);
+    check();
+    expect(run.beat).toBe('Return');
+    expect(played).toEqual([]);
+    ui.destroy();
+    audio.destroy();
+    run.destroy();
+});
 
 it('leaves the held greeting unlit after the voice ends, until the offer is ready', async () => {
     const { clock, audio, ui, run } = await mount(greeting(), false);

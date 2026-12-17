@@ -4,7 +4,7 @@ import type { GameClock } from '../../library/rh-game-clock/index.ts';
 export const timings = {
     first_cue_after_s: 8, unprompted_line_gap_s: 30,
     stuck_no_progress_s: { below_independent: 20, independent_and_above: 40 },
-    stuck_mismatches: 2, help_request_gap_s: 4, declined_offer_quiet_s: 90
+    stuck_mismatches: 2, help_request_gap_s: 4, declined_offer_quiet_s: 90, camera_help_max_s: 8
 };
 export const ladder = ['world', 'attention', 'strategy', 'scaffold', 'steps', 'together'] as const;
 export interface Activity {
@@ -15,6 +15,7 @@ export interface Activity {
     placing?: boolean;
     counting?: boolean;
     exploring?: boolean;
+    cameraIdle?: boolean;
     targetVisible?: boolean;
     speechReady?: boolean;
 }
@@ -30,7 +31,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     let active = false, independent = false, offered = false, accepted = false;
     let askedLine = false, waitingForView = false;
     let level = 0, misses = 0, changed = 0, due = Infinity;
-    let quietUntil = 0, nextLine = 0, nextTap = 0;
+    let quietUntil = 0, nextLine = 0, nextTap = 0, cameraUntil = 0;
     let activity: Activity = {};
     function blocked(asked = false) {
         const a = activity;
@@ -77,6 +78,10 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         const mismatched = misses >= timings.stuck_mismatches;
         if (offered || accepted || blocked() || (!mismatched && clock.now - changed < threshold * 1000)) return;
         offered = true;
+        // Only the instant the stuck offer fires can borrow the view. The
+        // offer itself can outlast the shot or wait for a manual look back.
+        cameraUntil = !mismatched && activity.cameraIdle && activity.targetVisible === false
+            ? clock.now + timings.camera_help_max_s * 1000 : 0;
         send({ cause: mismatched ? 'mismatches' : 'stuck', level: 'attention', line: null });
     }
     function reset() {
@@ -90,6 +95,9 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         get available() { return !waitingForView && !blocked(true) && level < ladder.length; },
         get canShowHint() { return activity.targetVisible !== false && !blocked(); },
         get offering() { return offered && this.canShowHint; },
+        wantsCamera(returnMs: number) {
+            return offered && clock.now + returnMs < cameraUntil;
+        },
         // Give the camera a lead without starting a second reminder timer.
         wantsLine(leadMs: number) {
             return active && !!lines[level] && (waitingForView ||
@@ -98,6 +106,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         update(facts: Activity) {
             activity = facts;
             if (clock.paused || !active) return;
+            if (!facts.cameraIdle) cameraUntil = 0;
             if (waitingForView && !blocked(true) && facts.speechReady !== false) cue(true);
             if (blocked()) {
                 // Exploration suppresses automatic speech only. The child

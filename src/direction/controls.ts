@@ -11,7 +11,7 @@ import type { Scene } from './sheet.ts';
 import '../parts/ferry/lines-ui.css';
 import './ferry.css';
 
-export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Runner, start: () => void) {
+export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Runner, start: () => void, restoring = false) {
     const { clock, settings } = shell;
     const bar = el('nav', 'direction-bar');
     const button = (label: string, act: () => void) => {
@@ -21,7 +21,8 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
         bar.append(b);
         return b;
     };
-    const begin = button('Start', start);
+    // A reload still needs a tap to wake sound and enter the saved turn.
+    const begin = button(restoring ? 'Replay' : 'Start', start);
     begin.dataset.directionStart = '';
     const skip = button('Skip', () => { run.interrupt('skip'); });
     const back = button('Return to Gale', () => { if (near) run.back(); });

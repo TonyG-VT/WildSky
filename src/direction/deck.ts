@@ -16,7 +16,7 @@ const wrap = (a: number) => a - 360 * Math.round(a / 360);
 const reach = (from: number, to: number, step: number) => from + Math.max(-step, Math.min(step, to - from));
 // Stay on the gangway side with the follow camera. Crossing the ship for
 // the reminder adds a sideways sweep just as the eye lifts after landing.
-const overDeck = { eye: [6.4, 3.35, -2.6], aim: [0.45, 1.52, 0.05], ease: 1.2 } as const;
+const overDeck = { eye: [6.4, 3.35, -2.6], aim: [0.45, 1.52, 0.05], ease: 1.2, hintEase: 3 } as const;
 const hornMouth: V3 = [0.80, 1.645, 1.16]; // hornCord in parts/ferry/actors.ts
 
 // Marks live on the moving ship. Poses approach those marks on game ticks.
@@ -109,12 +109,15 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
         const climbing = w.mode === 'climb' || w.mode === 'mantle';
         const gliding = w.mode === 'glide', carrying = !!child.carried, placing = w.mode === 'place';
         const idle = !w.skip && !jumping && !looking && !climbing && !gliding && !carrying && !placing;
-        // The setup draw precedes the first clip. Keep this view through Dock,
-        // then borrow it only for a pending or playing line on an idle deck.
+        // Ease into the silent offer more slowly than the spoken reminder.
+        // Reserve the full return. Input starts that return on this draw.
+        const easeMs = overDeck.ease * 1000;
+        const hintView = horn && idle && run?.help.wantsCamera(easeMs);
         const framing = horn
-            ? !owner || shot === 'overDeck' || (idle && (run?.helpLine || run?.help.wantsLine(overDeck.ease * 1000)))
+            ? !owner || shot === 'overDeck' || hintView || (idle && (run?.helpLine || run?.help.wantsLine(easeMs)))
             : (!owner && !run?.held) || (attending && shot === 'pair');
-        guide = reach(guide, framing ? 1 : attending ? 0.84 : 0, dt / (horn ? overDeck.ease : 0.59));
+        const ease = hintView ? overDeck.hintEase : horn ? overDeck.ease : 0.59;
+        guide = reach(guide, framing ? 1 : attending ? 0.84 : 0, dt / ease);
         // Leave from the shot actually on screen. A restored Return never
         // showed the wide pointing shot and needn't pass through it.
         if (!keepCloud) wide = reach(wide, subject && attending ? 1 : 0, dt / 0.46);
@@ -152,7 +155,8 @@ export async function stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, scene: 
             }
             walk.horn(pull, !pulled && run.beat === 'Ready' && inReach, p => lens.project(lens.world(p)));
         }
-        run?.help.update({ jumping, climbing, gliding, carrying, placing, targetVisible: !horn || targetVisible, speechReady });
+        run?.help.update({ jumping, climbing, gliding, carrying, placing, cameraIdle: idle,
+            targetVisible: !horn || targetVisible, speechReady });
         // Only the greeting stages a turn. The horn uses the player's pose unchanged.
         const frame = horn ? w.frame : { ...w.frame, child: { ...child, facing: yaw } };
         actors.update({ ...w, frame, yaw, dt, time, grounded: child.grounded, hint: glint && run?.help.canShowHint });

@@ -92,14 +92,17 @@ async function setup(scene: DeckScene = greeting()) {
     const shell = { stage: { camera, app: { root: { findByName: () => ({ findByName: () => mist }) } } } } as unknown as Shell;
     const sky = { setTime() {}, followDocking() {}, show() {} } as unknown as Sky;
     let lastFacing = 0;
+    const follow = new Vec3();
     const walking = {
-        place: walk.place.bind(walk),
+        place: vi.fn(walk.place.bind(walk)),
         world, openGate, horn() {}, reset() {}, destroy() {},
         step(dt: number) {
             const frame = walk.step(dt, idle);
             lastFacing = frame.child.facing;
-            return { frame, position: frame.drawn, yaw: frame.child.facing, skip: idle.held || idle.jump || !!idle.turn,
-                mode: frame.child.mode, jump: idle.jump, speed: 0, moving: false, interact: false,
+            follow.set(...frame.camera.pos);
+            const skip = !!(idle.walk || idle.jump || idle.turn || idle.held || idle.lookYaw || idle.lookPitch);
+            return { frame, position: frame.drawn, yaw: frame.child.facing, skip,
+                mode: frame.child.mode, jump: idle.jump, speed: 0, moving: !!idle.walk, interact: false,
                 eye: frame.camera.pos, aim: frame.camera.look };
         }
     } satisfies FerryWalk;
@@ -115,7 +118,8 @@ async function setup(scene: DeckScene = greeting()) {
             inspect?.();
         }
     }
-    return { run, frames, boy, gale, steps, camera, idle, clock, horn, lit: () => lit };
+    return { run, frames, boy, gale, steps, camera, idle, clock, horn, lit: () => lit,
+        follow, place: walking.place, facing: () => lastFacing };
 }
 
 async function deck() {
@@ -329,13 +333,84 @@ it('keeps the reminder pending while looking away, even after releasing the drag
     expect(run.events().filter(e => e.kind === 'help' && e.line)).toHaveLength(1);
 });
 
-it('shows the cord ring and decline together only on a visible grounded offer', async () => {
-    const { run, frames, camera, horn, idle, lit } = await askForHorn();
+async function beforeStuck() {
+    const view = await askForHorn();
+    const { run, frames } = view;
     frames(760);
     const cue = run.events().find(e => e.kind === 'help' && e.line);
     if (!cue || cue.kind !== 'help') throw Error('missing spoken reminder');
     run.signal(cue.id, 'line.ended');
-    frames(470);
+    frames(439);
+    expect(run.events().some(e => e.kind === 'help' && e.cause === 'stuck')).toBe(false);
+    return view;
+}
+
+it('eases to the stuck horn and back within eight seconds without steering the boy', async () => {
+    const { run, frames, camera, horn, clock, lit, follow, boy, facing, place } = await beforeStuck();
+    const feet = boy.getPosition().clone(), yaw = facing();
+    const mouth = new Vec3(.8, 1.645, 1.16);
+    let eye = camera.getPosition().clone(), aim = camera.forward.clone(), fov = camera.camera.fov;
+    let shown = 0, returned = 0;
+    expect(visible(camera, horn.getPosition())).toBe(false);
+    frames(510, () => {
+        expect(eye.distance(camera.getPosition())).toBeLessThan(.14);
+        expect(aim.dot(camera.forward)).toBeGreaterThan(Math.cos(2.4 * Math.PI / 180));
+        expect(Math.abs(fov - camera.camera.fov)).toBeLessThan(1);
+        eye = camera.getPosition().clone();
+        aim = camera.forward.clone();
+        fov = camera.camera.fov;
+        const inView = visible(camera, horn.getPosition()) && visible(camera, mouth);
+        expect(lit()).toBe(inView);
+        expect(run.help.offering).toBe(inView);
+        if (inView) shown++;
+        if (shown && eye.distance(follow) < 1e-5) returned ||= clock.now;
+        expect(boy.getPosition().distance(feet)).toBeLessThan(.001);
+        expect(facing()).toBe(yaw);
+    });
+    const event = run.events().find(e => e.kind === 'help' && e.cause === 'stuck')!;
+    expect(shown).toBeGreaterThan(60);
+    expect(returned).toBeGreaterThan(event.ms);
+    expect(returned - event.ms).toBeLessThanOrEqual(8000 + 1e-6);
+    expect(eye.distance(follow)).toBeLessThan(1e-5);
+    expect(place).toHaveBeenCalledOnce();
+});
+
+it.each(['walk', 'jump', 'turn', 'lookYaw'] as const)('gives up stuck framing on the first %s tick', async input => {
+    const { frames, camera, idle, lit, follow, run } = await beforeStuck();
+    frames(200);
+    expect(lit() && run.help.offering).toBe(true);
+    const fov = camera.camera.fov;
+    Object.assign(idle, { [input]: input === 'jump' ? true : 1 });
+    frames(1);
+    expect(camera.camera.fov).toBeGreaterThan(fov);
+    if (input === 'jump') expect(lit() || run.help.offering).toBe(false);
+    Object.assign(idle, { [input]: input === 'jump' ? false : 0 });
+    frames(75);
+    frames(90, () => expect(camera.getPosition().distance(follow)).toBeLessThan(1e-5));
+});
+
+it('leaves a manual view alone when stuck and shows both marks when the player looks up', async () => {
+    const { run, frames, camera, follow, idle, lit } = await beforeStuck();
+    idle.held = true;
+    idle.lookPitch = 10;
+    frames(1);
+    idle.held = false;
+    idle.lookPitch = 0;
+    frames(180, () => {
+        expect(camera.getPosition().distance(follow)).toBeLessThan(1e-5);
+        expect(lit() || run.help.offering).toBe(false);
+    });
+    idle.held = true;
+    idle.lookPitch = -45;
+    frames(1);
+    idle.lookPitch = 0;
+    frames(120);
+    expect(lit() && run.help.offering).toBe(true);
+});
+
+it('shows the cord ring and decline together only on a visible grounded offer', async () => {
+    const { run, frames, camera, horn, idle, lit } = await beforeStuck();
+    frames(31);
     expect(run.events().some(e => e.kind === 'help' && e.cause === 'stuck')).toBe(true);
     const shown = (expected: boolean) => {
         expect(lit()).toBe(expected);

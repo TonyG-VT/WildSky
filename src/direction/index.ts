@@ -63,7 +63,7 @@ export function mountDirection(shell: Shell, sky: Sky) {
                 requested = true;
                 sound.wake();
                 walk.reset();
-            });
+            }, !!saved);
             dispose.push(ui.destroy);
             dispose.push(shell.stage.frames.onFrame(() => { draw++; }));
             dispose.push(clock.on('tick', ({ dt }) => {

@@ -148,6 +148,25 @@ describe('one help ladder, on the game clock', () => {
             step(16, { targetVisible:true });
         }
     });
+    it('reserves the return on the game clock and cannot retake a cancelled offer', () => {
+        const { step, help, clock } = attempt();
+        const idle = { cameraIdle:true, targetVisible:false };
+        step(8000, idle);
+        step(12000, idle);
+        expect(help.wantsCamera(1200)).toBe(true);
+        clock.pause();
+        step(30000, idle);
+        clock.resume();
+        step(6799, idle);
+        expect(help.wantsCamera(1200)).toBe(true);
+        step(1, idle);
+        expect(help.wantsCamera(1200)).toBe(false);
+        help.progress();
+        step(20000, idle);
+        expect(help.wantsCamera(1200)).toBe(true);
+        expect(help.decline()).toBe(true);
+        expect(help.wantsCamera(1200)).toBe(false);
+    });
     it('uses the horn sheet and sends voice and caption without changing the story event or save', () => {
         const clock = new GameClock(), scene = hornVisit();
         const sound = vi.fn(), caption = vi.fn(), help = vi.fn();

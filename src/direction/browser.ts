@@ -163,7 +163,11 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         const previous = read();
         if (keep && previous && !previous.current.startsWith('ferry.')) await stage.preload();
         if (!keep && hasPriorSave(save.current())) {
-            if (!await confirmRestart(shell)) return;
+            const question = game.scene.actions.newGame.answer?.sound;
+            if (previous && question && game.act('newGame')) {
+                const restart = await confirmRestart(shell, ui.confirmation(game.scene, question));
+                if (!restart) { game.act('cancel'); return; }
+            } else if (!await confirmRestart(shell)) return;
             await save.startOver();
             await shell.events.emit('new-player');
         }

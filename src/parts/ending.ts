@@ -19,17 +19,19 @@ function button(text: string, secondary = false): HTMLButtonElement {
 }
 
 /** An explicit choice before replacing a player, including a pre-story lesson save. */
-export function confirmRestart(shell: Shell): Promise<boolean> {
+export function confirmRestart(shell: Shell, prompt?: {
+    question: HTMLElement; cancel: string; restart: string; note: string;
+}): Promise<boolean> {
     return new Promise((resolve) => {
         const box = el('dialog', 'aw-restart aw-standin-card aw-card');
-        const question = el('h2', 'aw-standin-heading', 'Start over?');
+        const question = prompt?.question ?? el('h2', 'aw-standin-heading', 'Start over?');
         question.id = 'aw-restart-question';
         box.setAttribute('aria-labelledby', question.id);
-        const cancel = button('Cancel', true);
-        const restart = button('Start over');
+        const cancel = button(prompt?.cancel ?? 'Cancel', true);
+        const restart = button(prompt?.restart ?? 'Start over');
         const actions = el('div', 'aw-standin-actions');
         actions.append(cancel, restart);
-        box.append(question, el('p', 'aw-standin-summary', 'This will erase your saved game.'), actions);
+        box.append(question, el('p', 'aw-standin-summary', prompt?.note ?? 'This will erase your saved game.'), actions);
         document.body.append(box);
         // Until these card words have recordings, keep the selected caption
         // visible on the first tap. Never substitute a different spoken line.

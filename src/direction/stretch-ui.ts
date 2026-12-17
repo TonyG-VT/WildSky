@@ -44,8 +44,25 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
     };
     theme();
     const off = shell.settings.onChange(theme);
+    // A modal dialog covers the page's caption card. Light the very same
+    // words in the dialog instead, using the live cursor and measured onset.
+    let prompt: { line: string; question: HTMLElement; words: HTMLElement[] } | undefined;
+    function confirmation(scene: Scene, id: string) {
+        const line = scene.lines[id];
+        const question = el('h2', 'aw-standin-heading');
+        const words = line.text.split(' ').map(word => el('span', '', word));
+        words.forEach((word, i) => question.append(i ? ' ' : '', word));
+        prompt = { line:line.caption, question, words };
+        return { question, cancel:scene.lines['ui.cancel.01'].text, restart:scene.lines['ui.start-over.01'].text,
+            note:temporary(line) ? 'stand-in · temporary voice' : '' };
+    }
     function draw(plan: CaptionPlan | null, token: number) {
+        if (prompt && !prompt.question.isConnected) { prompt = undefined; theme(); }
         if (state.plan === plan && state.token === token) return;
+        if (prompt && plan?.line === prompt.line) {
+            card.setHidden(true);
+            prompt.words.forEach((word, i) => word.classList.toggle('rough-speaking', i === token && shell.settings.current().captions));
+        }
         state = { plan, token, screen: plan ? 0 : -1, playing: !!plan, version:state.version+1 };
         redraw();
     }
@@ -139,7 +156,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
         choices.hidden = !choices.childElementCount;
         hints.hidden = !hints.childElementCount;
     }
-    return { caption, input, update, clear() {
+    return { caption, input, update, confirmation, clear() {
         keys.clear(); signature = ''; choices.hidden = hints.hidden = true;
         buttons.replaceChildren(); tasks.replaceChildren(); draw(null,-1);
     }, destroy() { off(); card.destroy(); window.removeEventListener('keydown',keydown,true); } };

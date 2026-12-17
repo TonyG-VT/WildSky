@@ -77,6 +77,23 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         await beat(page,'Ready3');
         expect(await game(page,spoken)).toEqual(['4.06.n2']);
         expect(await game(page,'g => g.direction.state().count')).toBe(2);
+        // A fresh visit opens the title. The temporary question belongs to
+        // New game alone, and cancelling must not consume the existing save.
+        await game(page,'g => g.save.settled()');
+        await page.goto(page.url());
+        await beat(page, 'Ready');
+        await page.locator('.aw-start-new').click();
+        const box = page.getByRole('dialog');
+        const question = loadPlay().get('pick/title')!.lines['ui.new-confirm-n'];
+        expect(await box.locator('h2').textContent()).toBe(question.text);
+        expect(await box.textContent()).toContain('stand-in');
+        await box.locator('.rough-speaking').first().waitFor();
+        expect(await game(page,'g => g.direction.state().line')).toBe(question.caption);
+        await box.locator('.aw-secondary').click();
+        await page.locator('.aw-start-go').click();
+        await beat(page, 'Ready3');
+        expect(await game(page,'g => g.direction.state().count')).toBe(2);
+        expect(await game(page,spoken)).toEqual([]);
         expect(await game(page,'g => g.errors')).toEqual([]);
         expect(site.pageErrors).toEqual([]);
         expect(site.outside).toEqual([]);

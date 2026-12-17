@@ -73,7 +73,12 @@ it('reloading at a later beat through Keep Playing replays nothing already finis
     expect(save.scenes['town.mara']).toMatchObject({ heard: ['3.03','3.04','3.05'], resume: 'Down' });
     const b = session(undefined, save);
     b.reach('pick.title/Ready');
-    expect(b.game.act('newGame') && b.game.act('cancel')).toBe(true);
+    expect(b.game.act('newGame')).toBe(true);
+    const question = b.game.run.event;
+    expect(b.game.run.playing).toBe('ui.new-confirm-n');
+    expect(b.game.act('cancel')).toBe(true);
+    expect(b.game.run.playing).toBeNull();
+    expect(b.game.ended(question)).toBe(false);
     expect(b.save()).toBeUndefined();
     expect(b.game.act('keepPlaying')).toBe(true);
     expect(b.arrived()).toBe(true);
@@ -82,7 +87,7 @@ it('reloading at a later beat through Keep Playing replays nothing already finis
     expect(b.game.ended(completed)).toBe(false);
     b.reach('roost.ask/Choose');
     expect(b.lines().filter(id => a.lines().includes(id))).toEqual([]);
-    expect(b.lines()[0]).toBe('4.02');
+    expect(b.lines().slice(0,2)).toEqual(['ui.new-confirm-n', '4.02']);
 });
 
 it('every checkpoint on the main route opens on a fresh clock, including committed replies', () => {

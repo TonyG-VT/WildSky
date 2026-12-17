@@ -62,7 +62,7 @@ export interface Scene {
     pairs: Record<string, string>;
     lines: Record<string, Line>;
     actions: Record<string, {
-        at: string[]; event: string; devices?: { keyboard: string };
+        at: string[]; event: string; devices?: { keyboard: string }; answer?: { sound: string | null };
         outcome: { mode: string; destination?: string; to?: string; routes?: Record<string, string>; choice?: string; after?: 'line.ended' };
     }>;
 }

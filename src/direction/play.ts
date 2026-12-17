@@ -73,6 +73,11 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         const run = story.run, row = beat()!, action = scene().actions[name];
         const { outcome, event } = action;
         const destination = outcome.to ?? outcome.routes?.[row.id];
+        if (is('pick.title')) {
+            if (name === 'newGame' && action.answer?.sound) return run.feedback(name, action.answer.sound);
+            // Stop the question even when the child cancels before its first word.
+            if (name === 'cancel') return run.feedback(name, row.sound);
+        }
         if (event === 'silence') { run.silence(); return true; }
         if (event === 'back') return run.back();
         if (event === 'skip') {

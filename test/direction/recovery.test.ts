@@ -116,7 +116,7 @@ it.each(Object.entries(scene.pairs))('saves Return immediately on Skip inside %s
     expect(run.interrupt('skip')).toBe(false);
     expect(run.back()).toBe(false);
     expect(voices.get(id)?.stop).not.toHaveBeenCalled();
-    expect(saves.at(-1)).toMatchObject({ resume:'Return', choice:reply, heard:['1.01', reply, id] });
+    expect(saves.at(-1)).toMatchObject({ resume:'Return', choice:reply, heard:['1.01', reply] });
     const fresh = reload(saves.at(-1)!);
     const armed = fresh.event;
     expect(fresh.signal(live, 'line.ended')).toBe(false);
@@ -128,7 +128,10 @@ it.each(Object.entries(scene.pairs))('saves Return immediately on Skip inside %s
     // The other possible continuation, without a reload.
     clock.advance(1000);
     expect(run.signal(live, 'line.ended')).toBe(false);
-    expect(saves.filter(s => s.resume === 'Return')).toHaveLength(1);
+    expect(saves.filter(s => s.resume === 'Return').map(s => s.heard)).toEqual([
+        ['1.01', reply], ['1.01', reply, id]
+    ]);
+    expect(fresh.checkpoint().heard).not.toContain(id);
     expect(run.events().filter(e => e.kind === 'beat.enter' && e.beat === 'Return')).toHaveLength(1);
     expect(voices.get(id)?.play).toHaveBeenCalledOnce();
 });

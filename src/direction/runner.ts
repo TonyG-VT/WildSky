@@ -1,8 +1,12 @@
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
 import { helpSystem, type Cue } from './help.ts';
-import { bind, channels, helpLines, type Beat, type Bindings, type Channel, type Commands, type Scene, type Trigger } from './sheet.ts';
+import { bind, channels, helpLines, type Beat, type BeatTarget, type Bindings, type Channel, type Commands, type Scene, type Trigger } from './sheet.ts';
 
+// Store the location of the last list, so a reload reads the same sheet
+// with today's facts even after a plain successor (TurnFirst → Still).
+type ListSource = 'first' | `next:${string}`;
 export interface Checkpoint {
+    list?: ListSource;
     part: string;
     visit: string;
     revision: number;
@@ -13,6 +17,20 @@ export interface Checkpoint {
     resume: string;
     choice: string | null;
 }
+
+// Check every scene in a multi-visit save before any of it can affect play.
+export function canRestore(scene: Scene, bindings: Bindings, saved: Checkpoint) {
+    if (saved.part !== scene.part || saved.visit !== scene.visit || saved.revision !== scene.revision ||
+        saved.variant !== scene.variant || !scene.readVersions.includes(saved.version) ||
+        (saved.choice !== null && !Object.hasOwn(scene.pairs, saved.choice))) return false;
+    const from = scene.beats.find(beat => beat.id === saved.resume);
+    if (!from || (!from.nextWithChoice && !!bindings.beats[from.id].needsChoice !== !!saved.choice)) return false;
+    if (saved.list === undefined) return !Array.isArray(scene.first);
+    if (saved.list === 'first') return Array.isArray(scene.first);
+    return typeof saved.list === 'string' && saved.list.startsWith('next:') &&
+        Array.isArray(scene.beats.find(beat => 'next:' + beat.id === saved.list)?.next);
+}
+
 export interface Entry {
     kind: 'beat.enter' | 'release' | 'commit' | 'help' | 'help.end';
     id: string;
@@ -35,6 +53,7 @@ export type Event = (Entry & { applications: readonly Application[] }) |
     { kind: Note; event: string; cause: string; ms: number };
 export type Stage = Record<Channel, (action: string, entry: Readonly<Entry>) => { standin: string } | void> & {
     help?: (entry: Readonly<Entry>) => void;
+    fact?: (wait: string) => boolean;
     ready?: (wait: string) => boolean;
 };
 
@@ -62,11 +81,28 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     const log = eventLog();
     const heard = new Set<string>();
     let mark = clock.mark();
-    let row: Beat | undefined, pending: Beat | undefined, recovery: Beat | undefined;
-    let savedId = scene.first;
+    let row: Beat | undefined, pending: Beat | undefined, awaiting: Beat | undefined;
+    let savedId = typeof scene.first === 'string' ? scene.first : scene.first.at(-1)!;
+    let list: ListSource | undefined;
+    function select(target: BeatTarget) {
+        if (typeof target === 'string') return rows.get(target)!;
+        for (const id of target.slice(0, -1)) {
+            const beat = rows.get(id)!;
+            if (stage.fact?.(beat.wait)) return beat;
+        }
+        return rows.get(target.at(-1)!)!;
+    }
+    function candidates(source: ListSource) {
+        return source === 'first' ? scene.first : rows.get(source.slice(5))?.next;
+    }
+    function recovery() {
+        const saved = list ? select(candidates(list)!) : rows.get(savedId)!;
+        // bind() verifies that reload and resume agree for each saved ID.
+        return rows.get(saved.resume)!;
+    }
     let seq = 0, epoch = options.epoch ?? 1, owner = '', completed = '';
     let held: 'skip' | 'away' | 'reload' | null = null;
-    let tail: { event: string; stay: boolean } | undefined;
+    let tail: { event: string; stay: boolean; line: string } | undefined;
     let requested = false;
     let choice: string | null = null;
     let applying = false, closed = false;
@@ -80,13 +116,13 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     }
     function checkpoint(): Checkpoint {
         return { part: scene.part, visit: scene.visit, revision: scene.revision, version: scene.saveVersion,
-            resume: savedId, choice, variant: scene.variant, epoch, heard: [...heard] };
+            resume: savedId, ...(list && { list }), choice, variant: scene.variant, epoch, heard: [...heard] };
     }
     // Heard IDs only accumulate within an epoch. The view catching up
     // with a saved successor is not a second change to the checkpoint.
     let written: Checkpoint | undefined;
     function save() {
-        if (!options.save || (written?.epoch === epoch && written.resume === savedId &&
+        if (!options.save || (written?.epoch === epoch && written.resume === savedId && written.list === list &&
             written.choice === choice && written.heard.length === heard.size)) return;
         written = checkpoint();
         options.save(written);
@@ -133,7 +169,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     function enter(target: Beat, cause: string) {
         help.act();
         row = target;
-        pending = recovery = tail = undefined;
+        pending = awaiting = tail = undefined;
         requested = false;
         held = null;
         savedId = target.id;
@@ -146,13 +182,18 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         help.ask(independent);
         note('ask', row.id);
     }
+    function begin(replay = false) {
+        list = Array.isArray(scene.first) ? 'first' : undefined;
+        const first = select(scene.first);
+        return enter(first, replay ? 'replay' : first.wait);
+    }
     function restart() {
         help.reset();
         choice = null;
         heard.clear();
         epoch++;
         mark = clock.mark();
-        enter(rows.get(scene.first)!, 'replay');
+        begin(true);
     }
     function interrupt(reason: 'skip' | 'away', seeking = false) {
         if (closed || !row?.next || held || applying || (clock.paused && reason !== 'skip')) return false;
@@ -162,25 +203,19 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
             at < scene.lines[playing].end && Object.values(scene.actions).find(a =>
                 a.event === 'skip' && a.at.includes(row!.id) && a.outcome.after === 'line.ended');
         if (keep && playing) {
-            tail = { event: owner, stay: keep.outcome.mode === 'stay' };
-            savedId = row.next;
-            if (options.audible?.()) heard.add(playing);
+            tail = { event: owner, stay: keep.outcome.mode === 'stay', line: playing };
+            if (Array.isArray(row.next)) list = `next:${row.id}`;
+            savedId = select(row.next).id;
         }
         held = reason;
         pending = undefined;
-        recovery = rows.get(rows.get(savedId)!.resume)!;
         requested = reason === 'away';
         return apply('release', reason, scene.release);
     }
     function restore(saved: Checkpoint) {
-        if (saved.part !== scene.part || saved.visit !== scene.visit || saved.revision !== scene.revision ||
-            saved.variant !== scene.variant || !scene.readVersions.includes(saved.version) || !rows.has(saved.resume) ||
-            (saved.choice !== null && !Object.hasOwn(scene.pairs, saved.choice))) return false;
-        const from = rows.get(saved.resume)!;
-        if (!from.nextWithChoice && !!bindings.beats[from.id].needsChoice !== !!saved.choice) return false;
-        const reload = Object.values(scene.actions).find(a => a.event === 'reload' && a.at.includes(from.id))!.outcome;
-        recovery = rows.get(reload.routes?.[from.id] ?? reload.to!)!;
-        savedId = from.id;
+        if (!canRestore(scene, bindings, saved)) return false;
+        list = saved.list;
+        savedId = saved.resume;
         choice = saved.choice;
         if (Array.isArray(saved.heard)) for (const key of saved.heard)
             if (Object.hasOwn(scene.lines, key)) heard.add(key);
@@ -188,7 +223,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         held = 'reload';
         requested = true;
         owner = id();
-        note('reentry', recovery.reentry!.wait);
+        note('reentry', recovery().reentry!.wait);
         return true;
     }
     function ready(event: string, wait: string) {
@@ -207,7 +242,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         get event() { return owner; },
         get beat() { return row?.id; },
         get held() { return held; },
-        get returning() { return requested && !tail ? recovery?.reentry : undefined; },
+        get returning() { return requested && !tail ? recovery().reentry : undefined; },
         get canReturn() { return held === 'skip' && !tail?.stay && !requested; },
         get choice() { return choice; },
         get helpLine() { return reminder?.line; },
@@ -216,8 +251,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
             if (closed || owner || clock.paused) return false;
             mark = clock.mark();
             if (saved && restore(saved)) return true;
-            const first = rows.get(scene.first)!;
-            return enter(first, first.wait);
+            return begin();
         },
         signal(event: string, type: Trigger, value?: string) {
             if (closed || applying) return false;
@@ -225,17 +259,19 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
             if (type === 'line.ended' && event === reminder?.id) { endHelp(); return true; }
             if (tail && event === tail.event && type === 'line.ended') {
                 if (value !== undefined && value !== rows.get(savedId)!.wait) return reject('wrong cue', event);
-                const stay = tail.stay;
+                const { stay, line } = tail;
                 tail = undefined;
+                if (options.audible?.()) heard.add(line);
+                save();
                 const next = rows.get(savedId)!;
                 note('signal', type, event);
                 return stay ? enter(next, next.wait) : true;
             }
             if (event !== owner) return reject(event === completed ? 'duplicate' : 'stale', event);
             if (held) {
-                const gate = recovery!.reentry!;
+                const beat = recovery(), gate = beat.reentry!;
                 if (!requested || tail || type !== gate.trigger || value !== gate.wait) return reject('wrong reentry');
-                return enter(recovery!, gate.wait);
+                return enter(beat, gate.wait);
             }
             if (!row || pending || !row.next) return reject('unexpected ' + type);
             if (choice && row.nextWithChoice) {
@@ -243,10 +279,13 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
                 if (type !== gate.trigger || value !== gate.wait) return reject('wrong reentry');
                 return enter(target, gate.wait);
             }
-            const target = rows.get(row.next)!;
+            const target = awaiting ?? select(row.next);
             const commit = type === 'player.acted' && row.input === 'choose';
             const end = type === 'line.ended' && playing && row.resumeFromNextOn === type;
+            if (playing && row.resumeFromNextOn === 'line.ended' && !end) return reject('voice still playing');
             if (target.trigger !== type && !end) return reject('unexpected ' + type);
+            if (!Array.isArray(row.next) && bindings.waits?.[target.wait] === 'fact' && !stage.fact?.(target.wait))
+                return reject('missing fact ' + target.wait);
             if (commit) {
                 if (!value || !Object.hasOwn(scene.pairs, value)) return reject(scene.wrong);
                 choice = value;
@@ -256,6 +295,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
                 if (options.audible?.()) heard.add(playing);
                 playing = null;
             }
+            if (Array.isArray(row.next)) list = `next:${row.id}`;
             if (row.resumeFromNextOn === (commit ? 'commit' : type)) {
                 savedId = target.id;
                 save();
@@ -264,7 +304,10 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
             applying = true;
             try { note('signal', type, event); } finally { applying = false; }
             // A clip can finish before the next actor arrives.
-            if (target.trigger !== type) return true;
+            if (target.trigger !== type) {
+                awaiting = target;
+                return true;
+            }
             if (stage.ready?.(target.wait) === false) {
                 pending = target;
                 if (commit) apply('commit', 'commit', { ...target, animation: 'turn', sound: 'tap', caption: 'clear' });

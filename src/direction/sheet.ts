@@ -239,9 +239,13 @@ export function loadScenes(catalog: Catalog, files = import.meta.glob<unknown>('
     { eager: true, import: 'default' })) {
     const scenes = new Map<string, Scene>();
     for (const [path, data] of Object.entries(files)) {
-        const part = path.split('/').pop()!.slice(0,-5);
+        const stem = path.split('/').pop()!.slice(0,-5);
         const raw = data as Scene & { visits?: Scene[] };
-        if (!raw || raw.part !== part || !Object.hasOwn(catalog, part)) throw Error('Unbound sheet ' + path);
+        const part = raw?.part;
+        // The authoring kit emits one NN-part-visit.json per scene. Bundles
+        // and the deck examples retain their original part.json names.
+        const numbered = /^\d\d-/.test(stem) && !raw?.visits && stem.slice(3) === part + '-' + raw?.visit;
+        if (!raw || (stem !== part && !numbered) || !Object.hasOwn(catalog, part)) throw Error('Unbound sheet ' + path);
         for (const visit of raw.visits ?? [raw]) {
             if (visit.part !== part) throw Error('Visit belongs to a different part');
             const scene = { ...visit, part };

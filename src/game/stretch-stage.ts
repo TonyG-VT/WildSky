@@ -171,7 +171,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         return [p.x,p.y,p.z];
     }
     function draw(dt: number, seconds: number, run: Runner, count: number) {
-        const w = walk.step(dt);
+        const w = walk.step(dt, tag === 'climb.Climb');
         const { position: at, frame, moving, jump } = w;
         const { child } = frame;
         const { visit } = scene;
@@ -205,7 +205,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         else if (tag === 'horn.Go' && shot !== block.shots.follow) setShot(block.shots.follow);
         blendTime += dt;
         const rig = { eye: w.eye, aim: w.aim, fov: frame.camera.fov };
-        follow = shot.follow === 'child' || input && scene.part !== 'pick';
+        follow = shot.follow === 'child' || input && scene.part !== 'pick' ||
+            tag === 'gap.Tell' && !run.playing;
         const k = input || !shot.in ? 1 : smooth(blendTime / shot.in);
         view = blend(from, follow ? rig : shot, k);
         const toWorld = (p: Point3) => onLand ? new Vec3(...p) : lens.world(p);
@@ -252,7 +253,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             galeFace(dt,time,look ? target.getPosition() : childHead.getPosition(),line,seconds,0);
         }
         if (island?.root.enabled) island.draw(scene, beat, action, at, row, dt, time, age, line, seconds, count);
-        const busy = !child.grounded || child.jumping;
+        const busy = !child.grounded || child.jumping || w.mode === 'mantle' || w.mode === 'climb';
         const framed = k >= 1 && settledYaw;
         if (framed) runTime += dt;
         else runTime = 0;

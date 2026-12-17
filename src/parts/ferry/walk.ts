@@ -61,7 +61,7 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
     let frame = walk.step(0, input.read());
     let remainder = 0;
 
-    function step(dt: number) {
+    function step(dt: number, climbing?: boolean) {
         let moving = false, jump = false, interact = false, skip = false;
         remainder += dt;
         while (remainder >= STEP - 1e-10) {
@@ -73,6 +73,13 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
             if (hornReady && sample.action) {
                 interact = true;
                 sample.action = false;
+            }
+            // The sheet binds a crate grab to Jump. Send it to the
+            // game's existing ledge action while the hands are in reach.
+            if (climbing !== undefined && (sample.jump || climbing && (sample.walk > 0 || sample.stick)) &&
+                walk.child.findAction()?.kind === 'mantle') {
+                sample.action = true;
+                sample.jump = false;
             }
             frame = walk.step(STEP, sample);
         }

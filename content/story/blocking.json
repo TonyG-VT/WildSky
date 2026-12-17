@@ -1,0 +1,5848 @@
+{
+  "pick.title": {
+    "frame": "ferry",
+    "sheet": "630cc76e88c8260c5d34f74173553e7489f36da904a32d7ff8499da9c729a579",
+    "shots": {
+      "title": {
+        "eye": [
+          -6.35,
+          4.16,
+          1.04
+        ],
+        "aim": [
+          -2.5,
+          3.13,
+          0.24
+        ],
+        "fov": 51,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          -6.69,
+          4.15,
+          -1.47
+        ],
+        "aim": [
+          -3.14,
+          2.95,
+          -1.47
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Load": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        }
+      },
+      "Ready": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        }
+      },
+      "Go": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        }
+      }
+    }
+  },
+  "ferry.aboard": {
+    "frame": "ferry",
+    "sheet": "146a37b7e248c35230cea09bd2476ae44b69c04ff23fb4559caa288cf158b645",
+    "shots": {
+      "opening": {
+        "eye": [
+          -6.69,
+          4.15,
+          -1.47
+        ],
+        "aim": [
+          -3.14,
+          2.95,
+          -1.47
+        ],
+        "fov": 55,
+        "in": 7.2,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          -6.69,
+          4.15,
+          -1.47
+        ],
+        "aim": [
+          -3.14,
+          2.95,
+          -1.47
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Dawn": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        }
+      },
+      "Stand": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        }
+      },
+      "Step": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        }
+      }
+    }
+  },
+  "ferry.greeting": {
+    "frame": "ferry",
+    "sheet": "cb00591d26079db6416fcbe3307dd57a0681e4d469f80f88be92fdacbe02f767",
+    "shots": {
+      "pair": {
+        "eye": [
+          -0.04,
+          3.86,
+          -0.83
+        ],
+        "aim": [
+          -3.32,
+          2.99,
+          -0.83
+        ],
+        "fov": 51,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          -2.407,
+          4.15,
+          -4.944
+        ],
+        "aim": [
+          -3.14,
+          2.95,
+          -1.47
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Meet": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        }
+      },
+      "Greet": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        }
+      },
+      "Choose": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        }
+      },
+      "Ask": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        }
+      },
+      "React": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        }
+      },
+      "Answer": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -104
+        }
+      },
+      "Return": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        }
+      }
+    }
+  },
+  "ferry.job": {
+    "frame": "ferry",
+    "sheet": "667a6d492f10274985eaa75cb58556383d1bdd3738d571516c60aade5d0765bf",
+    "shots": {
+      "pair": {
+        "eye": [
+          -0.04,
+          3.86,
+          -0.83
+        ],
+        "aim": [
+          -3.32,
+          2.99,
+          -0.83
+        ],
+        "fov": 51,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "overDeck": {
+        "eye": [
+          -6.9,
+          3.95,
+          -0.75
+        ],
+        "aim": [
+          0,
+          2.4,
+          -0.5
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          -6.69,
+          4.15,
+          -1.47
+        ],
+        "aim": [
+          -3.14,
+          2.95,
+          -1.47
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Turn": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        }
+      },
+      "Tell": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        }
+      },
+      "Look": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 150
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 35
+        }
+      },
+      "Explore": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        }
+      }
+    }
+  },
+  "ferry.early-horn": {
+    "frame": "ferry",
+    "sheet": "b53c83ea67d582a69f2396af8cf2f9d538dbd96106a3ee717f2ba1c9ad526a4e",
+    "shots": {
+      "hornView": {
+        "eye": [
+          -1.4,
+          2.6,
+          -5
+        ],
+        "aim": [
+          -1.4,
+          1.7,
+          0.5
+        ],
+        "fov": 52,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          4.55,
+          2.05,
+          0.82
+        ],
+        "aim": [
+          1,
+          0.85,
+          0.82
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Ready1": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -90
+        }
+      },
+      "Pull1": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -55.57
+        }
+      },
+      "Blow1": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -55.57
+        }
+      },
+      "Quip1": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 79.559
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -100.441
+        }
+      },
+      "Ready2": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -90
+        }
+      },
+      "Pull2": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -55.57
+        }
+      },
+      "Blow2": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -55.57
+        }
+      },
+      "Quip2": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 79.559
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -100.441
+        }
+      },
+      "Ready3": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -90
+        }
+      },
+      "Pull3": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -55.57
+        }
+      },
+      "Blow3": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -55.57
+        }
+      },
+      "Quip3": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 79.559
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -100.441
+        }
+      },
+      "Rest": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 79.559
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -100.441
+        }
+      }
+    }
+  },
+  "ferry.gust": {
+    "frame": "ferry",
+    "sheet": "1fd10dd4af390db2241180cfa86a9de86336125d495be0757431da441ef15237",
+    "shots": {
+      "warning": {
+        "eye": [
+          5.2,
+          3,
+          5.4
+        ],
+        "aim": [
+          0.46,
+          0.4,
+          -3.95
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          4.681,
+          2.05,
+          2.829
+        ],
+        "aim": [
+          5.6,
+          0.85,
+          -0.6
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Sight": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": 165
+        }
+      },
+      "Shout": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 93.793
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -86.207
+        }
+      },
+      "Hit": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": 165
+        }
+      },
+      "Knock": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": 165
+        },
+        "tassel": {
+          "position": [
+            5.62,
+            1.22,
+            -0.5
+          ],
+          "yaw": 90
+        }
+      },
+      "Level": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": 23
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 172.875
+        }
+      }
+    }
+  },
+  "ferry.tassel": {
+    "frame": "ferry",
+    "sheet": "fbc7238c71a70b1594ac2d3f7935a6a184857082f9110ffa801de117e60a2531",
+    "shots": {
+      "downAt": {
+        "eye": [
+          4.1,
+          1.75,
+          2.1
+        ],
+        "aim": [
+          5.4,
+          0.5,
+          0
+        ],
+        "fov": 50,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "lookUp": {
+        "eye": [
+          3.2,
+          0.4,
+          -0.2
+        ],
+        "aim": [
+          8.2,
+          1.15,
+          -0.2
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "lookBack": {
+        "eye": [
+          5.2,
+          4.1,
+          5.4
+        ],
+        "aim": [
+          0.46,
+          -0.9,
+          -3.95
+        ],
+        "fov": 57,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "pair": {
+        "eye": [
+          3.5,
+          0.55,
+          -0.2
+        ],
+        "aim": [
+          5.55,
+          0.42,
+          -0.2
+        ],
+        "fov": 40,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          7.15,
+          2.05,
+          -0.5
+        ],
+        "aim": [
+          3.6,
+          0.85,
+          -0.5
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Curl": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -7.125
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 212.875
+        }
+      },
+      "Stir": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -7.125
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 212.875
+        }
+      },
+      "Woke": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -7.125
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 212.875
+        }
+      },
+      "Ask": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 93.793
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -86.207
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 212.875
+        }
+      },
+      "Hello": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -7.125
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 212.875
+        }
+      },
+      "Choose": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -7.125
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 212.875
+        }
+      },
+      "Say": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -7.125
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 212.875
+        }
+      },
+      "React": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -7.125
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 212.875
+        }
+      },
+      "Answer": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -7.125
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            0.17,
+            0.2
+          ],
+          "yaw": 212.875
+        }
+      },
+      "Call": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 93.793
+        },
+        "child": {
+          "position": [
+            5.6,
+            0,
+            -0.6
+          ],
+          "yaw": -86.207
+        },
+        "tassel": {
+          "position": [
+            4.75,
+            1.3,
+            -0.35
+          ],
+          "yaw": -90
+        }
+      },
+      "Up": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 93.793
+        },
+        "child": {
+          "position": [
+            3.6,
+            0,
+            -0.5
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            3.27,
+            1.29,
+            -1.153
+          ],
+          "yaw": -90
+        }
+      }
+    }
+  },
+  "ferry.loom": {
+    "frame": "ferry",
+    "sheet": "fb5f6a74aa13a4a978b5edde842f696536fe18502f209b76fa46b739ed87d91b",
+    "shots": {
+      "group": {
+        "eye": [
+          -0.04,
+          3.86,
+          -0.83
+        ],
+        "aim": [
+          -3.32,
+          2.99,
+          -0.83
+        ],
+        "fov": 51,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "loomView": {
+        "eye": [
+          -7,
+          3,
+          -0.75
+        ],
+        "aim": [
+          0,
+          3.55,
+          -0.75
+        ],
+        "fov": 60,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "lookUp": {
+        "eye": [
+          -6.2,
+          2.6,
+          -1.9
+        ],
+        "aim": [
+          -1.2,
+          3.42,
+          -1.2
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          -6.69,
+          4.15,
+          -1.47
+        ],
+        "aim": [
+          -3.14,
+          2.95,
+          -1.47
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Gather": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        },
+        "tassel": {
+          "position": [
+            -2.6,
+            3.1,
+            -0.95
+          ],
+          "yaw": -133.919
+        }
+      },
+      "Look": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 60
+        },
+        "tassel": {
+          "position": [
+            -2.6,
+            3.1,
+            -0.95
+          ],
+          "yaw": 90
+        }
+      },
+      "Loom": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 60
+        },
+        "tassel": {
+          "position": [
+            -2.6,
+            3.1,
+            -0.95
+          ],
+          "yaw": 90
+        }
+      },
+      "Tangle": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 60
+        },
+        "tassel": {
+          "position": [
+            -2.6,
+            3.1,
+            -0.95
+          ],
+          "yaw": 90
+        }
+      },
+      "Loose": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        },
+        "tassel": {
+          "position": [
+            -2.6,
+            3.1,
+            -0.95
+          ],
+          "yaw": -133.919
+        }
+      },
+      "Tail": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 46.081
+        },
+        "tassel": {
+          "position": [
+            -2.6,
+            3.1,
+            -0.95
+          ],
+          "yaw": 90
+        }
+      }
+    }
+  },
+  "ferry.name": {
+    "frame": "ferry",
+    "sheet": "e6456962f4fe78fbccdb048722e52739351edb341e84531a365f34f21964248d",
+    "shots": {
+      "pair": {
+        "eye": [
+          -1.05,
+          3.65,
+          -4.15
+        ],
+        "aim": [
+          -2.95,
+          2.92,
+          -1.1
+        ],
+        "fov": 45,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "group": {
+        "eye": [
+          -0.04,
+          3.86,
+          -0.83
+        ],
+        "aim": [
+          -3.32,
+          2.99,
+          -0.83
+        ],
+        "fov": 51,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          -6.69,
+          4.15,
+          -1.47
+        ],
+        "aim": [
+          -3.14,
+          2.95,
+          -1.47
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Ask": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 57.907
+        },
+        "tassel": {
+          "position": [
+            -2.55,
+            3.2,
+            -1.1
+          ],
+          "yaw": -162.093
+        }
+      },
+      "Choose": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 57.907
+        },
+        "tassel": {
+          "position": [
+            -2.55,
+            3.2,
+            -1.1
+          ],
+          "yaw": -162.093
+        }
+      },
+      "Take": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 57.907
+        },
+        "tassel": {
+          "position": [
+            -2.55,
+            3.2,
+            -1.1
+          ],
+          "yaw": -162.093
+        }
+      },
+      "Land": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 57.907
+        },
+        "tassel": {
+          "position": [
+            -2.55,
+            3.2,
+            -1.1
+          ],
+          "yaw": -162.093
+        }
+      },
+      "Hi": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 57.907
+        },
+        "tassel": {
+          "position": [
+            -2.55,
+            3.2,
+            -1.1
+          ],
+          "yaw": -162.093
+        }
+      },
+      "Idea": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 57.907
+        },
+        "tassel": {
+          "position": [
+            -3,
+            3.2,
+            -0.7
+          ],
+          "yaw": -32.735
+        }
+      },
+      "Mine": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 57.907
+        },
+        "tassel": {
+          "position": [
+            -3.75,
+            3.15,
+            -0.95
+          ],
+          "yaw": 130.446
+        }
+      },
+      "Stay": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 57.907
+        },
+        "tassel": {
+          "position": [
+            -2.2,
+            3.2,
+            -1.4
+          ],
+          "yaw": -134.259
+        }
+      },
+      "Stuck": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 57.907
+        },
+        "tassel": {
+          "position": [
+            -2.2,
+            3.2,
+            -1.4
+          ],
+          "yaw": -134.259
+        }
+      },
+      "Light": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        },
+        "tassel": {
+          "position": [
+            -2.81,
+            3.39,
+            -0.817
+          ],
+          "yaw": 90
+        }
+      },
+      "Read": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        },
+        "tassel": {
+          "position": [
+            -2.81,
+            3.39,
+            -0.817
+          ],
+          "yaw": 90
+        }
+      },
+      "Free": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        },
+        "tassel": {
+          "position": [
+            -2.81,
+            3.39,
+            -0.817
+          ],
+          "yaw": 90
+        }
+      }
+    }
+  },
+  "ferry.islands": {
+    "frame": "ferry",
+    "sheet": "f06729f1d0c1e9f8a09942c0d7ada28fcc4a040483ce7f2a5c1c2e8b97a39e4d",
+    "shots": {
+      "follow": {
+        "eye": [
+          2.152,
+          2.05,
+          0.876
+        ],
+        "aim": [
+          5.7,
+          0.85,
+          1
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "islandsView": {
+        "eye": [
+          2.6,
+          2.1,
+          0.5
+        ],
+        "aim": [
+          12.33,
+          1.055,
+          -1.57
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "pair": {
+        "eye": [
+          3.6,
+          1.5,
+          -1.6
+        ],
+        "aim": [
+          5.95,
+          0.88,
+          0.75
+        ],
+        "fov": 45,
+        "in": 0.59,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "Walk": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 90
+        },
+        "tassel": {
+          "position": [
+            -1.4,
+            2.6,
+            -1.9
+          ],
+          "yaw": 90
+        }
+      },
+      "Rail": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.7,
+            0,
+            1
+          ],
+          "yaw": 88
+        },
+        "tassel": {
+          "position": [
+            6.25,
+            1.35,
+            0.45
+          ],
+          "yaw": 90
+        }
+      },
+      "Three": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.7,
+            0,
+            1
+          ],
+          "yaw": 88
+        },
+        "tassel": {
+          "position": [
+            6.25,
+            1.35,
+            0.45
+          ],
+          "yaw": -45
+        }
+      },
+      "Cloud": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.7,
+            0,
+            1
+          ],
+          "yaw": 88
+        },
+        "tassel": {
+          "position": [
+            6.25,
+            1.35,
+            0.45
+          ],
+          "yaw": 90
+        }
+      },
+      "Four": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.7,
+            0,
+            1
+          ],
+          "yaw": 88
+        },
+        "tassel": {
+          "position": [
+            6.25,
+            1.35,
+            0.45
+          ],
+          "yaw": -45
+        }
+      },
+      "Proud": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.7,
+            0,
+            1
+          ],
+          "yaw": 135
+        },
+        "tassel": {
+          "position": [
+            6.25,
+            1.35,
+            0.45
+          ],
+          "yaw": -85
+        }
+      },
+      "Sail": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            5.7,
+            0,
+            1
+          ],
+          "yaw": 88
+        },
+        "tassel": {
+          "position": [
+            6.25,
+            1.35,
+            0.45
+          ],
+          "yaw": 90
+        }
+      }
+    }
+  },
+  "ferry.approach": {
+    "frame": "ferry",
+    "sheet": "a85a76e6e3aae62871b9866fb88a57a2d2b29e3428ad11ea5d1f8b22450ea9dd",
+    "shots": {
+      "approachView": {
+        "eye": [
+          -5.7,
+          4,
+          -5.1
+        ],
+        "aim": [
+          2.3,
+          2.6,
+          0.7
+        ],
+        "fov": 50,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          -5.694,
+          4.15,
+          -3.936
+        ],
+        "aim": [
+          -3.14,
+          2.95,
+          -1.47
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Out": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 46
+        },
+        "tassel": {
+          "position": [
+            -2.3,
+            3.3,
+            -1.2
+          ],
+          "yaw": 50
+        }
+      },
+      "Falls": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 46
+        },
+        "tassel": {
+          "position": [
+            -2.3,
+            3.3,
+            -1.2
+          ],
+          "yaw": 50
+        }
+      },
+      "Kick": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 46
+        },
+        "tassel": {
+          "position": [
+            -2.3,
+            3.3,
+            -1.2
+          ],
+          "yaw": 50
+        }
+      },
+      "Mill": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        },
+        "tassel": {
+          "position": [
+            -2.3,
+            3.3,
+            -1.2
+          ],
+          "yaw": -43.781
+        }
+      },
+      "Lean": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 46
+        },
+        "tassel": {
+          "position": [
+            -2.3,
+            3.3,
+            -1.2
+          ],
+          "yaw": 50
+        }
+      },
+      "Answer": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": -11.908
+        },
+        "tassel": {
+          "position": [
+            -2.3,
+            3.3,
+            -1.2
+          ],
+          "yaw": -43.781
+        }
+      }
+    }
+  },
+  "ferry.horn": {
+    "frame": "ferry",
+    "sheet": "13b6f41567c0077148b5e68df6a69cc9c28e556b6b7af73eb241e26a5322fb6e",
+    "shots": {
+      "overDeck": {
+        "eye": [
+          -6.9,
+          3.95,
+          -2.7
+        ],
+        "aim": [
+          2.32,
+          2.04,
+          0.66
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          4.55,
+          2.05,
+          0.82
+        ],
+        "aim": [
+          1,
+          0.85,
+          0.82
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "hornView": {
+        "eye": [
+          -1.4,
+          2.6,
+          -5
+        ],
+        "aim": [
+          -1.4,
+          1.7,
+          0.5
+        ],
+        "fov": 52,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "hornShoreView": {
+        "eye": [
+          -6.9,
+          3.95,
+          -3
+        ],
+        "aim": [
+          2.32,
+          2.04,
+          -0.4
+        ],
+        "fov": 45,
+        "in": 0,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "Dock": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 168.092
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 60
+        },
+        "tassel": {
+          "position": [
+            -3.5,
+            3.28,
+            -2.5
+          ],
+          "yaw": 60
+        }
+      },
+      "Go": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            -3.14,
+            2.1,
+            -1.47
+          ],
+          "yaw": 68
+        },
+        "tassel": {
+          "position": [
+            -3.079,
+            3.39,
+            -0.741
+          ],
+          "yaw": 68
+        }
+      },
+      "Ready": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            -0.35,
+            1.45,
+            0.5
+          ],
+          "yaw": 76.665
+        }
+      },
+      "Pull": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -55.57
+        },
+        "tassel": {
+          "position": [
+            -0.35,
+            1.45,
+            0.5
+          ],
+          "yaw": 76.665
+        }
+      },
+      "Blow": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 80
+        },
+        "child": {
+          "position": [
+            1,
+            0,
+            0.82
+          ],
+          "yaw": -55.57
+        },
+        "tassel": {
+          "position": [
+            -0.35,
+            1.45,
+            0.5
+          ],
+          "yaw": 76.665
+        }
+      },
+      "Shore": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 95
+        },
+        "child": {
+          "position": [
+            2.3,
+            0,
+            -1.7
+          ],
+          "yaw": 96
+        },
+        "tassel": {
+          "position": [
+            2.95,
+            1.45,
+            -1.5
+          ],
+          "yaw": 96
+        }
+      },
+      "Proud": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 106.47
+        },
+        "child": {
+          "position": [
+            2.3,
+            0,
+            -1.7
+          ],
+          "yaw": -73.53
+        },
+        "tassel": {
+          "position": [
+            2.95,
+            1.45,
+            -1.5
+          ],
+          "yaw": -76.809
+        }
+      },
+      "In": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 90
+        },
+        "child": {
+          "position": [
+            2.3,
+            0,
+            -1.7
+          ],
+          "yaw": 96
+        },
+        "tassel": {
+          "position": [
+            2.696,
+            1.29,
+            -1.085
+          ],
+          "yaw": 96
+        }
+      }
+    }
+  },
+  "ferry.dock": {
+    "frame": "ferry",
+    "sheet": "33553e9afaa469db8f68b5caade3ebd81390f8724873ac93427053e736667c46",
+    "shots": {
+      "dockView": {
+        "eye": [
+          6.4,
+          3,
+          1.6
+        ],
+        "aim": [
+          -1.64,
+          0.58,
+          -3.83
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          2.4,
+          2.05,
+          2.35
+        ],
+        "aim": [
+          2.4,
+          0.85,
+          -1.2
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Near": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 125
+        },
+        "child": {
+          "position": [
+            2.4,
+            0,
+            -1.2
+          ],
+          "yaw": 180
+        },
+        "tassel": {
+          "position": [
+            2.75,
+            1.6,
+            -0.2
+          ],
+          "yaw": 180
+        }
+      },
+      "Touch": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 125
+        },
+        "child": {
+          "position": [
+            2.4,
+            0,
+            -1.2
+          ],
+          "yaw": 180
+        },
+        "tassel": {
+          "position": [
+            2.75,
+            1.6,
+            -0.2
+          ],
+          "yaw": 180
+        }
+      },
+      "Rock": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 125
+        },
+        "child": {
+          "position": [
+            2.4,
+            0,
+            -1.2
+          ],
+          "yaw": 180
+        },
+        "tassel": {
+          "position": [
+            2.75,
+            1.6,
+            -0.2
+          ],
+          "yaw": 180
+        }
+      },
+      "Ropes": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 125
+        },
+        "child": {
+          "position": [
+            2.4,
+            0,
+            -1.2
+          ],
+          "yaw": 180
+        },
+        "tassel": {
+          "position": [
+            2.75,
+            1.6,
+            -0.2
+          ],
+          "yaw": 180
+        }
+      },
+      "Gate": {
+        "gale": {
+          "position": [
+            -3.45,
+            2.1,
+            0
+          ],
+          "yaw": 125
+        },
+        "child": {
+          "position": [
+            2.4,
+            0,
+            -1.2
+          ],
+          "yaw": 180
+        },
+        "tassel": {
+          "position": [
+            2.75,
+            1.6,
+            -0.2
+          ],
+          "yaw": 180
+        }
+      }
+    }
+  },
+  "way-in.gap": {
+    "frame": "world",
+    "sheet": "2c4ba4097328c4bd0ef19b177d91b8c809bd8bf071b41e555cc229ed1e06ad6c",
+    "shots": {
+      "follow": {
+        "eye": [
+          33.55,
+          3.077,
+          12.3
+        ],
+        "aim": [
+          30,
+          1.877,
+          12.3
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "showing": {
+        "eye": [
+          33.2,
+          2.8,
+          14.5
+        ],
+        "aim": [
+          29.91,
+          2.31,
+          12.28
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "gapSide": {
+        "eye": [
+          21.4,
+          3.6,
+          18.2
+        ],
+        "aim": [
+          21.923,
+          1.681,
+          13.227
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "gapDown": {
+        "eye": [
+          16.6,
+          1.7,
+          14.4
+        ],
+        "aim": [
+          20.75,
+          0.53,
+          13
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "Gate": {
+        "gale": {
+          "position": [
+            29.55,
+            1.027,
+            10.65
+          ],
+          "yaw": 15
+        },
+        "child": {
+          "position": [
+            30,
+            1.027,
+            12.3
+          ],
+          "yaw": -88
+        },
+        "tassel": {
+          "position": [
+            29.647,
+            2.317,
+            11.659
+          ],
+          "yaw": -88
+        }
+      },
+      "Tell": {
+        "gale": {
+          "position": [
+            29.55,
+            1.027,
+            10.65
+          ],
+          "yaw": 15
+        },
+        "child": {
+          "position": [
+            30,
+            1.027,
+            12.3
+          ],
+          "yaw": -88
+        },
+        "tassel": {
+          "position": [
+            29.75,
+            2.4,
+            13
+          ],
+          "yaw": -175.135
+        }
+      },
+      "Warn": {
+        "gale": {
+          "position": [
+            25.8,
+            1.03,
+            12.6
+          ],
+          "yaw": -84.806
+        },
+        "child": {
+          "position": [
+            21.4,
+            0,
+            13
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            21.07,
+            1.29,
+            12.347
+          ],
+          "yaw": -90
+        }
+      },
+      "Roots": {
+        "gale": {
+          "position": [
+            25.8,
+            1.03,
+            12.6
+          ],
+          "yaw": -84.806
+        },
+        "child": {
+          "position": [
+            21.4,
+            0,
+            13
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            20.1,
+            0.1,
+            13.5
+          ],
+          "yaw": -75
+        }
+      },
+      "Go": {
+        "gale": {
+          "position": [
+            25.8,
+            1.03,
+            12.6
+          ],
+          "yaw": -84.806
+        },
+        "child": {
+          "position": [
+            21.4,
+            0,
+            13
+          ],
+          "yaw": 95.194
+        },
+        "tassel": {
+          "position": [
+            21.07,
+            1.29,
+            12.347
+          ],
+          "yaw": 95.194
+        }
+      },
+      "Ready": {
+        "gale": {
+          "position": [
+            25.8,
+            1.03,
+            12.6
+          ],
+          "yaw": -84.806
+        },
+        "child": {
+          "position": [
+            21.3,
+            0,
+            13
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            20.97,
+            1.29,
+            12.347
+          ],
+          "yaw": -90
+        }
+      },
+      "Leap": {
+        "gale": {
+          "position": [
+            25.8,
+            1.03,
+            12.6
+          ],
+          "yaw": -84.806
+        },
+        "child": {
+          "position": [
+            21,
+            0,
+            13
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            20.67,
+            1.29,
+            12.347
+          ],
+          "yaw": -90
+        }
+      },
+      "Land": {
+        "gale": {
+          "position": [
+            25.8,
+            1.03,
+            12.6
+          ],
+          "yaw": -84.806
+        },
+        "child": {
+          "position": [
+            18.9,
+            0,
+            13
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            18.57,
+            1.29,
+            12.347
+          ],
+          "yaw": -90
+        }
+      }
+    }
+  },
+  "way-in.climb": {
+    "frame": "world",
+    "sheet": "d3402c73a1165b5069975eb5029593e3caeb600208b2fb544123859b19bdb183",
+    "shots": {
+      "follow": {
+        "eye": [
+          20.75,
+          2.05,
+          13
+        ],
+        "aim": [
+          17.2,
+          0.85,
+          13
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Crates": {
+        "child": {
+          "position": [
+            17.2,
+            0,
+            13
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            16.87,
+            1.29,
+            12.347
+          ],
+          "yaw": -90
+        }
+      },
+      "Climb": {
+        "child": {
+          "position": [
+            16.15,
+            0,
+            13
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            15.82,
+            1.29,
+            12.347
+          ],
+          "yaw": -90
+        }
+      },
+      "Top": {
+        "child": {
+          "position": [
+            12.6,
+            1.8,
+            13
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            12.27,
+            3.09,
+            12.347
+          ],
+          "yaw": -90
+        }
+      },
+      "Slide": {
+        "child": {
+          "position": [
+            9.9,
+            1.596,
+            13
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            9.57,
+            2.886,
+            12.347
+          ],
+          "yaw": -90
+        }
+      }
+    }
+  },
+  "way-in.rafi": {
+    "frame": "world",
+    "sheet": "196d7b212a5412204d1e1e49d887c7d9f32795db8a239985398fca6f0fdbcb0b",
+    "shots": {
+      "follow": {
+        "eye": [
+          5.134,
+          2.05,
+          16.524
+        ],
+        "aim": [
+          5.567,
+          0.85,
+          13
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "pair": {
+        "eye": [
+          3.68,
+          1.35,
+          15.4
+        ],
+        "aim": [
+          4.74,
+          0.85,
+          12.68
+        ],
+        "fov": 45,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "group": {
+        "eye": [
+          4.3,
+          1.35,
+          15.9
+        ],
+        "aim": [
+          4.6,
+          0.95,
+          12.65
+        ],
+        "fov": 45,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "rafiTown": {
+        "eye": [
+          8.3,
+          2.1,
+          16
+        ],
+        "aim": [
+          4.36,
+          1.308,
+          12.922
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "showing": {
+        "eye": [
+          3.9,
+          1.75,
+          16.7
+        ],
+        "aim": [
+          5.11,
+          0.958,
+          11.849
+        ],
+        "fov": 45,
+        "in": 0.59,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "Run": {
+        "rafi": {
+          "position": [
+            4.4,
+            0,
+            11
+          ],
+          "yaw": 30.264
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -149.736
+        },
+        "tassel": {
+          "position": [
+            5.35,
+            1.4,
+            13.5
+          ],
+          "yaw": -128.806
+        }
+      },
+      "Upset": {
+        "rafi": {
+          "position": [
+            3.92,
+            0,
+            12.35
+          ],
+          "yaw": 68.463
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            5.35,
+            1.4,
+            13.5
+          ],
+          "yaw": -128.806
+        }
+      },
+      "Nose": {
+        "rafi": {
+          "position": [
+            3.92,
+            0,
+            12.35
+          ],
+          "yaw": 68.463
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            4.35,
+            1.1,
+            12.05
+          ],
+          "yaw": -55.098
+        }
+      },
+      "Laugh": {
+        "rafi": {
+          "position": [
+            3.92,
+            0,
+            12.35
+          ],
+          "yaw": 68.463
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            4.35,
+            1.1,
+            12.05
+          ],
+          "yaw": -55.098
+        }
+      },
+      "Dawns": {
+        "rafi": {
+          "position": [
+            3.92,
+            0,
+            12.35
+          ],
+          "yaw": 68.463
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            4.85,
+            1.45,
+            12.35
+          ],
+          "yaw": -90
+        }
+      },
+      "Please": {
+        "rafi": {
+          "position": [
+            4.3,
+            0,
+            12.5
+          ],
+          "yaw": 68.463
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            4.85,
+            1.45,
+            12.35
+          ],
+          "yaw": -90
+        }
+      },
+      "Choose": {
+        "rafi": {
+          "position": [
+            3.92,
+            0,
+            12.35
+          ],
+          "yaw": 68.463
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            5.35,
+            1.4,
+            13.5
+          ],
+          "yaw": -128.806
+        }
+      },
+      "Say": {
+        "rafi": {
+          "position": [
+            3.92,
+            0,
+            12.35
+          ],
+          "yaw": 68.463
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            5.35,
+            1.4,
+            13.5
+          ],
+          "yaw": -128.806
+        }
+      },
+      "React": {
+        "rafi": {
+          "position": [
+            3.92,
+            0,
+            12.35
+          ],
+          "yaw": 68.463
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            5.35,
+            1.4,
+            13.5
+          ],
+          "yaw": -128.806
+        }
+      },
+      "Answer": {
+        "rafi": {
+          "position": [
+            3.92,
+            0,
+            12.35
+          ],
+          "yaw": 68.463
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            1.42,
+            12.85
+          ],
+          "yaw": -107.56
+        }
+      },
+      "Lead": {
+        "rafi": {
+          "position": [
+            3.92,
+            0,
+            12.35
+          ],
+          "yaw": 50
+        },
+        "child": {
+          "position": [
+            5.567,
+            0,
+            13
+          ],
+          "yaw": -111.537
+        },
+        "tassel": {
+          "position": [
+            5.5,
+            1.42,
+            12.85
+          ],
+          "yaw": -107.56
+        }
+      },
+      "Off": {
+        "rafi": {
+          "position": [
+            6.95,
+            0.118,
+            9.3
+          ],
+          "yaw": 200
+        },
+        "child": {
+          "position": [
+            6,
+            0,
+            11.9
+          ],
+          "yaw": 172
+        },
+        "tassel": {
+          "position": [
+            6.693,
+            1.29,
+            11.664
+          ],
+          "yaw": 172
+        }
+      }
+    }
+  },
+  "way-in.gale-again": {
+    "frame": "world",
+    "sheet": "522ceda4947f697b3167a38518ca94e7938fc9bae8a9f043c98f6504aea2c8c7",
+    "shots": {
+      "follow": {
+        "eye": [
+          32.936,
+          3.077,
+          13.209
+        ],
+        "aim": [
+          29.4,
+          1.877,
+          12.9
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "pair": {
+        "eye": [
+          25.9,
+          2,
+          13.5
+        ],
+        "aim": [
+          30.706,
+          2.218,
+          12.122
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "againBalloon": {
+        "eye": [
+          25.9,
+          2,
+          13.5
+        ],
+        "aim": [
+          30.655,
+          2.262,
+          11.955
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "showing": {
+        "eye": [
+          26.9,
+          2.4,
+          13.2
+        ],
+        "aim": [
+          31.394,
+          1.428,
+          11.008
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "TurnFirst": {
+        "gale": {
+          "position": [
+            29.8,
+            1.03,
+            12.05
+          ],
+          "yaw": -27.759
+        },
+        "child": {
+          "position": [
+            29.3,
+            1.03,
+            13
+          ],
+          "yaw": 152.241
+        },
+        "tassel": {
+          "position": [
+            29.9,
+            2.3,
+            13.3
+          ],
+          "yaw": -175.426
+        }
+      },
+      "Still": {
+        "gale": {
+          "position": [
+            29.8,
+            1.03,
+            12.05
+          ],
+          "yaw": -27.759
+        },
+        "child": {
+          "position": [
+            29.3,
+            1.03,
+            13
+          ],
+          "yaw": 152.241
+        },
+        "tassel": {
+          "position": [
+            29.9,
+            2.3,
+            13.3
+          ],
+          "yaw": -175.426
+        }
+      },
+      "TurnLater": {
+        "gale": {
+          "position": [
+            29.8,
+            1.03,
+            12.05
+          ],
+          "yaw": -27.759
+        },
+        "child": {
+          "position": [
+            29.3,
+            1.03,
+            13
+          ],
+          "yaw": 152.241
+        },
+        "tassel": {
+          "position": [
+            29.9,
+            2.3,
+            13.3
+          ],
+          "yaw": -175.426
+        }
+      },
+      "Balloon": {
+        "gale": {
+          "position": [
+            29.8,
+            1.03,
+            12.05
+          ],
+          "yaw": -27.759
+        },
+        "child": {
+          "position": [
+            29.3,
+            1.03,
+            13
+          ],
+          "yaw": 152.241
+        },
+        "tassel": {
+          "position": [
+            29.9,
+            2.3,
+            13.3
+          ],
+          "yaw": -175.426
+        }
+      },
+      "TurnAfterBell": {
+        "gale": {
+          "position": [
+            29.8,
+            1.03,
+            12.05
+          ],
+          "yaw": -27.759
+        },
+        "child": {
+          "position": [
+            29.3,
+            1.03,
+            13
+          ],
+          "yaw": 152.241
+        },
+        "tassel": {
+          "position": [
+            29.9,
+            2.3,
+            13.3
+          ],
+          "yaw": -175.426
+        }
+      },
+      "Toot": {
+        "gale": {
+          "position": [
+            29.8,
+            1.03,
+            12.05
+          ],
+          "yaw": -27.759
+        },
+        "child": {
+          "position": [
+            29.3,
+            1.03,
+            13
+          ],
+          "yaw": 152.241
+        },
+        "tassel": {
+          "position": [
+            29.9,
+            2.3,
+            13.3
+          ],
+          "yaw": -175.426
+        }
+      },
+      "Away": {
+        "gale": {
+          "position": [
+            29.8,
+            1.03,
+            12.05
+          ],
+          "yaw": -105
+        },
+        "child": {
+          "position": [
+            29.4,
+            1.027,
+            12.9
+          ],
+          "yaw": -95
+        },
+        "tassel": {
+          "position": [
+            29.128,
+            2.317,
+            12.221
+          ],
+          "yaw": -95
+        }
+      }
+    }
+  },
+  "town.walk": {
+    "frame": "world",
+    "sheet": "e63950cc3664e8c16766dfbe61976a1227ba4057ff6362a25010ce4fdd8a8223",
+    "shots": {
+      "follow": {
+        "eye": [
+          7.536,
+          2.05,
+          15.308
+        ],
+        "aim": [
+          5.5,
+          0.85,
+          12.4
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "showing": {
+        "eye": [
+          4.35,
+          1.35,
+          17.2
+        ],
+        "aim": [
+          2.64,
+          1.35,
+          12.502
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "Path": {
+        "child": {
+          "position": [
+            5.5,
+            0,
+            12.4
+          ],
+          "yaw": -145
+        },
+        "tassel": {
+          "position": [
+            5.846,
+            1.29,
+            11.755
+          ],
+          "yaw": -145
+        },
+        "rafi": {
+          "position": [
+            3.55,
+            0,
+            10.8
+          ],
+          "yaw": -145
+        }
+      },
+      "Jerk": {
+        "child": {
+          "position": [
+            5.5,
+            0,
+            12.4
+          ],
+          "yaw": -145
+        },
+        "tassel": {
+          "position": [
+            5.846,
+            1.29,
+            11.755
+          ],
+          "yaw": -145
+        },
+        "rafi": {
+          "position": [
+            3.55,
+            0,
+            10.8
+          ],
+          "yaw": -145
+        }
+      },
+      "Shake": {
+        "child": {
+          "position": [
+            5.5,
+            0,
+            12.4
+          ],
+          "yaw": -145
+        },
+        "tassel": {
+          "position": [
+            5.846,
+            1.29,
+            11.755
+          ],
+          "yaw": -145
+        },
+        "rafi": {
+          "position": [
+            3.55,
+            0,
+            10.8
+          ],
+          "yaw": -145
+        }
+      },
+      "Ask": {
+        "child": {
+          "position": [
+            5.5,
+            0,
+            12.4
+          ],
+          "yaw": -118
+        },
+        "tassel": {
+          "position": [
+            4.75,
+            1.6,
+            11.7
+          ],
+          "yaw": 46.975
+        },
+        "rafi": {
+          "position": [
+            3.9,
+            0,
+            12.2
+          ],
+          "yaw": -110.642
+        }
+      },
+      "Tell": {
+        "child": {
+          "position": [
+            5.5,
+            0,
+            12.4
+          ],
+          "yaw": -97.125
+        },
+        "tassel": {
+          "position": [
+            4.6,
+            1.55,
+            12.9
+          ],
+          "yaw": -135
+        },
+        "rafi": {
+          "position": [
+            3.9,
+            0,
+            12.2
+          ],
+          "yaw": 45
+        }
+      },
+      "Street": {
+        "child": {
+          "position": [
+            2.5,
+            0,
+            3.4
+          ],
+          "yaw": -90
+        },
+        "tassel": {
+          "position": [
+            2.17,
+            1.29,
+            2.747
+          ],
+          "yaw": -90
+        },
+        "rafi": {
+          "position": [
+            1.9,
+            0,
+            4.65
+          ],
+          "yaw": -90
+        }
+      }
+    }
+  },
+  "town.orin": {
+    "frame": "world",
+    "sheet": "0b2e439101c157350e97b6c1bb2a770eea59dc26c6573f75c5a23711ae662941",
+    "shots": {
+      "follow": {
+        "eye": [
+          -76.1,
+          2.05,
+          15.017
+        ],
+        "aim": [
+          -77.6,
+          0.85,
+          11.8
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "orinClock": {
+        "eye": [
+          -76.5,
+          1,
+          16.5
+        ],
+        "aim": [
+          -78.21,
+          1.703,
+          11.802
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "Hammer": {
+        "orin": {
+          "position": [
+            -79.2,
+            0,
+            10.7
+          ],
+          "yaw": -123.024
+        },
+        "child": {
+          "position": [
+            -77.6,
+            0,
+            11.8
+          ],
+          "yaw": -124.509
+        },
+        "tassel": {
+          "position": [
+            -77.2,
+            1.5,
+            11.4
+          ],
+          "yaw": -109.29
+        }
+      },
+      "Listen": {
+        "orin": {
+          "position": [
+            -79.2,
+            0,
+            10.7
+          ],
+          "yaw": 55.491
+        },
+        "child": {
+          "position": [
+            -77.6,
+            0,
+            11.8
+          ],
+          "yaw": -124.509
+        },
+        "tassel": {
+          "position": [
+            -77.2,
+            1.5,
+            11.4
+          ],
+          "yaw": -109.29
+        }
+      },
+      "Free": {
+        "orin": {
+          "position": [
+            -79.2,
+            0,
+            10.7
+          ],
+          "yaw": -123.024
+        },
+        "child": {
+          "position": [
+            -77.6,
+            0,
+            11.8
+          ],
+          "yaw": -155
+        },
+        "tassel": {
+          "position": [
+            -77.148,
+            1.29,
+            11.225
+          ],
+          "yaw": -155
+        }
+      }
+    }
+  },
+  "town.bea": {
+    "frame": "world",
+    "sheet": "5f6fc6c78cef0e4a891396ea31ce28c115c7a5181c86e862b997ba2bc92919e8",
+    "shots": {
+      "follow": {
+        "eye": [
+          -68.395,
+          2.05,
+          4.338
+        ],
+        "aim": [
+          -65,
+          0.85,
+          3.3
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "beaStall": {
+        "eye": [
+          -63.6,
+          1.4,
+          9
+        ],
+        "aim": [
+          -64.123,
+          1.794,
+          4.027
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "Stall": {
+        "bea": {
+          "position": [
+            -62.6,
+            0,
+            3.5
+          ],
+          "yaw": -79.764
+        },
+        "child": {
+          "position": [
+            -65,
+            0,
+            3.3
+          ],
+          "yaw": 67.236
+        },
+        "tassel": {
+          "position": [
+            -65.55,
+            1.5,
+            3.55
+          ],
+          "yaw": 90.971
+        }
+      },
+      "Kick": {
+        "bea": {
+          "position": [
+            -62.6,
+            0,
+            3.5
+          ],
+          "yaw": -79.764
+        },
+        "child": {
+          "position": [
+            -65,
+            0,
+            3.3
+          ],
+          "yaw": 67.236
+        },
+        "tassel": {
+          "position": [
+            -65.55,
+            1.5,
+            3.55
+          ],
+          "yaw": 90.971
+        }
+      },
+      "Tip": {
+        "bea": {
+          "position": [
+            -62.6,
+            0,
+            3.5
+          ],
+          "yaw": -79.764
+        },
+        "child": {
+          "position": [
+            -65,
+            0,
+            3.3
+          ],
+          "yaw": 67.236
+        },
+        "tassel": {
+          "position": [
+            -65.55,
+            1.5,
+            3.55
+          ],
+          "yaw": 90.971
+        }
+      },
+      "Scold": {
+        "bea": {
+          "position": [
+            -62.6,
+            0,
+            3.5
+          ],
+          "yaw": -79.764
+        },
+        "child": {
+          "position": [
+            -65,
+            0,
+            3.3
+          ],
+          "yaw": 67.236
+        },
+        "tassel": {
+          "position": [
+            -65.55,
+            1.5,
+            3.55
+          ],
+          "yaw": 90.971
+        }
+      },
+      "Choose": {
+        "bea": {
+          "position": [
+            -62.6,
+            0,
+            3.5
+          ],
+          "yaw": -79.764
+        },
+        "child": {
+          "position": [
+            -65,
+            0,
+            3.3
+          ],
+          "yaw": 67.236
+        },
+        "tassel": {
+          "position": [
+            -65.55,
+            1.5,
+            3.55
+          ],
+          "yaw": 90.971
+        }
+      },
+      "Say": {
+        "bea": {
+          "position": [
+            -62.6,
+            0,
+            3.5
+          ],
+          "yaw": -79.764
+        },
+        "child": {
+          "position": [
+            -65,
+            0,
+            3.3
+          ],
+          "yaw": 67.236
+        },
+        "tassel": {
+          "position": [
+            -65.55,
+            1.5,
+            3.55
+          ],
+          "yaw": 90.971
+        }
+      },
+      "React": {
+        "bea": {
+          "position": [
+            -62.6,
+            0,
+            3.5
+          ],
+          "yaw": -79.764
+        },
+        "child": {
+          "position": [
+            -65,
+            0,
+            3.3
+          ],
+          "yaw": 67.236
+        },
+        "tassel": {
+          "position": [
+            -65.55,
+            1.5,
+            3.55
+          ],
+          "yaw": 90.971
+        }
+      },
+      "Answer": {
+        "bea": {
+          "position": [
+            -62.6,
+            0,
+            3.5
+          ],
+          "yaw": -79.764
+        },
+        "child": {
+          "position": [
+            -65,
+            0,
+            3.3
+          ],
+          "yaw": 67.236
+        },
+        "tassel": {
+          "position": [
+            -65.55,
+            1.5,
+            3.55
+          ],
+          "yaw": 90.971
+        }
+      },
+      "Again": {
+        "bea": {
+          "position": [
+            -62.6,
+            0,
+            3.5
+          ],
+          "yaw": -79.764
+        },
+        "child": {
+          "position": [
+            -65,
+            0,
+            3.3
+          ],
+          "yaw": 107
+        },
+        "tassel": {
+          "position": [
+            -64.494,
+            1.29,
+            3.828
+          ],
+          "yaw": 107
+        }
+      }
+    }
+  },
+  "town.mara": {
+    "frame": "world",
+    "sheet": "819dd412a65251f87d2bda435b1002257752212a7bd1e9cc120207c14e3e0eb6",
+    "shots": {
+      "follow": {
+        "eye": [
+          -85.866,
+          14.04,
+          -42.446
+        ],
+        "aim": [
+          -83.5,
+          12.84,
+          -39.8
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "maraUp": {
+        "eye": [
+          -104.5,
+          13.2,
+          -41.5
+        ],
+        "aim": [
+          -100.006,
+          14.082,
+          -43.692
+        ],
+        "fov": 57,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "maraRafi": {
+        "eye": [
+          -92.5,
+          12.9,
+          -37.5
+        ],
+        "aim": [
+          -94.21,
+          14.054,
+          -42.198
+        ],
+        "fov": 58,
+        "in": 0,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "Kick": {
+        "mara": {
+          "position": [
+            -93.55,
+            18.42,
+            -46.85
+          ],
+          "yaw": -77.005
+        },
+        "child": {
+          "position": [
+            -95.5,
+            11.86,
+            -46.4
+          ],
+          "yaw": 102.995
+        },
+        "tassel": {
+          "position": [
+            -95.032,
+            13.15,
+            -45.838
+          ],
+          "yaw": 102.995
+        },
+        "rafi": {
+          "position": [
+            -96.8,
+            11.42,
+            -47.1
+          ],
+          "yaw": 85.601
+        }
+      },
+      "Welcome": {
+        "mara": {
+          "position": [
+            -93.55,
+            18.42,
+            -46.85
+          ],
+          "yaw": -77.005
+        },
+        "child": {
+          "position": [
+            -95.5,
+            11.86,
+            -46.4
+          ],
+          "yaw": 102.995
+        },
+        "tassel": {
+          "position": [
+            -95.032,
+            13.15,
+            -45.838
+          ],
+          "yaw": 102.995
+        },
+        "rafi": {
+          "position": [
+            -96.8,
+            11.42,
+            -47.1
+          ],
+          "yaw": 85.601
+        }
+      },
+      "Tell": {
+        "mara": {
+          "position": [
+            -93.55,
+            18.42,
+            -46.85
+          ],
+          "yaw": -94.399
+        },
+        "child": {
+          "position": [
+            -95.5,
+            11.86,
+            -46.4
+          ],
+          "yaw": 102.995
+        },
+        "tassel": {
+          "position": [
+            -95.032,
+            13.15,
+            -45.838
+          ],
+          "yaw": 102.995
+        },
+        "rafi": {
+          "position": [
+            -96.8,
+            11.42,
+            -47.1
+          ],
+          "yaw": 45.601
+        }
+      },
+      "Send": {
+        "mara": {
+          "position": [
+            -93.55,
+            18.42,
+            -46.85
+          ],
+          "yaw": -77.005
+        },
+        "child": {
+          "position": [
+            -95.5,
+            11.86,
+            -46.4
+          ],
+          "yaw": 102.995
+        },
+        "tassel": {
+          "position": [
+            -95.032,
+            13.15,
+            -45.838
+          ],
+          "yaw": 102.995
+        },
+        "rafi": {
+          "position": [
+            -96.8,
+            11.42,
+            -47.1
+          ],
+          "yaw": 61.699
+        }
+      },
+      "Down": {
+        "mara": {
+          "position": [
+            -93.55,
+            18.42,
+            -46.85
+          ],
+          "yaw": 60
+        },
+        "child": {
+          "position": [
+            -83.5,
+            11.99,
+            -39.8
+          ],
+          "yaw": 41.8
+        },
+        "tassel": {
+          "position": [
+            -83.767,
+            13.28,
+            -39.119
+          ],
+          "yaw": 41.8
+        },
+        "rafi": {
+          "position": [
+            -80.7,
+            11.04,
+            -38.02
+          ],
+          "yaw": 41.8
+        }
+      }
+    }
+  },
+  "town.detour": {
+    "frame": "world",
+    "sheet": "8a898fd62a51e70c4acd1b9c84972de72bdfa10c0175b816283dcc6d5577483f",
+    "shots": {
+      "follow": {
+        "eye": [
+          -85.866,
+          14.04,
+          -42.446
+        ],
+        "aim": [
+          -83.5,
+          12.84,
+          -39.8
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep",
+        "follow": "child"
+      },
+      "detourTwo": {
+        "eye": [
+          -107,
+          20.5,
+          -51
+        ],
+        "aim": [
+          -102.432,
+          18.778,
+          -48.966
+        ],
+        "fov": 50,
+        "in": 0,
+        "ease": "smoothstep"
+      }
+    },
+    "marks": {
+      "Kick": {
+        "mara": {
+          "position": [
+            -93.55,
+            18.42,
+            -46.85
+          ],
+          "yaw": -77.005
+        },
+        "child": {
+          "position": [
+            -95.5,
+            11.86,
+            -46.4
+          ],
+          "yaw": 102.995
+        },
+        "tassel": {
+          "position": [
+            -95.032,
+            13.15,
+            -45.838
+          ],
+          "yaw": 102.995
+        }
+      },
+      "Send": {
+        "mara": {
+          "position": [
+            -93.55,
+            18.42,
+            -46.85
+          ],
+          "yaw": -77.005
+        },
+        "child": {
+          "position": [
+            -95.5,
+            11.86,
+            -46.4
+          ],
+          "yaw": 102.995
+        },
+        "tassel": {
+          "position": [
+            -95.032,
+            13.15,
+            -45.838
+          ],
+          "yaw": 102.995
+        }
+      },
+      "Down": {
+        "mara": {
+          "position": [
+            -93.55,
+            18.42,
+            -46.85
+          ],
+          "yaw": 60
+        },
+        "child": {
+          "position": [
+            -83.5,
+            11.99,
+            -39.8
+          ],
+          "yaw": 41.8
+        },
+        "tassel": {
+          "position": [
+            -83.767,
+            13.28,
+            -39.119
+          ],
+          "yaw": 41.8
+        }
+      }
+    }
+  },
+  "roost.arrive": {
+    "frame": "world",
+    "sheet": "33067cad54a0895570fa96ef0850522249b6e98caac8ba7986e7be011caa756f",
+    "shots": {
+      "arriveShelf": {
+        "eye": [
+          -0.9,
+          2.3,
+          6.2
+        ],
+        "aim": [
+          -0.2,
+          0.92,
+          1.25
+        ],
+        "fov": 40,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "arriveSleeper": {
+        "eye": [
+          -2.6,
+          1.45,
+          2.9
+        ],
+        "aim": [
+          0.6,
+          0.87,
+          0.57
+        ],
+        "fov": 50,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "arriveMillView": {
+        "eye": [
+          3.4,
+          1.4,
+          4.9
+        ],
+        "aim": [
+          -0.49,
+          1.14,
+          1.75
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          4.266,
+          2.062,
+          3.49
+        ],
+        "aim": [
+          1,
+          0.862,
+          2.1
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Snore": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": 109.674
+        },
+        "child": {
+          "position": [
+            1,
+            0.012,
+            2.1
+          ],
+          "yaw": -142.012
+        },
+        "tassel": {
+          "position": [
+            1.288,
+            1.302,
+            1.427
+          ],
+          "yaw": -142.012
+        }
+      },
+      "Growl": {
+        "rafi": {
+          "position": [
+            -0.95,
+            0.116,
+            0.35
+          ],
+          "yaw": 48.094
+        },
+        "child": {
+          "position": [
+            1,
+            0.012,
+            2.1
+          ],
+          "yaw": 24
+        },
+        "tassel": {
+          "position": [
+            1.2,
+            1.32,
+            2.55
+          ],
+          "yaw": -142
+        }
+      },
+      "SnoringMet": {
+        "rafi": {
+          "position": [
+            -0.3,
+            0.116,
+            0.2
+          ],
+          "yaw": 34.38
+        },
+        "child": {
+          "position": [
+            1,
+            0.012,
+            2.1
+          ],
+          "yaw": -145.62
+        },
+        "tassel": {
+          "position": [
+            1.35,
+            1.4,
+            2.2
+          ],
+          "yaw": -140.477
+        }
+      },
+      "Snoring": {
+        "rafi": {
+          "position": [
+            -0.3,
+            0.116,
+            0.2
+          ],
+          "yaw": 34.38
+        },
+        "child": {
+          "position": [
+            1,
+            0.012,
+            2.1
+          ],
+          "yaw": -145.62
+        },
+        "tassel": {
+          "position": [
+            1.35,
+            1.4,
+            2.2
+          ],
+          "yaw": -140.477
+        }
+      },
+      "Ten": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": 66.943
+        },
+        "child": {
+          "position": [
+            1,
+            0.012,
+            2.1
+          ],
+          "yaw": -113.057
+        },
+        "tassel": {
+          "position": [
+            1.35,
+            1.4,
+            2.2
+          ],
+          "yaw": -140.477
+        }
+      },
+      "Board": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": 66.943
+        },
+        "child": {
+          "position": [
+            1,
+            0.012,
+            2.1
+          ],
+          "yaw": -113.057
+        },
+        "tassel": {
+          "position": [
+            1.35,
+            1.4,
+            2.2
+          ],
+          "yaw": -140.477
+        }
+      },
+      "Windmill": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -118.602
+        },
+        "child": {
+          "position": [
+            1,
+            0.012,
+            2.1
+          ],
+          "yaw": -118.392
+        },
+        "tassel": {
+          "position": [
+            1.35,
+            1.4,
+            2.2
+          ],
+          "yaw": -118.346
+        }
+      },
+      "Turn": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": 66.943
+        },
+        "child": {
+          "position": [
+            1,
+            0.012,
+            2.1
+          ],
+          "yaw": -113.057
+        },
+        "tassel": {
+          "position": [
+            0.952,
+            1.302,
+            1.37
+          ],
+          "yaw": -113.057
+        }
+      }
+    }
+  },
+  "roost.alone": {
+    "frame": "world",
+    "sheet": "4f8169d1c4910b412ef0ac1bf1a066349301c8a3f821b5a56e12e5879fac4579",
+    "shots": {
+      "aloneLook": {
+        "eye": [
+          7.62,
+          1.75,
+          9.73
+        ],
+        "aim": [
+          4.82,
+          1.14,
+          5.58
+        ],
+        "fov": 42,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          8.365,
+          2.05,
+          7.826
+        ],
+        "aim": [
+          5.6,
+          0.85,
+          5.6
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Wave": {
+        "child": {
+          "position": [
+            5.6,
+            0,
+            5.6
+          ],
+          "yaw": -128.83
+        },
+        "rafi": {
+          "position": [
+            1.5,
+            0.012,
+            2.3
+          ],
+          "yaw": 51.17
+        },
+        "tassel": {
+          "position": [
+            5.752,
+            1.29,
+            4.884
+          ],
+          "yaw": -128.83
+        }
+      },
+      "Call": {
+        "child": {
+          "position": [
+            5.6,
+            0,
+            5.6
+          ],
+          "yaw": -128.83
+        },
+        "rafi": {
+          "position": [
+            1.5,
+            0.012,
+            2.3
+          ],
+          "yaw": 51.17
+        },
+        "tassel": {
+          "position": [
+            5.752,
+            1.29,
+            4.884
+          ],
+          "yaw": -128.83
+        }
+      },
+      "Come": {
+        "child": {
+          "position": [
+            4.6,
+            0,
+            4.9
+          ],
+          "yaw": -128.83
+        },
+        "rafi": {
+          "position": [
+            -1.2,
+            0.012,
+            1.5
+          ],
+          "yaw": 51.17
+        },
+        "tassel": {
+          "position": [
+            4.752,
+            1.29,
+            4.184
+          ],
+          "yaw": -128.83
+        }
+      }
+    }
+  },
+  "roost.bell": {
+    "frame": "world",
+    "sheet": "ef9ace84205655027c189492d75de2fc1207ee3916df69b09c2ef0c122634437",
+    "shots": {
+      "bellShow": {
+        "eye": [
+          -1.5,
+          2,
+          5.6
+        ],
+        "aim": [
+          -1.15,
+          0.89,
+          0.61
+        ],
+        "fov": 42,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "bellView": {
+        "eye": [
+          -1.7,
+          1.6,
+          4.5
+        ],
+        "aim": [
+          -2.14,
+          0.95,
+          -0.48
+        ],
+        "fov": 42,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          3.204,
+          2.062,
+          3.329
+        ],
+        "aim": [
+          0,
+          0.862,
+          1.8
+        ],
+        "fov": 55,
+        "in": 0.59,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Invite": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": 64.482
+        },
+        "child": {
+          "position": [
+            0,
+            0.012,
+            1.8
+          ],
+          "yaw": -115.518
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 74.832
+        }
+      },
+      "Ask": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": 44.482
+        },
+        "child": {
+          "position": [
+            0,
+            0.012,
+            1.8
+          ],
+          "yaw": -115.518
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 74.832
+        }
+      },
+      "Rope": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": 97.98
+        },
+        "child": {
+          "position": [
+            -1.7,
+            0.012,
+            2.6
+          ],
+          "yaw": -146
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 74.832
+        }
+      },
+      "Hold": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Ready1": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Pull1": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Number1": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Ready2": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Pull2": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Number2": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Ready3": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Pull3": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Number3": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Decide": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 100
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Write": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": 97.98
+        },
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": 87.745
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Counted": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -58.671
+        },
+        "child": {
+          "position": [
+            -3.35,
+            0.012,
+            1.2
+          ],
+          "yaw": 121.329
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      },
+      "Rest": {
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -58.671
+        },
+        "child": {
+          "position": [
+            -3.35,
+            0.012,
+            1.2
+          ],
+          "yaw": 150
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 106.79
+        }
+      }
+    }
+  },
+  "roost.ask": {
+    "frame": "world",
+    "sheet": "565a56907a02ba864f5b9d505200e56429f5a19a47156506b19cf76314c8224d",
+    "shots": {
+      "askAtPerches": {
+        "eye": [
+          -1.6,
+          1.7,
+          5.4
+        ],
+        "aim": [
+          -1.34,
+          1,
+          0.41
+        ],
+        "fov": 42,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "pair": {
+        "eye": [
+          -0.9,
+          1.3,
+          3.9
+        ],
+        "aim": [
+          -2.73,
+          0.755,
+          0.85
+        ],
+        "fov": 42,
+        "in": 0.59,
+        "ease": "smoothstep"
+      },
+      "askTurn": {
+        "eye": [
+          -3.92,
+          1.35,
+          3.97
+        ],
+        "aim": [
+          -2.68,
+          0.79,
+          0.17
+        ],
+        "fov": 42,
+        "in": 0,
+        "ease": "smoothstep"
+      },
+      "follow": {
+        "eye": [
+          -1.064,
+          2.062,
+          2.909
+        ],
+        "aim": [
+          -4.6,
+          0.862,
+          2.6
+        ],
+        "fov": 55,
+        "in": 0,
+        "ease": "smoothstep",
+        "follow": "child"
+      }
+    },
+    "marks": {
+      "Everybody": {
+        "child": {
+          "position": [
+            -3.35,
+            0.012,
+            1.2
+          ],
+          "yaw": 121.329
+        },
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -58.671
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 93.865
+        }
+      },
+      "Choose": {
+        "child": {
+          "position": [
+            -3.35,
+            0.012,
+            1.2
+          ],
+          "yaw": 121.329
+        },
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -58.671
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 93.865
+        }
+      },
+      "Say": {
+        "child": {
+          "position": [
+            -3.35,
+            0.012,
+            1.2
+          ],
+          "yaw": 121.329
+        },
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -58.671
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 93.865
+        }
+      },
+      "React": {
+        "child": {
+          "position": [
+            -3.35,
+            0.012,
+            1.2
+          ],
+          "yaw": 121.329
+        },
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -58.671
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 93.865
+        }
+      },
+      "Answer": {
+        "child": {
+          "position": [
+            -3.35,
+            0.012,
+            1.2
+          ],
+          "yaw": 121.329
+        },
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -58.671
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": 93.865
+        }
+      },
+      "Call": {
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": -75
+        },
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -75
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": -95
+        }
+      },
+      "Listen": {
+        "child": {
+          "position": [
+            -3.446,
+            0.012,
+            0.6
+          ],
+          "yaw": -75
+        },
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "tassel": {
+          "position": [
+            -3.91,
+            1.51,
+            0.74
+          ],
+          "yaw": -95
+        }
+      },
+      "Go": {
+        "child": {
+          "position": [
+            -4.6,
+            0.012,
+            2.6
+          ],
+          "yaw": -95
+        },
+        "rafi": {
+          "position": [
+            -2.43,
+            0.098,
+            0.64
+          ],
+          "yaw": -92.255
+        },
+        "tassel": {
+          "position": [
+            -4.872,
+            1.302,
+            1.921
+          ],
+          "yaw": -95
+        }
+      }
+    }
+  }
+}

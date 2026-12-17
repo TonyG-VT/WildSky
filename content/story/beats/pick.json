@@ -1,0 +1,1429 @@
+{
+  "part": "pick",
+  "visits": [
+    {
+      "format": "wildsky/beats@1",
+      "part": "pick",
+      "visit": "title",
+      "variant": "restart",
+      "revision": 2,
+      "source": "PLAN-APPROVED.md#B5 item 1",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": "Load",
+      "place": "Title over the flying ferry",
+      "time": "Dawn",
+      "cast": {
+        "gale": [
+          -3.45,
+          2.1,
+          0
+        ],
+        "child": [
+          -3.14,
+          2.1,
+          -1.47
+        ],
+        "yaw": 90
+      },
+      "actors": {
+        "gale": {
+          "position": "gale",
+          "facing": "Forward over the bow, both hands on the wheel.",
+          "knows": [
+            "The way to Haven"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": false,
+          "working": true
+        },
+        "child": {
+          "position": "child",
+          "facing": "Forward over the bow.",
+          "knows": [
+            "He is the new Skywright"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": false,
+          "working": false
+        }
+      },
+      "absent": [
+        "tassel",
+        "rafi",
+        "mara"
+      ],
+      "view": {
+        "eye": [
+          -6.35,
+          4.16,
+          1.04
+        ],
+        "aim": [
+          -2.5,
+          3.13,
+          0.24
+        ],
+        "fov": 51,
+        "caption": "fixed bottom",
+        "destination": "From behind Gale at the wheel, the ferry flying forward. The same picture the game opens on.",
+        "controls": "Only the buttons work here. They stay clear of the name, Gale and the boy."
+      },
+      "purpose": {
+        "goal": "Start, or carry on from where the player stopped.",
+        "knows": [
+          "Nothing yet. This is the first thing a child sees."
+        ],
+        "done": [],
+        "left": [
+          "Board the ferry"
+        ],
+        "hidden": [
+          "The other looks are held back, so nobody asks who the player will be (bd652db8:src/parts/pick/index.ts)."
+        ]
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {
+        "screen.title.name": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "WildSky",
+          "file": "no recording: read on screen only (screen.title.name)",
+          "duration": 0.76,
+          "start": 0,
+          "last": 0.52,
+          "end": 0.76,
+          "words": [
+            [
+              "WildSky",
+              0,
+              0.5
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.title.name",
+          "preview": "Read on screen. It has no recording, so its times are stand-ins.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "None. It is the game’s name on the picture.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "screen.title.name",
+          "heard": "The plain voice, close and clear, with everything else lowered.",
+          "wait": "pageOpened"
+        },
+        "screen.loading": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Getting the ferry ready",
+          "file": "no recording: read on screen only (screen.loading)",
+          "duration": 2.32,
+          "start": 0,
+          "last": 2.08,
+          "end": 2.32,
+          "words": [
+            [
+              "Getting",
+              0,
+              0.5
+            ],
+            [
+              "the",
+              0.52,
+              1.02
+            ],
+            [
+              "ferry",
+              1.04,
+              1.54
+            ],
+            [
+              "ready",
+              1.56,
+              2.06
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.loading",
+          "preview": "Read on screen. It has no recording, so its times are stand-ins.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "None. It clears once the ferry is drawn.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "screen.loading",
+          "heard": "The plain voice, close and clear, with everything else lowered.",
+          "wait": "pageOpened"
+        },
+        "ui.start.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Start",
+          "file": "clips/voice/0.03.ogg",
+          "duration": 0.88,
+          "start": 0,
+          "last": 0.64,
+          "end": 0.88,
+          "words": [
+            [
+              "Start.",
+              0,
+              0.88
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.title.start",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.start.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "titleReady"
+        },
+        "ui.continue.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Keep playing",
+          "file": "clips/voice/0.05.ogg",
+          "duration": 1.12,
+          "start": 0,
+          "last": 0.88,
+          "end": 1.12,
+          "words": [
+            [
+              "Keep",
+              0,
+              0.32
+            ],
+            [
+              "playing.",
+              0.6,
+              1.12
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.title.continue",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.continue.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "titleReady"
+        },
+        "ui.new-game.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "New game",
+          "file": "clips/voice/0.04.ogg",
+          "duration": 1.2,
+          "start": 0,
+          "last": 0.8,
+          "end": 1.2,
+          "words": [
+            [
+              "New",
+              0,
+              0.32
+            ],
+            [
+              "game.",
+              0.4,
+              1.04
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.title.new",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.new-game.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "titleReady"
+        },
+        "ui.settings.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Settings",
+          "file": "clips/voice/0.06.ogg",
+          "duration": 1.04,
+          "start": 0,
+          "last": 0.72,
+          "end": 1.04,
+          "words": [
+            [
+              "Settings.",
+              0,
+              1.04
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.title.settings",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.settings.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "titleReady"
+        },
+        "ui.sound-on.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Turn the sound on",
+          "file": "clips/voice/ui.sound-on.01.ogg",
+          "duration": 1.6,
+          "start": 0,
+          "last": 1.36,
+          "end": 1.6,
+          "words": [
+            [
+              "Turn",
+              0,
+              0.32
+            ],
+            [
+              "the",
+              0.36,
+              0.4
+            ],
+            [
+              "sound",
+              0.48,
+              0.88
+            ],
+            [
+              "on.",
+              0.96,
+              1.6
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.sound-on",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.sound-on.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "titleReady"
+        },
+        "ui.new-confirm-n": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Start again from the beginning? Your saved game will be gone.",
+          "file": "not recorded yet: ui.new-confirm-n",
+          "duration": 5.96,
+          "start": 0,
+          "last": 5.72,
+          "end": 5.96,
+          "words": [
+            [
+              "Start",
+              0,
+              0.53
+            ],
+            [
+              "again",
+              0.55,
+              1.09
+            ],
+            [
+              "from",
+              1.11,
+              1.55
+            ],
+            [
+              "the",
+              1.57,
+              1.92
+            ],
+            [
+              "beginning?",
+              1.94,
+              2.93
+            ],
+            [
+              "Your",
+              2.95,
+              3.39
+            ],
+            [
+              "saved",
+              3.41,
+              3.95
+            ],
+            [
+              "game",
+              3.97,
+              4.41
+            ],
+            [
+              "will",
+              4.43,
+              4.87
+            ],
+            [
+              "be",
+              4.89,
+              5.15
+            ],
+            [
+              "gone.",
+              5.17,
+              5.7
+            ]
+          ],
+          "source": "new, for the owner to judge",
+          "proposal": {
+            "source": "new, for the owner to judge",
+            "basis": "The game at bd652db8 has the two buttons, Start over and Cancel, but no words for the question."
+          },
+          "preview": "Stand-in times from this speaker’s measured pace. No recording exists.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The card waits. Cancel is the marked button.",
+          "interruption": "cancel",
+          "replay": "It is said once each time the card opens.",
+          "sourceKind": "new, for the owner to judge",
+          "caption": "ui.new-confirm-n",
+          "heard": "The plain voice, close and clear, with everything else lowered.",
+          "wait": "titleReady"
+        },
+        "ui.start-over.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Start over.",
+          "file": "clips/voice/ui.start-over.01.ogg",
+          "duration": 1.48,
+          "start": 0,
+          "last": 1.04,
+          "end": 1.48,
+          "words": [
+            [
+              "Start",
+              0,
+              0.48
+            ],
+            [
+              "over.",
+              0.56,
+              1.28
+            ]
+          ],
+          "source": "bd652db8:content/lines/pick.lines.json#ui.start-over.01",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.start-over.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "titleReady"
+        },
+        "ui.cancel.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Cancel.",
+          "file": "clips/voice/ui.cancel.01.ogg",
+          "duration": 0.96,
+          "start": 0,
+          "last": 0.56,
+          "end": 0.96,
+          "words": [
+            [
+              "Cancel.",
+              0,
+              0.96
+            ]
+          ],
+          "source": "bd652db8:content/lines/pick.lines.json#ui.cancel.01",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.cancel.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "titleReady"
+        },
+        "ui.sound.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "All sound",
+          "file": "clips/voice/ui.sound.01.ogg",
+          "duration": 1.28,
+          "start": 0,
+          "last": 1.04,
+          "end": 1.28,
+          "words": [
+            [
+              "All",
+              0,
+              0.4
+            ],
+            [
+              "sound.",
+              0.56,
+              1.28
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.menu.sound",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.sound.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        },
+        "ui.music.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Music",
+          "file": "clips/voice/ui.music.01.ogg",
+          "duration": 1.04,
+          "start": 0,
+          "last": 0.64,
+          "end": 1.04,
+          "words": [
+            [
+              "Music.",
+              0,
+              1.04
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.menu.music",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.music.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        },
+        "ui.voices.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Voices",
+          "file": "clips/voice/ui.voices.01.ogg",
+          "duration": 1.04,
+          "start": 0,
+          "last": 0.8,
+          "end": 1.04,
+          "words": [
+            [
+              "Voices.",
+              0,
+              1.04
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.menu.voices",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.voices.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        },
+        "ui.sounds.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Sounds",
+          "file": "clips/voice/ui.sounds.01.ogg",
+          "duration": 1.04,
+          "start": 0,
+          "last": 0.8,
+          "end": 1.04,
+          "words": [
+            [
+              "Sounds.",
+              0,
+              1.04
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.menu.sounds",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.sounds.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        },
+        "ui.read-aloud.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Read aloud",
+          "file": "clips/voice/ui.read-aloud.01.ogg",
+          "duration": 1.28,
+          "start": 0,
+          "last": 1.04,
+          "end": 1.28,
+          "words": [
+            [
+              "Read",
+              0,
+              0.32
+            ],
+            [
+              "aloud.",
+              0.48,
+              1.28
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.menu.read-aloud",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.read-aloud.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        },
+        "ui.captions.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Words on screen",
+          "file": "clips/voice/ui.captions.01.ogg",
+          "duration": 1.52,
+          "start": 0,
+          "last": 1.28,
+          "end": 1.52,
+          "words": [
+            [
+              "Words",
+              0,
+              0.48
+            ],
+            [
+              "on",
+              0.56,
+              0.72
+            ],
+            [
+              "screen.",
+              0.8,
+              1.52
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.menu.captions",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.captions.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        },
+        "ui.captions-big.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Bigger words",
+          "file": "clips/voice/ui.captions-big.01.ogg",
+          "duration": 1.28,
+          "start": 0,
+          "last": 1.04,
+          "end": 1.28,
+          "words": [
+            [
+              "Bigger",
+              0,
+              0.4
+            ],
+            [
+              "words.",
+              0.48,
+              1.28
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.menu.captions-big",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.captions-big.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        },
+        "ui.full-screen.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Full screen",
+          "file": "clips/voice/ui.full-screen.01.ogg",
+          "duration": 1.12,
+          "start": 0,
+          "last": 0.88,
+          "end": 1.12,
+          "words": [
+            [
+              "Full",
+              0,
+              0.32
+            ],
+            [
+              "screen.",
+              0.4,
+              1.12
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.menu.full-screen",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.full-screen.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        },
+        "ui.grown-ups.01": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "For grown-ups",
+          "file": "clips/voice/ui.grown-ups.01.ogg",
+          "duration": 1.2,
+          "start": 0,
+          "last": 1.04,
+          "end": 1.2,
+          "words": [
+            [
+              "For",
+              0,
+              0.24
+            ],
+            [
+              "grown-ups.",
+              0.32,
+              1.2
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.menu.grown-ups",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.grown-ups.01",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        },
+        "ui.end.title": {
+          "speaker": "voice",
+          "listener": "player",
+          "text": "Back to the start",
+          "file": "clips/voice/ui.end.title.ogg",
+          "duration": 1.52,
+          "start": 0,
+          "last": 1.12,
+          "end": 1.52,
+          "words": [
+            [
+              "Back",
+              0,
+              0.32
+            ],
+            [
+              "to",
+              0.4,
+              0.48
+            ],
+            [
+              "the",
+              0.52,
+              0.56
+            ],
+            [
+              "start.",
+              0.64,
+              1.52
+            ]
+          ],
+          "source": "bd652db8:content/lines/screen.json#screen.end.title",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The button dips as it is pressed.",
+          "interruption": "cancel",
+          "replay": "Every press may say it again.",
+          "sourceKind": "game",
+          "caption": "ui.end.title",
+          "heard": "Spoken by the plain voice when Read aloud is on. Otherwise it is read on the button.",
+          "wait": "settingsOpen"
+        }
+      },
+      "pairs": {},
+      "sounds": {
+        "air": {
+          "source": "bd652db8:content/sound/pools.json#sky-dawn-loop",
+          "origin": "page",
+          "cue": "sky-dawn-loop",
+          "heard": "Soft dawn air, from the first press that lets the browser play sound.",
+          "priority": "bed"
+        },
+        "tap": {
+          "source": "bd652db8:content/sound/pools.json#screen-tap",
+          "origin": "page",
+          "cue": "screen-tap",
+          "heard": "A short tap with the press.",
+          "priority": "feedback"
+        }
+      },
+      "beats": [
+        {
+          "id": "Load",
+          "wait": "pageOpened",
+          "camera": "title",
+          "animation": "idle",
+          "sound": "quiet",
+          "caption": "clear",
+          "input": "notYet",
+          "next": "Ready",
+          "source": "PLAN-APPROVED.md#B5 item 1",
+          "incoming": [],
+          "trigger": "player.acted",
+          "resume": "Load",
+          "view": {
+            "first": "The name WildSky on a dawn sky, with \"Getting the ferry ready\" under it.",
+            "before": [
+              "screen.title.name",
+              "screen.loading"
+            ],
+            "during": [
+              "screen.title.name",
+              "screen.loading"
+            ],
+            "viewBack": "titleStays",
+            "controlsBack": "buttons"
+          },
+          "reentry": {
+            "trigger": "player.acted",
+            "wait": "snapshotLoaded",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Ready",
+          "wait": "titleReady",
+          "camera": "title",
+          "animation": "idle",
+          "sound": "air",
+          "caption": "clear",
+          "input": "buttons",
+          "next": "Go",
+          "source": "PLAN-APPROVED.md#B5 item 1",
+          "incoming": [
+            "Load"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Load",
+          "view": {
+            "first": "The ferry flies behind the name and the buttons light up.",
+            "before": [
+              "screen.title.name",
+              "gale",
+              "child"
+            ],
+            "during": [
+              "screen.title.name",
+              "gale",
+              "child"
+            ],
+            "viewBack": "titleStays",
+            "controlsBack": "buttons"
+          }
+        },
+        {
+          "id": "Go",
+          "wait": "titleChosen",
+          "camera": "title",
+          "animation": "idle",
+          "sound": "air",
+          "caption": "clear",
+          "input": "notYet",
+          "next": null,
+          "source": "PLAN-APPROVED.md#B5 item 1",
+          "incoming": [
+            "Ready"
+          ],
+          "trigger": "player.acted",
+          "resume": "Load",
+          "view": {
+            "first": "The pressed button dips, then the name and buttons clear off the moving picture.",
+            "before": [
+              "gale",
+              "child"
+            ],
+            "during": [
+              "gale",
+              "child"
+            ],
+            "viewBack": "titleStays",
+            "controlsBack": "buttons"
+          },
+          "until": "firstPicture"
+        }
+      ],
+      "actions": {
+        "start": {
+          "at": [
+            "Ready"
+          ],
+          "event": "use",
+          "when": "There is no saved game.",
+          "source": "bd652db8:src/parts/README.md:12",
+          "devices": {
+            "keyboard": "Tab to it, then Enter.",
+            "pointer": "Click it once.",
+            "touch": "Tap it once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "ui.start.01",
+          "hitArea": "The whole button, with its picture.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The button dips and taps on the next picture.",
+            "body": "The boy stays where he is on the deck behind the title.",
+            "contact": "A screen button. Nothing in the world is touched.",
+            "sound": "tap",
+            "visible": "The title clears and the ferry picture starts to move.",
+            "reaction": "Gale keeps steering.",
+            "before": "No player yet.",
+            "after": "Save the boy, then open ferry/aboard. No card comes between.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "to": "Go"
+          }
+        },
+        "keepPlaying": {
+          "at": [
+            "Ready"
+          ],
+          "event": "use",
+          "when": "There is a saved game.",
+          "source": "bd652db8:src/parts/README.md:12",
+          "devices": {
+            "keyboard": "Tab to it, then Enter.",
+            "pointer": "Click it once.",
+            "touch": "Tap it once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "ui.continue.01",
+          "hitArea": "The whole button, with its picture.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The button dips and taps on the next picture.",
+            "body": "The boy stays where he is on the deck behind the title.",
+            "contact": "A screen button. Nothing in the world is touched.",
+            "sound": "tap",
+            "visible": "The title clears to the place where the player stopped.",
+            "reaction": "Gale keeps steering.",
+            "before": "One saved game.",
+            "after": "Open the saved scene at its saved beat, as that scene’s own reload does. Nothing already heard plays again. Go and ferry/aboard are not for this button.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "resume"
+          }
+        },
+        "newGame": {
+          "at": [
+            "Ready"
+          ],
+          "event": "use",
+          "when": "There is a saved game.",
+          "source": "bd652db8:src/parts/README.md:12",
+          "devices": {
+            "keyboard": "Tab to it, then Enter.",
+            "pointer": "Click it once.",
+            "touch": "Tap it once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "ui.new-game.01",
+          "hitArea": "The whole button, with its picture.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The button dips and taps on the next picture.",
+            "body": "The boy stays where he is on the deck behind the title.",
+            "contact": "A screen button. Nothing in the world is touched.",
+            "sound": "ui.new-confirm-n",
+            "visible": "A small card asks the question, with Start over and Cancel. Cancel is the marked one.",
+            "reaction": "Gale keeps steering.",
+            "before": "One saved game.",
+            "after": "The saved game is still there.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "startOver": {
+          "at": [
+            "Ready"
+          ],
+          "event": "use",
+          "when": "The New game card is open.",
+          "source": "bd652db8:src/parts/README.md:12",
+          "devices": {
+            "keyboard": "Tab to it, then Enter.",
+            "pointer": "Click it once.",
+            "touch": "Tap it once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "ui.start-over.01",
+          "hitArea": "The whole button, with its picture.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The button dips and taps on the next picture.",
+            "body": "The boy stays where he is on the deck behind the title.",
+            "contact": "A screen button. Nothing in the world is touched.",
+            "sound": "tap",
+            "visible": "The card and the title clear and the ferry picture starts to move.",
+            "reaction": "Gale keeps steering.",
+            "before": "One saved game and an open question.",
+            "after": "Clear the saved game once, save the boy and open ferry/aboard.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "to": "Go"
+          }
+        },
+        "cancel": {
+          "at": [
+            "Ready"
+          ],
+          "event": "use",
+          "when": "The New game card is open.",
+          "source": "bd652db8:src/parts/README.md:12",
+          "devices": {
+            "keyboard": "Tab to it, then Enter.",
+            "pointer": "Click it once.",
+            "touch": "Tap it once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "ui.cancel.01",
+          "hitArea": "The whole button, with its picture.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The button dips and taps on the next picture.",
+            "body": "The boy stays where he is on the deck behind the title.",
+            "contact": "A screen button. Nothing in the world is touched.",
+            "sound": "tap",
+            "visible": "The card closes and the title buttons come back.",
+            "reaction": "Gale keeps steering.",
+            "before": "One saved game and an open question.",
+            "after": "The saved game is untouched.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "settings": {
+          "at": [
+            "Ready"
+          ],
+          "event": "use",
+          "source": "bd652db8:src/parts/README.md:12",
+          "devices": {
+            "keyboard": "Tab to it, then Enter.",
+            "pointer": "Click it once.",
+            "touch": "Tap it once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "ui.settings.01",
+          "hitArea": "The whole button, with its picture.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The button dips and taps on the next picture.",
+            "body": "The boy stays where he is on the deck behind the title.",
+            "contact": "A screen button. Nothing in the world is touched.",
+            "sound": "tap",
+            "visible": "Settings opens over the title: All sound, Music, Voices, Sounds, Read aloud, Words on screen, Bigger words, Full screen and For grown-ups. Back to the start closes it, for a new player and for one with a saved game.",
+            "reaction": "Gale keeps steering.",
+            "before": "The title is up.",
+            "after": "Each change is heard or seen at once and kept on this computer.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "soundOn": {
+          "at": [
+            "Ready"
+          ],
+          "event": "use",
+          "when": "The browser has kept the sound off.",
+          "source": "bd652db8:src/parts/README.md:12",
+          "devices": {
+            "keyboard": "Tab to it, then Enter.",
+            "pointer": "Click it once.",
+            "touch": "Tap it once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "ui.sound-on.01",
+          "hitArea": "The whole button, with its picture.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The button dips and taps on the next picture.",
+            "body": "The boy stays where he is on the deck behind the title.",
+            "contact": "A screen button. Nothing in the world is touched.",
+            "sound": "tap",
+            "visible": "The sound button goes away.",
+            "reaction": "Gale keeps steering.",
+            "before": "No sound yet.",
+            "after": "Sound is on. Any other button’s press turns it on too.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "hearFirst": {
+          "at": [
+            "Ready"
+          ],
+          "event": "listen",
+          "when": "Read aloud is on and this button is not marked yet.",
+          "source": "bd652db8:src/ui/start.ts:132",
+          "devices": {
+            "keyboard": "Tab to it, then Enter.",
+            "pointer": "Click it once.",
+            "touch": "Tap it once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "titleButtons",
+          "hitArea": "The whole button, with its picture.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The button dips and taps on the next picture.",
+            "body": "The boy stays where he is on the deck behind the title.",
+            "contact": "A screen button. Nothing in the world is touched.",
+            "sound": "tap",
+            "visible": "The button stays marked while the plain voice says its word.",
+            "reaction": "Gale keeps steering.",
+            "before": "No button marked.",
+            "after": "A second press on the same button does it. Pressing another one says that one instead.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "wait": {
+          "at": [
+            "Load",
+            "Ready"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 1",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "titleButtons",
+          "hitArea": "No press.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "The boy stands at the rail of the moving ferry and breathes.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "The ferry keeps flying and the buttons stay.",
+            "reaction": "Gale keeps steering.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "emptySky": {
+          "at": [
+            "Load",
+            "Ready"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 1",
+          "devices": {
+            "keyboard": "Any other key.",
+            "pointer": "Click the picture.",
+            "touch": "Tap the picture.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "page",
+          "hitArea": "A press beside the buttons, or before they light up.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "No button is picked.",
+            "body": "The boy stays where he is.",
+            "contact": "Nothing is touched.",
+            "sound": null,
+            "visible": "The buttons stay where they are, or the loading words stay until the ferry is drawn.",
+            "reaction": "Gale keeps steering.",
+            "before": "Nothing picked.",
+            "after": "Nothing picked and nothing lost.",
+            "control": {
+              "event": "buttons",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "Load",
+            "Ready",
+            "Go"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "The boy stands behind the title.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The title again, with Keep playing if anything was saved.",
+            "reaction": "Gale keeps steering.",
+            "before": "The title, or a saved game.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "Load": "Load",
+              "Ready": "Load",
+              "Go": "Load"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": "ferry.aboard",
+        "save": [
+          "The boy as the player (look-1)",
+          "Settings"
+        ],
+        "reset": [
+          "An open New game question"
+        ],
+        "help": "No voice hurries the player. The ferry keeps flying behind the name and the main button glows softly. The title waits as long as the player likes.",
+        "recovery": [
+          "emptySky",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 10,
+          "at": [
+            "Ready"
+          ],
+          "expect": "Keep playing opens the saved scene at its saved beat. Go and this scene’s exit to ferry/aboard are only for Start and Start over.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "saved games that open on the ferry’s first beat by mistake"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "pick.title.keep-playing"
+        },
+        {
+          "check": 7,
+          "at": [
+            "Ready"
+          ],
+          "expect": "New game never clears a saved game before Start over is pressed.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost saved games"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 7",
+          "failure": "pick.title.new-game"
+        },
+        {
+          "check": 1,
+          "at": [
+            "Ready"
+          ],
+          "expect": "Each button’s word, picture, voice and result agree.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "mismatches"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 1",
+          "failure": "pick.title.labels"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Load"
+          ],
+          "expect": "The name and the loading words are on the page’s first picture, so a press on the link is answered at once.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "picture"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "pick.title.loading"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Load",
+            "Ready"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "pick.title.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Load",
+            "Ready",
+            "Go"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "pick.title.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/view/eye",
+          "source": "new, for the owner to judge",
+          "basis": "The title rests on the first picture of the approved opening from behind Gale, so Start leads aboard without a cut. The owner approved that opening in motion (FS322, FS323). Resting the title on it is new."
+        },
+        {
+          "field": "/actions/newGame",
+          "source": "new, for the owner to judge",
+          "basis": "† Asking before a saved game is cleared comes from the 13 December play order. The question’s words are new, and it is always spoken, even with Read aloud off, because a child may not read it. Source: the Game Director's working choice, 16 Dec (row 7)."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "A reload always opens the title first, as the game does now. Which beat it opens is still for the owner to judge."
+        }
+      ]
+    }
+  ]
+}

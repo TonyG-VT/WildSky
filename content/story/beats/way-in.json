@@ -1,0 +1,6168 @@
+{
+  "part": "way-in",
+  "visits": [
+    {
+      "format": "wildsky/beats@1",
+      "part": "way-in",
+      "visit": "gap",
+      "variant": "restart",
+      "revision": 2,
+      "source": "PLAN-APPROVED.md#B5 item 4",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": "Gate",
+      "place": "The dock, from the ferry to the gap",
+      "time": "Early morning",
+      "cast": {
+        "gale": [
+          29.55,
+          1.027,
+          10.65
+        ],
+        "child": [
+          30,
+          1.027,
+          12.3
+        ],
+        "tassel": [
+          29.647,
+          2.317,
+          11.659
+        ],
+        "gap": [
+          20.02,
+          -0.05,
+          13
+        ],
+        "gapNear": [
+          21.2,
+          0,
+          13
+        ],
+        "gapFar": [
+          18.8,
+          0,
+          13
+        ],
+        "gapPlanks": [
+          19.98,
+          -0.64,
+          12.98
+        ],
+        "windmill": [
+          -86,
+          12,
+          -48
+        ],
+        "yaw": -88
+      },
+      "actors": {
+        "gale": {
+          "position": "gale",
+          "facing": "The boy, then the windmill, then down the dock after him.",
+          "knows": [
+            "Mara is up at her windmill",
+            "The gust took two planks off the dock"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": true
+        },
+        "child": {
+          "position": "child",
+          "facing": "Captain Gale, then the gap, then the far side.",
+          "knows": [
+            "Mara was going to be waiting for him"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "tassel": {
+          "position": "tassel",
+          "facing": "The boy, then down into the gap.",
+          "knows": [
+            "Its thread can catch him"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        }
+      },
+      "absent": [
+        "rafi",
+        "mara"
+      ],
+      "view": {
+        "caption": "fixed bottom",
+        "destination": "Gale and the boy at the gate with the windmill far off, then the gap from the side, then behind the boy.",
+        "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
+        "eye": [
+          33.2,
+          2.8,
+          14.5
+        ],
+        "aim": [
+          29.91,
+          2.31,
+          12.28
+        ],
+        "fov": 55
+      },
+      "paces": {
+        "slow": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        },
+        "middle": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        }
+      },
+      "purpose": {
+        "goal": "Get off the ferry and over the gap in the dock.",
+        "knows": [
+          "Mara is waiting for him",
+          "There was a big gust"
+        ],
+        "done": [
+          "The ferry is tied up at Haven"
+        ],
+        "left": [
+          "Jump the gap",
+          "Find Mara at her windmill"
+        ],
+        "hidden": [
+          "Rafi’s Gearlings blew away. He hears that at the foot of the bank."
+        ]
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {
+        "2.01": {
+          "speaker": "gale",
+          "listener": "child",
+          "text": "No Mara? She'll be up at her windmill, top of the hill. Off you go.",
+          "file": "clips/gale/2.01.ogg",
+          "duration": 5.44,
+          "start": 0,
+          "last": 5.2,
+          "end": 5.44,
+          "words": [
+            [
+              "No",
+              0,
+              0.24
+            ],
+            [
+              "Mara?",
+              0.32,
+              0.96
+            ],
+            [
+              "She'll",
+              1.44,
+              1.68
+            ],
+            [
+              "be",
+              1.72,
+              1.76
+            ],
+            [
+              "up",
+              1.84,
+              2
+            ],
+            [
+              "at",
+              2.04,
+              2.08
+            ],
+            [
+              "her",
+              2.16,
+              2.24
+            ],
+            [
+              "windmill,",
+              2.32,
+              3.12
+            ],
+            [
+              "top",
+              3.2,
+              3.44
+            ],
+            [
+              "of",
+              3.48,
+              3.52
+            ],
+            [
+              "the",
+              3.6,
+              3.64
+            ],
+            [
+              "hill.",
+              3.68,
+              4.28
+            ],
+            [
+              "Off",
+              4.48,
+              4.72
+            ],
+            [
+              "you",
+              4.76,
+              4.8
+            ],
+            [
+              "go.",
+              4.88,
+              5.44
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.01",
+          "preview": "Existing take, pending the owner.",
+          "subject": "windmill",
+          "priority": "voice",
+          "reaction": "The boy looks along the empty dock, then up where she points.",
+          "interruption": "carry",
+          "replay": "The take finishes while the player moves. It never plays twice.",
+          "sourceKind": "game",
+          "caption": "2.01",
+          "heard": "One foreground voice from gale over the lowered dock mix.",
+          "wait": "gapAtGate"
+        },
+        "2.02": {
+          "speaker": "gale",
+          "listener": "child",
+          "text": "Watch the gap! That gust took two planks right off.",
+          "file": "clips/gale/2.02.ogg",
+          "duration": 4.63,
+          "start": 0.15,
+          "last": 4.47,
+          "end": 4.63,
+          "words": [
+            [
+              "Watch",
+              0.15,
+              0.55
+            ],
+            [
+              "the",
+              0.63,
+              0.71
+            ],
+            [
+              "gap!",
+              0.79,
+              1.47
+            ],
+            [
+              "That",
+              1.67,
+              1.91
+            ],
+            [
+              "gust",
+              2.07,
+              2.47
+            ],
+            [
+              "took",
+              2.55,
+              2.79
+            ],
+            [
+              "two",
+              2.87,
+              3.03
+            ],
+            [
+              "planks",
+              3.11,
+              3.59
+            ],
+            [
+              "right",
+              3.67,
+              3.91
+            ],
+            [
+              "off.",
+              3.99,
+              4.63
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.02",
+          "preview": "Existing take, pending the owner.",
+          "subject": "gapPlanks",
+          "priority": "voice",
+          "reaction": "The boy looks round at her, then down at the hole.",
+          "interruption": "carry",
+          "replay": "The take finishes while the player moves. It never plays twice.",
+          "sourceKind": "game",
+          "caption": "2.02",
+          "heard": "Raised to carry down the dock, about 8 m, with everything else lowered under her.",
+          "wait": "gapSeen"
+        },
+        "2.03": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "Ooh! They're stuck down there, in the roots.",
+          "file": "clips/tassel/2.03.ogg",
+          "duration": 4.12,
+          "start": 0,
+          "last": 3.68,
+          "end": 4.12,
+          "words": [
+            [
+              "Ooh!",
+              0,
+              0.64
+            ],
+            [
+              "They're",
+              1.04,
+              1.36
+            ],
+            [
+              "stuck",
+              1.44,
+              1.76
+            ],
+            [
+              "down",
+              1.92,
+              2.08
+            ],
+            [
+              "there,",
+              2.24,
+              2.72
+            ],
+            [
+              "in",
+              2.8,
+              2.88
+            ],
+            [
+              "the",
+              2.92,
+              2.96
+            ],
+            [
+              "roots.",
+              3.12,
+              3.92
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.03",
+          "preview": "Existing take, pending the owner.",
+          "subject": "gapPlanks",
+          "priority": "voice",
+          "reaction": "The boy leans over and looks where Tassel is looking.",
+          "interruption": "carry",
+          "replay": "The take finishes while the player moves. It never plays twice.",
+          "sourceKind": "game",
+          "caption": "2.03",
+          "heard": "One foreground voice from tassel over the lowered dock mix.",
+          "wait": "gapPeer"
+        },
+        "2.04": {
+          "speaker": "gale",
+          "listener": "child",
+          "text": "They're not going anywhere. Jump across, you'll be fine.",
+          "file": "clips/gale/2.04.ogg",
+          "duration": 4.32,
+          "start": 0,
+          "last": 4.08,
+          "end": 4.32,
+          "words": [
+            [
+              "They're",
+              0,
+              0.24
+            ],
+            [
+              "not",
+              0.36,
+              0.48
+            ],
+            [
+              "going",
+              0.56,
+              0.8
+            ],
+            [
+              "anywhere.",
+              1.04,
+              1.88
+            ],
+            [
+              "Jump",
+              2.08,
+              2.24
+            ],
+            [
+              "across,",
+              2.32,
+              3.12
+            ],
+            [
+              "you'll",
+              3.2,
+              3.36
+            ],
+            [
+              "be",
+              3.4,
+              3.44
+            ],
+            [
+              "fine.",
+              3.6,
+              4.32
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.04",
+          "preview": "Existing take, pending the owner.",
+          "subject": "gapFar",
+          "priority": "voice",
+          "reaction": "The boy looks round at her, then at the far side.",
+          "interruption": "carry",
+          "replay": "Only when the help system says so, and only if it was cut before.",
+          "sourceKind": "game",
+          "caption": "2.04",
+          "heard": "Raised to carry down the dock, about 8 m, with everything else lowered under her.",
+          "wait": "gapLookBack"
+        },
+        "2.05a": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "Got you!",
+          "file": "clips/tassel/2.05a.ogg",
+          "duration": 1.04,
+          "start": 0.155,
+          "last": 0.8,
+          "end": 1.04,
+          "words": [
+            [
+              "Got",
+              0.155,
+              0.4
+            ],
+            [
+              "you!",
+              0.48,
+              1.04
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.05a",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The boy lets out a breath.",
+          "interruption": "carry",
+          "replay": "One for each fall, in order from 2.05a to 2.05h, then round again.",
+          "sourceKind": "game",
+          "caption": "2.05a",
+          "heard": "One foreground voice from tassel over the lowered dock mix.",
+          "wait": "gapCaught"
+        },
+        "2.05b": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "Up you come!",
+          "file": "clips/tassel/2.05b.ogg",
+          "duration": 1.51,
+          "start": 0.15,
+          "last": 1.11,
+          "end": 1.51,
+          "words": [
+            [
+              "Up",
+              0.15,
+              0.47
+            ],
+            [
+              "you",
+              0.55,
+              0.63
+            ],
+            [
+              "come!",
+              0.87,
+              1.51
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.05b",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "His boots find the planks and he straightens up.",
+          "interruption": "carry",
+          "replay": "One for each fall, in order from 2.05a to 2.05h, then round again.",
+          "sourceKind": "game",
+          "caption": "2.05b",
+          "heard": "One foreground voice from tassel over the lowered dock mix.",
+          "wait": "gapCaught"
+        },
+        "2.05c": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "Whoa. I caught you!",
+          "file": "clips/tassel/2.05c.ogg",
+          "duration": 2.48,
+          "start": 0,
+          "last": 2.24,
+          "end": 2.48,
+          "words": [
+            [
+              "Whoa.",
+              0,
+              0.72
+            ],
+            [
+              "I",
+              1.2,
+              1.36
+            ],
+            [
+              "caught",
+              1.52,
+              1.84
+            ],
+            [
+              "you!",
+              1.92,
+              2.48
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.05c",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "They stare at each other, both surprised.",
+          "interruption": "carry",
+          "replay": "One for each fall, in order from 2.05a to 2.05h, then round again.",
+          "sourceKind": "game",
+          "caption": "2.05c",
+          "heard": "One foreground voice from tassel over the lowered dock mix.",
+          "wait": "gapCaught"
+        },
+        "2.05d": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "There. Back on the floor.",
+          "file": "clips/tassel/2.05d.ogg",
+          "duration": 2.6,
+          "start": 0,
+          "last": 2,
+          "end": 2.6,
+          "words": [
+            [
+              "There.",
+              0,
+              0.88
+            ],
+            [
+              "Back",
+              1.04,
+              1.2
+            ],
+            [
+              "on",
+              1.28,
+              1.36
+            ],
+            [
+              "the",
+              1.44,
+              1.48
+            ],
+            [
+              "floor.",
+              1.52,
+              2.4
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.05d",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "He tries the planks with one boot.",
+          "interruption": "carry",
+          "replay": "One for each fall, in order from 2.05a to 2.05h, then round again.",
+          "sourceKind": "game",
+          "caption": "2.05d",
+          "heard": "One foreground voice from tassel over the lowered dock mix.",
+          "wait": "gapCaught"
+        },
+        "2.05e": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "My thread caught you!",
+          "file": "clips/tassel/2.05e.ogg",
+          "duration": 2.19,
+          "start": 0.15,
+          "last": 1.75,
+          "end": 2.19,
+          "words": [
+            [
+              "My",
+              0.15,
+              0.47
+            ],
+            [
+              "thread",
+              0.55,
+              0.95
+            ],
+            [
+              "caught",
+              1.03,
+              1.35
+            ],
+            [
+              "you!",
+              1.43,
+              1.99
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.05e",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "He looks down at the glowing thread round his middle.",
+          "interruption": "carry",
+          "replay": "One for each fall, in order from 2.05a to 2.05h, then round again.",
+          "sourceKind": "game",
+          "caption": "2.05e",
+          "heard": "One foreground voice from tassel over the lowered dock mix.",
+          "wait": "gapCaught"
+        },
+        "2.05f": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "Careful! I only have one of you.",
+          "file": "clips/tassel/2.05f.ogg",
+          "duration": 2.96,
+          "start": 0,
+          "last": 2.8,
+          "end": 2.96,
+          "words": [
+            [
+              "Careful!",
+              0,
+              0.8
+            ],
+            [
+              "I",
+              1.12,
+              1.28
+            ],
+            [
+              "only",
+              1.36,
+              1.6
+            ],
+            [
+              "have",
+              1.68,
+              1.92
+            ],
+            [
+              "one",
+              2.08,
+              2.24
+            ],
+            [
+              "of",
+              2.32,
+              2.4
+            ],
+            [
+              "you.",
+              2.48,
+              2.96
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.05f",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "He holds up both hands to say he is all right.",
+          "interruption": "carry",
+          "replay": "One for each fall, in order from 2.05a to 2.05h, then round again.",
+          "sourceKind": "game",
+          "caption": "2.05f",
+          "heard": "One foreground voice from tassel over the lowered dock mix.",
+          "wait": "gapCaught"
+        },
+        "2.05g": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "Oops! That part has no floor.",
+          "file": "clips/tassel/2.05g.ogg",
+          "duration": 2.88,
+          "start": 0,
+          "last": 2.64,
+          "end": 2.88,
+          "words": [
+            [
+              "Oops!",
+              0,
+              0.88
+            ],
+            [
+              "That",
+              1.04,
+              1.28
+            ],
+            [
+              "part",
+              1.36,
+              1.6
+            ],
+            [
+              "has",
+              1.68,
+              1.84
+            ],
+            [
+              "no",
+              1.92,
+              2.16
+            ],
+            [
+              "floor.",
+              2.4,
+              2.88
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.05g",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "He looks back at the gap.",
+          "interruption": "carry",
+          "replay": "One for each fall, in order from 2.05a to 2.05h, then round again.",
+          "sourceKind": "game",
+          "caption": "2.05g",
+          "heard": "One foreground voice from tassel over the lowered dock mix.",
+          "wait": "gapCaught"
+        },
+        "2.05h": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "You fell! Good thing I've got thread.",
+          "file": "clips/tassel/2.05h.ogg",
+          "duration": 3.2,
+          "start": 0,
+          "last": 2.88,
+          "end": 3.2,
+          "words": [
+            [
+              "You",
+              0,
+              0.24
+            ],
+            [
+              "fell!",
+              0.4,
+              0.96
+            ],
+            [
+              "Good",
+              1.44,
+              1.68
+            ],
+            [
+              "thing",
+              1.76,
+              1.92
+            ],
+            [
+              "I've",
+              1.96,
+              2.08
+            ],
+            [
+              "got",
+              2.16,
+              2.32
+            ],
+            [
+              "thread.",
+              2.4,
+              3.2
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.05h",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "He laughs.",
+          "interruption": "carry",
+          "replay": "One for each fall, in order from 2.05a to 2.05h, then round again.",
+          "sourceKind": "game",
+          "caption": "2.05h",
+          "heard": "One foreground voice from tassel over the lowered dock mix.",
+          "wait": "gapCaught"
+        }
+      },
+      "pairs": {},
+      "sounds": {
+        "steps": {
+          "source": "01/lab/scenes/greeting/acting.ts:108",
+          "origin": "child",
+          "cue": "steps.wood.walk",
+          "heard": "Wood at each step he takes.",
+          "priority": "feedback"
+        },
+        "sleeve": {
+          "source": "new, for the owner to judge",
+          "origin": "child",
+          "cue": "cloth-brush",
+          "heard": "A soft brush of cloth as his hand finds nothing.",
+          "priority": "feedback"
+        },
+        "dock": {
+          "source": "bd652db8:content/sound/pools.json#dock-sky-loop",
+          "origin": "ferry",
+          "cue": "dock-sky-loop",
+          "heard": "Ropes and open sky round the dock.",
+          "priority": "bed"
+        },
+        "leap": {
+          "source": "bd652db8:content/sound/pools.json#wood-jump",
+          "origin": "child",
+          "cue": "wood-jump",
+          "heard": "Boots pushing off the planks. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "feedback"
+        },
+        "land": {
+          "source": "bd652db8:content/sound/pools.json#wood-land",
+          "origin": "child",
+          "cue": "wood-land",
+          "heard": "Both boots meeting the far planks. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "feedback"
+        },
+        "caught": {
+          "source": "bd652db8:content/sound/pools.json#fall-rescue",
+          "origin": "tassel",
+          "cue": "fall-rescue",
+          "heard": "Tassel’s thread snapping tight, then boots on wood. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "feedback"
+        }
+      },
+      "beats": [
+        {
+          "id": "Gate",
+          "wait": "dockOpen",
+          "camera": "follow",
+          "animation": "walk",
+          "sound": "dock",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Tell",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "Gate",
+          "view": {
+            "first": "The gate stands open and the dock runs ahead to the island with nobody on it. Gale comes down from the wheel to the gate.",
+            "before": [
+              "child",
+              "gale"
+            ],
+            "during": [
+              "child",
+              "gale"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Tell",
+          "wait": "gapAtGate",
+          "camera": "showing",
+          "animation": "point",
+          "sound": "2.01",
+          "caption": "line",
+          "input": "steer",
+          "next": "Warn",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Gate"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Tell",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Gale and the boy at the gate, the empty dock ahead of them and the windmill on its hill far past it.",
+            "before": [
+              "gale",
+              "child",
+              "windmill"
+            ],
+            "during": [
+              "gale",
+              "child",
+              "windmill"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Warn",
+          "wait": "gapSeen",
+          "camera": "gapSide",
+          "animation": "point",
+          "sound": "2.02",
+          "caption": "line",
+          "input": "steer",
+          "next": "Roots",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Tell"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Warn",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "The hole in the dock with the two planks down in the roots under it, the boy coming up to it, and Gale behind him by the ferry.",
+            "before": [
+              "gapPlanks",
+              "gap",
+              "child",
+              "gale"
+            ],
+            "during": [
+              "gapPlanks",
+              "gap",
+              "child",
+              "gale"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Roots",
+          "wait": "gapPeer",
+          "camera": "gapDown",
+          "animation": "gapHang",
+          "sound": "2.03",
+          "caption": "line",
+          "input": "steer",
+          "next": "Go",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Warn"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Roots",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Tassel hangs head down over the edge, staring at the planks.",
+            "before": [
+              "tassel",
+              "child",
+              "gapPlanks"
+            ],
+            "during": [
+              "tassel",
+              "child",
+              "gapPlanks"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Go",
+          "wait": "gapLookBack",
+          "camera": "gapSide",
+          "animation": "talk",
+          "sound": "2.04",
+          "caption": "line",
+          "input": "steer",
+          "next": "Ready",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Roots"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Go",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "The boy looks round. Gale nods at the far side of the gap.",
+            "before": [
+              "gale",
+              "child",
+              "gapFar",
+              "gap",
+              "gapPlanks"
+            ],
+            "during": [
+              "gale",
+              "child",
+              "gapFar",
+              "gap",
+              "gapPlanks"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Ready",
+          "wait": "followSettled",
+          "camera": "follow",
+          "animation": "idle",
+          "sound": "dock",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Leap",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Go"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Ready",
+          "view": {
+            "first": "The boy from behind, the gap in front of him and the dock going on past it.",
+            "before": [
+              "child",
+              "gap",
+              "gapFar"
+            ],
+            "during": [
+              "child",
+              "gap",
+              "gapFar"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Leap",
+          "wait": "gapLeap",
+          "camera": "follow",
+          "animation": "gapJump",
+          "sound": "leap",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Land",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Ready"
+          ],
+          "trigger": "player.acted",
+          "resume": "Ready",
+          "view": {
+            "first": "His knees bend and his boots leave the planks.",
+            "before": [
+              "child",
+              "gapFar"
+            ],
+            "during": [
+              "child",
+              "gapFar"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          }
+        },
+        {
+          "id": "Land",
+          "wait": "gapLanded",
+          "camera": "follow",
+          "animation": "gapLand",
+          "sound": "land",
+          "caption": "clear",
+          "input": "steer",
+          "next": null,
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Leap"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Land",
+          "view": {
+            "first": "His front boot meets the far planks and his knees bend.",
+            "before": [
+              "child",
+              "gapFar"
+            ],
+            "during": [
+              "child",
+              "gapFar"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "until": "gapCrossed",
+          "reentry": {
+            "trigger": "player.acted",
+            "wait": "snapshotLoaded",
+            "source": "new, for the owner to judge"
+          }
+        }
+      ],
+      "actions": {
+        "walkAbout": {
+          "at": [
+            "Gate",
+            "Ready"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy on that frame.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The live view behind the boy.",
+            "reaction": "Gale watches him from beside the ferry. Tassel stays by his shoulder.",
+            "before": "This beat is running.",
+            "after": "Still free. The next beat waits for him to get there.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "goWhileSheTalks": {
+          "at": [
+            "Tell"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Give the camera back and follow the boy. The voice and its card go on.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The live view behind the boy.",
+            "reaction": "Gale watches him from beside the ferry. Tassel stays by his shoulder.",
+            "before": "This beat is running.",
+            "after": "2.01 plays on while he walks, because it is sending him off. It never plays twice.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "walkWhileTheyTalk": {
+          "at": [
+            "Warn",
+            "Roots",
+            "Go"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Give the camera back and follow the boy. The voice and its card go on.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The live view behind the boy.",
+            "reaction": "Gale watches him from beside the ferry. Tassel stays by his shoulder.",
+            "before": "This beat is running.",
+            "after": "The voice plays on while he moves about on the near side. It never plays twice.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "skipTalk": {
+          "at": [
+            "Tell",
+            "Warn",
+            "Roots",
+            "Go"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy.",
+            "reaction": "Gale watches him from beside the ferry. Tassel stays by his shoulder.",
+            "before": "This view is being shown.",
+            "after": "Go on to the next beat, which waits for its own arrival. A cut line is not counted as heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "routes": {
+              "Tell": "Warn",
+              "Warn": "Roots",
+              "Roots": "Go",
+              "Go": "Ready"
+            }
+          }
+        },
+        "skipTalkTail": {
+          "at": [
+            "Tell",
+            "Warn",
+            "Roots",
+            "Go"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear and the view follows the boy.",
+            "reaction": "Gale watches him from beside the ferry. Tassel stays by his shoulder.",
+            "before": "The last word has been heard.",
+            "after": "Save the next beat now. The take’s real end opens it once. A reload during the tail throws that end away and opens the next beat once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay",
+            "after": "line.ended"
+          }
+        },
+        "skipNothing": {
+          "at": [
+            "Gate",
+            "Ready",
+            "Leap"
+          ],
+          "event": "skip",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The view is already his and stays behind the boy.",
+            "body": "He is free to move, as he was all along.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The live view behind the boy.",
+            "reaction": "Gale watches him from beside the ferry. Tassel stays by his shoulder.",
+            "before": "This beat is running.",
+            "after": "Nothing is lost. The same beat goes on.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "jumpEarly": {
+          "at": [
+            "Warn",
+            "Roots",
+            "Go"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "Run at the gap and press Space.",
+            "pointer": "Space jumps. The mouse only looks.",
+            "touch": "Push the stick at the gap and tap Jump.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "gapFar",
+          "hitArea": "A running jump at the gap while somebody is still talking.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "His knees bend and he is off the planks.",
+            "body": "He leaps, arms up, front boot reaching for the far side.",
+            "contact": "The back boot pushes off the near edge.",
+            "sound": "leap",
+            "visible": "The live view behind the boy, with the gap passing under him.",
+            "reaction": "Tassel shoots across beside him. Gale leans out to look.",
+            "before": "This beat is running.",
+            "after": "The jump works just as it does in Ready. The voice that is playing finishes. Once he is across, the rows still waiting are passed without a word and Land opens.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "jump": {
+          "at": [
+            "Ready"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "Run at the gap and press Space.",
+            "pointer": "Space jumps. The mouse only looks.",
+            "touch": "Push the stick at the gap and tap Jump.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "gapFar",
+          "hitArea": "A jump press on the near side, up to 0.15 s before the edge or after it.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "His knees bend and he is off the planks.",
+            "body": "He leaps, arms up, front boot reaching for the far side.",
+            "contact": "The back boot pushes off the near edge.",
+            "sound": "leap",
+            "visible": "The gap and the two planks pass under him.",
+            "reaction": "Tassel shoots across beside him with its tail streaming.",
+            "before": "Free on the near side.",
+            "after": "In the air. A running jump clears the 1.40 m. A standing jump is too short, and Tassel catches him.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "to": "Leap"
+          }
+        },
+        "walkOffTheEdge": {
+          "at": [
+            "Ready"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "Walk off the near edge.",
+            "pointer": "The mouse only looks.",
+            "touch": "Push the stick over the edge.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "gap",
+          "hitArea": "Walk off the near edge without a jump.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "Tassel dives after him and its thread snaps tight round his middle.",
+            "body": "He drops a little way, swings, and is set down on his feet on the near side.",
+            "contact": "The thread meets his middle, then both boots meet the near planks.",
+            "sound": "caught",
+            "visible": "He is standing on the near side again within 2 s, facing the gap.",
+            "reaction": "Tassel says the next catch line, 2.05a to 2.05h in turn. Gale looks over and carries on.",
+            "before": "On the near side, or in the air over the gap.",
+            "after": "No cost and nothing lost. He can run and jump again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "fallShort": {
+          "at": [
+            "Leap"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "A jump from a standstill, or pressed too late.",
+            "pointer": "The mouse only looks.",
+            "touch": "Tap Jump from a standstill, or too late.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "gap",
+          "hitArea": "A jump that doesn’t reach the far side.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "Tassel dives after him and its thread snaps tight round his middle.",
+            "body": "He drops a little way, swings, and is set down on his feet on the near side.",
+            "contact": "The thread meets his middle, then both boots meet the near planks.",
+            "sound": "caught",
+            "visible": "He is standing on the near side again within 2 s, facing the gap.",
+            "reaction": "Tassel says the next catch line, 2.05a to 2.05h in turn. Gale looks over and carries on.",
+            "before": "On the near side, or in the air over the gap.",
+            "after": "No cost and nothing lost. Ready opens again as soon as he is on his feet.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "fallWhileTheyTalk": {
+          "at": [
+            "Warn",
+            "Roots",
+            "Go"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "Walk or jump into the gap.",
+            "pointer": "The mouse only looks.",
+            "touch": "Push the stick over the edge.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "gap",
+          "hitArea": "Walk or jump into the gap while somebody is talking.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "Tassel dives after him and its thread snaps tight round his middle.",
+            "body": "He drops a little way, swings, and is set down on his feet on the near side.",
+            "contact": "The thread meets his middle, then both boots meet the near planks.",
+            "sound": "caught",
+            "visible": "He is standing on the near side again within 2 s, facing the gap.",
+            "reaction": "Tassel says the next catch line, 2.05a to 2.05h in turn. Gale looks over and carries on.",
+            "before": "On the near side, or in the air over the gap.",
+            "after": "The voice stops on that frame, so Tassel can be heard. Once he is on his feet the cut line starts again.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "steerInTheAir": {
+          "at": [
+            "Leap"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Lean the jump a little the way he steers.",
+            "body": "He leans and his arms balance him.",
+            "contact": "No contact until he lands.",
+            "sound": null,
+            "visible": "The live view behind the boy.",
+            "reaction": "Gale watches him from beside the ferry. Tassel stays by his shoulder.",
+            "before": "This beat is running.",
+            "after": "The jump goes on to its own landing.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "wait": {
+          "at": [
+            "Gate",
+            "Tell",
+            "Warn",
+            "Roots",
+            "Go",
+            "Ready",
+            "Land"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "He stands and shifts his weight with the ground under him.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Gale coils a rope and looks over now and then. Tassel floats round him and is never still.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "waitInTheAir": {
+          "at": [
+            "Leap"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input while he is in the air.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "The jump carries on under its own weight.",
+            "contact": "No contact until he lands.",
+            "sound": null,
+            "visible": "The far planks come up to meet him.",
+            "reaction": "Tassel keeps level with him.",
+            "before": "Nothing pressed.",
+            "after": "He lands, or Tassel catches him.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "nothingThere": {
+          "at": [
+            "Gate",
+            "Tell",
+            "Warn",
+            "Roots",
+            "Go",
+            "Ready",
+            "Land"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use with nothing in reach.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "His hand starts out and finds nothing.",
+            "body": "He half reaches, then lets the hand drop.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Nobody scolds him. Everyone carries on.",
+            "before": "Nothing to use here yet.",
+            "after": "No progress, no choice and no cost. Try again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "useInTheAir": {
+          "at": [
+            "Leap"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use while he is in the air.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "One arm goes out and comes back for balance.",
+            "body": "He keeps his eyes on the far planks.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Tassel keeps level with him.",
+            "before": "In the air.",
+            "after": "The jump is not changed.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "Gate",
+            "Tell",
+            "Warn",
+            "Roots",
+            "Go",
+            "Ready",
+            "Leap",
+            "Land"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "Put the boy back where he was saved, standing.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The same place, with everything already done still done.",
+            "reaction": "Everyone stands where this turn starts.",
+            "before": "The saved beat, choices and heard lines.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "Gate": "Gate",
+              "Tell": "Tell",
+              "Warn": "Warn",
+              "Roots": "Roots",
+              "Go": "Go",
+              "Ready": "Ready",
+              "Leap": "Ready",
+              "Land": "Land"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": "way-in.climb",
+        "save": [
+          "2.01 to 2.04, once heard",
+          "Which catch line comes next",
+          "He has crossed the gap"
+        ],
+        "reset": [
+          "The run and the jump"
+        ],
+        "help": "Help lines, in order: 2.04. Nobody calls him while he is running or in the air. If he stands at the edge, or asks for help, the world goes first: Tassel flies over to the far planks, pats them and looks back at him. Then Gale looks from him to the far side. Then 2.04, once, and only if it was cut before. The eight catch lines are not reminders: each one answers a fall.",
+        "recovery": [
+          "walkAbout",
+          "goWhileSheTalks",
+          "walkWhileTheyTalk",
+          "skipTalk",
+          "skipTalkTail",
+          "skipNothing",
+          "jumpEarly",
+          "walkOffTheEdge",
+          "fallShort",
+          "fallWhileTheyTalk",
+          "steerInTheAir",
+          "nothingThere",
+          "useInTheAir",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 1,
+          "at": [
+            "Warn",
+            "Roots"
+          ],
+          "expect": "The gap and both fallen planks are in the picture before 2.02 starts and until 2.03 ends.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the lines"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 1",
+          "failure": "way-in.gap.planks-seen"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Tell",
+            "Warn",
+            "Go"
+          ],
+          "expect": "Gale is in the picture for every word she says.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of her words"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "way-in.gap.gale-seen"
+        },
+        {
+          "check": 4,
+          "at": [
+            "Land"
+          ],
+          "expect": "He lands like a body: his hips are lowest 3 frames after his boots touch.",
+          "limit": {
+            "op": "=",
+            "value": 3,
+            "unit": "frames after the touch"
+          },
+          "source": "plan:01/standards.md#MOV-5",
+          "failure": "way-in.gap.landing"
+        },
+        {
+          "check": 6,
+          "at": [
+            "Warn",
+            "Roots",
+            "Go"
+          ],
+          "expect": "No two voices overlap, and no new line starts once he is across.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "overlaps or late lines"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 6",
+          "failure": "way-in.gap.turns"
+        },
+        {
+          "check": 7,
+          "at": [
+            "Ready",
+            "Leap"
+          ],
+          "expect": "A running jump clears the 1.40 m gap and a standing jump never does.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "wrong results"
+          },
+          "source": "plan:01/standards.md#MOV-3",
+          "failure": "way-in.gap.running-jump"
+        },
+        {
+          "check": 5,
+          "at": [
+            "Ready",
+            "Leap"
+          ],
+          "expect": "After a fall he is back on his feet with the controls.",
+          "limit": {
+            "op": "<=",
+            "value": 2,
+            "unit": "s after the fall"
+          },
+          "source": "plan:01/standards.md#MOV-6",
+          "failure": "way-in.gap.caught"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Gate",
+            "Tell",
+            "Warn",
+            "Roots",
+            "Go",
+            "Ready",
+            "Leap",
+            "Land"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "way-in.gap.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Gate",
+            "Tell",
+            "Warn",
+            "Roots",
+            "Go",
+            "Ready",
+            "Leap",
+            "Land"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "way-in.gap.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/beats/0/animation",
+          "source": "new, for the owner to judge",
+          "basis": "Gale coming down from the wheel to the gate is new. In the old game she was already standing there."
+        },
+        {
+          "field": "/beats/2/camera",
+          "source": "new, for the owner to judge",
+          "basis": "One picture with the planks, the boy and Gale in it is new. The old game started this talk with no look at the planks."
+        },
+        {
+          "field": "/beats/3/camera",
+          "source": "new, for the owner to judge",
+          "basis": "The look down into the roots is new, so the planks are seen while Tassel talks about them."
+        },
+        {
+          "field": "/actions/jumpEarly",
+          "source": "new, for the owner to judge",
+          "basis": "A player who runs can be across before the talk is over. Dropping the lines that are left is new, so nobody tells him to jump when he already has."
+        },
+        {
+          "field": "/actions/fallShort",
+          "source": "new, for the owner to judge",
+          "basis": "How Tassel’s thread swings him back on to his feet is new. The old game has the catch, its sound and its eight lines."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+        },
+        {
+          "field": "/paces",
+          "source": "new, for the owner to judge",
+          "basis": "† How long people pause between turns is judged by ear, at this slow pace. Source: the Game Director's working choice, 16 Dec (row 15)."
+        },
+        {
+          "field": "/actions/skipTalk",
+          "source": "new, for the owner to judge",
+          "basis": "† Skip has its own button on the screen and the K key. Escape opens the menu. In a talk, Skip holds the rest for later. In a camera scene, it moves on. Source: the Game Director's working choice, 16 Dec (rows 3 and 16)."
+        }
+      ]
+    },
+    {
+      "format": "wildsky/beats@1",
+      "part": "way-in",
+      "visit": "climb",
+      "variant": "restart",
+      "revision": 2,
+      "source": "PLAN-APPROVED.md#B5 item 4",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": "Crates",
+      "place": "The end of the dock, three crates and the grass bank",
+      "time": "Early morning",
+      "cast": {
+        "child": [
+          18.8,
+          0,
+          13
+        ],
+        "tassel": [
+          18.47,
+          1.29,
+          12.347
+        ],
+        "bankCrates": [
+          14.1,
+          1.2,
+          13
+        ],
+        "bankTop": [
+          11.3,
+          1.8,
+          13
+        ],
+        "bankFoot": [
+          5.567,
+          0,
+          13
+        ],
+        "yaw": -90
+      },
+      "actors": {
+        "child": {
+          "position": "child",
+          "facing": "The crates, then down the bank, then the path.",
+          "knows": [
+            "Mara is up at her windmill, top of the hill"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "tassel": {
+          "position": "tassel",
+          "facing": "Ahead, then back at the boy.",
+          "knows": [
+            "He is on his way to Mara"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        }
+      },
+      "absent": [
+        "gale",
+        "rafi",
+        "mara"
+      ],
+      "view": {
+        "caption": "fixed bottom",
+        "destination": "Behind the boy, with the crates ahead, then the bank going down in front of him.",
+        "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
+        "eye": [
+          22.35,
+          2.05,
+          13
+        ],
+        "aim": [
+          18.8,
+          0.85,
+          13
+        ],
+        "fov": 55
+      },
+      "purpose": {
+        "goal": "Get over the crates and down to the path.",
+        "knows": [
+          "Mara is up at her windmill, top of the hill"
+        ],
+        "done": [
+          "Jumped the gap"
+        ],
+        "left": [
+          "Climb the crates",
+          "Slide down the bank"
+        ],
+        "hidden": [
+          "Rafi is on her way to him. He meets her at the bottom."
+        ]
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {},
+      "pairs": {},
+      "sounds": {
+        "sleeve": {
+          "source": "new, for the owner to judge",
+          "origin": "child",
+          "cue": "cloth-brush",
+          "heard": "A soft brush of cloth as his hand finds nothing.",
+          "priority": "feedback"
+        },
+        "steps": {
+          "source": "bd652db8:content/sound/pools.json#grass-walk",
+          "origin": "child",
+          "cue": "grass-walk",
+          "heard": "Grass at each step he takes.",
+          "priority": "feedback"
+        },
+        "meadow": {
+          "source": "bd652db8:content/sound/pools.json#wind-meadow",
+          "origin": "bankTop",
+          "cue": "wind-meadow",
+          "heard": "Wind in the grass on the bank.",
+          "priority": "bed"
+        },
+        "climb": {
+          "source": "bd652db8:content/sound/pools.json#crate-climb",
+          "origin": "bankCrates",
+          "cue": "crate-climb",
+          "heard": "Hands and boots on the crates. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "feedback"
+        },
+        "slide": {
+          "source": "bd652db8:content/sound/pools.json#grass-slide",
+          "origin": "child",
+          "cue": "grass-slide",
+          "heard": "Grass rushing under him. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "feedback"
+        }
+      },
+      "beats": [
+        {
+          "id": "Crates",
+          "wait": "gapCrossed",
+          "camera": "follow",
+          "animation": "walk",
+          "sound": "meadow",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Climb",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "Crates",
+          "view": {
+            "first": "The boy from behind, with three stacked crates ahead and the top of the grass bank past them.",
+            "before": [
+              "child",
+              "bankCrates"
+            ],
+            "during": [
+              "child",
+              "bankCrates"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Climb",
+          "wait": "climbGrab",
+          "camera": "follow",
+          "animation": "climbUp",
+          "sound": "climb",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Top",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Crates"
+          ],
+          "trigger": "player.acted",
+          "resume": "Crates",
+          "view": {
+            "first": "His hands go to the top edge of the first crate.",
+            "before": [
+              "child",
+              "bankCrates"
+            ],
+            "during": [
+              "child",
+              "bankCrates"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          }
+        },
+        {
+          "id": "Top",
+          "wait": "climbOnTop",
+          "camera": "follow",
+          "animation": "idle",
+          "sound": "meadow",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Slide",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Climb"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Top",
+          "view": {
+            "first": "He stands on the top crate. The grass bank runs down in front of him to the path.",
+            "before": [
+              "child",
+              "bankTop",
+              "bankFoot"
+            ],
+            "during": [
+              "child",
+              "bankTop",
+              "bankFoot"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Slide",
+          "wait": "climbLetGo",
+          "camera": "follow",
+          "animation": "climbSlide",
+          "sound": "slide",
+          "caption": "clear",
+          "input": "steer",
+          "next": null,
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "incoming": [
+            "Top"
+          ],
+          "trigger": "player.acted",
+          "resume": "Top",
+          "view": {
+            "first": "His weight goes back and his boots shoot out in front of him.",
+            "before": [
+              "child",
+              "bankFoot"
+            ],
+            "during": [
+              "child",
+              "bankFoot"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "until": "climbAtFoot"
+        }
+      ],
+      "actions": {
+        "walkAbout": {
+          "at": [
+            "Crates",
+            "Top"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy on that frame.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The live view behind the boy.",
+            "reaction": "Tassel keeps up with him and looks where he looks.",
+            "before": "This beat is running.",
+            "after": "Still free. The way on waits for him.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "climb": {
+          "at": [
+            "Crates"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "Space beside the crates.",
+            "pointer": "Space jumps. The mouse only looks.",
+            "touch": "Tap Jump beside the crates.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "bankCrates",
+          "hitArea": "Jump at the stacked crates.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "His hands go to the top edge.",
+            "body": "He pulls up, gets a knee on, then stands, and does it again for the next crate.",
+            "contact": "Palms, then a knee, then both boots on each crate.",
+            "sound": "climb",
+            "visible": "He rises with the pull, and the view rises with him.",
+            "reaction": "Tassel flies up to the top crate and looks down at him.",
+            "before": "On the ground by the crates.",
+            "after": "On his way up.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "to": "Climb"
+          }
+        },
+        "climbOn": {
+          "at": [
+            "Climb"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "He leans and shifts his hands the way he steers.",
+            "body": "He moves where the player steers.",
+            "contact": "One hand or one boot is always on the crate.",
+            "sound": "climb",
+            "visible": "The live view behind the boy.",
+            "reaction": "Tassel keeps up with him and looks where he looks.",
+            "before": "This beat is running.",
+            "after": "The climb goes on to the top.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "dropBack": {
+          "at": [
+            "Climb"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "Walk away from the crates.",
+            "pointer": "The mouse only looks.",
+            "touch": "Push the stick away from the crates.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "bankCrates",
+          "hitArea": "Steer off the side or back down before the top.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "He lets go and drops.",
+            "body": "He lands on both feet with his knees bent.",
+            "contact": "Both boots meet the ground.",
+            "sound": "steps",
+            "visible": "He is standing beside the crates again.",
+            "reaction": "Tassel comes down to him.",
+            "before": "Part of the way up.",
+            "after": "No cost and nothing lost. Crates opens again and he can climb at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "slide": {
+          "at": [
+            "Top"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "Walk over the top edge of the bank.",
+            "pointer": "The mouse only looks. The keys walk.",
+            "touch": "Push the stick over the top edge of the bank.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "bankTop",
+          "hitArea": "Walk over the top edge of the grass bank.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "His weight goes back and his boots shoot out in front of him.",
+            "body": "He sits back, boots first, with one hand down in the grass.",
+            "contact": "Boots, seat and one palm stay on the grass all the way down.",
+            "sound": "slide",
+            "visible": "The grass bends under him and springs back behind him.",
+            "reaction": "Tassel races him down.",
+            "before": "Standing at the top.",
+            "after": "Sliding down to the path.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "to": "Slide"
+          }
+        },
+        "steerTheSlide": {
+          "at": [
+            "Slide"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "He leans, and the slide bends that way.",
+            "body": "His shoulders and his trailing hand lean with him.",
+            "contact": "Boots, seat and one palm stay on the grass.",
+            "sound": "slide",
+            "visible": "The live view behind the boy.",
+            "reaction": "Tassel keeps up with him and looks where he looks.",
+            "before": "This beat is running.",
+            "after": "The slide goes on to the bottom.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "skipNothing": {
+          "at": [
+            "Crates",
+            "Climb",
+            "Top"
+          ],
+          "event": "skip",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The view is already his and stays behind the boy.",
+            "body": "He is free to move, as he was all along.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The live view behind the boy.",
+            "reaction": "Tassel keeps up with him and looks where he looks.",
+            "before": "This beat is running.",
+            "after": "Nothing is lost. The same beat goes on.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "wait": {
+          "at": [
+            "Crates",
+            "Top"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "He stands and shifts his weight with the ground under him.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Tassel floats round him, looks at the way on and looks back.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "waitOnTheWay": {
+          "at": [
+            "Climb",
+            "Slide"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input on the crates or on the bank.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "On the crates he finishes the pull he started and stands there. On the bank the slope carries him down.",
+            "contact": "Boots or hands stay on what is under him.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Tassel stays level with him.",
+            "before": "Nothing pressed.",
+            "after": "On a crate he waits for the player. On the bank he comes to rest at the bottom.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "nothingThere": {
+          "at": [
+            "Crates",
+            "Top"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use with nothing in reach.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "His hand starts out and finds nothing.",
+            "body": "He half reaches, then lets the hand drop.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Nobody scolds him. Everyone carries on.",
+            "before": "Nothing to use here yet.",
+            "after": "No progress, no choice and no cost. Try again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "busyHands": {
+          "at": [
+            "Climb",
+            "Slide"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 4",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use while he is climbing or sliding.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "One hand lifts and goes straight back.",
+            "body": "He keeps his hold.",
+            "contact": "The other hand never lets go.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Tassel stays level with him.",
+            "before": "Both hands are busy.",
+            "after": "The climb or the slide is not changed.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "Crates",
+            "Climb",
+            "Top",
+            "Slide"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "Put the boy back where he was saved, standing.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The same place, with everything already done still done.",
+            "reaction": "Everyone stands where this turn starts.",
+            "before": "The saved beat, choices and heard lines.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "Crates": "Crates",
+              "Climb": "Crates",
+              "Top": "Top",
+              "Slide": "Top"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": "way-in.rafi",
+        "save": [
+          "He has climbed the crates",
+          "He has slid down the bank"
+        ],
+        "reset": [
+          "The climb and the slide"
+        ],
+        "help": "Nobody speaks here, and there is no recorded line for it. If he stands still, or asks for help, the world goes first: Tassel flies to the top crate, pats it and looks back at him. At the top it flies to the edge of the bank instead. Never while he is climbing or sliding.",
+        "recovery": [
+          "walkAbout",
+          "climbOn",
+          "dropBack",
+          "steerTheSlide",
+          "skipNothing",
+          "nothingThere",
+          "busyHands",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 4,
+          "at": [
+            "Slide"
+          ],
+          "expect": "He slides with his body: boots and seat on the grass all the way, never standing up and gliding.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "gliding frames"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 4",
+          "failure": "way-in.climb.slide"
+        },
+        {
+          "check": 5,
+          "at": [
+            "Climb"
+          ],
+          "expect": "His palms meet the top edge of each crate and stay on it while he pulls.",
+          "limit": {
+            "op": "<=",
+            "value": 3,
+            "unit": "mm from the edge"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 5",
+          "failure": "way-in.climb.grip"
+        },
+        {
+          "check": 3,
+          "at": [
+            "Climb",
+            "Slide"
+          ],
+          "expect": "The crate and the grass are heard with the touch.",
+          "limit": {
+            "op": "<=",
+            "value": 16.67,
+            "unit": "ms apart"
+          },
+          "source": "plan:01/standards.md#SND-1",
+          "failure": "way-in.climb.touch-heard"
+        },
+        {
+          "check": 9,
+          "at": [
+            "Crates",
+            "Climb",
+            "Top",
+            "Slide"
+          ],
+          "expect": "At least 30% of him shows.",
+          "limit": {
+            "op": ">=",
+            "value": 99.5,
+            "unit": "percent of frames"
+          },
+          "source": "plan:01/standards.md#CAM-1",
+          "failure": "way-in.climb.boy-shown"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Crates",
+            "Climb",
+            "Top",
+            "Slide"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "way-in.climb.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Crates",
+            "Climb",
+            "Top",
+            "Slide"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "way-in.climb.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/cast/bankCrates",
+          "source": "new, for the owner to judge",
+          "basis": "† Where the three crates stand is a best guess, between the dock and the top of the bank. The rough build measures it. Source: the Game Director's working choice, 16 Dec (row 34)."
+        },
+        {
+          "field": "/beats/1/animation",
+          "source": "new, for the owner to judge",
+          "basis": "Hands, knee, then boots on each crate is new here. It copies the crate climb on the ferry."
+        },
+        {
+          "field": "/beats/3/animation",
+          "source": "new, for the owner to judge",
+          "basis": "Sitting back with one hand in the grass is new. The old game moved him down with no slide motion."
+        },
+        {
+          "field": "/exit/help",
+          "source": "new, for the owner to judge",
+          "basis": "No recorded line helps him here, so Tassel shows the way without a word."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+        },
+        {
+          "field": "/actions/skipNothing",
+          "source": "new, for the owner to judge",
+          "basis": "† Skip has its own button on the screen and the K key. Escape opens the menu. In a talk, Skip holds the rest for later. In a camera scene, it moves on. Source: the Game Director's working choice, 16 Dec (rows 3 and 16)."
+        }
+      ]
+    },
+    {
+      "format": "wildsky/beats@1",
+      "part": "way-in",
+      "visit": "rafi",
+      "variant": "restart",
+      "revision": 2,
+      "source": "PLAN-APPROVED.md#B5 item 5",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": "Run",
+      "place": "The foot of the grass bank",
+      "time": "Early morning",
+      "cast": {
+        "child": [
+          5.567,
+          0,
+          13
+        ],
+        "rafi": [
+          3.92,
+          0,
+          12.35
+        ],
+        "tassel": [
+          5.35,
+          1.4,
+          13.5
+        ],
+        "windmill": [
+          -86,
+          12,
+          -48
+        ],
+        "town": [
+          -18.2,
+          0.03,
+          3.95
+        ],
+        "path": [
+          6.2,
+          0,
+          7.6
+        ],
+        "yaw": -111.537
+      },
+      "actors": {
+        "rafi": {
+          "position": "rafi",
+          "facing": "The boy, then Tassel, then the boy again.",
+          "knows": [
+            "The big wind took her Gearlings",
+            "Mara said the Skywright was coming"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "child": {
+          "position": "child",
+          "facing": "Rafi.",
+          "knows": [
+            "Mara is up at her windmill, top of the hill"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "tassel": {
+          "position": "tassel",
+          "facing": "Rafi, from very close. Then the boy.",
+          "knows": [
+            "It has never seen a Gearling"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        }
+      },
+      "absent": [
+        "gale",
+        "mara"
+      ],
+      "view": {
+        "caption": "fixed bottom",
+        "destination": "Both faces at the foot of the bank, then past Rafi to the town and the windmill on its hill, then behind the boy.",
+        "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
+        "eye": [
+          3.68,
+          1.35,
+          15.4
+        ],
+        "aim": [
+          4.74,
+          0.85,
+          12.68
+        ],
+        "fov": 45
+      },
+      "paces": {
+        "slow": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        },
+        "middle": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        }
+      },
+      "purpose": {
+        "goal": "Find out what is wrong and answer Rafi.",
+        "knows": [
+          "There was a big gust",
+          "Mara is up at her windmill"
+        ],
+        "done": [
+          "Got over the crates and down the bank"
+        ],
+        "left": [
+          "Go into town with Rafi"
+        ],
+        "hidden": [
+          "How many Gearlings there are and where they landed. Rafi doesn’t know either."
+        ]
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {
+        "2.09": {
+          "speaker": "rafi",
+          "listener": "child",
+          "text": "My Gearlings blew away!",
+          "file": "clips/rafi/2.09.ogg",
+          "duration": 2.24,
+          "start": 0,
+          "last": 1.76,
+          "end": 2.24,
+          "words": [
+            [
+              "My",
+              0,
+              0.24
+            ],
+            [
+              "Gearlings",
+              0.32,
+              0.88
+            ],
+            [
+              "blew",
+              0.96,
+              1.16
+            ],
+            [
+              "away!",
+              1.2,
+              2.08
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.09",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The boy looks past her for them, then back at her face.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.09",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "framed"
+        },
+        "2.09-b": {
+          "speaker": "rafi",
+          "listener": "child",
+          "text": "Did you see them? My Gearlings! The wind blew them all away.",
+          "file": "not recorded yet: 2.09-b",
+          "duration": 4.92,
+          "start": 0,
+          "last": 4.66,
+          "end": 4.92,
+          "words": [
+            [
+              "Did",
+              0,
+              0.29
+            ],
+            [
+              "you",
+              0.31,
+              0.59
+            ],
+            [
+              "see",
+              0.61,
+              0.9
+            ],
+            [
+              "them?",
+              0.92,
+              1.36
+            ],
+            [
+              "My",
+              1.38,
+              1.58
+            ],
+            [
+              "Gearlings!",
+              1.6,
+              2.42
+            ],
+            [
+              "The",
+              2.44,
+              2.73
+            ],
+            [
+              "wind",
+              2.75,
+              3.11
+            ],
+            [
+              "blew",
+              3.13,
+              3.49
+            ],
+            [
+              "them",
+              3.51,
+              3.88
+            ],
+            [
+              "all",
+              3.9,
+              4.18
+            ],
+            [
+              "away.",
+              4.2,
+              4.64
+            ]
+          ],
+          "source": "new, for the owner to judge",
+          "proposal": {
+            "source": "new, for the owner to judge",
+            "basis": "Says who Rafi has lost and what took them in one breath, to the boy's face."
+          },
+          "preview": "Stand-in times from this speaker’s measured pace. No recording exists.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The boy looks past her for them, then back at her face.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "new, for the owner to judge",
+          "caption": "2.09-b",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "framed"
+        },
+        "2.10": {
+          "speaker": "tassel",
+          "listener": "rafi",
+          "text": "Are you a Gearling?",
+          "file": "clips/tassel/2.10.ogg",
+          "duration": 1.6,
+          "start": 0,
+          "last": 1.36,
+          "end": 1.6,
+          "words": [
+            [
+              "Are",
+              0,
+              0.24
+            ],
+            [
+              "you",
+              0.32,
+              0.48
+            ],
+            [
+              "a",
+              0.56,
+              0.64
+            ],
+            [
+              "Gearling?",
+              0.72,
+              1.6
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.10",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "Rafi blinks. Tassel is an arm’s length from her nose.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.10",
+          "heard": "One foreground voice from tassel over the lowered path mix.",
+          "wait": "rafiTasselUp"
+        },
+        "2.11": {
+          "speaker": "rafi",
+          "listener": "tassel",
+          "text": "No! I'm Rafi. Gearlings are my little machines. That big wind took them.",
+          "file": "clips/rafi/2.11.ogg",
+          "duration": 6.47,
+          "start": 0.15,
+          "last": 6.23,
+          "end": 6.47,
+          "words": [
+            [
+              "No!",
+              0.15,
+              1.03
+            ],
+            [
+              "I'm",
+              1.11,
+              1.27
+            ],
+            [
+              "Rafi.",
+              1.35,
+              2.23
+            ],
+            [
+              "Gearlings",
+              2.31,
+              2.87
+            ],
+            [
+              "are",
+              2.95,
+              3.03
+            ],
+            [
+              "my",
+              3.11,
+              3.27
+            ],
+            [
+              "little",
+              3.39,
+              3.51
+            ],
+            [
+              "machines.",
+              3.63,
+              4.55
+            ],
+            [
+              "That",
+              4.67,
+              4.79
+            ],
+            [
+              "big",
+              4.95,
+              5.19
+            ],
+            [
+              "wind",
+              5.27,
+              5.67
+            ],
+            [
+              "took",
+              5.79,
+              5.91
+            ],
+            [
+              "them.",
+              5.99,
+              6.47
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.11",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "Rafi laughs with her eyes on Tassel. Tassel floats back a little to look at all of her.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.11",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "heard"
+        },
+        "2.11-b": {
+          "speaker": "rafi",
+          "listener": "tassel",
+          "text": "Ha! No, I'm Rafi. Gearlings are my little machines.",
+          "file": "not recorded yet: 2.11-b",
+          "duration": 3.75,
+          "start": 0,
+          "last": 3.49,
+          "end": 3.75,
+          "words": [
+            [
+              "Ha!",
+              0,
+              0.25
+            ],
+            [
+              "No,",
+              0.27,
+              0.52
+            ],
+            [
+              "I'm",
+              0.54,
+              0.79
+            ],
+            [
+              "Rafi.",
+              0.81,
+              1.19
+            ],
+            [
+              "Gearlings",
+              1.21,
+              1.86
+            ],
+            [
+              "are",
+              1.88,
+              2.13
+            ],
+            [
+              "my",
+              2.15,
+              2.33
+            ],
+            [
+              "little",
+              2.35,
+              2.8
+            ],
+            [
+              "machines.",
+              2.82,
+              3.47
+            ]
+          ],
+          "source": "new, for the owner to judge",
+          "proposal": {
+            "source": "new, for the owner to judge",
+            "basis": "The owner said Rafi seems to answer herself. The small surprised laugh, with her eyes on Tassel, makes it plain she is answering Tassel."
+          },
+          "preview": "Stand-in times from this speaker’s measured pace. No recording exists.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "Rafi laughs with her eyes on Tassel. Tassel floats back a little to look at all of her.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "new, for the owner to judge",
+          "caption": "2.11-b",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "heard"
+        },
+        "2.12": {
+          "speaker": "rafi",
+          "listener": "child",
+          "text": "Wait. Are you the Skywright? Mara said you were coming!",
+          "file": "clips/rafi/2.12.ogg",
+          "duration": 4.4,
+          "start": 0,
+          "last": 4.16,
+          "end": 4.4,
+          "words": [
+            [
+              "Wait.",
+              0,
+              0.8
+            ],
+            [
+              "Are",
+              0.92,
+              1.04
+            ],
+            [
+              "you",
+              1.12,
+              1.28
+            ],
+            [
+              "the",
+              1.36,
+              1.44
+            ],
+            [
+              "Skywright?",
+              1.6,
+              2.64
+            ],
+            [
+              "Mara",
+              2.72,
+              3.12
+            ],
+            [
+              "said",
+              3.24,
+              3.36
+            ],
+            [
+              "you",
+              3.4,
+              3.44
+            ],
+            [
+              "were",
+              3.52,
+              3.6
+            ],
+            [
+              "coming!",
+              3.68,
+              4.4
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.12",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The boy nods and stands up straighter.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.12",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "rafiSeesHim"
+        },
+        "2.13": {
+          "speaker": "rafi",
+          "listener": "child",
+          "text": "Can you help me find them? Please?",
+          "file": "clips/rafi/2.13.ogg",
+          "duration": 2.88,
+          "start": 0,
+          "last": 2.64,
+          "end": 2.88,
+          "words": [
+            [
+              "Can",
+              0,
+              0.16
+            ],
+            [
+              "you",
+              0.24,
+              0.32
+            ],
+            [
+              "help",
+              0.4,
+              0.56
+            ],
+            [
+              "me",
+              0.64,
+              0.72
+            ],
+            [
+              "find",
+              0.88,
+              1.12
+            ],
+            [
+              "them?",
+              1.2,
+              1.68
+            ],
+            [
+              "Please?",
+              1.92,
+              2.88
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.13",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The boy looks at Tassel, then back at her.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.13",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "heard"
+        },
+        "2.14": {
+          "speaker": "child",
+          "listener": "rafi",
+          "text": "I'll help you look!",
+          "file": "clips/child/2.14.ogg",
+          "duration": 1.44,
+          "start": 0,
+          "last": 1.04,
+          "end": 1.44,
+          "words": [
+            [
+              "I'll",
+              0,
+              0.24
+            ],
+            [
+              "help",
+              0.36,
+              0.48
+            ],
+            [
+              "you",
+              0.56,
+              0.64
+            ],
+            [
+              "look!",
+              0.84,
+              1.44
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.14",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "Rafi’s whole face lifts.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.14",
+          "heard": "One foreground voice from child over the lowered path mix.",
+          "wait": "committedView"
+        },
+        "2.15": {
+          "speaker": "child",
+          "listener": "rafi",
+          "text": "How many did you lose?",
+          "file": "clips/child/2.15.ogg",
+          "duration": 1.91,
+          "start": 0.15,
+          "last": 1.67,
+          "end": 1.91,
+          "words": [
+            [
+              "How",
+              0.15,
+              0.39
+            ],
+            [
+              "many",
+              0.47,
+              0.63
+            ],
+            [
+              "did",
+              0.71,
+              0.87
+            ],
+            [
+              "you",
+              0.95,
+              1.03
+            ],
+            [
+              "lose?",
+              1.11,
+              1.91
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.15",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "Rafi starts to count on her fingers and stops.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.15",
+          "heard": "One foreground voice from child over the lowered path mix.",
+          "wait": "committedView"
+        },
+        "2.16": {
+          "speaker": "child",
+          "listener": "rafi",
+          "text": "Where did they go?",
+          "file": "clips/child/2.16.ogg",
+          "duration": 1.44,
+          "start": 0,
+          "last": 1.2,
+          "end": 1.44,
+          "words": [
+            [
+              "Where",
+              0,
+              0.32
+            ],
+            [
+              "did",
+              0.4,
+              0.48
+            ],
+            [
+              "they",
+              0.56,
+              0.72
+            ],
+            [
+              "go?",
+              0.8,
+              1.44
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.16",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "Rafi turns and throws both arms out at the town.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.16",
+          "heard": "One foreground voice from child over the lowered path mix.",
+          "wait": "committedView"
+        },
+        "2.17": {
+          "speaker": "rafi",
+          "listener": "child",
+          "text": "You will? Thank you! Everybody else is too busy. It's that windmill.",
+          "file": "clips/rafi/2.17.ogg",
+          "duration": 6.16,
+          "start": 0,
+          "last": 5.92,
+          "end": 6.16,
+          "words": [
+            [
+              "You",
+              0,
+              0.24
+            ],
+            [
+              "will?",
+              0.32,
+              0.88
+            ],
+            [
+              "Thank",
+              1.12,
+              1.44
+            ],
+            [
+              "you!",
+              1.52,
+              2.08
+            ],
+            [
+              "Everybody",
+              2.32,
+              2.8
+            ],
+            [
+              "else",
+              2.88,
+              3.12
+            ],
+            [
+              "is",
+              3.24,
+              3.36
+            ],
+            [
+              "too",
+              3.44,
+              3.6
+            ],
+            [
+              "busy.",
+              3.76,
+              4.64
+            ],
+            [
+              "It's",
+              4.72,
+              4.88
+            ],
+            [
+              "that",
+              5,
+              5.12
+            ],
+            [
+              "windmill.",
+              5.28,
+              6.16
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.17",
+          "preview": "Existing take, pending the owner.",
+          "subject": "windmill",
+          "priority": "voice",
+          "reaction": "The boy looks where she points, up at the windmill.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.17",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "landed"
+        },
+        "2.18": {
+          "speaker": "rafi",
+          "listener": "child",
+          "text": "I don't know! I never even counted them this morning.",
+          "file": "clips/rafi/2.18.ogg",
+          "duration": 3.76,
+          "start": 0,
+          "last": 3.52,
+          "end": 3.76,
+          "words": [
+            [
+              "I",
+              0,
+              0.24
+            ],
+            [
+              "don't",
+              0.32,
+              0.56
+            ],
+            [
+              "know!",
+              0.64,
+              1.36
+            ],
+            [
+              "I",
+              1.44,
+              1.52
+            ],
+            [
+              "never",
+              1.6,
+              1.84
+            ],
+            [
+              "even",
+              2,
+              2.16
+            ],
+            [
+              "counted",
+              2.32,
+              2.64
+            ],
+            [
+              "them",
+              2.72,
+              2.8
+            ],
+            [
+              "this",
+              2.92,
+              3.04
+            ],
+            [
+              "morning.",
+              3.12,
+              3.76
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.18",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The boy puts a hand on her shoulder.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.18",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "landed"
+        },
+        "2.19": {
+          "speaker": "rafi",
+          "listener": "child",
+          "text": "Everywhere! The wind threw them all over town.",
+          "file": "clips/rafi/2.19.ogg",
+          "duration": 3.92,
+          "start": 0,
+          "last": 3.68,
+          "end": 3.92,
+          "words": [
+            [
+              "Everywhere!",
+              0,
+              1.04
+            ],
+            [
+              "The",
+              1.36,
+              1.52
+            ],
+            [
+              "wind",
+              1.6,
+              1.84
+            ],
+            [
+              "threw",
+              1.92,
+              2.16
+            ],
+            [
+              "them",
+              2.32,
+              2.48
+            ],
+            [
+              "all",
+              2.56,
+              2.8
+            ],
+            [
+              "over",
+              2.88,
+              3.12
+            ],
+            [
+              "town.",
+              3.2,
+              3.92
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.19",
+          "preview": "Existing take, pending the owner.",
+          "subject": "town",
+          "priority": "voice",
+          "reaction": "The boy looks out over the town with her.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "2.19",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "landed"
+        },
+        "2.20": {
+          "speaker": "rafi",
+          "listener": "child",
+          "text": "Come on, it's this way! I've got to get back, in case they come home.",
+          "file": "clips/rafi/2.20.ogg",
+          "duration": 4.64,
+          "start": 0,
+          "last": 4.4,
+          "end": 4.64,
+          "words": [
+            [
+              "Come",
+              0,
+              0.24
+            ],
+            [
+              "on,",
+              0.4,
+              0.72
+            ],
+            [
+              "it's",
+              0.8,
+              0.96
+            ],
+            [
+              "this",
+              1.08,
+              1.2
+            ],
+            [
+              "way!",
+              1.28,
+              1.84
+            ],
+            [
+              "I've",
+              1.88,
+              2.08
+            ],
+            [
+              "got",
+              2.16,
+              2.24
+            ],
+            [
+              "to",
+              2.32,
+              2.4
+            ],
+            [
+              "get",
+              2.52,
+              2.64
+            ],
+            [
+              "back,",
+              2.8,
+              3.2
+            ],
+            [
+              "in",
+              3.28,
+              3.36
+            ],
+            [
+              "case",
+              3.48,
+              3.6
+            ],
+            [
+              "they",
+              3.68,
+              3.76
+            ],
+            [
+              "come",
+              3.84,
+              3.92
+            ],
+            [
+              "home.",
+              4,
+              4.64
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.20",
+          "preview": "Existing take, pending the owner.",
+          "subject": "path",
+          "priority": "voice",
+          "reaction": "The boy turns to the path and Tassel swings round with him.",
+          "interruption": "carry",
+          "replay": "Only when the help system says so, and only if it was cut before.",
+          "sourceKind": "game",
+          "caption": "2.20",
+          "heard": "One foreground voice from rafi over the lowered path mix.",
+          "wait": "heard"
+        }
+      },
+      "pairs": {
+        "2.14": "2.17",
+        "2.15": "2.18",
+        "2.16": "2.19"
+      },
+      "sounds": {
+        "tap": {
+          "source": "01/lab/scenes/greeting/studied.ts#screen-tap",
+          "origin": "cards",
+          "cue": "screen-tap",
+          "heard": "A short card press before the voice.",
+          "priority": "feedback"
+        },
+        "sleeve": {
+          "source": "new, for the owner to judge",
+          "origin": "child",
+          "cue": "cloth-brush",
+          "heard": "A soft brush of cloth as his hand finds nothing.",
+          "priority": "feedback"
+        },
+        "steps": {
+          "source": "bd652db8:content/sound/pools.json#grass-walk",
+          "origin": "child",
+          "cue": "grass-walk",
+          "heard": "Grass at each step he takes.",
+          "priority": "feedback"
+        },
+        "meadow": {
+          "source": "bd652db8:content/sound/pools.json#wind-meadow",
+          "origin": "path",
+          "cue": "wind-meadow",
+          "heard": "Wind in the grass by the path.",
+          "priority": "bed"
+        },
+        "runUp": {
+          "source": "bd652db8:content/sound/pools.json#rafi-run-up",
+          "origin": "rafi",
+          "cue": "rafi-run-up",
+          "heard": "Quick steps coming nearer, then a skid. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "foreground"
+        }
+      },
+      "beats": [
+        {
+          "id": "Run",
+          "wait": "climbAtFoot",
+          "camera": "pair",
+          "animation": "rafiRun",
+          "sound": "runUp",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Upset",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "Run",
+          "view": {
+            "first": "Rafi runs up the path straight at him.",
+            "before": [
+              "rafi",
+              "child"
+            ],
+            "during": [
+              "rafi",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Upset",
+          "wait": "framed",
+          "camera": "pair",
+          "animation": "talk",
+          "sound": "2.09",
+          "caption": "line",
+          "input": "steer",
+          "next": "Nose",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Run"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Upset",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Both faces. Rafi is still getting her breath back.",
+            "before": [
+              "rafi",
+              "child"
+            ],
+            "during": [
+              "rafi",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Nose",
+          "wait": "rafiTasselUp",
+          "camera": "group",
+          "animation": "rafiFloat",
+          "sound": "2.10",
+          "caption": "line",
+          "input": "steer",
+          "next": "Laugh",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Upset"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Nose",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Tassel right in front of Rafi’s face, and the boy beside them.",
+            "before": [
+              "tassel",
+              "rafi",
+              "child"
+            ],
+            "during": [
+              "tassel",
+              "rafi",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Laugh",
+          "wait": "heard",
+          "camera": "group",
+          "animation": "talk",
+          "sound": "2.11",
+          "caption": "line",
+          "input": "steer",
+          "next": "Dawns",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Nose"
+          ],
+          "trigger": "line.ended",
+          "resume": "Laugh",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Rafi looks straight at Tassel and laughs.",
+            "before": [
+              "rafi",
+              "tassel",
+              "child"
+            ],
+            "during": [
+              "rafi",
+              "tassel",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Dawns",
+          "wait": "rafiSeesHim",
+          "camera": "pair",
+          "animation": "talk",
+          "sound": "2.12",
+          "caption": "line",
+          "input": "steer",
+          "next": "Please",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Laugh"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Dawns",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Rafi looks from Tassel to the boy, and her mouth falls open.",
+            "before": [
+              "rafi",
+              "child"
+            ],
+            "during": [
+              "rafi",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Please",
+          "wait": "heard",
+          "camera": "pair",
+          "animation": "talk",
+          "sound": "2.13",
+          "caption": "line",
+          "input": "steer",
+          "next": "Choose",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Dawns"
+          ],
+          "trigger": "line.ended",
+          "resume": "Please",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Rafi takes a step closer and puts her hands together.",
+            "before": [
+              "rafi",
+              "child"
+            ],
+            "during": [
+              "rafi",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Choose",
+          "wait": "offer",
+          "camera": "pair",
+          "animation": "listen",
+          "sound": "quiet",
+          "caption": "replies",
+          "input": "choose",
+          "next": "Say",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Please"
+          ],
+          "trigger": "line.ended",
+          "resume": "Choose",
+          "resumeFromNextOn": "commit",
+          "view": {
+            "first": "Three cards open together under the two faces.",
+            "before": [
+              "rafi",
+              "child",
+              "cards"
+            ],
+            "during": [
+              "rafi",
+              "child",
+              "cards"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Say",
+          "wait": "committedView",
+          "camera": "pair",
+          "animation": "ask",
+          "sound": "choice",
+          "caption": "line",
+          "input": "steer",
+          "next": "React",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Choose"
+          ],
+          "trigger": "player.acted",
+          "resume": "Say",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "The boy opens his mouth to speak, looking at Rafi.",
+            "before": [
+              "child",
+              "rafi"
+            ],
+            "during": [
+              "child",
+              "rafi"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "React",
+          "wait": "questionEnded",
+          "camera": "pair",
+          "animation": "react",
+          "sound": "quiet",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Answer",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Say"
+          ],
+          "trigger": "line.ended",
+          "resume": "React",
+          "view": {
+            "first": "Rafi takes it in: eyes first, then her whole face.",
+            "before": [
+              "rafi",
+              "child"
+            ],
+            "during": [
+              "rafi",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Answer",
+          "wait": "landed",
+          "camera": "rafiTown",
+          "animation": "answer",
+          "sound": "answer",
+          "caption": "line",
+          "input": "steer",
+          "next": "Lead",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "React"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "React",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Both of them, with the town past Rafi and the windmill on its hill above it.",
+            "before": [
+              "rafi",
+              "child",
+              "windmill",
+              "town"
+            ],
+            "during": [
+              "rafi",
+              "child",
+              "windmill",
+              "town"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          }
+        },
+        {
+          "id": "Lead",
+          "wait": "heard",
+          "camera": "showing",
+          "animation": "point",
+          "sound": "2.20",
+          "caption": "line",
+          "input": "steer",
+          "next": "Off",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Answer"
+          ],
+          "trigger": "line.ended",
+          "resume": "Lead",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Rafi has half turned to the path and waves him on.",
+            "before": [
+              "rafi",
+              "child",
+              "path"
+            ],
+            "during": [
+              "rafi",
+              "child",
+              "path"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Off",
+          "wait": "rafiOff",
+          "camera": "follow",
+          "animation": "walk",
+          "sound": "meadow",
+          "caption": "clear",
+          "input": "steer",
+          "next": null,
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Lead"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Off",
+          "view": {
+            "first": "The boy from behind, with Rafi hurrying down the path in front of him.",
+            "before": [
+              "child",
+              "rafi"
+            ],
+            "during": [
+              "child",
+              "rafi"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "until": "rafiOnHerWay",
+          "reentry": {
+            "trigger": "player.acted",
+            "wait": "snapshotLoaded",
+            "source": "new, for the owner to judge"
+          }
+        }
+      ],
+      "actions": {
+        "help": {
+          "at": [
+            "Choose"
+          ],
+          "event": "commit",
+          "when": "Card 2.14 is visible and enabled.",
+          "source": "bd652db8:content/lines/dock.lines.json#2.14",
+          "devices": {
+            "keyboard": "Press 1 once.",
+            "pointer": "Click the card once.",
+            "touch": "Tap the card once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "2.14",
+          "hitArea": "The visible bounds of the matching card. Ignore hidden and disabled cards.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Close the cards and save the choice at once.",
+            "body": "He looks Rafi in the face before he speaks.",
+            "contact": "One press on the card.",
+            "sound": "tap",
+            "visible": "Both faces show before his line starts.",
+            "reaction": "Rafi’s whole face lifts.",
+            "before": "The cards are up. No choice yet.",
+            "after": "Save 2.14 once. Then play only its answer, 2.17.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "choice": "2.14",
+            "to": "Say"
+          }
+        },
+        "howMany": {
+          "at": [
+            "Choose"
+          ],
+          "event": "commit",
+          "when": "Card 2.15 is visible and enabled.",
+          "source": "bd652db8:content/lines/dock.lines.json#2.15",
+          "devices": {
+            "keyboard": "Press 2 once.",
+            "pointer": "Click the card once.",
+            "touch": "Tap the card once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "2.15",
+          "hitArea": "The visible bounds of the matching card. Ignore hidden and disabled cards.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Close the cards and save the choice at once.",
+            "body": "He looks Rafi in the face before he speaks.",
+            "contact": "One press on the card.",
+            "sound": "tap",
+            "visible": "Both faces show before his line starts.",
+            "reaction": "Rafi starts to count on her fingers and stops.",
+            "before": "The cards are up. No choice yet.",
+            "after": "Save 2.15 once. Then play only its answer, 2.18.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "choice": "2.15",
+            "to": "Say"
+          }
+        },
+        "where": {
+          "at": [
+            "Choose"
+          ],
+          "event": "commit",
+          "when": "Card 2.16 is visible and enabled.",
+          "source": "bd652db8:content/lines/dock.lines.json#2.16",
+          "devices": {
+            "keyboard": "Press 3 once.",
+            "pointer": "Click the card once.",
+            "touch": "Tap the card once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "2.16",
+          "hitArea": "The visible bounds of the matching card. Ignore hidden and disabled cards.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Close the cards and save the choice at once.",
+            "body": "He looks Rafi in the face before he speaks.",
+            "contact": "One press on the card.",
+            "sound": "tap",
+            "visible": "Both faces show before his line starts.",
+            "reaction": "Rafi turns and throws both arms out at the town.",
+            "before": "The cards are up. No choice yet.",
+            "after": "Save 2.16 once. Then play only its answer, 2.19.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "choice": "2.16",
+            "to": "Say"
+          }
+        },
+        "walkAway": {
+          "at": [
+            "Run",
+            "Upset",
+            "Nose",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Choose",
+            "Say",
+            "React",
+            "Answer"
+          ],
+          "event": "away",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "rafi",
+          "hitArea": "Walk more than 4.4 m from Rafi.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy at once. Stop the voice and clear the card on that frame.",
+            "body": "He walks or runs where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The view stays behind the boy with the card clear.",
+            "reaction": "Rafi watches him go. Tassel goes with him.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard. If he goes on into town without her, Rafi goes home to her roost, and town/detour and roost/alone are there for him.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "comeBack": {
+          "at": [
+            "Run",
+            "Upset",
+            "Nose",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Choose",
+            "Say",
+            "React",
+            "Answer"
+          ],
+          "event": "back",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "Walk back and let go of the keys. After Skip, activate the return button.",
+            "pointer": "Click the return button after Skip.",
+            "touch": "Let go of the stick near them. After Skip, tap the return button.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "rafi",
+          "hitArea": "Walk back within 4.4 m of Rafi.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Accept the request once. Keep the live view until the held beat can open.",
+            "body": "He turns back to Rafi.",
+            "contact": "No new contact.",
+            "sound": null,
+            "visible": "The held turn is framed again.",
+            "reaction": "Rafi turns to him at once.",
+            "before": "One held beat and everything already heard.",
+            "after": "Open only the held beat, through its own reentry. Nothing already heard plays again.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "resume"
+          }
+        },
+        "skipTalk": {
+          "at": [
+            "Run",
+            "Upset",
+            "Nose",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Choose",
+            "Say",
+            "React",
+            "Answer"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy. A return button shows when he is near.",
+            "reaction": "Rafi watches him go. Tassel goes with him.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "skipTail": {
+          "at": [
+            "Upset",
+            "Nose",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Say",
+            "Answer"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear. A return button shows when he is near.",
+            "reaction": "Rafi watches him go. Tassel goes with him.",
+            "before": "The last word has been heard.",
+            "after": "Save the next beat now and hold it once the take ends. Never replay the heard line.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend",
+            "after": "line.ended"
+          }
+        },
+        "goWhileSheCalls": {
+          "at": [
+            "Lead"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Give the camera back and follow the boy. The voice and its card go on.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The live view behind the boy.",
+            "reaction": "Rafi hurries along beside him, still talking.",
+            "before": "This beat is running.",
+            "after": "2.20 plays on while he walks, because it is asking him to come. It never plays twice.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "skipLead": {
+          "at": [
+            "Lead"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy.",
+            "reaction": "Rafi sets off.",
+            "before": "This view is being shown.",
+            "after": "Rafi turns to the path, which opens Off. The cut line is not counted as heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "to": "Off"
+          }
+        },
+        "skipLeadTail": {
+          "at": [
+            "Lead"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear and the view follows the boy.",
+            "reaction": "Rafi sets off.",
+            "before": "The last word has been heard.",
+            "after": "Save Off now. When the take really ends, Rafi turns to the path and Off opens once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay",
+            "after": "line.ended"
+          }
+        },
+        "wait": {
+          "at": [
+            "Run",
+            "Upset",
+            "Nose",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Lead",
+            "Off"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "He stands and shifts his weight with the ground under him.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Rafi looks round for her Gearlings and back at him. Tassel floats between them and is never still.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "nothingThere": {
+          "at": [
+            "Run",
+            "Upset",
+            "Nose",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Lead",
+            "Off"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use with nothing in reach.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "His hand starts out and finds nothing.",
+            "body": "He half reaches, then lets the hand drop.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Nobody scolds him. Everyone carries on.",
+            "before": "Nothing to use here yet.",
+            "after": "No progress, no choice and no cost. Try again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "Run",
+            "Upset",
+            "Nose",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Lead",
+            "Off"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "Put the boy back where he was saved, standing.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The same place, with everything already done still done.",
+            "reaction": "Everyone stands where this turn starts.",
+            "before": "The saved beat, choices and heard lines.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "Run": "Run",
+              "Upset": "Upset",
+              "Nose": "Nose",
+              "Laugh": "Laugh",
+              "Dawns": "Dawns",
+              "Please": "Please",
+              "Choose": "Choose",
+              "Say": "Say",
+              "React": "React",
+              "Answer": "React",
+              "Lead": "Lead",
+              "Off": "Off"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": "town.walk",
+        "save": [
+          "What he said to Rafi",
+          "He has met Rafi"
+        ],
+        "reset": [
+          "The reply cards",
+          "The return button"
+        ],
+        "help": "Help lines, in order: 2.20. While the cards are open nobody speaks and nothing is picked for him. Rafi looks at him and waits. On the path the world goes first: Rafi stops and looks back at him. Then Tassel flies to her and back to him. Then 2.20, but only if it was cut before.",
+        "recovery": [
+          "walkAway",
+          "comeBack",
+          "skipTalk",
+          "skipTail",
+          "goWhileSheCalls",
+          "skipLead",
+          "skipLeadTail",
+          "nothingThere",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 1,
+          "at": [
+            "Answer"
+          ],
+          "expect": "The windmill and the town are in the picture before Rafi answers and until she ends.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the line"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 1",
+          "failure": "way-in.rafi.windmill"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Upset",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Answer",
+            "Lead"
+          ],
+          "expect": "Rafi is in the picture for every word she says.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of her words"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "way-in.rafi.rafi-seen"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Nose"
+          ],
+          "expect": "Tassel is face to face with Rafi before 2.10 starts, with both in the picture.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "m between them"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "way-in.rafi.up-close"
+        },
+        {
+          "check": 4,
+          "at": [
+            "Run"
+          ],
+          "expect": "Rafi’s run is over and her feet are still before her first word.",
+          "limit": {
+            "op": ">=",
+            "value": 300,
+            "unit": "ms settled"
+          },
+          "source": "01/lab/scenes/greeting/studied.ts",
+          "failure": "way-in.rafi.settled"
+        },
+        {
+          "check": 6,
+          "at": [
+            "Say",
+            "React",
+            "Answer"
+          ],
+          "expect": "Rafi answers the card he picked and no other.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "wrong answers"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 6",
+          "failure": "way-in.rafi.reply"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Run",
+            "Upset",
+            "Nose",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Lead",
+            "Off"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "way-in.rafi.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Run",
+            "Upset",
+            "Nose",
+            "Laugh",
+            "Dawns",
+            "Please",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Lead",
+            "Off"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "way-in.rafi.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/beats/2/animation",
+          "source": "new, for the owner to judge",
+          "basis": "Tassel floating right up to Rafi’s face before it asks is new staging for the plan’s words, up close with Rafi there."
+        },
+        {
+          "field": "/beats/9/camera",
+          "source": "new, for the owner to judge",
+          "basis": "2.17 names the windmill and 2.19 names the town, so both are past Rafi for all three answers. New."
+        },
+        {
+          "field": "/beats/6/caption",
+          "source": "new, for the owner to judge",
+          "basis": "† In the old game he could walk on past the cards and lose them. Now they wait for him, as in the greeting. Source: the Game Director's working choice, 16 Dec (row 4)."
+        },
+        {
+          "field": "/actions/walkAway",
+          "source": "new, for the owner to judge",
+          "basis": "Rafi going home if he leaves her here is new. It makes 3.06 true, where Mara says Rafi is down at her roost."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+        },
+        {
+          "field": "/beats/1/sound",
+          "source": "new, for the owner to judge",
+          "basis": "Hear 2.09-b in place of 2.09: Says who Rafi has lost and what took them in one breath, to the boy's face."
+        },
+        {
+          "field": "/beats/3/sound",
+          "source": "new, for the owner to judge",
+          "basis": "Hear 2.11-b in place of 2.11: The owner said Rafi seems to answer herself. The small surprised laugh, with her eyes on Tassel, makes it plain she is answering Tassel."
+        },
+        {
+          "field": "/paces",
+          "source": "new, for the owner to judge",
+          "basis": "† How long people pause between turns is judged by ear, at this slow pace. Source: the Game Director's working choice, 16 Dec (row 15)."
+        },
+        {
+          "field": "/actions/skipTalk",
+          "source": "new, for the owner to judge",
+          "basis": "† Skip has its own button on the screen and the K key. Escape opens the menu. In a talk, Skip holds the rest for later. In a camera scene, it moves on. Source: the Game Director's working choice, 16 Dec (rows 3 and 16)."
+        },
+        {
+          "field": "/actions/walkAway",
+          "source": "new, for the owner to judge",
+          "basis": "† If he walks off while someone is talking, the talk stops and is said again when he is back. No line calls him back: whoever he left looks round, nods or waves. The return button has no words yet. Source: the Game Director's working choice, 16 Dec (rows 2, 9 and 10)."
+        }
+      ]
+    },
+    {
+      "format": "wildsky/beats@1",
+      "part": "way-in",
+      "visit": "gale-again",
+      "variant": "restart",
+      "revision": 3,
+      "source": "bd652db8:src/parts/way-in/state.ts:385",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": [
+        "TurnAfterBell",
+        "TurnLater",
+        "TurnFirst"
+      ],
+      "place": "The ferry’s end of the dock",
+      "time": "Any time after he has left the dock",
+      "cast": {
+        "gale": [
+          29.8,
+          1.03,
+          12.05
+        ],
+        "child": [
+          29.3,
+          1.03,
+          13
+        ],
+        "tassel": [
+          29.9,
+          2.3,
+          13.3
+        ],
+        "ferry": [
+          32.5,
+          1.027,
+          8.85
+        ],
+        "balloon": [
+          39.5,
+          7.08,
+          8.85
+        ],
+        "horn": [
+          32,
+          2.257,
+          7.69
+        ],
+        "yaw": 152.241
+      },
+      "actors": {
+        "gale": {
+          "position": "gale",
+          "facing": "Her ropes, then the boy.",
+          "knows": [
+            "The wind is still too wild to fly in"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": true
+        },
+        "child": {
+          "position": "child",
+          "facing": "Captain Gale.",
+          "knows": [
+            "Gale brought him here"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "tassel": {
+          "position": "tassel",
+          "facing": "Gale, then the balloon.",
+          "knows": [
+            "Gale brought them here"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        }
+      },
+      "absent": [
+        "rafi",
+        "mara"
+      ],
+      "view": {
+        "caption": "fixed bottom",
+        "destination": "Both faces by the ferry, with the balloon over them, then behind the boy.",
+        "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
+        "eye": [
+          25.9,
+          2,
+          13.5
+        ],
+        "aim": [
+          30.706308479691593,
+          2.21830471454256,
+          12.121813220915005
+        ],
+        "fov": 55
+      },
+      "paces": {
+        "slow": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        },
+        "middle": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        }
+      },
+      "purpose": {
+        "goal": "See how Gale is getting on.",
+        "knows": [
+          "Gale is the captain",
+          "The ferry is tied up"
+        ],
+        "done": [
+          "Left the dock once"
+        ],
+        "left": [
+          "Go back to what he was doing"
+        ],
+        "hidden": []
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {
+        "2.06": {
+          "speaker": "gale",
+          "listener": "child",
+          "text": "Still here! I'm not flying till this wind behaves.",
+          "file": "clips/gale/2.06.ogg",
+          "duration": 4.39,
+          "start": 0.15,
+          "last": 4.15,
+          "end": 4.39,
+          "words": [
+            [
+              "Still",
+              0.15,
+              0.63
+            ],
+            [
+              "here!",
+              0.71,
+              1.19
+            ],
+            [
+              "I'm",
+              1.59,
+              1.75
+            ],
+            [
+              "not",
+              1.83,
+              1.99
+            ],
+            [
+              "flying",
+              2.07,
+              2.47
+            ],
+            [
+              "till",
+              2.55,
+              2.71
+            ],
+            [
+              "this",
+              2.79,
+              2.95
+            ],
+            [
+              "wind",
+              3.11,
+              3.35
+            ],
+            [
+              "behaves.",
+              3.43,
+              4.39
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.06",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "The boy looks up at the balloon tugging at its ropes.",
+          "interruption": "restart",
+          "replay": "Never. Later visits have their own line.",
+          "sourceKind": "game",
+          "caption": "2.06",
+          "heard": "One foreground voice from gale over the lowered dock mix.",
+          "wait": "framed"
+        },
+        "2.07": {
+          "speaker": "gale",
+          "listener": "child",
+          "text": "You're back! Look at my balloon bobbing about. I'm staying put.",
+          "file": "clips/gale/2.07.ogg",
+          "duration": 5.24,
+          "start": 0,
+          "last": 4.8,
+          "end": 5.24,
+          "words": [
+            [
+              "You're",
+              0,
+              0.32
+            ],
+            [
+              "back!",
+              0.6,
+              1.08
+            ],
+            [
+              "Look",
+              1.28,
+              1.44
+            ],
+            [
+              "at",
+              1.52,
+              1.6
+            ],
+            [
+              "my",
+              1.72,
+              1.84
+            ],
+            [
+              "balloon",
+              1.92,
+              2.32
+            ],
+            [
+              "bobbing",
+              2.4,
+              2.8
+            ],
+            [
+              "about.",
+              3.04,
+              3.6
+            ],
+            [
+              "I'm",
+              3.68,
+              3.92
+            ],
+            [
+              "staying",
+              4,
+              4.32
+            ],
+            [
+              "put.",
+              4.48,
+              5.04
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.07",
+          "preview": "Existing take, pending the owner.",
+          "subject": "balloon",
+          "priority": "voice",
+          "reaction": "The boy and Tassel look up and sway with it.",
+          "interruption": "restart",
+          "replay": "Once on each later visit before the big bell.",
+          "sourceKind": "game",
+          "caption": "2.07",
+          "heard": "One foreground voice from gale over the lowered dock mix.",
+          "wait": "inView"
+        },
+        "2.08": {
+          "speaker": "gale",
+          "listener": "child",
+          "text": "I heard that bell! I had to toot back.",
+          "file": "clips/gale/2.08.ogg",
+          "duration": 3.52,
+          "start": 0,
+          "last": 3.28,
+          "end": 3.52,
+          "words": [
+            [
+              "I",
+              0,
+              0.24
+            ],
+            [
+              "heard",
+              0.4,
+              0.56
+            ],
+            [
+              "that",
+              0.72,
+              0.88
+            ],
+            [
+              "bell!",
+              0.96,
+              1.76
+            ],
+            [
+              "I",
+              1.88,
+              2
+            ],
+            [
+              "had",
+              2.08,
+              2.24
+            ],
+            [
+              "to",
+              2.32,
+              2.48
+            ],
+            [
+              "toot",
+              2.52,
+              2.8
+            ],
+            [
+              "back.",
+              3.04,
+              3.52
+            ]
+          ],
+          "source": "bd652db8:content/lines/dock.lines.json#2.08",
+          "preview": "Existing take, pending the owner.",
+          "subject": "horn",
+          "priority": "voice",
+          "reaction": "The boy grins and mimes pulling the cord.",
+          "interruption": "restart",
+          "replay": "Once on each visit after the big bell.",
+          "sourceKind": "game",
+          "caption": "2.08",
+          "heard": "One foreground voice from gale over the lowered dock mix.",
+          "wait": "inView"
+        }
+      },
+      "pairs": {},
+      "sounds": {
+        "steps": {
+          "source": "01/lab/scenes/greeting/acting.ts:108",
+          "origin": "child",
+          "cue": "steps.wood.walk",
+          "heard": "Wood at each step he takes.",
+          "priority": "feedback"
+        },
+        "sleeve": {
+          "source": "new, for the owner to judge",
+          "origin": "child",
+          "cue": "cloth-brush",
+          "heard": "A soft brush of cloth as his hand finds nothing.",
+          "priority": "feedback"
+        },
+        "dock": {
+          "source": "bd652db8:content/sound/pools.json#dock-sky-loop",
+          "origin": "ferry",
+          "cue": "dock-sky-loop",
+          "heard": "Ropes and open sky round the dock.",
+          "priority": "bed"
+        }
+      },
+      "beats": [
+        {
+          "id": "TurnFirst",
+          "wait": "againFirst",
+          "camera": "pair",
+          "animation": "turn",
+          "sound": "dock",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Still",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "TurnFirst",
+          "view": {
+            "first": "Gale looks up from her ropes and sees him.",
+            "before": [
+              "gale",
+              "child"
+            ],
+            "during": [
+              "gale",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Still",
+          "wait": "framed",
+          "camera": "pair",
+          "animation": "greet",
+          "sound": "2.06",
+          "caption": "line",
+          "input": "steer",
+          "next": "Away",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "incoming": [
+            "TurnFirst"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Still",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Both faces, with the balloon tugging at its ropes behind her.",
+            "before": [
+              "gale",
+              "child",
+              "balloon"
+            ],
+            "during": [
+              "gale",
+              "child",
+              "balloon"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "TurnLater",
+          "wait": "againLater",
+          "camera": "pair",
+          "animation": "turn",
+          "sound": "dock",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Balloon",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "TurnLater",
+          "view": {
+            "first": "Gale looks up from her ropes and sees him.",
+            "before": [
+              "gale",
+              "child"
+            ],
+            "during": [
+              "gale",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Balloon",
+          "wait": "inView",
+          "camera": "againBalloon",
+          "animation": "point",
+          "sound": "2.07",
+          "caption": "line",
+          "input": "steer",
+          "next": "Away",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "incoming": [
+            "TurnLater"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Balloon",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Gale has turned to him, and over her head the balloon bobs on its ropes.",
+            "before": [
+              "gale",
+              "child",
+              "balloon"
+            ],
+            "during": [
+              "gale",
+              "child",
+              "balloon"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "TurnAfterBell",
+          "wait": "againAfterBell",
+          "camera": "pair",
+          "animation": "turn",
+          "sound": "dock",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Toot",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "TurnAfterBell",
+          "view": {
+            "first": "Gale looks up from her ropes and sees him.",
+            "before": [
+              "gale",
+              "child"
+            ],
+            "during": [
+              "gale",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Toot",
+          "wait": "inView",
+          "camera": "showing",
+          "animation": "point",
+          "sound": "2.08",
+          "caption": "line",
+          "input": "steer",
+          "next": "Away",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "incoming": [
+            "TurnAfterBell"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Toot",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Gale grins at him with her thumb pointing back at the ferry’s horn.",
+            "before": [
+              "gale",
+              "child",
+              "horn"
+            ],
+            "during": [
+              "gale",
+              "child",
+              "horn"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Away",
+          "wait": "againFree",
+          "camera": "follow",
+          "animation": "walk",
+          "sound": "dock",
+          "caption": "clear",
+          "input": "steer",
+          "next": null,
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "incoming": [
+            "Still",
+            "Balloon",
+            "Toot"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Away",
+          "view": {
+            "first": "The boy from behind, with the dock running back to the island.",
+            "before": [
+              "child",
+              "gale"
+            ],
+            "during": [
+              "child",
+              "gale"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "until": "againLeft",
+          "reentry": {
+            "trigger": "player.acted",
+            "wait": "snapshotLoaded",
+            "source": "new, for the owner to judge"
+          }
+        }
+      ],
+      "actions": {
+        "walkAway": {
+          "at": [
+            "TurnFirst",
+            "Still",
+            "TurnLater",
+            "Balloon",
+            "TurnAfterBell",
+            "Toot"
+          ],
+          "event": "away",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "gale",
+          "hitArea": "Walk off the ferry’s end of the dock.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy at once. Stop the voice and clear the card on that frame.",
+            "body": "He walks or runs where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The view stays behind the boy with the card clear.",
+            "reaction": "Gale lifts a hand and goes back to her ropes.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "comeBack": {
+          "at": [
+            "TurnFirst",
+            "Still",
+            "TurnLater",
+            "Balloon",
+            "TurnAfterBell",
+            "Toot"
+          ],
+          "event": "back",
+          "when": "He left before her line ended.",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "devices": {
+            "keyboard": "Walk back and let go of the keys. After Skip, activate the return button.",
+            "pointer": "Click the return button after Skip.",
+            "touch": "Let go of the stick near them. After Skip, tap the return button.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "gale",
+          "hitArea": "Walk back on to the ferry’s end of the dock.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Keep the live view until the chosen turn can open.",
+            "body": "He turns back to Gale.",
+            "contact": "No new contact.",
+            "sound": null,
+            "visible": "The chosen turn is framed.",
+            "reaction": "Gale looks up from her ropes.",
+            "before": "One held beat and everything already heard.",
+            "after": "Pick again from first with the facts as they are now. If the big bell rang while he was away, open TurnAfterBell.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "resume"
+          }
+        },
+        "skipTalk": {
+          "at": [
+            "TurnFirst",
+            "Still",
+            "TurnLater",
+            "Balloon",
+            "TurnAfterBell",
+            "Toot"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy. A return button shows when he is near.",
+            "reaction": "Gale lifts a hand and goes back to her ropes.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "skipTail": {
+          "at": [
+            "Still",
+            "Balloon",
+            "Toot"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear. A return button shows when he is near.",
+            "reaction": "Gale lifts a hand and goes back to her ropes.",
+            "before": "The last word has been heard.",
+            "after": "Save the next beat now and hold it once the take ends. Never replay the heard line.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend",
+            "after": "line.ended"
+          }
+        },
+        "wait": {
+          "at": [
+            "TurnFirst",
+            "Still",
+            "TurnLater",
+            "Balloon",
+            "TurnAfterBell",
+            "Toot",
+            "Away"
+          ],
+          "event": "silence",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "He stands and shifts his weight with the ground under him.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Gale pulls a rope tight and looks over at him now and then.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "nothingThere": {
+          "at": [
+            "TurnFirst",
+            "Still",
+            "TurnLater",
+            "Balloon",
+            "TurnAfterBell",
+            "Toot",
+            "Away"
+          ],
+          "event": "use",
+          "source": "bd652db8:src/parts/way-in/state.ts:385",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use with nothing in reach.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "His hand starts out and finds nothing.",
+            "body": "He half reaches, then lets the hand drop.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Nobody scolds him. Everyone carries on.",
+            "before": "Nothing to use here yet.",
+            "after": "No progress, no choice and no cost. Try again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "TurnFirst",
+            "Still",
+            "TurnLater",
+            "Balloon",
+            "TurnAfterBell",
+            "Toot",
+            "Away"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "Put the boy back where he was saved, standing.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The same place, with everything already done still done.",
+            "reaction": "Everyone stands where this turn starts.",
+            "before": "The saved beat, choices and heard lines.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "TurnFirst": "TurnFirst",
+              "Still": "Still",
+              "TurnLater": "TurnLater",
+              "Balloon": "Balloon",
+              "TurnAfterBell": "TurnAfterBell",
+              "Toot": "Toot",
+              "Away": "Away"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": "return",
+        "save": [
+          "The scene he was in before he walked on to the dock, at its saved beat",
+          "How many times he has come back",
+          "2.06, 2.07 and 2.08, once heard"
+        ],
+        "reset": [
+          "The return button"
+        ],
+        "help": "No reminder here, because nothing has to be done. Gale works at her ropes and looks over at him. Help for what he was doing before goes on as it was.",
+        "recovery": [
+          "walkAway",
+          "comeBack",
+          "skipTalk",
+          "skipTail",
+          "nothingThere",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 1,
+          "at": [
+            "Balloon"
+          ],
+          "expect": "The balloon is in the picture before 2.07 starts and until it ends.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the line"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 1",
+          "failure": "way-in.gale-again.balloon"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Still",
+            "Balloon",
+            "Toot"
+          ],
+          "expect": "Gale is in the picture for every word she says.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of her words"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "way-in.gale-again.gale-seen"
+        },
+        {
+          "check": 7,
+          "at": [
+            "TurnFirst",
+            "TurnLater",
+            "TurnAfterBell"
+          ],
+          "expect": "Coming back on to the ferry’s end of the dock opens the visit, and opens one of these three: the one whose wait is true. So he hears one line each time he comes. Once the big bell has rung it is always 2.08. Before that it is 2.06 the first time and 2.07 any later time.",
+          "limit": {
+            "op": "=",
+            "value": 1,
+            "unit": "line for each arrival"
+          },
+          "source": "bd652db8:src/parts/way-in/state.ts:388",
+          "failure": "way-in.gale-again.right-visit"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Away"
+          ],
+          "expect": "When he walks off the dock he is back in the scene he was in, at its saved beat.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "other scenes opened"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "way-in.gale-again.hand-back"
+        },
+        {
+          "check": 8,
+          "at": [
+            "TurnFirst",
+            "Still",
+            "TurnLater",
+            "Balloon",
+            "TurnAfterBell",
+            "Toot",
+            "Away"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "way-in.gale-again.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "TurnFirst",
+            "Still",
+            "TurnLater",
+            "Balloon",
+            "TurnAfterBell",
+            "Toot",
+            "Away"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "way-in.gale-again.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/cast/balloon",
+          "source": "new, for the owner to judge",
+          "basis": "How high the balloon floats over the ferry is a best guess."
+        },
+        {
+          "field": "/cast/horn",
+          "source": "new, for the owner to judge",
+          "basis": "Where the horn sits on the ferry at the dock is a best guess."
+        },
+        {
+          "field": "/beats/5/camera",
+          "source": "new, for the owner to judge",
+          "basis": "The bell she talks about is at Rafi’s roost, out of sight. Showing the ferry’s horn she tooted with is new."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+        },
+        {
+          "field": "/paces",
+          "source": "new, for the owner to judge",
+          "basis": "† How long people pause between turns is judged by ear, at this slow pace. Source: the Game Director's working choice, 16 Dec (row 15)."
+        },
+        {
+          "field": "/actions/skipTalk",
+          "source": "new, for the owner to judge",
+          "basis": "† Skip has its own button on the screen and the K key. Escape opens the menu. In a talk, Skip holds the rest for later. In a camera scene, it moves on. Source: the Game Director's working choice, 16 Dec (rows 3 and 16)."
+        },
+        {
+          "field": "/actions/walkAway",
+          "source": "new, for the owner to judge",
+          "basis": "† If he walks off while someone is talking, the talk stops and is said again when he is back. No line calls him back: whoever he left looks round, nods or waves. The return button has no words yet. Source: the Game Director's working choice, 16 Dec (rows 2, 9 and 10)."
+        }
+      ]
+    }
+  ]
+}

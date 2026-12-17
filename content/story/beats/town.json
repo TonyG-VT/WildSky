@@ -1,0 +1,5560 @@
+{
+  "part": "town",
+  "visits": [
+    {
+      "format": "wildsky/beats@1",
+      "part": "town",
+      "visit": "walk",
+      "variant": "restart",
+      "revision": 2,
+      "source": "PLAN-APPROVED.md#B5 item 5",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": "Path",
+      "place": "The path into town, then the street up to the windmill’s hill",
+      "time": "Early morning",
+      "cast": {
+        "child": [
+          5.5,
+          0,
+          12.4
+        ],
+        "rafi": [
+          3.55,
+          0,
+          10.8
+        ],
+        "tassel": [
+          5.846,
+          1.29,
+          11.755
+        ],
+        "windmill": [
+          -86,
+          12,
+          -48
+        ],
+        "town": [
+          -18.2,
+          0.03,
+          3.95
+        ],
+        "hillPath": [
+          -73.2,
+          5.7546,
+          -29.6
+        ],
+        "roost": [
+          0,
+          0.0122,
+          1.8
+        ],
+        "bea": [
+          -62.6,
+          0,
+          3.5
+        ],
+        "orin": [
+          -79.2,
+          0,
+          10.7
+        ],
+        "yaw": -145
+      },
+      "actors": {
+        "rafi": {
+          "position": "rafi",
+          "facing": "Ahead along the path, then up at the windmill, then the boy.",
+          "knows": [
+            "The wind knocked bits off the windmill this morning",
+            "It shakes the whole town"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "child": {
+          "position": "child",
+          "facing": "The way ahead, then the windmill.",
+          "knows": [
+            "Mara is up at her windmill, top of the hill",
+            "Rafi’s Gearlings blew away"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "tassel": {
+          "position": "tassel",
+          "facing": "The windmill, then Rafi.",
+          "knows": [
+            "The windmill moved"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        }
+      },
+      "absent": [
+        "gale",
+        "mara"
+      ],
+      "view": {
+        "caption": "fixed bottom",
+        "destination": "Behind the boy on the path, with the windmill on its hill past the town.",
+        "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
+        "eye": [
+          4.35,
+          1.35,
+          17.2
+        ],
+        "aim": [
+          2.6398992833716552,
+          1.35,
+          12.501536896070458
+        ],
+        "fov": 55
+      },
+      "paces": {
+        "slow": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        },
+        "middle": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        }
+      },
+      "purpose": {
+        "goal": "Go through the town to Mara at her windmill.",
+        "knows": [
+          "Mara is up at her windmill",
+          "Rafi’s Gearlings blew away"
+        ],
+        "done": [
+          "Met Rafi"
+        ],
+        "left": [
+          "Meet Mara",
+          "Help Rafi look for her Gearlings"
+        ],
+        "hidden": [
+          "Mara can’t let go of her rope. He hears that at the windmill."
+        ]
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {
+        "3.01": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "Is that windmill waving at us?",
+          "file": "clips/tassel/3.01.ogg",
+          "duration": 2.48,
+          "start": 0,
+          "last": 2.32,
+          "end": 2.48,
+          "words": [
+            [
+              "Is",
+              0,
+              0.24
+            ],
+            [
+              "that",
+              0.32,
+              0.56
+            ],
+            [
+              "windmill",
+              0.72,
+              1.2
+            ],
+            [
+              "waving",
+              1.36,
+              1.76
+            ],
+            [
+              "at",
+              1.84,
+              1.92
+            ],
+            [
+              "us?",
+              2,
+              2.48
+            ]
+          ],
+          "source": "bd652db8:content/lines/town.lines.json#3.01",
+          "preview": "Existing take, pending the owner.",
+          "subject": "windmill",
+          "priority": "voice",
+          "reaction": "The boy looks up at it and half lifts a hand to wave back.",
+          "interruption": "carry",
+          "replay": "The take finishes while the player moves. It never plays twice.",
+          "sourceKind": "game",
+          "caption": "3.01",
+          "heard": "One foreground voice from tassel over the lowered street mix.",
+          "wait": "townTasselUp"
+        },
+        "3.01-b": {
+          "speaker": "tassel",
+          "listener": "child",
+          "text": "Look, up on the hill. Is that windmill waving at us?",
+          "file": "not recorded yet: 3.01-b",
+          "duration": 4.78,
+          "start": 0,
+          "last": 4.49,
+          "end": 4.78,
+          "words": [
+            [
+              "Look,",
+              0,
+              0.49
+            ],
+            [
+              "up",
+              0.51,
+              0.74
+            ],
+            [
+              "on",
+              0.76,
+              1
+            ],
+            [
+              "the",
+              1.02,
+              1.34
+            ],
+            [
+              "hill.",
+              1.36,
+              1.84
+            ],
+            [
+              "Is",
+              1.86,
+              2.1
+            ],
+            [
+              "that",
+              2.12,
+              2.52
+            ],
+            [
+              "windmill",
+              2.54,
+              3.28
+            ],
+            [
+              "waving",
+              3.3,
+              3.88
+            ],
+            [
+              "at",
+              3.9,
+              4.13
+            ],
+            [
+              "us?",
+              4.15,
+              4.47
+            ]
+          ],
+          "source": "new, for the owner to judge",
+          "proposal": {
+            "source": "new, for the owner to judge",
+            "basis": "The owner said there is no clear sight of the windmill. This sends every eye to it first."
+          },
+          "preview": "Stand-in times from this speaker’s measured pace. No recording exists.",
+          "subject": "windmill",
+          "priority": "voice",
+          "reaction": "The boy looks up at it and half lifts a hand to wave back.",
+          "interruption": "carry",
+          "replay": "The take finishes while the player moves. It never plays twice.",
+          "sourceKind": "new, for the owner to judge",
+          "caption": "3.01-b",
+          "heard": "One foreground voice from tassel over the lowered street mix.",
+          "wait": "townTasselUp"
+        },
+        "3.02": {
+          "speaker": "rafi",
+          "listener": "tassel",
+          "text": "It's not waving. It's broken! The wind knocked bits off it this morning. Now it wobbles, and it shakes the whole town.",
+          "file": "clips/rafi/3.02.ogg",
+          "duration": 9.04,
+          "start": 0,
+          "last": 8.8,
+          "end": 9.04,
+          "words": [
+            [
+              "It's",
+              0,
+              0.2
+            ],
+            [
+              "not",
+              0.24,
+              0.427
+            ],
+            [
+              "waving.",
+              0.48,
+              1.36
+            ],
+            [
+              "It's",
+              1.68,
+              1.84
+            ],
+            [
+              "broken!",
+              2,
+              2.72
+            ],
+            [
+              "The",
+              3.04,
+              3.12
+            ],
+            [
+              "wind",
+              3.2,
+              3.44
+            ],
+            [
+              "knocked",
+              3.52,
+              3.76
+            ],
+            [
+              "bits",
+              3.92,
+              4.16
+            ],
+            [
+              "off",
+              4.24,
+              4.32
+            ],
+            [
+              "it",
+              4.4,
+              4.48
+            ],
+            [
+              "this",
+              4.56,
+              4.64
+            ],
+            [
+              "morning.",
+              4.8,
+              5.28
+            ],
+            [
+              "Now",
+              5.68,
+              5.92
+            ],
+            [
+              "it",
+              6,
+              6.08
+            ],
+            [
+              "wobbles,",
+              6.24,
+              6.96
+            ],
+            [
+              "and",
+              7,
+              7.04
+            ],
+            [
+              "it",
+              7.12,
+              7.2
+            ],
+            [
+              "shakes",
+              7.36,
+              7.68
+            ],
+            [
+              "the",
+              7.76,
+              7.84
+            ],
+            [
+              "whole",
+              7.92,
+              8.16
+            ],
+            [
+              "town.",
+              8.24,
+              9.04
+            ]
+          ],
+          "source": "bd652db8:content/lines/town.lines.json#3.02",
+          "preview": "Existing take, pending the owner.",
+          "subject": "windmill",
+          "priority": "voice",
+          "reaction": "Tassel’s tail drops. The boy looks from the windmill to the town.",
+          "interruption": "carry",
+          "replay": "The take finishes while the player moves. It never plays twice.",
+          "sourceKind": "game",
+          "caption": "3.02",
+          "heard": "One foreground voice from rafi over the lowered street mix.",
+          "wait": "townRafiLooks"
+        }
+      },
+      "pairs": {},
+      "sounds": {
+        "sleeve": {
+          "source": "new, for the owner to judge",
+          "origin": "child",
+          "cue": "cloth-brush",
+          "heard": "A soft brush of cloth as his hand finds nothing.",
+          "priority": "feedback"
+        },
+        "steps": {
+          "source": "bd652db8:content/sound/pools.json#paving-walk",
+          "origin": "child",
+          "cue": "paving-walk",
+          "heard": "Boots on the paving at each step he takes.",
+          "priority": "feedback"
+        },
+        "street": {
+          "source": "bd652db8:content/sound/pools.json#town-morning-loop",
+          "origin": "town",
+          "cue": "town-morning-loop",
+          "heard": "The town in the early morning.",
+          "priority": "bed"
+        },
+        "jerk": {
+          "source": "bd652db8:content/sound/pools.json#windmill-jerk",
+          "origin": "windmill",
+          "cue": "windmill-jerk",
+          "heard": "One great wooden jerk from up on the hill. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "foreground"
+        },
+        "rattle": {
+          "source": "bd652db8:content/sound/pools.json#town-rattle",
+          "origin": "town",
+          "cue": "town-rattle",
+          "heard": "The whole town rattling. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "foreground"
+        }
+      },
+      "beats": [
+        {
+          "id": "Path",
+          "wait": "rafiOnHerWay",
+          "camera": "follow",
+          "animation": "walk",
+          "sound": "street",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Jerk",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "Path",
+          "view": {
+            "first": "The boy from behind, with Rafi hurrying along the path in front of him and the town past her.",
+            "before": [
+              "child",
+              "rafi",
+              "town"
+            ],
+            "during": [
+              "child",
+              "rafi",
+              "town"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Jerk",
+          "wait": "townMillClear",
+          "camera": "follow",
+          "animation": "townMillKick",
+          "sound": "jerk",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Shake",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Path"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Jerk",
+          "view": {
+            "first": "Up on its hill the windmill jerks, and its sails swing out and back.",
+            "before": [
+              "windmill",
+              "child",
+              "rafi"
+            ],
+            "during": [
+              "windmill",
+              "child",
+              "rafi"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Shake",
+          "wait": "townJerkEnded",
+          "camera": "follow",
+          "animation": "townSway",
+          "sound": "rattle",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Ask",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Jerk"
+          ],
+          "trigger": "sound.ended",
+          "resume": "Shake",
+          "view": {
+            "first": "The shake reaches the town, and everything loose along the street rattles.",
+            "before": [
+              "town",
+              "child",
+              "rafi"
+            ],
+            "during": [
+              "town",
+              "child",
+              "rafi"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Ask",
+          "wait": "townTasselUp",
+          "camera": "showing",
+          "animation": "point",
+          "sound": "3.01",
+          "caption": "line",
+          "input": "steer",
+          "next": "Tell",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Shake"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Ask",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Tassel hangs by the boy’s head and points its tail at the windmill.",
+            "before": [
+              "tassel",
+              "child",
+              "windmill"
+            ],
+            "during": [
+              "tassel",
+              "child",
+              "windmill"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Tell",
+          "wait": "townRafiLooks",
+          "camera": "showing",
+          "animation": "point",
+          "sound": "3.02",
+          "caption": "line",
+          "input": "steer",
+          "next": "Street",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "incoming": [
+            "Ask"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Tell",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Rafi looks up at the windmill with them, one arm out at it.",
+            "before": [
+              "rafi",
+              "tassel",
+              "child",
+              "windmill",
+              "town"
+            ],
+            "during": [
+              "rafi",
+              "tassel",
+              "child",
+              "windmill",
+              "town"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Street",
+          "wait": "townOnward",
+          "camera": "follow",
+          "animation": "walk",
+          "sound": "street",
+          "caption": "clear",
+          "input": "steer",
+          "next": null,
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Tell"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Street",
+          "view": {
+            "first": "The boy from behind with Rafi beside him, the street ahead and the windmill on its hill past it.",
+            "before": [
+              "child",
+              "rafi",
+              "windmill"
+            ],
+            "during": [
+              "child",
+              "rafi",
+              "windmill"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "until": "townAtScaffold",
+          "reentry": {
+            "trigger": "player.acted",
+            "wait": "snapshotLoaded",
+            "source": "new, for the owner to judge"
+          }
+        }
+      ],
+      "actions": {
+        "walkOn": {
+          "at": [
+            "Path",
+            "Jerk",
+            "Shake",
+            "Street"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy on that frame.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The live view behind the boy.",
+            "reaction": "Rafi keeps up with him, whichever way he goes. Tassel stays by his shoulder.",
+            "before": "This beat is running.",
+            "after": "Still free. What he is seeing goes on while he walks.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "walkWhileTheyTalk": {
+          "at": [
+            "Ask",
+            "Tell"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Give the camera back and follow the boy. The voice and its card go on.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The live view behind the boy.",
+            "reaction": "Rafi keeps up with him, whichever way he goes. Tassel stays by his shoulder.",
+            "before": "This beat is running.",
+            "after": "The voice plays on while he walks, and Rafi and Tassel keep up with him. It never plays twice.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "goToTheRoost": {
+          "at": [
+            "Path",
+            "Jerk",
+            "Shake",
+            "Ask",
+            "Tell",
+            "Street"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "roost",
+          "hitArea": "Walk up to the front of Rafi’s roost, within 3.5 m of it.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy on that frame.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The roost right in front of him.",
+            "reaction": "Rafi runs on ahead to it.",
+            "before": "Free on the path.",
+            "after": "A voice that is playing finishes. Then the roost opens on this same picture: roost/arrive, or roost/alone if he has not met Rafi. He has not met Mara yet, so after the arrival Rafi points him to the windmill without a word, and the bell waits until he is back from there.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "stopByBea": {
+          "at": [
+            "Street"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "bea",
+          "hitArea": "Walk up to Bea’s stall, within 7.2 m of her.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy on that frame.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "Bea at her scale with an apple in her hand.",
+            "reaction": "Rafi waits for him a few steps off.",
+            "before": "Free in the street.",
+            "after": "Open the side visit town/bea on this same picture. Street waits under it and nothing is lost.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "stopByOrin": {
+          "at": [
+            "Street"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "orin",
+          "hitArea": "Walk up to Orin, within 7.5 m.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy on that frame.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "Orin under the clock, looking up at it.",
+            "reaction": "Rafi waits for him a few steps off.",
+            "before": "Free in the street.",
+            "after": "Open the side visit town/orin on this same picture. Street waits under it and nothing is lost.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "skipTalk": {
+          "at": [
+            "Ask",
+            "Tell"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy.",
+            "reaction": "Rafi keeps up with him, whichever way he goes. Tassel stays by his shoulder.",
+            "before": "This view is being shown.",
+            "after": "Go on to the next beat, which waits for its own arrival. A cut line is not counted as heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "routes": {
+              "Ask": "Tell",
+              "Tell": "Street"
+            }
+          }
+        },
+        "skipTalkTail": {
+          "at": [
+            "Ask",
+            "Tell"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear and the view follows the boy.",
+            "reaction": "Rafi keeps up with him, whichever way he goes. Tassel stays by his shoulder.",
+            "before": "The last word has been heard.",
+            "after": "Save the next beat now. The take’s real end opens it once. A reload during the tail throws that end away and opens the next beat once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay",
+            "after": "line.ended"
+          }
+        },
+        "skipNothing": {
+          "at": [
+            "Path",
+            "Jerk",
+            "Shake"
+          ],
+          "event": "skip",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "The view is already his and stays behind the boy.",
+            "body": "He is free to move, as he was all along.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The live view behind the boy.",
+            "reaction": "Rafi keeps up with him, whichever way he goes. Tassel stays by his shoulder.",
+            "before": "This beat is running.",
+            "after": "Nothing is lost. The same beat goes on.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "wait": {
+          "at": [
+            "Path",
+            "Jerk",
+            "Shake",
+            "Ask",
+            "Tell",
+            "Street"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "He stands and shifts his weight with the ground under him.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Rafi looks at the town, the windmill and him. Tassel floats round them and is never still.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "nothingThere": {
+          "at": [
+            "Path",
+            "Jerk",
+            "Shake",
+            "Ask",
+            "Tell",
+            "Street"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 5",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use with nothing in reach.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "His hand starts out and finds nothing.",
+            "body": "He half reaches, then lets the hand drop.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Nobody scolds him. Everyone carries on.",
+            "before": "Nothing to use here yet.",
+            "after": "No progress, no choice and no cost. Try again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "Path",
+            "Jerk",
+            "Shake",
+            "Ask",
+            "Tell",
+            "Street"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "Put the boy back where he was saved, standing.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The same place, with everything already done still done.",
+            "reaction": "Everyone stands where this turn starts.",
+            "before": "The saved beat, choices and heard lines.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "Path": "Path",
+              "Jerk": "Jerk",
+              "Shake": "Shake",
+              "Ask": "Ask",
+              "Tell": "Tell",
+              "Street": "Street"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": "town.mara",
+        "save": [
+          "3.01 and 3.02, once heard",
+          "Where he is in the town"
+        ],
+        "reset": [
+          "The jerk and the rattle"
+        ],
+        "help": "No recorded line sends him up the hill. If he stands still, or asks for help, the world goes first: the windmill jerks again on its hill. Then Rafi goes a few steps up the street and looks back at him. Nobody speaks.",
+        "recovery": [
+          "walkOn",
+          "walkWhileTheyTalk",
+          "goToTheRoost",
+          "stopByBea",
+          "stopByOrin",
+          "skipTalk",
+          "skipTalkTail",
+          "skipNothing",
+          "nothingThere",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 1,
+          "at": [
+            "Ask",
+            "Tell"
+          ],
+          "expect": "The windmill jerks in the picture before 3.01 starts, and it shows for every word about it.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the words"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 1",
+          "failure": "town.walk.windmill-seen"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Ask",
+            "Tell"
+          ],
+          "expect": "Whoever is speaking is in the picture for every word.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the words"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "town.walk.speaker-seen"
+        },
+        {
+          "check": 4,
+          "at": [
+            "Street"
+          ],
+          "expect": "Everybody in view along the street is moving and busy.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "still bodies"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 4",
+          "failure": "town.walk.alive"
+        },
+        {
+          "check": 6,
+          "at": [
+            "Ask",
+            "Tell"
+          ],
+          "expect": "Rafi starts only when Tassel has finished.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "overlaps"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 6",
+          "failure": "town.walk.turns"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Path",
+            "Jerk",
+            "Shake",
+            "Ask",
+            "Tell",
+            "Street"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "town.walk.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Path",
+            "Jerk",
+            "Shake",
+            "Ask",
+            "Tell",
+            "Street"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "town.walk.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/exit",
+          "source": "new, for the owner to judge",
+          "basis": "Going up to Mara first, with Rafi beside him, is new. In the old game Rafi led him straight to her roost, and in 2.20 she is in a hurry to get home."
+        },
+        {
+          "field": "/beats/1/sound",
+          "source": "new, for the owner to judge",
+          "basis": "The windmill jerks as soon as he can see it, and the town rattles after it. This order is new staging for the plan’s words."
+        },
+        {
+          "field": "/actions/goToTheRoost",
+          "source": "new, for the owner to judge",
+          "basis": "† He passes near the roost on the way. If he goes there before he has met Mara, the arrival plays as usual. The bell and the hand-off wait until he has met her. Until then Rafi points to the windmill with no words, a stand-in until the owner gives a line. Source: the Game Director's working choice, 16 Dec (row 31)."
+        },
+        {
+          "field": "/exit/help",
+          "source": "new, for the owner to judge",
+          "basis": "No recorded line sends him on from here, so the windmill and Rafi show the way without a word."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+        },
+        {
+          "field": "/beats/3/sound",
+          "source": "new, for the owner to judge",
+          "basis": "Hear 3.01-b in place of 3.01: The owner said there is no clear sight of the windmill. This sends every eye to it first."
+        },
+        {
+          "field": "/paces",
+          "source": "new, for the owner to judge",
+          "basis": "† How long people pause between turns is judged by ear, at this slow pace. Source: the Game Director's working choice, 16 Dec (row 15)."
+        },
+        {
+          "field": "/actions/skipTalk",
+          "source": "new, for the owner to judge",
+          "basis": "† Skip has its own button on the screen and the K key. Escape opens the menu. In a talk, Skip holds the rest for later. In a camera scene, it moves on. Source: the Game Director's working choice, 16 Dec (rows 3 and 16)."
+        }
+      ]
+    },
+    {
+      "format": "wildsky/beats@1",
+      "part": "town",
+      "visit": "orin",
+      "variant": "restart",
+      "revision": 2,
+      "source": "PLAN-APPROVED.md#B5 item 6",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": "Hammer",
+      "place": "Under the clock in the town",
+      "time": "Early morning",
+      "cast": {
+        "orin": [
+          -79.2,
+          0,
+          10.7
+        ],
+        "child": [
+          -77.6,
+          0,
+          11.8
+        ],
+        "tassel": [
+          -77.2,
+          1.5,
+          11.4
+        ],
+        "clock": [
+          -82.2,
+          5.5,
+          8.75
+        ],
+        "windmill": [
+          -86,
+          12,
+          -48
+        ],
+        "town": [
+          -70,
+          0,
+          8
+        ],
+        "yaw": -124.509
+      },
+      "actors": {
+        "orin": {
+          "position": "orin",
+          "facing": "Up at the clock, then the boy.",
+          "knows": [
+            "The clock only clicks"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": true
+        },
+        "child": {
+          "position": "child",
+          "facing": "Orin, then the clock.",
+          "knows": [
+            "The windmill is broken and shakes the town"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "tassel": {
+          "position": "tassel",
+          "facing": "The clock’s hammer.",
+          "knows": [
+            "Something clicked"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        }
+      },
+      "absent": [
+        "gale",
+        "mara"
+      ],
+      "view": {
+        "caption": "fixed bottom",
+        "destination": "Orin and the boy under the clock, with the windmill on its hill past them.",
+        "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
+        "eye": [
+          -76.5,
+          1,
+          16.5
+        ],
+        "aim": [
+          -78.21010071662835,
+          1.7027041735119572,
+          11.80153689607046
+        ],
+        "fov": 55
+      },
+      "paces": {
+        "slow": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        },
+        "middle": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        }
+      },
+      "purpose": {
+        "goal": "Find out what Orin is listening to.",
+        "knows": [
+          "The windmill is broken"
+        ],
+        "done": [
+          "Came into town"
+        ],
+        "left": [
+          "Go on up to Mara at her windmill"
+        ],
+        "hidden": []
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {
+        "3.07": {
+          "speaker": "orin",
+          "listener": "child",
+          "text": "Listen. There! Just a click. The windmill is meant to go bong!",
+          "file": "clips/orin/3.07.ogg",
+          "duration": 5.6,
+          "start": 0,
+          "last": 5.36,
+          "end": 5.6,
+          "words": [
+            [
+              "Listen.",
+              0,
+              0.68
+            ],
+            [
+              "There!",
+              0.88,
+              1.52
+            ],
+            [
+              "Just",
+              1.76,
+              1.92
+            ],
+            [
+              "a",
+              1.96,
+              2
+            ],
+            [
+              "click.",
+              2.16,
+              2.84
+            ],
+            [
+              "The",
+              3.12,
+              3.2
+            ],
+            [
+              "windmill",
+              3.28,
+              3.76
+            ],
+            [
+              "is",
+              3.84,
+              3.92
+            ],
+            [
+              "meant",
+              3.96,
+              4.16
+            ],
+            [
+              "to",
+              4.2,
+              4.24
+            ],
+            [
+              "go",
+              4.32,
+              4.48
+            ],
+            [
+              "bong!",
+              4.72,
+              5.6
+            ]
+          ],
+          "source": "owner:ai-runs/aetherwild-demo/script-context-2026-12-10/doc-now.xml#mk18jsxgtsc.10193",
+          "preview": "Existing take, pending the owner.",
+          "subject": "clock",
+          "priority": "voice",
+          "reaction": "The boy tips his head to listen. In the quiet after “Listen.” the hammer tries again, and clicks.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "owner",
+          "caption": "3.07",
+          "heard": "One foreground voice from orin over the lowered street mix.",
+          "wait": "orinHears"
+        }
+      },
+      "pairs": {},
+      "sounds": {
+        "sleeve": {
+          "source": "new, for the owner to judge",
+          "origin": "child",
+          "cue": "cloth-brush",
+          "heard": "A soft brush of cloth as his hand finds nothing.",
+          "priority": "feedback"
+        },
+        "steps": {
+          "source": "bd652db8:content/sound/pools.json#paving-walk",
+          "origin": "child",
+          "cue": "paving-walk",
+          "heard": "Boots on the paving at each step he takes.",
+          "priority": "feedback"
+        },
+        "street": {
+          "source": "bd652db8:content/sound/pools.json#town-morning-loop",
+          "origin": "town",
+          "cue": "town-morning-loop",
+          "heard": "The town in the early morning.",
+          "priority": "bed"
+        },
+        "click": {
+          "source": "bd652db8:content/sound/pools.json#orin-clock-click",
+          "origin": "clock",
+          "cue": "orin-clock-click",
+          "heard": "One dry click from the clock, and no bell. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "foreground"
+        }
+      },
+      "beats": [
+        {
+          "id": "Hammer",
+          "wait": "orinNear",
+          "camera": "orinClock",
+          "animation": "orinHammer",
+          "sound": "click",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Listen",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "Hammer",
+          "view": {
+            "first": "Over Orin’s head the clock’s hammer lifts, stops short of the bell and clicks.",
+            "before": [
+              "clock",
+              "orin",
+              "child"
+            ],
+            "during": [
+              "clock",
+              "orin",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Listen",
+          "wait": "orinHears",
+          "camera": "orinClock",
+          "animation": "talk",
+          "sound": "3.07",
+          "caption": "line",
+          "input": "steer",
+          "next": "Free",
+          "source": "owner:ai-runs/aetherwild-demo/script-context-2026-12-10/doc-now.xml#mk18jsxgtsc.10193",
+          "incoming": [
+            "Hammer"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Hammer",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Orin looks at the boy with one finger up, the clock over them and the windmill on its hill past it.",
+            "before": [
+              "orin",
+              "child",
+              "clock",
+              "windmill"
+            ],
+            "during": [
+              "orin",
+              "child",
+              "clock",
+              "windmill"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          }
+        },
+        {
+          "id": "Free",
+          "wait": "orinBusy",
+          "camera": "follow",
+          "animation": "walk",
+          "sound": "street",
+          "caption": "clear",
+          "input": "steer",
+          "next": null,
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Listen"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Free",
+          "view": {
+            "first": "The boy from behind, with Orin looking up at the clock again.",
+            "before": [
+              "child",
+              "orin",
+              "clock"
+            ],
+            "during": [
+              "child",
+              "orin",
+              "clock"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "until": "orinLeft",
+          "reentry": {
+            "trigger": "player.acted",
+            "wait": "snapshotLoaded",
+            "source": "new, for the owner to judge"
+          }
+        }
+      ],
+      "actions": {
+        "walkAway": {
+          "at": [
+            "Hammer",
+            "Listen"
+          ],
+          "event": "away",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "orin",
+          "hitArea": "Walk more than 10.5 m from Orin.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy at once. Stop the voice and clear the card on that frame.",
+            "body": "He walks or runs where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The view stays behind the boy with the card clear.",
+            "reaction": "Orin nods to him and goes back to listening.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "comeBack": {
+          "at": [
+            "Hammer",
+            "Listen"
+          ],
+          "event": "back",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "Walk back and let go of the keys. After Skip, activate the return button.",
+            "pointer": "Click the return button after Skip.",
+            "touch": "Let go of the stick near them. After Skip, tap the return button.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "orin",
+          "hitArea": "Walk back within 7.5 m of Orin.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Accept the request once. Keep the live view until the held beat can open.",
+            "body": "He turns back to Orin.",
+            "contact": "No new contact.",
+            "sound": null,
+            "visible": "The held turn is framed again.",
+            "reaction": "Orin looks round at him and lifts a finger.",
+            "before": "One held beat and everything already heard.",
+            "after": "Open only the held beat, through its own reentry. Nothing already heard plays again.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "resume"
+          }
+        },
+        "skipTalk": {
+          "at": [
+            "Hammer",
+            "Listen"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy. A return button shows when he is near.",
+            "reaction": "Orin nods to him and goes back to listening.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "skipTail": {
+          "at": [
+            "Listen"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear. A return button shows when he is near.",
+            "reaction": "Orin nods to him and goes back to listening.",
+            "before": "The last word has been heard.",
+            "after": "Save the next beat now and hold it once the take ends. Never replay the heard line.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend",
+            "after": "line.ended"
+          }
+        },
+        "wait": {
+          "at": [
+            "Hammer",
+            "Listen",
+            "Free"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "He stands and shifts his weight with the ground under him.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Orin listens to the clock with a hand behind one ear, shifts from foot to foot and glances at him.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "nothingThere": {
+          "at": [
+            "Hammer",
+            "Listen",
+            "Free"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use with nothing in reach.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "His hand starts out and finds nothing.",
+            "body": "He half reaches, then lets the hand drop.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Nobody scolds him. Everyone carries on.",
+            "before": "Nothing to use here yet.",
+            "after": "No progress, no choice and no cost. Try again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "Hammer",
+            "Listen",
+            "Free"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "Put the boy back where he was saved, standing.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The same place, with everything already done still done.",
+            "reaction": "Everyone stands where this turn starts.",
+            "before": "The saved beat, choices and heard lines.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "Hammer": "Hammer",
+              "Listen": "Hammer",
+              "Free": "Free"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": "town.walk",
+        "save": [
+          "3.07, once heard"
+        ],
+        "reset": [
+          "The hammer",
+          "The return button"
+        ],
+        "help": "No reminder here, because nothing has to be done. The hammer tries again, clicks, and Orin shakes a head at it. Help for the walk up to Mara goes on as it was.",
+        "recovery": [
+          "walkAway",
+          "comeBack",
+          "skipTalk",
+          "skipTail",
+          "nothingThere",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 1,
+          "at": [
+            "Listen"
+          ],
+          "expect": "The clock and the windmill are in the picture before 3.07 starts and until it ends.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the line"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 1",
+          "failure": "town.orin.clock-seen"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Listen"
+          ],
+          "expect": "Orin is in the picture for every word.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the words"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "town.orin.orin-seen"
+        },
+        {
+          "check": 3,
+          "at": [
+            "Hammer"
+          ],
+          "expect": "The click is heard with the hammer’s stop.",
+          "limit": {
+            "op": "<=",
+            "value": 16.67,
+            "unit": "ms apart"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 3",
+          "failure": "town.orin.click-heard"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Hammer",
+            "Listen",
+            "Free"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "town.orin.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Hammer",
+            "Listen",
+            "Free"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "town.orin.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/beats/1/caption",
+          "source": "new, for the owner to judge",
+          "basis": "† The owner’s words in 3.07 are kept exactly, though Orin is listening to a clock that only clicks when he says the windmill is meant to go bong. Source: the Game Director's working choice, 16 Dec (row 14)."
+        },
+        {
+          "field": "/beats/1/sound",
+          "source": "new, for the owner to judge",
+          "basis": "A second click after “Listen.” is new, so “There!” points at something he can hear. It needs a short quiet there in the recording."
+        },
+        {
+          "field": "/beats/0/animation",
+          "source": "new, for the owner to judge",
+          "basis": "A hammer that stops short of the bell is new. In the old game the clock’s bells only twitched."
+        },
+        {
+          "field": "/cast/child",
+          "source": "new, for the owner to judge",
+          "basis": "Where he stands to talk to Orin, about 2.6 m away, is new."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+        },
+        {
+          "field": "/paces",
+          "source": "new, for the owner to judge",
+          "basis": "† How long people pause between turns is judged by ear, at this slow pace. Source: the Game Director's working choice, 16 Dec (row 15)."
+        },
+        {
+          "field": "/actions/skipTalk",
+          "source": "new, for the owner to judge",
+          "basis": "† Skip has its own button on the screen and the K key. Escape opens the menu. In a talk, Skip holds the rest for later. In a camera scene, it moves on. Source: the Game Director's working choice, 16 Dec (rows 3 and 16)."
+        },
+        {
+          "field": "/actions/walkAway",
+          "source": "new, for the owner to judge",
+          "basis": "† If he walks off while someone is talking, the talk stops and is said again when he is back. No line calls him back: whoever he left looks round, nods or waves. The return button has no words yet. Source: the Game Director's working choice, 16 Dec (rows 2, 9 and 10)."
+        }
+      ]
+    },
+    {
+      "format": "wildsky/beats@1",
+      "part": "town",
+      "visit": "bea",
+      "variant": "restart",
+      "revision": 2,
+      "source": "PLAN-APPROVED.md#B5 item 6",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": "Stall",
+      "place": "Bea’s stall in the town",
+      "time": "Early morning",
+      "cast": {
+        "bea": [
+          -62.6,
+          0,
+          3.5
+        ],
+        "child": [
+          -65,
+          0,
+          3.3
+        ],
+        "tassel": [
+          -65.55,
+          1.5,
+          3.55
+        ],
+        "scale": [
+          -63.2,
+          0.94,
+          4.08
+        ],
+        "windmill": [
+          -86,
+          12,
+          -48
+        ],
+        "yaw": 85.236
+      },
+      "actors": {
+        "bea": {
+          "position": "bea",
+          "facing": "The scale, then the boy.",
+          "knows": [
+            "The scale tips every time the windmill wobbles"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": true
+        },
+        "child": {
+          "position": "child",
+          "facing": "Bea, then the scale.",
+          "knows": [
+            "The windmill is broken and shakes the town"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "tassel": {
+          "position": "tassel",
+          "facing": "The apple in Bea’s hand, then the scale.",
+          "knows": [
+            "Something tipped"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        }
+      },
+      "absent": [
+        "gale",
+        "mara"
+      ],
+      "view": {
+        "caption": "fixed bottom",
+        "destination": "Bea and the boy with the scale between them, and the windmill on its hill past the stall.",
+        "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
+        "eye": [
+          -63.6,
+          1.4,
+          9
+        ],
+        "aim": [
+          -64.12264231633827,
+          1.793508534123092,
+          4.027390523158633
+        ],
+        "fov": 55
+      },
+      "paces": {
+        "slow": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        },
+        "middle": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        }
+      },
+      "purpose": {
+        "goal": "Find out who Bea is cross with.",
+        "knows": [
+          "The windmill is broken"
+        ],
+        "done": [
+          "Came into town"
+        ],
+        "left": [
+          "Go on up to Mara at her windmill"
+        ],
+        "hidden": []
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {
+        "3.10a": {
+          "speaker": "bea",
+          "listener": "child",
+          "text": "Sit still!",
+          "file": "clips/bea/3.10a.ogg",
+          "duration": 1.36,
+          "start": 0,
+          "last": 0.96,
+          "end": 1.36,
+          "words": [
+            [
+              "Sit",
+              0,
+              0.32
+            ],
+            [
+              "still!",
+              0.4,
+              1.36
+            ]
+          ],
+          "source": "owner:ai-runs/aetherwild-demo/script-context-2026-12-10/doc-now.xml#mk18jsxgtsc.10518",
+          "preview": "Existing take, pending the owner.",
+          "subject": "scale",
+          "priority": "voice",
+          "reaction": "The boy stops dead with one foot in the air.",
+          "interruption": "restart",
+          "replay": "Again if he walks off before he answers and comes back, so the card makes sense.",
+          "sourceKind": "owner",
+          "caption": "3.10a",
+          "heard": "One foreground voice from bea over the lowered market mix.",
+          "wait": "beaTipped"
+        },
+        "3.10.boy": {
+          "speaker": "child",
+          "listener": "bea",
+          "text": "Who, me?",
+          "file": "clips/child/3.10.boy.ogg",
+          "duration": 1.52,
+          "start": 0,
+          "last": 1.12,
+          "end": 1.52,
+          "words": [
+            [
+              "Who,",
+              0,
+              0.72
+            ],
+            [
+              "me?",
+              0.8,
+              1.52
+            ]
+          ],
+          "source": "bd652db8:content/lines/town.lines.json#3.10.boy",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "Bea looks up from the scale and sees him.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "3.10.boy",
+          "heard": "One foreground voice from child over the lowered market mix.",
+          "wait": "committedView"
+        },
+        "3.10b": {
+          "speaker": "bea",
+          "listener": "child",
+          "text": "No, not you... The scale. Every time that windmill wobbles, it tips.",
+          "file": "clips/bea/3.10b.ogg",
+          "duration": 6.16,
+          "start": 0,
+          "last": 5.92,
+          "end": 6.16,
+          "words": [
+            [
+              "No,",
+              0,
+              0.72
+            ],
+            [
+              "not",
+              0.8,
+              1.04
+            ],
+            [
+              "you...",
+              1.12,
+              1.84
+            ],
+            [
+              "The",
+              1.88,
+              1.92
+            ],
+            [
+              "scale.",
+              2,
+              2.64
+            ],
+            [
+              "Every",
+              3.12,
+              3.36
+            ],
+            [
+              "time",
+              3.44,
+              3.68
+            ],
+            [
+              "that",
+              3.76,
+              3.92
+            ],
+            [
+              "windmill",
+              4,
+              4.4
+            ],
+            [
+              "wobbles,",
+              4.48,
+              5.2
+            ],
+            [
+              "it",
+              5.32,
+              5.44
+            ],
+            [
+              "tips.",
+              5.68,
+              6.16
+            ]
+          ],
+          "source": "owner:ai-runs/aetherwild-demo/script-context-2026-12-10/doc-now.xml#mk18jsxgtsc.10518",
+          "preview": "Existing take, pending the owner.",
+          "subject": "scale",
+          "priority": "voice",
+          "reaction": "The boy looks at the scale, then up at the windmill.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "owner",
+          "caption": "3.10b",
+          "heard": "One foreground voice from bea over the lowered market mix.",
+          "wait": "landed"
+        }
+      },
+      "pairs": {
+        "3.10.boy": "3.10b"
+      },
+      "sounds": {
+        "tap": {
+          "source": "01/lab/scenes/greeting/studied.ts#screen-tap",
+          "origin": "cards",
+          "cue": "screen-tap",
+          "heard": "A short card press before the voice.",
+          "priority": "feedback"
+        },
+        "sleeve": {
+          "source": "new, for the owner to judge",
+          "origin": "child",
+          "cue": "cloth-brush",
+          "heard": "A soft brush of cloth as his hand finds nothing.",
+          "priority": "feedback"
+        },
+        "steps": {
+          "source": "bd652db8:content/sound/pools.json#paving-walk",
+          "origin": "child",
+          "cue": "paving-walk",
+          "heard": "Boots on the paving at each step he takes.",
+          "priority": "feedback"
+        },
+        "market": {
+          "source": "bd652db8:content/sound/pools.json#market-before-open-loop",
+          "origin": "bea",
+          "cue": "market-before-open-loop",
+          "heard": "The market before it opens.",
+          "priority": "bed"
+        },
+        "jerk": {
+          "source": "bd652db8:content/sound/pools.json#windmill-jerk",
+          "origin": "windmill",
+          "cue": "windmill-jerk",
+          "heard": "One great wooden jerk from up on the hill. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "foreground"
+        },
+        "tip": {
+          "source": "bd652db8:content/sound/pools.json#bea-scale-wobble",
+          "origin": "scale",
+          "cue": "bea-scale-wobble",
+          "heard": "The scale tipping and wobbling. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "foreground"
+        }
+      },
+      "beats": [
+        {
+          "id": "Stall",
+          "wait": "beaNear",
+          "camera": "beaStall",
+          "animation": "beaWeigh",
+          "sound": "market",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Kick",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "Stall",
+          "view": {
+            "first": "Bea leans over her scale with an apple in her hand and waits for it to settle.",
+            "before": [
+              "bea",
+              "scale",
+              "child"
+            ],
+            "during": [
+              "bea",
+              "scale",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Kick",
+          "wait": "framed",
+          "camera": "beaStall",
+          "animation": "beaMillKick",
+          "sound": "jerk",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Tip",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Stall"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Kick",
+          "view": {
+            "first": "On its hill past the stall the windmill jerks.",
+            "before": [
+              "windmill",
+              "bea",
+              "scale",
+              "child"
+            ],
+            "during": [
+              "windmill",
+              "bea",
+              "scale",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Tip",
+          "wait": "beaJerkEnded",
+          "camera": "beaStall",
+          "animation": "beaPan",
+          "sound": "tip",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Scold",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Kick"
+          ],
+          "trigger": "sound.ended",
+          "resume": "Tip",
+          "view": {
+            "first": "The scale tips, and one pan drops and bounces.",
+            "before": [
+              "scale",
+              "bea",
+              "child"
+            ],
+            "during": [
+              "scale",
+              "bea",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Scold",
+          "wait": "beaTipped",
+          "camera": "beaStall",
+          "animation": "talk",
+          "sound": "3.10a",
+          "caption": "line",
+          "input": "steer",
+          "next": "Choose",
+          "source": "owner:ai-runs/aetherwild-demo/script-context-2026-12-10/doc-now.xml#mk18jsxgtsc.10518",
+          "incoming": [
+            "Tip"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Tip",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Bea glares at the scale with her free hand on her hip.",
+            "before": [
+              "bea",
+              "scale",
+              "child"
+            ],
+            "during": [
+              "bea",
+              "scale",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          }
+        },
+        {
+          "id": "Choose",
+          "wait": "offer",
+          "camera": "beaStall",
+          "animation": "listen",
+          "sound": "quiet",
+          "caption": "replies",
+          "input": "choose",
+          "next": "Say",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Scold"
+          ],
+          "trigger": "line.ended",
+          "resume": "Tip",
+          "resumeFromNextOn": "commit",
+          "view": {
+            "first": "One card opens under the two faces.",
+            "before": [
+              "bea",
+              "child",
+              "cards"
+            ],
+            "during": [
+              "bea",
+              "child",
+              "cards"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          }
+        },
+        {
+          "id": "Say",
+          "wait": "committedView",
+          "camera": "beaStall",
+          "animation": "ask",
+          "sound": "choice",
+          "caption": "line",
+          "input": "steer",
+          "next": "React",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Choose"
+          ],
+          "trigger": "player.acted",
+          "resume": "Say",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "The boy points at himself and opens his mouth to speak, looking at Bea.",
+            "before": [
+              "child",
+              "bea"
+            ],
+            "during": [
+              "child",
+              "bea"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "React",
+          "wait": "questionEnded",
+          "camera": "beaStall",
+          "animation": "react",
+          "sound": "quiet",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Answer",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Say"
+          ],
+          "trigger": "line.ended",
+          "resume": "React",
+          "view": {
+            "first": "Bea looks up, sees him, and her face softens.",
+            "before": [
+              "bea",
+              "child"
+            ],
+            "during": [
+              "bea",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Answer",
+          "wait": "landed",
+          "camera": "beaStall",
+          "animation": "answer",
+          "sound": "answer",
+          "caption": "line",
+          "input": "steer",
+          "next": "Again",
+          "source": "owner:ai-runs/aetherwild-demo/script-context-2026-12-10/doc-now.xml#mk18jsxgtsc.10518",
+          "incoming": [
+            "React"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "React",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Bea shakes her head at him, with the scale in front of her and the windmill past the stall.",
+            "before": [
+              "bea",
+              "child",
+              "scale",
+              "windmill"
+            ],
+            "during": [
+              "bea",
+              "child",
+              "scale",
+              "windmill"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          }
+        },
+        {
+          "id": "Again",
+          "wait": "beaBusy",
+          "camera": "follow",
+          "animation": "beaPan",
+          "sound": "tip",
+          "caption": "clear",
+          "input": "steer",
+          "next": null,
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Answer"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Again",
+          "view": {
+            "first": "The windmill jerks, the scale tips again, and Bea puts it straight.",
+            "before": [
+              "scale",
+              "bea",
+              "windmill",
+              "child"
+            ],
+            "during": [
+              "scale",
+              "bea",
+              "windmill",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "until": "beaLeft",
+          "reentry": {
+            "trigger": "player.acted",
+            "wait": "snapshotLoaded",
+            "source": "new, for the owner to judge"
+          }
+        }
+      ],
+      "actions": {
+        "whoMe": {
+          "at": [
+            "Choose"
+          ],
+          "event": "commit",
+          "when": "Card 3.10.boy is visible and enabled.",
+          "source": "bd652db8:content/lines/town.lines.json#3.10.boy",
+          "devices": {
+            "keyboard": "Press 1 once.",
+            "pointer": "Click the card once.",
+            "touch": "Tap the card once.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "3.10.boy",
+          "hitArea": "The visible bounds of the matching card. Ignore hidden and disabled cards.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Close the cards and save the choice at once.",
+            "body": "He points at himself and looks Bea in the face before he speaks.",
+            "contact": "One press on the card.",
+            "sound": "tap",
+            "visible": "Both faces show before his line starts.",
+            "reaction": "Bea looks up from the scale and sees him.",
+            "before": "The cards are up. No choice yet.",
+            "after": "Save 3.10.boy once. Then play only its answer, 3.10b.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "choice": "3.10.boy",
+            "to": "Say"
+          }
+        },
+        "walkAway": {
+          "at": [
+            "Stall",
+            "Kick",
+            "Tip",
+            "Scold",
+            "Choose",
+            "Say",
+            "React",
+            "Answer"
+          ],
+          "event": "away",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "bea",
+          "hitArea": "Walk more than 10 m from Bea.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy at once. Stop the voice and clear the card on that frame.",
+            "body": "He walks or runs where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The view stays behind the boy with the card clear.",
+            "reaction": "Bea goes back to her scale.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "comeBack": {
+          "at": [
+            "Stall",
+            "Kick",
+            "Tip",
+            "Scold",
+            "Choose",
+            "Say",
+            "React",
+            "Answer"
+          ],
+          "event": "back",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "Walk back and let go of the keys. After Skip, activate the return button.",
+            "pointer": "Click the return button after Skip.",
+            "touch": "Let go of the stick near them. After Skip, tap the return button.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "bea",
+          "hitArea": "Walk back within 7.2 m of Bea.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Accept the request once. Keep the live view until the held beat can open.",
+            "body": "He turns back to Bea.",
+            "contact": "No new contact.",
+            "sound": null,
+            "visible": "The held turn is framed again.",
+            "reaction": "Bea’s scale tips again.",
+            "before": "One held beat and everything already heard.",
+            "after": "Open only the held beat, through its own reentry. Nothing already heard plays again.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "resume"
+          }
+        },
+        "skipTalk": {
+          "at": [
+            "Stall",
+            "Kick",
+            "Tip",
+            "Scold",
+            "Choose",
+            "Say",
+            "React",
+            "Answer"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy. A return button shows when he is near.",
+            "reaction": "Bea goes back to her scale.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "skipTail": {
+          "at": [
+            "Scold",
+            "Say",
+            "Answer"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear. A return button shows when he is near.",
+            "reaction": "Bea goes back to her scale.",
+            "before": "The last word has been heard.",
+            "after": "Save the next beat now and hold it once the take ends. Never replay the heard line.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend",
+            "after": "line.ended"
+          }
+        },
+        "wait": {
+          "at": [
+            "Stall",
+            "Kick",
+            "Tip",
+            "Scold",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Again"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "He stands and shifts his weight with the ground under him.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Bea puts the scale straight, holds the apple over it and waits. Tassel watches the apple.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "nothingThere": {
+          "at": [
+            "Stall",
+            "Kick",
+            "Tip",
+            "Scold",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Again"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use with nothing in reach.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "His hand starts out and finds nothing.",
+            "body": "He half reaches, then lets the hand drop.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Nobody scolds him. Everyone carries on.",
+            "before": "Nothing to use here yet.",
+            "after": "No progress, no choice and no cost. Try again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "Stall",
+            "Kick",
+            "Tip",
+            "Scold",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Again"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "Put the boy back where he was saved, standing.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The same place, with everything already done still done.",
+            "reaction": "Everyone stands where this turn starts.",
+            "before": "The saved beat, choices and heard lines.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "Stall": "Stall",
+              "Kick": "Kick",
+              "Tip": "Tip",
+              "Scold": "Tip",
+              "Choose": "Tip",
+              "Say": "Say",
+              "React": "React",
+              "Answer": "React",
+              "Again": "Again"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": "town.walk",
+        "save": [
+          "3.10a and 3.10b, once he has answered her"
+        ],
+        "reset": [
+          "The reply card",
+          "The return button"
+        ],
+        "help": "While the card is open nobody speaks and nothing is picked for him. Bea fusses with her scale and the card waits. Nothing else has to be done here. Help for the walk up to Mara goes on as it was.",
+        "recovery": [
+          "walkAway",
+          "comeBack",
+          "skipTalk",
+          "skipTail",
+          "nothingThere",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 1,
+          "at": [
+            "Scold",
+            "Answer"
+          ],
+          "expect": "The scale is in the picture before 3.10a, and the scale and the windmill before 3.10b, until each line ends.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the lines"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 1",
+          "failure": "town.bea.scale-seen"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Scold",
+            "Answer"
+          ],
+          "expect": "Bea is in the picture for every word she says.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of her words"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "town.bea.bea-seen"
+        },
+        {
+          "check": 4,
+          "at": [
+            "Kick",
+            "Tip"
+          ],
+          "expect": "The windmill jerks first and the scale tips after it.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "tips before a jerk"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 4",
+          "failure": "town.bea.cause-first"
+        },
+        {
+          "check": 6,
+          "at": [
+            "Say",
+            "React",
+            "Answer"
+          ],
+          "expect": "Bea explains only after he has asked.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "early answers"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 6",
+          "failure": "town.bea.reply"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Stall",
+            "Kick",
+            "Tip",
+            "Scold",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Again"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "town.bea.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Stall",
+            "Kick",
+            "Tip",
+            "Scold",
+            "Choose",
+            "Say",
+            "React",
+            "Answer",
+            "Again"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "town.bea.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/beats/1/sound",
+          "source": "new, for the owner to judge",
+          "basis": "The windmill jerks in view and then the scale tips, so he has seen the cause before Bea explains it. This order is new."
+        },
+        {
+          "field": "/beats/4/caption",
+          "source": "new, for the owner to judge",
+          "basis": "The owner asked for “Who, me?” between Bea’s two lines. One card to tap is how the old game did it. The boy could also say it by himself."
+        },
+        {
+          "field": "/cast/scale",
+          "source": "new, for the owner to judge",
+          "basis": "† Where the scale stands, between Bea and the boy, is a best guess. The rough build measures it. Source: the Game Director's working choice, 16 Dec (row 34)."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+        },
+        {
+          "field": "/paces",
+          "source": "new, for the owner to judge",
+          "basis": "† How long people pause between turns is judged by ear, at this slow pace. Source: the Game Director's working choice, 16 Dec (row 15)."
+        },
+        {
+          "field": "/actions/skipTalk",
+          "source": "new, for the owner to judge",
+          "basis": "† Skip has its own button on the screen and the K key. Escape opens the menu. In a talk, Skip holds the rest for later. In a camera scene, it moves on. Source: the Game Director's working choice, 16 Dec (rows 3 and 16)."
+        },
+        {
+          "field": "/actions/walkAway",
+          "source": "new, for the owner to judge",
+          "basis": "† If he walks off while someone is talking, the talk stops and is said again when he is back. No line calls him back: whoever he left looks round, nods or waves. The return button has no words yet. Source: the Game Director's working choice, 16 Dec (rows 2, 9 and 10)."
+        }
+      ]
+    },
+    {
+      "format": "wildsky/beats@1",
+      "part": "town",
+      "visit": "mara",
+      "variant": "restart",
+      "revision": 3,
+      "source": "PLAN-APPROVED.md#B5 item 6",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": "Kick",
+      "place": "The foot of the windmill’s scaffold",
+      "time": "Early morning",
+      "cast": {
+        "mara": [
+          -93.55,
+          18.42,
+          -46.85
+        ],
+        "child": [
+          -95.5,
+          11.86,
+          -46.4
+        ],
+        "rafi": [
+          -96.8,
+          11.42,
+          -47.1
+        ],
+        "tassel": [
+          -95.032,
+          13.15,
+          -45.838
+        ],
+        "maraRope": [
+          -93.4,
+          19.5,
+          -47
+        ],
+        "windmill": [
+          -86,
+          12,
+          -48
+        ],
+        "town": [
+          -18.2,
+          0.03,
+          3.95
+        ],
+        "roost": [
+          0,
+          0.0122,
+          1.8
+        ],
+        "yaw": 102.995
+      },
+      "actors": {
+        "mara": {
+          "position": "mara",
+          "facing": "Down at the boy, then Rafi. Both hands stay on the rope.",
+          "knows": [
+            "The Skywright was coming today",
+            "The windmill shakes loose if she lets go"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": true
+        },
+        "child": {
+          "position": "child",
+          "facing": "Up at Mara.",
+          "knows": [
+            "Mara told Rafi he was coming",
+            "The windmill is broken"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "rafi": {
+          "position": "rafi",
+          "facing": "Up at Mara, then the boy.",
+          "knows": [
+            "Her Gearlings blew away"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "tassel": {
+          "position": "tassel",
+          "facing": "Up at Mara.",
+          "knows": [
+            "The windmill is broken"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        }
+      },
+      "absent": [
+        "gale"
+      ],
+      "view": {
+        "caption": "fixed bottom",
+        "destination": "Up past the boy and Rafi at Mara on her scaffold, then behind the boy looking down the hill.",
+        "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
+        "eye": [
+          -104.5,
+          13.2,
+          -41.5
+        ],
+        "aim": [
+          -100.00602976850416,
+          14.081634903542325,
+          -43.69185573394539
+        ],
+        "fov": 57
+      },
+      "paces": {
+        "slow": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        },
+        "middle": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        }
+      },
+      "purpose": {
+        "goal": "Meet Mara.",
+        "knows": [
+          "Mara is up at her windmill",
+          "The windmill is broken and shakes the town"
+        ],
+        "done": [
+          "Met Rafi",
+          "Walked up through the town"
+        ],
+        "left": [
+          "Help Rafi first",
+          "Come back to Mara and the windmill"
+        ],
+        "hidden": [
+          "How to stop the windmill shaking"
+        ]
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {
+        "3.03": {
+          "speaker": "mara",
+          "listener": "child",
+          "text": "Is that my Skywright? Welcome! I can't come down. If I let go, this whole thing shakes loose!",
+          "file": "clips/mara/3.03.ogg",
+          "duration": 6.72,
+          "start": 0,
+          "last": 6.56,
+          "end": 6.72,
+          "words": [
+            [
+              "Is",
+              0,
+              0.16
+            ],
+            [
+              "that",
+              0.24,
+              0.32
+            ],
+            [
+              "my",
+              0.4,
+              0.56
+            ],
+            [
+              "Skywright?",
+              0.76,
+              1.48
+            ],
+            [
+              "Welcome!",
+              1.68,
+              2.44
+            ],
+            [
+              "I",
+              2.64,
+              2.72
+            ],
+            [
+              "can't",
+              2.8,
+              3.04
+            ],
+            [
+              "come",
+              3.12,
+              3.2
+            ],
+            [
+              "down.",
+              3.28,
+              3.92
+            ],
+            [
+              "If",
+              3.96,
+              4
+            ],
+            [
+              "I",
+              4.08,
+              4.16
+            ],
+            [
+              "let",
+              4.24,
+              4.32
+            ],
+            [
+              "go,",
+              4.4,
+              4.8
+            ],
+            [
+              "this",
+              4.92,
+              5.04
+            ],
+            [
+              "whole",
+              5.12,
+              5.36
+            ],
+            [
+              "thing",
+              5.44,
+              5.68
+            ],
+            [
+              "shakes",
+              5.76,
+              6
+            ],
+            [
+              "loose!",
+              6.08,
+              6.72
+            ]
+          ],
+          "source": "bd652db8:content/lines/town.lines.json#3.03",
+          "preview": "Existing take, pending the owner.",
+          "subject": "maraRope",
+          "priority": "voice",
+          "reaction": "The boy waves up at her, then sees the rope in her hands.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "3.03",
+          "heard": "Raised to carry down from the scaffold, about 9 m, with everything else lowered under her.",
+          "wait": "maraSees"
+        },
+        "3.03-b": {
+          "speaker": "mara",
+          "listener": "child",
+          "text": "Is that my Skywright? Hello, I'm Mara! I can't come down. If I let go, this whole thing shakes loose!",
+          "file": "not recorded yet: 3.03-b",
+          "duration": 7.3,
+          "start": 0,
+          "last": 7.08,
+          "end": 7.3,
+          "words": [
+            [
+              "Is",
+              0,
+              0.19
+            ],
+            [
+              "that",
+              0.21,
+              0.54
+            ],
+            [
+              "my",
+              0.56,
+              0.74
+            ],
+            [
+              "Skywright?",
+              0.76,
+              1.51
+            ],
+            [
+              "Hello,",
+              1.53,
+              1.99
+            ],
+            [
+              "I'm",
+              2.01,
+              2.27
+            ],
+            [
+              "Mara!",
+              2.29,
+              2.69
+            ],
+            [
+              "I",
+              2.71,
+              2.83
+            ],
+            [
+              "can't",
+              2.85,
+              3.24
+            ],
+            [
+              "come",
+              3.26,
+              3.59
+            ],
+            [
+              "down.",
+              3.61,
+              4.01
+            ],
+            [
+              "If",
+              4.03,
+              4.21
+            ],
+            [
+              "I",
+              4.23,
+              4.35
+            ],
+            [
+              "let",
+              4.37,
+              4.63
+            ],
+            [
+              "go,",
+              4.65,
+              4.91
+            ],
+            [
+              "this",
+              4.93,
+              5.26
+            ],
+            [
+              "whole",
+              5.28,
+              5.67
+            ],
+            [
+              "thing",
+              5.69,
+              6.09
+            ],
+            [
+              "shakes",
+              6.11,
+              6.57
+            ],
+            [
+              "loose!",
+              6.59,
+              7.06
+            ]
+          ],
+          "source": "new, for the owner to judge",
+          "proposal": {
+            "source": "new, for the owner to judge",
+            "basis": "The owner said the player is never introduced to Mara."
+          },
+          "preview": "Stand-in times from this speaker’s measured pace. No recording exists.",
+          "subject": "maraRope",
+          "priority": "voice",
+          "reaction": "The boy waves up at her, then sees the rope in her hands.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "new, for the owner to judge",
+          "caption": "3.03-b",
+          "heard": "Raised to carry down from the scaffold, about 9 m, with everything else lowered under her.",
+          "wait": "maraSees"
+        },
+        "3.04": {
+          "speaker": "rafi",
+          "listener": "mara",
+          "text": "Mara! My Gearlings blew away!",
+          "file": "clips/rafi/3.04.ogg",
+          "duration": 3.04,
+          "start": 0,
+          "last": 2.72,
+          "end": 3.04,
+          "words": [
+            [
+              "Mara!",
+              0,
+              0.72
+            ],
+            [
+              "My",
+              1.04,
+              1.12
+            ],
+            [
+              "Gearlings",
+              1.28,
+              1.84
+            ],
+            [
+              "blew",
+              1.92,
+              2.12
+            ],
+            [
+              "away!",
+              2.16,
+              3.04
+            ]
+          ],
+          "source": "bd652db8:content/lines/town.lines.json#3.04",
+          "preview": "Existing take, pending the owner.",
+          "subject": null,
+          "priority": "voice",
+          "reaction": "Mara’s smile drops and she looks at Rafi.",
+          "interruption": "restart",
+          "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+          "sourceKind": "game",
+          "caption": "3.04",
+          "heard": "Raised to carry up to the scaffold, about 9 m, with everything else lowered under her.",
+          "wait": "heard"
+        },
+        "3.05": {
+          "speaker": "mara",
+          "listener": "child",
+          "text": "Then go on, you should help Rafi first! The windmill's not going anywhere. And I'm not either!",
+          "file": "clips/mara/3.05.ogg",
+          "duration": 6.08,
+          "start": 0,
+          "last": 5.84,
+          "end": 6.08,
+          "words": [
+            [
+              "Then",
+              0,
+              0.24
+            ],
+            [
+              "go",
+              0.32,
+              0.4
+            ],
+            [
+              "on,",
+              0.48,
+              1.04
+            ],
+            [
+              "you",
+              1.12,
+              1.2
+            ],
+            [
+              "should",
+              1.28,
+              1.36
+            ],
+            [
+              "help",
+              1.44,
+              1.6
+            ],
+            [
+              "Rafi",
+              1.68,
+              2.08
+            ],
+            [
+              "first!",
+              2.32,
+              2.8
+            ],
+            [
+              "The",
+              2.872,
+              2.94
+            ],
+            [
+              "windmill's",
+              2.96,
+              3.36
+            ],
+            [
+              "not",
+              3.44,
+              3.52
+            ],
+            [
+              "going",
+              3.6,
+              3.84
+            ],
+            [
+              "anywhere.",
+              3.96,
+              4.64
+            ],
+            [
+              "And",
+              4.76,
+              4.88
+            ],
+            [
+              "I'm",
+              4.96,
+              5.12
+            ],
+            [
+              "not",
+              5.2,
+              5.36
+            ],
+            [
+              "either!",
+              5.44,
+              6.08
+            ]
+          ],
+          "source": "owner:ai-runs/aetherwild-demo/script-context-2026-12-10/doc-now.xml#mk18jsxgtsc.9932",
+          "preview": "Existing take, pending the owner.",
+          "subject": "windmill",
+          "priority": "voice",
+          "reaction": "The boy looks at Rafi, and Rafi is already half turned to go.",
+          "interruption": "carry",
+          "replay": "Only when the help system says so, and only if it was cut before.",
+          "sourceKind": "owner",
+          "caption": "3.05",
+          "heard": "Raised to carry down from the scaffold, about 9 m, with everything else lowered under her.",
+          "wait": "heard"
+        }
+      },
+      "pairs": {},
+      "sounds": {
+        "sleeve": {
+          "source": "new, for the owner to judge",
+          "origin": "child",
+          "cue": "cloth-brush",
+          "heard": "A soft brush of cloth as his hand finds nothing.",
+          "priority": "feedback"
+        },
+        "steps": {
+          "source": "bd652db8:content/sound/pools.json#grass-walk",
+          "origin": "child",
+          "cue": "grass-walk",
+          "heard": "Grass at each step he takes.",
+          "priority": "feedback"
+        },
+        "mill": {
+          "source": "bd652db8:content/sound/pools.json#mill-broken-loop",
+          "origin": "windmill",
+          "cue": "mill-broken-loop",
+          "heard": "The broken windmill, close by. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "bed"
+        },
+        "jerk": {
+          "source": "bd652db8:content/sound/pools.json#sail-jerk-close",
+          "origin": "windmill",
+          "cue": "sail-jerk-close",
+          "heard": "A sail jerking hard, close above. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "foreground"
+        }
+      },
+      "beats": [
+        {
+          "id": "Kick",
+          "wait": "townAtScaffold",
+          "camera": "maraUp",
+          "animation": "maraHaul",
+          "sound": "jerk",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Welcome",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "Kick",
+          "view": {
+            "first": "The windmill jerks, and up on the scaffold Mara throws her weight back on her rope.",
+            "before": [
+              "mara",
+              "maraRope",
+              "windmill",
+              "child",
+              "rafi"
+            ],
+            "during": [
+              "mara",
+              "maraRope",
+              "windmill",
+              "child",
+              "rafi"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Welcome",
+          "wait": "maraSees",
+          "camera": "maraUp",
+          "animation": "talk",
+          "sound": "3.03",
+          "caption": "line",
+          "input": "steer",
+          "next": "Tell",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Kick"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Welcome",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Mara looks down, sees him and beams. Both hands stay on the rope.",
+            "before": [
+              "mara",
+              "maraRope",
+              "windmill",
+              "child",
+              "rafi"
+            ],
+            "during": [
+              "mara",
+              "maraRope",
+              "windmill",
+              "child",
+              "rafi"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Tell",
+          "wait": "heard",
+          "camera": "maraRafi",
+          "animation": "talk",
+          "sound": "3.04",
+          "caption": "line",
+          "input": "steer",
+          "next": "Send",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Welcome"
+          ],
+          "trigger": "line.ended",
+          "resume": "Tell",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Rafi puts her hands round her mouth and calls up.",
+            "before": [
+              "rafi",
+              "mara",
+              "child"
+            ],
+            "during": [
+              "rafi",
+              "mara",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Send",
+          "wait": "heard",
+          "camera": "maraUp",
+          "animation": "maraNod",
+          "sound": "3.05",
+          "caption": "line",
+          "input": "steer",
+          "next": "Down",
+          "source": "owner:ai-runs/aetherwild-demo/script-context-2026-12-10/doc-now.xml#mk18jsxgtsc.9932",
+          "incoming": [
+            "Tell"
+          ],
+          "trigger": "line.ended",
+          "resume": "Send",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Mara looks from Rafi to the boy, with the windmill beside her.",
+            "before": [
+              "mara",
+              "child",
+              "rafi",
+              "windmill"
+            ],
+            "during": [
+              "mara",
+              "child",
+              "rafi",
+              "windmill"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Down",
+          "wait": "maraHolds",
+          "camera": "follow",
+          "animation": "maraWalkDown",
+          "sound": "mill",
+          "caption": "clear",
+          "input": "steer",
+          "next": null,
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Send"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Down",
+          "view": {
+            "first": "The boy from behind, with Rafi a few steps ahead of him on the hill path and the town below them.",
+            "before": [
+              "child",
+              "rafi",
+              "town"
+            ],
+            "during": [
+              "child",
+              "rafi",
+              "town"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "until": "maraAtRoost",
+          "reentry": {
+            "trigger": "player.acted",
+            "wait": "snapshotLoaded",
+            "source": "new, for the owner to judge"
+          }
+        }
+      ],
+      "actions": {
+        "walkAway": {
+          "at": [
+            "Kick",
+            "Welcome",
+            "Tell"
+          ],
+          "event": "away",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "mara",
+          "hitArea": "Walk more than 20 m from Mara.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy at once. Stop the voice and clear the card on that frame.",
+            "body": "He walks or runs where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The view stays behind the boy with the card clear.",
+            "reaction": "Mara nods to him and keeps hold of her rope. Rafi waits for him.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "comeBack": {
+          "at": [
+            "Kick",
+            "Welcome",
+            "Tell"
+          ],
+          "event": "back",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "Walk back and let go of the keys. After Skip, activate the return button.",
+            "pointer": "Click the return button after Skip.",
+            "touch": "Let go of the stick near them. After Skip, tap the return button.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "mara",
+          "hitArea": "Walk back within 14.5 m of Mara.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Accept the request once. Keep the live view until the held beat can open.",
+            "body": "He turns and looks up at Mara.",
+            "contact": "No new contact.",
+            "sound": null,
+            "visible": "The held turn is framed again.",
+            "reaction": "Mara looks down at him.",
+            "before": "One held beat and everything already heard.",
+            "after": "Open only the held beat, through its own reentry. Nothing already heard plays again.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "resume"
+          }
+        },
+        "skipTalk": {
+          "at": [
+            "Kick",
+            "Welcome",
+            "Tell"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy. A return button shows when he is near.",
+            "reaction": "Mara nods to him and keeps hold of her rope. Rafi waits for him.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "skipTail": {
+          "at": [
+            "Welcome",
+            "Tell"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear. A return button shows when he is near.",
+            "reaction": "Mara nods to him and keeps hold of her rope. Rafi waits for him.",
+            "before": "The last word has been heard.",
+            "after": "Save the next beat now and hold it once the take ends. Never replay the heard line.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend",
+            "after": "line.ended"
+          }
+        },
+        "goWhileSheTalks": {
+          "at": [
+            "Send"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Give the camera back and follow the boy. The voice and its card go on.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The live view behind the boy.",
+            "reaction": "Rafi sets off a few steps ahead of him.",
+            "before": "This beat is running.",
+            "after": "3.05 plays on while he walks, because it is sending him off. It never plays twice.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "skipSend": {
+          "at": [
+            "Send"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy.",
+            "reaction": "Rafi sets off.",
+            "before": "This view is being shown.",
+            "after": "Mara turns back to her rope, which opens Down. The cut line is not counted as heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "to": "Down"
+          }
+        },
+        "skipSendTail": {
+          "at": [
+            "Send"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear and the view follows the boy.",
+            "reaction": "Rafi sets off.",
+            "before": "The last word has been heard.",
+            "after": "Save Down now. When the take really ends, Mara turns back to her rope and Down opens once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay",
+            "after": "line.ended"
+          }
+        },
+        "wait": {
+          "at": [
+            "Kick",
+            "Welcome",
+            "Tell",
+            "Send",
+            "Down"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "He stands and shifts his weight with the ground under him.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Mara shifts her grip and leans against the pull. Rafi looks from her to him.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "nothingThere": {
+          "at": [
+            "Kick",
+            "Welcome",
+            "Tell",
+            "Send",
+            "Down"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use with nothing in reach.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "His hand starts out and finds nothing.",
+            "body": "He half reaches, then lets the hand drop.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Nobody scolds him. Everyone carries on.",
+            "before": "Nothing to use here yet.",
+            "after": "No progress, no choice and no cost. Try again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "Kick",
+            "Welcome",
+            "Tell",
+            "Send",
+            "Down"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "Put the boy back where he was saved, standing.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The same place, with everything already done still done.",
+            "reaction": "Everyone stands where this turn starts.",
+            "before": "The saved beat, choices and heard lines.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "Kick": "Kick",
+              "Welcome": "Welcome",
+              "Tell": "Tell",
+              "Send": "Send",
+              "Down": "Down"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": "roost.arrive",
+        "save": [
+          "3.03, 3.04 and 3.05, once heard",
+          "He has met Mara"
+        ],
+        "reset": [
+          "The return button"
+        ],
+        "help": "Help lines, in order: 3.05. On the way back the world goes first: Rafi waits a few steps ahead and looks back at him. If he wanders off, Tassel flies to her and back to him. Then 3.05, but only if it was cut before and he is still near enough to hear Mara.",
+        "recovery": [
+          "walkAway",
+          "comeBack",
+          "skipTalk",
+          "skipTail",
+          "goWhileSheTalks",
+          "skipSend",
+          "skipSendTail",
+          "nothingThere",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 5,
+          "at": [
+            "Down"
+          ],
+          "expect": "All the way back Rafi stays a few steps ahead of him, at his pace, and waits when he stops.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "times she leaves him behind"
+          },
+          "source": "plan:the Game Director's working choice, 16 Dec †",
+          "failure": "town.mara.rafi-leads"
+        },
+        {
+          "check": 1,
+          "at": [
+            "Send"
+          ],
+          "expect": "Rafi and the windmill are in the picture before 3.05 starts and until it ends.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the line"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 1",
+          "failure": "town.mara.windmill-seen"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Welcome",
+            "Send"
+          ],
+          "expect": "Mara is in the picture, with her face showing, for every word she says.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of her words"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "town.mara.mara-seen"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Welcome",
+            "Tell",
+            "Send"
+          ],
+          "expect": "Mara and the boy are near enough to talk.",
+          "limit": {
+            "op": "<=",
+            "value": 14.5,
+            "unit": "m between them"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "town.mara.near-enough"
+        },
+        {
+          "check": 5,
+          "at": [
+            "Kick",
+            "Welcome",
+            "Tell",
+            "Send"
+          ],
+          "expect": "Both of Mara’s hands stay on the rope.",
+          "limit": {
+            "op": "<=",
+            "value": 3,
+            "unit": "mm from the rope"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 5",
+          "failure": "town.mara.grip"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Kick",
+            "Welcome",
+            "Tell",
+            "Send",
+            "Down"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "town.mara.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Kick",
+            "Welcome",
+            "Tell",
+            "Send",
+            "Down"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "town.mara.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/beats/1/wait",
+          "source": "new, for the owner to judge",
+          "basis": "Meeting Mara at the foot of her scaffold, with Rafi there, is new. In the old game she called to him from 88 to 116 m away."
+        },
+        {
+          "field": "/cast/child",
+          "source": "new, for the owner to judge",
+          "basis": "† Where he stops, about 8.5 m from Mara and out from under the scaffold, is a guess. The rough build measures it, and the height of the ground there. Source: the Game Director's working choice, 16 Dec (row 34)."
+        },
+        {
+          "field": "/beats/0/animation",
+          "source": "new, for the owner to judge",
+          "basis": "Mara hauling on the rope as the windmill jerks is new, so he sees why she can’t come down before she says it."
+        },
+        {
+          "field": "/beats/4/animation",
+          "source": "new, for the owner to judge",
+          "basis": "† The walk back to the roost is 100.8 m of ordinary steering, with no beat and no line of its own. Rafi walks a few steps ahead towards the roost at his pace and waits when he stops. Tassel helps as usual if he wanders. Arriving at the roost opens roost/arrive. Source: the Game Director's working choice, 16 Dec (row 32)."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+        },
+        {
+          "field": "/beats/1/sound",
+          "source": "new, for the owner to judge",
+          "basis": "Hear 3.03-b in place of 3.03: The owner said the player is never introduced to Mara."
+        },
+        {
+          "field": "/paces",
+          "source": "new, for the owner to judge",
+          "basis": "† How long people pause between turns is judged by ear, at this slow pace. Source: the Game Director's working choice, 16 Dec (row 15)."
+        },
+        {
+          "field": "/actions/skipTalk",
+          "source": "new, for the owner to judge",
+          "basis": "† Skip has its own button on the screen and the K key. Escape opens the menu. In a talk, Skip holds the rest for later. In a camera scene, it moves on. Source: the Game Director's working choice, 16 Dec (rows 3 and 16)."
+        },
+        {
+          "field": "/actions/walkAway",
+          "source": "new, for the owner to judge",
+          "basis": "† If he walks off while someone is talking, the talk stops and is said again when he is back. No line calls him back: whoever he left looks round, nods or waves. The return button has no words yet. Source: the Game Director's working choice, 16 Dec (rows 2, 9 and 10)."
+        }
+      ]
+    },
+    {
+      "format": "wildsky/beats@1",
+      "part": "town",
+      "visit": "detour",
+      "variant": "restart",
+      "revision": 3,
+      "source": "PLAN-APPROVED.md#B5 item 6",
+      "preview": "pending",
+      "role": "game-designer",
+      "saveVersion": 1,
+      "readVersions": [
+        1
+      ],
+      "first": "Kick",
+      "place": "The foot of the windmill’s scaffold",
+      "time": "Early morning",
+      "cast": {
+        "mara": [
+          -93.55,
+          18.42,
+          -46.85
+        ],
+        "child": [
+          -95.5,
+          11.86,
+          -46.4
+        ],
+        "tassel": [
+          -95.032,
+          13.15,
+          -45.838
+        ],
+        "maraRope": [
+          -93.4,
+          19.5,
+          -47
+        ],
+        "windmill": [
+          -86,
+          12,
+          -48
+        ],
+        "town": [
+          -18.2,
+          0.03,
+          3.95
+        ],
+        "roost": [
+          0,
+          0.0122,
+          1.8
+        ],
+        "yaw": 102.995
+      },
+      "actors": {
+        "mara": {
+          "position": "mara",
+          "facing": "Down at the boy, then out at the roost. Both hands stay on the rope.",
+          "knows": [
+            "Rafi’s Gearlings blew away",
+            "Rafi is at her roost",
+            "The windmill shakes loose if she lets go"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": true
+        },
+        "child": {
+          "position": "child",
+          "facing": "Up at Mara, then out at the roost.",
+          "knows": [
+            "Mara is up at her windmill, top of the hill"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        },
+        "tassel": {
+          "position": "tassel",
+          "facing": "Up at Mara.",
+          "knows": [
+            "The windmill moved"
+          ],
+          "present": true,
+          "visible": true,
+          "listening": true,
+          "working": false
+        }
+      },
+      "absent": [
+        "gale",
+        "rafi"
+      ],
+      "view": {
+        "caption": "fixed bottom",
+        "destination": "Mara and the boy in one close picture with the town below them, then behind the boy looking down the hill.",
+        "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
+        "eye": [
+          -107,
+          20.5,
+          -51
+        ],
+        "aim": [
+          -102.432272711787,
+          18.778361933551672,
+          -48.966316784621
+        ],
+        "fov": 50
+      },
+      "paces": {
+        "slow": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        },
+        "middle": {
+          "turnDegPerSec": 174,
+          "lead": 0.6,
+          "gesture": 1
+        }
+      },
+      "purpose": {
+        "goal": "Meet Mara.",
+        "knows": [
+          "Mara is up at her windmill"
+        ],
+        "done": [
+          "Walked up to the windmill on his own"
+        ],
+        "left": [
+          "Go to Rafi at her roost",
+          "Come back to Mara and the windmill"
+        ],
+        "hidden": [
+          "How to stop the windmill shaking"
+        ]
+      },
+      "silence": "hold",
+      "wrong": "retry",
+      "release": {
+        "camera": "follow",
+        "animation": "settle",
+        "sound": "quiet",
+        "caption": "clear",
+        "input": "steer"
+      },
+      "lines": {
+        "3.06": {
+          "speaker": "mara",
+          "listener": "child",
+          "text": "I saw Rafi's Gearlings blow away. Go on, help her first! She's down at her roost. I'm not going anywhere.",
+          "file": "clips/mara/3.06.ogg",
+          "duration": 7.44,
+          "start": 0,
+          "last": 7.2,
+          "end": 7.44,
+          "words": [
+            [
+              "I",
+              0,
+              0.16
+            ],
+            [
+              "saw",
+              0.2,
+              0.4
+            ],
+            [
+              "Rafi's",
+              0.48,
+              0.88
+            ],
+            [
+              "Gearlings",
+              1,
+              1.36
+            ],
+            [
+              "blow",
+              1.44,
+              1.6
+            ],
+            [
+              "away.",
+              1.68,
+              2.36
+            ],
+            [
+              "Go",
+              2.56,
+              2.64
+            ],
+            [
+              "on,",
+              2.72,
+              3.04
+            ],
+            [
+              "help",
+              3.12,
+              3.28
+            ],
+            [
+              "her",
+              3.4,
+              3.52
+            ],
+            [
+              "first!",
+              3.76,
+              4.24
+            ],
+            [
+              "She's",
+              4.32,
+              4.48
+            ],
+            [
+              "down",
+              4.6,
+              4.72
+            ],
+            [
+              "at",
+              4.76,
+              4.8
+            ],
+            [
+              "her",
+              4.88,
+              4.96
+            ],
+            [
+              "roost.",
+              5.04,
+              5.84
+            ],
+            [
+              "I'm",
+              5.88,
+              6.08
+            ],
+            [
+              "not",
+              6.16,
+              6.24
+            ],
+            [
+              "going",
+              6.32,
+              6.64
+            ],
+            [
+              "anywhere.",
+              6.72,
+              7.44
+            ]
+          ],
+          "source": "bd652db8:content/lines/town.lines.json#3.06",
+          "preview": "Existing take, pending the owner.",
+          "subject": "roost",
+          "priority": "voice",
+          "reaction": "The boy turns and looks out over the town to the roost.",
+          "interruption": "carry",
+          "replay": "Once each time he comes up here again without Rafi, and when the help system says so if it was cut before.",
+          "sourceKind": "game",
+          "caption": "3.06",
+          "heard": "Raised to carry down from the scaffold, about 9 m, with everything else lowered under her.",
+          "wait": "detourSees"
+        },
+        "3.06-b": {
+          "speaker": "mara",
+          "listener": "child",
+          "text": "Hello, Skywright! I'm Mara. Rafi's Gearlings blew away. Go on, help her first! She's down at her roost. I'm not going anywhere.",
+          "file": "not recorded yet: 3.06-b",
+          "duration": 8.01,
+          "start": 0,
+          "last": 7.79,
+          "end": 8.01,
+          "words": [
+            [
+              "Hello,",
+              0,
+              0.41
+            ],
+            [
+              "Skywright!",
+              0.43,
+              1.08
+            ],
+            [
+              "I'm",
+              1.1,
+              1.32
+            ],
+            [
+              "Mara.",
+              1.34,
+              1.68
+            ],
+            [
+              "Rafi's",
+              1.7,
+              2.11
+            ],
+            [
+              "Gearlings",
+              2.13,
+              2.72
+            ],
+            [
+              "blew",
+              2.74,
+              3.02
+            ],
+            [
+              "away.",
+              3.04,
+              3.39
+            ],
+            [
+              "Go",
+              3.41,
+              3.57
+            ],
+            [
+              "on,",
+              3.59,
+              3.81
+            ],
+            [
+              "help",
+              3.83,
+              4.12
+            ],
+            [
+              "her",
+              4.14,
+              4.36
+            ],
+            [
+              "first!",
+              4.38,
+              4.79
+            ],
+            [
+              "She's",
+              4.81,
+              5.15
+            ],
+            [
+              "down",
+              5.17,
+              5.46
+            ],
+            [
+              "at",
+              5.48,
+              5.64
+            ],
+            [
+              "her",
+              5.66,
+              5.88
+            ],
+            [
+              "roost.",
+              5.9,
+              6.31
+            ],
+            [
+              "I'm",
+              6.33,
+              6.55
+            ],
+            [
+              "not",
+              6.57,
+              6.8
+            ],
+            [
+              "going",
+              6.82,
+              7.16
+            ],
+            [
+              "anywhere.",
+              7.18,
+              7.77
+            ]
+          ],
+          "source": "new, for the owner to judge",
+          "proposal": {
+            "source": "new, for the owner to judge",
+            "basis": "Same reason as 3.03-b, for a player who climbs to the windmill alone."
+          },
+          "preview": "Stand-in times from this speaker’s measured pace. No recording exists.",
+          "subject": "roost",
+          "priority": "voice",
+          "reaction": "The boy turns and looks out over the town to the roost.",
+          "interruption": "carry",
+          "replay": "Once each time he comes up here again without Rafi, and when the help system says so if it was cut before.",
+          "sourceKind": "new, for the owner to judge",
+          "caption": "3.06-b",
+          "heard": "Raised to carry down from the scaffold, about 9 m, with everything else lowered under her.",
+          "wait": "detourSees"
+        }
+      },
+      "pairs": {},
+      "sounds": {
+        "sleeve": {
+          "source": "new, for the owner to judge",
+          "origin": "child",
+          "cue": "cloth-brush",
+          "heard": "A soft brush of cloth as his hand finds nothing.",
+          "priority": "feedback"
+        },
+        "steps": {
+          "source": "bd652db8:content/sound/pools.json#grass-walk",
+          "origin": "child",
+          "cue": "grass-walk",
+          "heard": "Grass at each step he takes.",
+          "priority": "feedback"
+        },
+        "mill": {
+          "source": "bd652db8:content/sound/pools.json#mill-broken-loop",
+          "origin": "windmill",
+          "cue": "mill-broken-loop",
+          "heard": "The broken windmill, close by. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "bed"
+        },
+        "jerk": {
+          "source": "bd652db8:content/sound/pools.json#sail-jerk-close",
+          "origin": "windmill",
+          "cue": "sail-jerk-close",
+          "heard": "A sail jerking hard, close above. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+          "priority": "foreground"
+        }
+      },
+      "beats": [
+        {
+          "id": "Kick",
+          "wait": "detourAtScaffold",
+          "camera": "follow",
+          "animation": "detourHaul",
+          "sound": "jerk",
+          "caption": "clear",
+          "input": "steer",
+          "next": "Send",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [],
+          "trigger": "actor.arrived",
+          "resume": "Kick",
+          "view": {
+            "first": "The windmill jerks, and up on the scaffold Mara throws her weight back on her rope.",
+            "before": [
+              "mara",
+              "maraRope",
+              "windmill",
+              "child"
+            ],
+            "during": [
+              "mara",
+              "maraRope",
+              "windmill",
+              "child"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Send",
+          "wait": "detourSees",
+          "camera": "detourTwo",
+          "animation": "detourNod",
+          "sound": "3.06",
+          "caption": "line",
+          "input": "steer",
+          "next": "Down",
+          "source": "bd652db8:src/parts/town/framing.ts:249",
+          "incoming": [
+            "Kick"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Send",
+          "resumeFromNextOn": "line.ended",
+          "view": {
+            "first": "Mara looks down at the boy, and past them both lies the town, with Rafi’s roost at the far end.",
+            "before": [
+              "mara",
+              "child",
+              "town",
+              "roost"
+            ],
+            "during": [
+              "mara",
+              "child",
+              "town",
+              "roost"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "reentry": {
+            "trigger": "actor.arrived",
+            "wait": "backAndSettled",
+            "source": "new, for the owner to judge"
+          }
+        },
+        {
+          "id": "Down",
+          "wait": "detourHolds",
+          "camera": "follow",
+          "animation": "walk",
+          "sound": "mill",
+          "caption": "clear",
+          "input": "steer",
+          "next": null,
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "incoming": [
+            "Send"
+          ],
+          "trigger": "actor.arrived",
+          "resume": "Down",
+          "view": {
+            "first": "The boy from behind, with the hill path going down to the town and the roost at the far end of it.",
+            "before": [
+              "child",
+              "town",
+              "roost"
+            ],
+            "during": [
+              "child",
+              "town",
+              "roost"
+            ],
+            "viewBack": "steering",
+            "controlsBack": "steer"
+          },
+          "until": "detourAtRoost",
+          "reentry": {
+            "trigger": "player.acted",
+            "wait": "snapshotLoaded",
+            "source": "new, for the owner to judge"
+          }
+        }
+      ],
+      "actions": {
+        "walkAway": {
+          "at": [
+            "Kick"
+          ],
+          "event": "away",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "mara",
+          "hitArea": "Walk more than 20 m from Mara.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Follow the boy at once. Stop the voice and clear the card on that frame.",
+            "body": "He walks or runs where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The view stays behind the boy with the card clear.",
+            "reaction": "Mara nods to him and keeps hold of her rope.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "comeBack": {
+          "at": [
+            "Kick"
+          ],
+          "event": "back",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "Walk back and let go of the keys. After Skip, activate the return button.",
+            "pointer": "Click the return button after Skip.",
+            "touch": "Let go of the stick near them. After Skip, tap the return button.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "mara",
+          "hitArea": "Walk back within 14.5 m of Mara.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Accept the request once. Keep the live view until the held beat can open.",
+            "body": "He turns and looks up at Mara.",
+            "contact": "No new contact.",
+            "sound": null,
+            "visible": "The held turn is framed again.",
+            "reaction": "Mara looks down at him.",
+            "before": "One held beat and everything already heard.",
+            "after": "Open only the held beat, through its own reentry. Nothing already heard plays again.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "resume"
+          }
+        },
+        "skipKick": {
+          "at": [
+            "Kick"
+          ],
+          "event": "skip",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy. A return button shows when he is near.",
+            "reaction": "Mara nods to him and keeps hold of her rope.",
+            "before": "This turn is running.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "suspend"
+          }
+        },
+        "goWhileSheTalks": {
+          "at": [
+            "Send"
+          ],
+          "event": "steer",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "WASD or arrows",
+            "pointer": "Drag to look while moving.",
+            "touch": "Move stick and drag to look.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Any walk, run, jump or look input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Give the camera back and follow the boy. The voice and its card go on.",
+            "body": "He moves where the player steers.",
+            "contact": "Each boot strikes what it lands on.",
+            "sound": "steps",
+            "visible": "The live view behind the boy.",
+            "reaction": "Mara watches him go and keeps talking.",
+            "before": "This beat is running.",
+            "after": "3.06 plays on while he walks, because it is sending him off. It never plays twice on one visit.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "skipSend": {
+          "at": [
+            "Send"
+          ],
+          "event": "skip",
+          "when": "Before the last word ends, or while nobody is speaking.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Stop the take, clear the card and release the view.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The view goes back behind the boy.",
+            "reaction": "Mara nods down the hill.",
+            "before": "This view is being shown.",
+            "after": "Mara turns back to her rope, which opens Down. The cut line is not counted as heard.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "advance",
+            "to": "Down"
+          }
+        },
+        "skipSendTail": {
+          "at": [
+            "Send"
+          ],
+          "event": "skip",
+          "when": "At or after the last word, while the same take is still playing.",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "K",
+            "pointer": "Click Skip.",
+            "touch": "Tap Skip.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "skip",
+          "hitArea": "The visible Skip button, or K, during the live tail.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Clear the card and release the view. Let the same take run to its own end.",
+            "body": "He is free to move at once.",
+            "contact": "Skip control, no world contact.",
+            "sound": null,
+            "visible": "The card stays clear and the view follows the boy.",
+            "reaction": "Mara nods down the hill.",
+            "before": "The last word has been heard.",
+            "after": "Save Down now. When the take really ends, Mara turns back to her rope and Down opens once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay",
+            "after": "line.ended"
+          }
+        },
+        "wait": {
+          "at": [
+            "Kick",
+            "Send",
+            "Down"
+          ],
+          "event": "silence",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "No input",
+            "pointer": "No input",
+            "touch": "No input",
+            "controller": "No input"
+          },
+          "target": "child",
+          "hitArea": "No input.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Nothing is chosen or skipped.",
+            "body": "He stands and shifts his weight with the ground under him.",
+            "contact": "Both boots stay planted.",
+            "sound": null,
+            "visible": "Everything the player can use stays in view.",
+            "reaction": "Mara shifts her grip and leans against the pull. She looks at him, then out at the roost.",
+            "before": "Nothing pressed.",
+            "after": "Still waiting. No beat moves on by itself.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "nothingThere": {
+          "at": [
+            "Kick",
+            "Send",
+            "Down"
+          ],
+          "event": "use",
+          "source": "PLAN-APPROVED.md#B5 item 6",
+          "devices": {
+            "keyboard": "E",
+            "pointer": "Click it.",
+            "touch": "Tap it.",
+            "controller": "No verified controller binding in this study."
+          },
+          "target": "child",
+          "hitArea": "Use with nothing in reach.",
+          "wrong": true,
+          "answer": {
+            "firstFrame": "His hand starts out and finds nothing.",
+            "body": "He half reaches, then lets the hand drop.",
+            "contact": "Nothing is touched.",
+            "sound": "sleeve",
+            "visible": "Nothing else changes.",
+            "reaction": "Nobody scolds him. Everyone carries on.",
+            "before": "Nothing to use here yet.",
+            "after": "No progress, no choice and no cost. Try again at once.",
+            "control": {
+              "event": "steer",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "stay"
+          }
+        },
+        "reload": {
+          "at": [
+            "Kick",
+            "Send",
+            "Down"
+          ],
+          "event": "reload",
+          "source": "new, for the owner to judge",
+          "devices": {
+            "keyboard": "Refresh page",
+            "pointer": "Reload page",
+            "touch": "Reload page",
+            "controller": "Host reload"
+          },
+          "target": "page",
+          "hitArea": "Host page reload.",
+          "wrong": false,
+          "answer": {
+            "firstFrame": "Read the saved beat on a fresh clock.",
+            "body": "Put the boy back where he was saved, standing.",
+            "contact": "No world contact.",
+            "sound": null,
+            "visible": "The same place, with everything already done still done.",
+            "reaction": "Everyone stands where this turn starts.",
+            "before": "The saved beat, choices and heard lines.",
+            "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends are thrown away.",
+            "control": {
+              "event": "restored",
+              "frames": 0
+            }
+          },
+          "outcome": {
+            "mode": "restore",
+            "routes": {
+              "Kick": "Kick",
+              "Send": "Send",
+              "Down": "Down"
+            }
+          }
+        }
+      },
+      "exit": {
+        "destination": [
+          "roost.arrive@saved",
+          {
+            "scene": "roost.arrive",
+            "wait": "metRafi"
+          },
+          "roost.alone"
+        ],
+        "save": [
+          "3.06, once heard",
+          "He has met Mara",
+          "The roost is the next place to go"
+        ],
+        "reset": [
+          "The return button"
+        ],
+        "help": "Help lines, in order: 3.06. On the way down the world goes first: Tassel flies a little way down the hill path, points its tail at the roost and looks back at him. Then 3.06, but only if it was cut before and he is still near enough to hear Mara.",
+        "recovery": [
+          "walkAway",
+          "comeBack",
+          "skipKick",
+          "goWhileSheTalks",
+          "skipSend",
+          "skipSendTail",
+          "nothingThere",
+          "reload"
+        ]
+      },
+      "proof": [
+        {
+          "check": 1,
+          "at": [
+            "Down"
+          ],
+          "expect": "The roost is in view along the way back, so he can always see where he is going.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the way"
+          },
+          "source": "plan:the Game Director's working choice, 16 Dec †",
+          "failure": "town.detour.roost-ahead"
+        },
+        {
+          "check": 7,
+          "at": [
+            "Down"
+          ],
+          "expect": "At the roost, roost/alone opens only for a boy who has not met Rafi. If he has met her, roost/arrive opens instead. If the arrival has played already, it opens at its saved beat, where Rafi turns to her slate and the bell comes next.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "second greetings"
+          },
+          "source": "bd652db8:src/parts/roost/index.ts:276",
+          "failure": "town.detour.which-roost"
+        },
+        {
+          "check": 1,
+          "at": [
+            "Send"
+          ],
+          "expect": "The roost is in the picture before 3.06 starts and when she names it.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of the words that name it"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 1",
+          "failure": "town.detour.roost-seen"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Send"
+          ],
+          "expect": "Mara is in the picture, with her face showing, for every word she says.",
+          "limit": {
+            "op": "=",
+            "value": 100,
+            "unit": "percent of her words"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "town.detour.mara-seen"
+        },
+        {
+          "check": 2,
+          "at": [
+            "Send"
+          ],
+          "expect": "Mara and the boy are near enough to talk.",
+          "limit": {
+            "op": "<=",
+            "value": 14.5,
+            "unit": "m between them"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 2",
+          "failure": "town.detour.near-enough"
+        },
+        {
+          "check": 5,
+          "at": [
+            "Kick",
+            "Send"
+          ],
+          "expect": "Both of Mara’s hands stay on the rope.",
+          "limit": {
+            "op": "<=",
+            "value": 3,
+            "unit": "mm from the rope"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 5",
+          "failure": "town.detour.grip"
+        },
+        {
+          "check": 8,
+          "at": [
+            "Kick",
+            "Send",
+            "Down"
+          ],
+          "expect": "Every press, step, look and Skip here gets its first visible or audible answer on the next draw.",
+          "limit": {
+            "op": "<=",
+            "value": 1,
+            "unit": "frame"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 8",
+          "failure": "town.detour.input"
+        },
+        {
+          "check": 10,
+          "at": [
+            "Kick",
+            "Send",
+            "Down"
+          ],
+          "expect": "Reload at every beat and come back after leaving. Nothing heard plays again and nothing earned is lost or doubled.",
+          "limit": {
+            "op": "=",
+            "value": 0,
+            "unit": "lost or repeated turns"
+          },
+          "source": "PLAN-APPROVED.md#B4 check 10",
+          "failure": "town.detour.restore"
+        }
+      ],
+      "proposals": [
+        {
+          "field": "/beats/1/camera",
+          "source": "new, for the owner to judge",
+          "basis": "The old game has a close two-shot here. Taking it from up beside Mara is new, so the roost shows when she talks about it."
+        },
+        {
+          "field": "/cast/child",
+          "source": "new, for the owner to judge",
+          "basis": "† Where he stops, about 8.5 m from Mara and out from under the scaffold, is a guess. The rough build measures it, and the height of the ground there. Source: the Game Director's working choice, 16 Dec (row 34)."
+        },
+        {
+          "field": "/beats/0/animation",
+          "source": "new, for the owner to judge",
+          "basis": "Mara hauling on the rope as the windmill jerks is new, so he sees why she stays up there."
+        },
+        {
+          "field": "/beats/2/animation",
+          "source": "new, for the owner to judge",
+          "basis": "† The walk back to the roost is 100.8 m of ordinary steering, with no beat and no line of its own. Rafi is not with him, so the roost has to be in view along the way. Tassel helps as usual if he wanders. Source: the Game Director's working choice, 16 Dec (row 32)."
+        },
+        {
+          "field": "/actions/reload",
+          "source": "new, for the owner to judge",
+          "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+        },
+        {
+          "field": "/beats/1/sound",
+          "source": "new, for the owner to judge",
+          "basis": "Hear 3.06-b in place of 3.06: Same reason as 3.03-b, for a player who climbs to the windmill alone."
+        },
+        {
+          "field": "/paces",
+          "source": "new, for the owner to judge",
+          "basis": "† How long people pause between turns is judged by ear, at this slow pace. Source: the Game Director's working choice, 16 Dec (row 15)."
+        },
+        {
+          "field": "/actions/skipKick",
+          "source": "new, for the owner to judge",
+          "basis": "† Skip has its own button on the screen and the K key. Escape opens the menu. In a talk, Skip holds the rest for later. In a camera scene, it moves on. Source: the Game Director's working choice, 16 Dec (rows 3 and 16)."
+        },
+        {
+          "field": "/actions/walkAway",
+          "source": "new, for the owner to judge",
+          "basis": "† If he walks off while someone is talking, the talk stops and is said again when he is back. No line calls him back: whoever he left looks round, nods or waves. The return button has no words yet. Source: the Game Director's working choice, 16 Dec (rows 2, 9 and 10)."
+        }
+      ]
+    }
+  ]
+}

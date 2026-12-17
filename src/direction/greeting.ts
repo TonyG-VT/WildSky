@@ -1,4 +1,5 @@
 import excerpt from './horn.json';
+import ferry from '../../content/story/beats/ferry.json';
 import { loadScenes, type Bindings, type Catalog, type Scene } from './sheet.ts';
 import script from '../parts/ferry/lines-data.json';
 import { replies } from '../parts/ferry/lines-pictures.ts';
@@ -26,7 +27,9 @@ export const catalog: Catalog = { ferry: { greeting: {
 } } } };
 
 export function greeting(): Greeting {
-    const scene = loadScenes(catalog).get('ferry/greeting') as Greeting;
+    // The original deck study binds only the greeting, now one visit in the full part.
+    const visits = ferry.visits.filter(visit => visit.visit === 'greeting');
+    const scene = loadScenes(catalog, { 'ferry.json': { part: ferry.part, visits } }).get('ferry/greeting') as Greeting;
     if (scene.callback.requires !== '1.05' || scene.callback.line !== '1.38' || scene.callback.moment !== 'M040' ||
         Object.keys(scene.lines).length !== 7) throw Error('Invalid greeting lines or callback');
     const pairs = {'1.02':'1.05', '1.03':'1.06', '1.04':'1.07'};

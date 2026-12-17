@@ -121,6 +121,33 @@ describe('one help ladder, on the game clock', () => {
         step(30);
         expect(cues).toHaveLength(1);
     });
+    it('holds a requested line for the shot and cancels a pending line on action', () => {
+        const { step, help, cues } = attempt();
+        step(7100, { speechReady:false });
+        expect(help.wantsLine(1000)).toBe(true);
+        expect(help.request()).toBe(true);
+        step(900, { speechReady:false });
+        expect(cues).toHaveLength(0);
+        step(1, { speechReady:true });
+        expect(cues).toEqual([{ cause:'request', level:'world', line:'1.42', at:8001 }]);
+        step(5000, { speechReady:false });
+        expect(help.request()).toBe(true);
+        help.act();
+        step(9000, { speechReady:true });
+        expect(cues).toHaveLength(1);
+    });
+    it('hides a live visual offer on the same tick as a lost target or quiet activity', () => {
+        const { step, help } = attempt();
+        step(20000, { targetVisible:true });
+        for (const facts of [{ targetVisible:false }, { jumping:true }, { gliding:true }, { climbing:true },
+            { carrying:true }, { placing:true }, { counting:true }]) {
+            expect(help.offering).toBe(true);
+            step(16, facts);
+            expect(help.canShowHint).toBe(false);
+            expect(help.offering).toBe(false);
+            step(16, { targetVisible:true });
+        }
+    });
     it('uses the horn sheet and sends voice and caption without changing the story event or save', () => {
         const clock = new GameClock(), scene = hornVisit();
         const sound = vi.fn(), caption = vi.fn(), help = vi.fn();

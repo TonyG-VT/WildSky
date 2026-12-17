@@ -3,7 +3,7 @@ import { beforeAll, expect, it, vi } from 'vitest';
 import { BOARD_MARKS } from '../../engine-tests/greybox/src/ferry.mjs';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { GameClock } from '../../library/rh-game-clock/index.ts';
-import { catalog, greeting } from '../../src/direction/greeting.ts';
+import { catalog, greeting, hornBindings, hornVisit, type DeckScene } from '../../src/direction/greeting.ts';
 import { runner, type Runner, type Stage } from '../../src/direction/runner.ts';
 import { groundGait } from '../../src/game/morning/ground-gait.ts';
 import { group, shapes, type Shapes } from '../../src/game/morning/props.ts';
@@ -26,7 +26,10 @@ vi.mock('../../src/game/morning/props.ts', () => {
 const createActors = vi.hoisted(() => vi.fn());
 vi.mock('../../src/parts/ferry/actors.ts', () => ({ createActors }));
 vi.mock('../../src/parts/ferry/camera.ts', () => ({
-    rideCamera: () => ({ world: (p: number[]) => new Vec3(p), project: () => true })
+    rideCamera: (shell: Shell) => ({
+        world: (p: number[]) => new Vec3(p),
+        project: (p: Vec3) => visible(shell.stage.camera, p)
+    })
 }));
 vi.mock('../../src/parts/ferry/clouds.ts', () => ({ cloudBreak: () => ({ update() {} }) }));
 vi.mock('../../src/parts/ferry/effects.ts', () => ({ ferryEffects: () => ({ destroy() {} }) }));
@@ -34,10 +37,10 @@ vi.mock('../../src/parts/ferry/effects.ts', () => ({ ferryEffects: () => ({ dest
 // Load the real render bindings against the test doubles above. The game
 // project supplies the JS ferry's tuple declarations, the test project
 // infers number[] from its JS. Only the stage methods below cross that seam.
-type ActorFrame = Pick<FerryFrame, 'frame' | 'yaw'> & { dt: number };
-type Deck = Pick<Stage, 'camera' | 'animation' | 'ready'> & { draw(dt: number, seconds: number, run: Runner): boolean };
+type ActorFrame = Pick<FerryFrame, 'frame' | 'yaw' | 'position'> & { dt: number; hint?: boolean };
+type Deck = Pick<Stage, 'camera' | 'animation' | 'ready' | 'help'> & { draw(dt: number, seconds: number, run: Runner): boolean };
 const { stageDeck } = await vi.importActual<{
-    stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, sheet: ReturnType<typeof greeting>): Promise<Deck>
+    stageDeck(shell: Shell, sky: Sky, walk: FerryWalk, sheet: DeckScene): Promise<Deck>
 }>('../../src/direction/deck.ts');
 const { createGale } = await vi.importActual<{
     createGale(mark: Entity, make: Shapes): (frame: ActorFrame, angle: number) => void
@@ -48,10 +51,21 @@ const dt = 1 / 60;
 let ammo: unknown;
 beforeAll(async () => { ammo = await loadAmmo(); });
 
-async function deck() {
-    const { walk } = deckWalk(ammo);
+type Lens = GraphNode & { camera?: { fov: number } };
+function visible(camera: Lens, p: Vec3, margin = 0) {
+    const ray = p.clone().sub(camera.getPosition());
+    const half = ray.dot(camera.forward) * Math.tan(camera.camera!.fov * Math.PI / 360);
+    return Math.abs(ray.dot(camera.up)) + margin < half && Math.abs(ray.dot(camera.right)) + margin < half * 16 / 9;
+}
+
+async function setup(scene: DeckScene = greeting()) {
+    const { walk, world, openGate } = deckWalk(ammo);
     const idle = { walk: 0, turn: 0, run: false, jump: false, held: false, lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
     const root = new GraphNode() as Entity;
+    // Work in ship coordinates, just like the mock lens above.
+    vi.spyOn(root, 'setPosition').mockImplementation(() => {});
+    vi.spyOn(root, 'setRotation').mockImplementation(() => {});
+    const horn = group(root, 'horn.pull', ...BOARD_MARKS['horn.pull']);
     const boy = group(root, 'Boy', ...scene.cast.child);
     group(boy, 'Plain head', 0, 1.1);
     const gale = group(root, 'Gale', ...scene.cast.gale);
@@ -60,37 +74,53 @@ async function deck() {
     const stride = { speed: 1, duration: 1, offset: 0, cycles: 1 };
     const gait = groundGait({ walk: stride, run: stride });
     const steps: boolean[][] = [];
+    let lit = false;
     function update(frame: ActorFrame) {
+        boy.setLocalPosition(...frame.position);
+        lit = !!frame.hint;
+        if (scene.visit === 'horn') expect(frame.yaw).toBe(lastFacing);
         captain(frame, 0);
         const work = gait.step(frame.dt, frame.frame.child);
         if (work.clip === 'turn_step') steps.push(work.planted);
         expect(frame.frame.child.facing).toBe(frame.yaw);
     }
-    createActors.mockResolvedValueOnce({ root, boy, gale, wheel, update });
+    createActors.mockResolvedValueOnce({ root, boy, gale, wheel, horn, update });
     const camera = Object.assign(new GraphNode(), { camera: { fov: 0 } });
     const mist = { clone: () => Object.assign(new GraphNode(), {
         render: { meshInstances: [{ material: { clone: () => ({ update() {} }) } }] }
     }) };
     const shell = { stage: { camera, app: { root: { findByName: () => ({ findByName: () => mist }) } } } } as unknown as Shell;
     const sky = { setTime() {}, followDocking() {}, show() {} } as unknown as Sky;
+    let lastFacing = 0;
     const walking = {
         place: walk.place.bind(walk),
+        world, openGate, horn() {}, reset() {}, destroy() {},
         step(dt: number) {
             const frame = walk.step(dt, idle);
-            return { frame, position: frame.drawn, yaw: frame.child.facing, skip: idle.held,
+            lastFacing = frame.child.facing;
+            return { frame, position: frame.drawn, yaw: frame.child.facing, skip: idle.held || idle.jump || !!idle.turn,
+                mode: frame.child.mode, jump: idle.jump, speed: 0, moving: false, interact: false,
                 eye: frame.camera.pos, aim: frame.camera.look };
         }
-    } as FerryWalk;
+    } satisfies FerryWalk;
     const stage = await stageDeck(shell, sky, walking, scene);
-    const run = runner(scene, catalog.ferry.greeting, new GameClock(), {
-        ready: stage.ready, camera: stage.camera, animation: stage.animation, sound() {}, caption() {}, input() {}
-    });
+    const clock = new GameClock();
+    const run = runner(scene, scene.visit === 'horn' ? hornBindings : catalog.ferry.greeting, clock, {
+        ready: stage.ready, help: stage.help, camera: stage.camera, animation: stage.animation, sound() {}, caption() {}, input() {}
+    }, { position: () => scene.lines['1.05']?.last ?? 0 });
     function frames(n: number, inspect?: () => void) {
         for (let i = 0; i < n; i++) {
+            clock.advance(dt * 1000);
             stage.draw(dt, i * dt, run);
             inspect?.();
         }
     }
+    return { run, frames, boy, gale, steps, camera, idle, clock, horn, lit: () => lit };
+}
+
+async function deck() {
+    const view = await setup();
+    const { run, frames } = view;
     run.start();
     frames(54);
     expect(run.beat).toBe('Meet');
@@ -100,7 +130,7 @@ async function deck() {
     run.signal(run.event, 'line.ended');
     frames(60);
     expect(run.beat).toBe('Choose');
-    return { run, frames, boy, gale, steps, camera, idle };
+    return view;
 }
 
 it('keeps Gale at the wheel and the boy silent until a reply is picked', async () => {
@@ -135,7 +165,7 @@ it('uses slow for the lead, turn and full pointing gesture', async () => {
     expect(run.beat).toBe('Answer');
 });
 
-async function answer(reply = '1.02') {
+async function answer(reply = '1.02', skip = false) {
     const view = await deck();
     const { run, frames, steps } = view;
     const meet = steps.splice(0);
@@ -145,7 +175,12 @@ async function answer(reply = '1.02') {
     frames(62);
     expect(run.beat).toBe('Answer');
     frames(170);
-    run.signal(run.event, 'line.ended');
+    const event = run.event;
+    if (skip) {
+        expect(run.interrupt('skip')).toBe(true);
+        frames(8);
+    }
+    run.signal(event, 'line.ended');
     expect(run.beat).toBe('Return');
     return { ...view, meet };
 }
@@ -199,4 +234,117 @@ it('keeps the cloud in the returning shot until steering, only for its own answe
     other.frames(90);
     expect(camera.camera.fov).toBe(other.camera.camera.fov);
     expect(camera.forward.dot(other.camera.forward)).toBeCloseTo(1);
+});
+
+// Measure relative to the ship at 60 Hz. Include the very first step from
+// the setup draw (reload) or the last live shot (Answer or skipped tail).
+it.each(['reload', 'cloud answer', 'skipped tail'])('eases from the current lens on %s', async path => {
+    const live = await answer('1.02', path === 'skipped tail');
+    const { run, frames, camera } = path === 'reload' ? await setup() : live;
+    if (path === 'reload') expect(run.start(live.run.checkpoint())).toBe(true);
+    const first = camera.getPosition().clone();
+    let eye = first, aim = camera.forward.clone(), lens = camera.camera.fov;
+    let step = 0, turn = 0, zoom = 0;
+    frames(60, () => {
+        step = Math.max(step, eye.distance(camera.getPosition()));
+        turn = Math.max(turn, Math.acos(Math.min(1, aim.dot(camera.forward))) * 180 / Math.PI);
+        zoom = Math.max(zoom, Math.abs(lens - camera.camera.fov));
+        eye = camera.getPosition().clone();
+        aim = camera.forward.clone();
+        lens = camera.camera.fov;
+    });
+    expect(step).toBeLessThan(.14);
+    expect(turn).toBeLessThan(2.4);
+    expect(zoom).toBeLessThan(1);
+    expect(eye.distance(first)).toBeGreaterThan(.1);
+    expect(lens).toBe(62);
+    expect(run.events().filter(e => e.kind === 'settled')).toHaveLength(1);
+});
+
+async function askForHorn() {
+    const view = await setup(hornVisit());
+    const { run, frames, camera, gale, horn, boy } = view;
+    const readable = () => {
+        expect(visible(camera, gale.findByName('Plain head')!.getPosition(), .24)).toBe(true);
+        expect(visible(camera, boy.findByName('Plain head')!.getPosition(), .18)).toBe(true);
+        expect(visible(camera, horn.getPosition(), .12)).toBe(true);
+        expect(visible(camera, new Vec3(.8, 1.645, 1.16), .16)).toBe(true);
+    };
+    readable();
+    run.start();
+    expect(run.beat).toBe('Dock');
+    frames(269, readable);
+    run.signal(run.event, 'line.ended');
+    frames(1);
+    expect(run.beat).toBe('Go');
+    return { ...view, readable };
+}
+
+it('frames the ask, releases the view, then brings back Gale and the horn for the idle reminder', async () => {
+    const { run, frames, camera, horn, readable, idle, clock } = await askForHorn();
+    const asked = clock.now;
+    frames(350);
+    expect(visible(camera, horn.getPosition())).toBe(false);
+    idle.jump = true;
+    frames(1);
+    idle.jump = false;
+    frames(128);
+    expect(run.helpLine).toBeFalsy();
+    frames(2);
+    expect(run.helpLine).toBe('1.42');
+    expect(clock.now - asked).toBeCloseTo(8016.67, 1);
+    frames(268, readable);
+});
+
+it('keeps the reminder pending while looking away, even after releasing the drag', async () => {
+    const { run, frames, idle, readable } = await askForHorn();
+    frames(240);
+    idle.held = true;
+    idle.lookYaw = 80;
+    frames(1);
+    idle.lookYaw = 0;
+    frames(300);
+    idle.held = false;
+    frames(90);
+    expect(run.helpLine).toBeFalsy();
+    // Turning releases the player's orbit and lets the follow spring settle.
+    idle.turn = 1;
+    frames(5);
+    idle.turn = 0;
+    frames(240);
+    expect(run.helpLine).toBe('1.42');
+    readable();
+    expect(run.events().filter(e => e.kind === 'help' && e.line)).toHaveLength(1);
+});
+
+it('shows the cord ring and decline together only on a visible grounded offer', async () => {
+    const { run, frames, camera, horn, idle, lit } = await askForHorn();
+    frames(760);
+    const cue = run.events().find(e => e.kind === 'help' && e.line);
+    if (!cue || cue.kind !== 'help') throw Error('missing spoken reminder');
+    run.signal(cue.id, 'line.ended');
+    frames(470);
+    expect(run.events().some(e => e.kind === 'help' && e.cause === 'stuck')).toBe(true);
+    const shown = (expected: boolean) => {
+        expect(lit()).toBe(expected);
+        expect(run.help.offering).toBe(expected);
+    };
+    expect(visible(camera, horn.getPosition())).toBe(false);
+    shown(false);
+    idle.held = true;
+    idle.lookPitch = -35;
+    frames(1);
+    idle.lookPitch = 0;
+    frames(120);
+    expect(visible(camera, horn.getPosition())).toBe(true);
+    shown(true);
+    idle.jump = true;
+    frames(1);
+    idle.jump = false;
+    frames(36, () => shown(false));
+    frames(90);
+    shown(true);
+    expect(run.help.decline()).toBe(true);
+    frames(1);
+    shown(false);
 });

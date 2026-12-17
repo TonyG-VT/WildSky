@@ -122,8 +122,10 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
             decline.hidden = help.hidden || !run.help.offering;
             back.hidden = !run.canReturn || !near;
             const plan = state.plan;
-            if (plan) draw(plan, plan.screens[0].tokens.findIndex(w =>
-                w.start !== null && w.end !== null && seconds >= w.start && seconds < w.end));
+            // Between clips the cursor is zero, even if the card is still
+            // waiting for a gesture. A first word can also start at zero.
+            if (plan) draw(plan, seconds > 0 ? plan.screens[0].tokens.findIndex(w =>
+                w.start !== null && w.end !== null && seconds >= w.start && seconds < w.end) : -1);
         },
         destroy() {
             off();

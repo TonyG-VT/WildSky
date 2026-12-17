@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 1:35 PM (to the Game Director's thread, answering its question "Gale's talking E and A: change them, or keep them as passed?", after the full-size picture of her mouth at eight frames of her line "Morning, Skywright! Sleep all right?" (talk-e-a-frames.png, from round 3 of her face), where her talking E is a tight ring and her closed-lips A turns down at the corners): "Change both"
+  - Claude's note: in the same round as the laugh and the surprise (wildsky/gale-face, the fresh set from about 1:23 PM), her talking E becomes a slightly rounded open mouth (Rhubarb's E, the vowel in "off" or "bird"), no longer the tight ring that reads "oo", and her A becomes plain closed lips for M, B and P with level corners, no downturn. G and her other talking shapes stay as they are, because the owner named only E and A. The proof for the owner: the same eight frames before and after, and the talking film measured on the exact file.
+
 - About 1:23 PM (to the Game Director's thread, typed after the full-size picture of Gale's nine expressions (natural.png) and her face film (face.mp4) from round 3 of her face): "Happy laugh, and surprise need to be worked on. The happy laugh is unnatural-looking."
   - Claude's note: Gale's face (wildsky/gale-face) gets a fresh set of up to 3 rounds for the happy laugh and the surprise only, the two the owner named; the other seven expressions and the blink stay exactly as round 3 has them, without being called passed. The bar is the owner's own words: the laugh and the surprise should look natural, like a real person ("Look at how humans have those facial expressions", about 12:20 AM), built from the course lessons on expressions (about 1:28 AM). The Director recorded the owner's word in the round ledger. Each try starts from round 3's files.
 

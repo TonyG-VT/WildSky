@@ -7,7 +7,15 @@ import { loadScenes, type Scene } from './sheet.ts';
 import { firstStretch, type StretchSave } from './stretch.ts';
 
 export function loadPlay(files?: Record<string, unknown>) {
-    return loadScenes(catalog, files);
+    const scenes = loadScenes(catalog, files);
+    // Director, 17 Dec 14:32. Use both complete caption/voice takes in
+    // the everyday count. Leave the keys used by the script and saves alone.
+    const count = scenes.get('ferry/islands')!;
+    const lines = count.lines;
+    scenes.set('ferry/islands', { ...count, lines: {
+        ...lines, '1.33': lines['1.33-b'], '1.34': lines['1.34-b']
+    } });
+    return scenes;
 }
 
 type End = 'line.ended' | 'sound.ended';

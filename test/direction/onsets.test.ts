@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { loadPlay } from '../../src/direction/play.ts';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { captionTokens } from '../../library/rh-captions/plan.ts';
@@ -64,4 +66,26 @@ it('decodes every distinct shipped take and checks every visit and caption again
     }
     expect(silent).toEqual(['screen.title.name', 'screen.loading']);
     expect(Object.keys(decoded)).toHaveLength(164);
+});
+
+it('plays the writer’s farm and lookout count in both modes and cannot ship the old tower voice', () => {
+    const approved = 'One, with a big tree. Two, with a windmill. And three, with a farm.';
+    const count = loadPlay().get('ferry/islands')!;
+    for (const scene of [count, proposedTakes(count)]) {
+        for (const take of Object.values(scene.lines)) {
+            expect(take.text).not.toMatch(/with a tower/i);
+            expect(take.words.map(w => w[0]).join(' ')).not.toMatch(/with a tower/i);
+        }
+        expect(scene.lines['1.33']).toMatchObject({ text: approved, caption:'1.33-b', sourceKind:'new, for the owner to judge' });
+        expect(scene.lines['1.34']).toMatchObject({ text:"Ooh, there's one more. Four!", caption:'1.34-b' });
+        const take = scene.lines['1.33'];
+        expect(recording(take).file).toBe('temporary/1.33-b.ogg');
+        const markers = JSON.parse(readFileSync('content/voice/temporary/markers.json','utf8'))[take.caption];
+        expect(markers).toMatchObject({ text:approved, voice:'Samantha' });
+        expect(captionWords(take).at(-1)?.start).toBe(markers.starts.at(-1));
+        const clip = readFileSync('content/voice/' + recording(take).file);
+        // Pin the listened-to replacement, so reverting only the audio fails too.
+        expect(createHash('sha256').update(clip).digest('hex')).toBe(
+            '46faf3b8b394694656f4fa10dd13ea80e2bd7618a8274101c9ceb3799d8f38f0');
+    }
 });

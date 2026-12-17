@@ -22,8 +22,16 @@ function sources(original = false) {
     for (const [index, scene] of scenes.entries()) {
         const key = scene.part + '.' + scene.visit;
         const name = String(index + 1).padStart(2, '0') + '-' + scene.part + '-' + scene.visit;
-        const staged = Buffer.from(JSON.stringify(scene));
+        let staged = Buffer.from(JSON.stringify(scene));
         const bytes = original ? readFileSync(join(folder, name + '.json')) : staged;
+        // Recreate the exact pre-ruling World input for the signed comparison.
+        // The output still has to equal the installed bundle, including 1.33-b.
+        if (original && key === 'ferry.islands') {
+            const source = JSON.parse(bytes.toString());
+            staged = Buffer.from(JSON.stringify({
+                ...scene, lines: { ...scene.lines, '1.33-b': source.lines['1.33-b'] }
+            }));
+        }
         const stage = { ...blocking[key as keyof typeof blocking] };
         if (!original) stage.sheet = createHash('sha256').update(bytes).digest('hex');
         director.set(name + '.json', bytes);
@@ -274,4 +282,27 @@ it('names any changed script, unsigned sheet, missing shot, mark or pair', () =>
     refused(sidecar, { ...stage, marks: {} });
     world.delete(sidecar);
     expect(() => packSheets(director, world)).toThrow(sidecar);
+});
+
+it('applies the farm word only after checking the signed count and keeps it through the shore swap', () => {
+    const { director, world } = sources();
+    // Recreate the earlier signature, even away from the studio machine.
+    edit(world, islands, scene => {
+        const line = scene.lines['1.33-b'];
+        line.text = line.text.replace('farm.', 'tower.');
+        line.words.at(-1)[0] = 'tower.';
+    });
+    director.set(islands, world.get(islands)!);
+    edit(world, '10-ferry-islands.blocking.json', stage => {
+        stage.sheet = createHash('sha256').update(director.get(islands)!).digest('hex');
+    });
+    const files = packSheets(director, world);
+    const shore = new Map([...world].filter(([file]) => Number(file.slice(0, 2)) >= 14));
+    expect(packHalf(director, shore, 'shore', files)).toEqual(files);
+    const count = files.get('beats/ferry.json').visits.find((v: Scene) => v.visit === 'islands');
+    expect(count).toEqual(scenes.find(v => v.visit === 'islands'));
+    count.lines['1.33-b'].words.at(-1)[1] += .01;
+    expect(() => packHalf(director, shore, 'shore', files)).toThrow(islands);
+    edit(world, islands, scene => { scene.lines['1.33-b'].text += ' '; });
+    expect(() => packSheets(director, world)).toThrow(islands);
 });

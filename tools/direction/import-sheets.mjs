@@ -93,6 +93,21 @@ function checkStage(scene, stage) {
     }
 }
 
+// Director as writer, 17 Dec 14:32. World signed the earlier sheet.
+// Apply the one-word ruling only AFTER the signed scripts compare exactly.
+// The temporary voice markers, as for all other takes, carry its spoken times.
+const countSheet = '10-ferry-islands.json';
+function writerCount(line) {
+    const old = 'One, with a big tree. Two, with a windmill. And three, with a tower.';
+    const text = old.replace('tower.', 'farm.');
+    if (line.caption !== '1.33-b' || line.sourceKind !== 'new, for the owner to judge' ||
+        ![old, text].includes(line.text) || line.words.map(w => w[0]).join(' ') !== line.text)
+        throw Error('Unexpected 1.33-b for the 14:32 count ruling');
+    const words = structuredClone(line.words);
+    words.at(-1)[0] = 'farm.';
+    return { ...line, text, words };
+}
+
 // Validate the complete hand-over in memory before replacing any part.
 export function packSheets(director, world) {
     const names = [...director.keys()].sort();
@@ -112,6 +127,7 @@ export function packSheets(director, world) {
                 throw Error(sidecar(name) + ' has a stale Director sheet sha256');
             followStaging(name, source, scene, stage);
             if (!isDeepStrictEqual(script(scene), script(source))) throw Error('Changed outside stage fields');
+            if (name === countSheet) scene.lines['1.33-b'] = writerCount(scene.lines['1.33-b']);
             if (!valid(scene)) throw Error('Invalid scene ' + JSON.stringify(valid.errors));
             const { part, visit } = scene;
             const key = part + '.' + visit;
@@ -146,11 +162,19 @@ export function packHalf(director, incoming, half, installed) {
     const blocking = installed.get('blocking.json');
     for (const name of names) {
         if (expected.has(name)) continue;
-        const { part, visit } = JSON.parse(director.get(name));
+        const source = JSON.parse(director.get(name));
+        const { part, visit } = source;
         const scene = installed.get('beats/' + part + '.json')?.visits.find(v => v.visit === visit);
         const stage = blocking[part + '.' + visit];
         if (!scene || !stage) throw Error('Missing installed scene or blocking for ' + name);
-        combined.set(name, JSON.stringify(scene));
+        if (name === countSheet) {
+            // Only the installed half carries the approved edit. Verify it
+            // before reconstructing the signed input for the full comparison.
+            const signed = source.lines['1.33-b'];
+            if (!isDeepStrictEqual(scene.lines['1.33-b'], writerCount(signed)))
+                throw Error(name + ': changed installed count');
+            combined.set(name, JSON.stringify({ ...scene, lines: { ...scene.lines, '1.33-b': signed } }));
+        } else combined.set(name, JSON.stringify(scene));
         combined.set(sidecar(name), JSON.stringify(stage));
     }
     return packSheets(director, combined);

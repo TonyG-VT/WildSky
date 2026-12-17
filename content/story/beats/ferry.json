@@ -12335,7 +12335,7 @@
         "1.33-b": {
           "speaker": "tassel",
           "listener": "child",
-          "text": "One, with a big tree. Two, with a windmill. And three, with a tower.",
+          "text": "One, with a big tree. Two, with a windmill. And three, with a farm.",
           "file": "not recorded yet: 1.33-b",
           "duration": 6,
           "start": 0,
@@ -12408,7 +12408,7 @@
               5.11
             ],
             [
-              "tower.",
+              "farm.",
               5.13,
               5.69
             ]

@@ -6,6 +6,7 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {installInspector} from './support/adapter.mjs';
+import {settings} from './support/settings.mjs';
 import registry from '../../checks/registry.json' with {type:'json'};
 
 export function address(env=process.env) {
@@ -15,6 +16,21 @@ export function address(env=process.env) {
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) await main();
+
+// The two decks declare centre pitch and box width in their constructors.
+// Read those declarations independently of the measured edges. A changed
+// or missing constructor is undeclared, never an inferred allowance.
+export function deckDeclarations() {
+    const read=path=>readFileSync(new URL('../../src/'+path,import.meta.url),'utf8');
+    const spacing=match=>match && +match[1]>=+match[2] ?
+        +match[1]*1000-match[2]*1000 : null;
+    return {
+        brake:spacing(read('game/morning/workshop.ts').match(
+            /make\(\s*root,\s*['"]Deck board['"],\s*['"]box['"],[^,]+,\s*[-.\d]+\s*\+\s*i\s*\*\s*([.\d]+),\s*[-.\d]+,\s*[-.\d]+,\s*([.\d]+),/)),
+        roost:spacing(read('parts/roost/stage-furniture.ts').match(
+            /box\(['"]deck\.plank\.['"]\s*\+\s*i,[^;]*?\[\s*[-.\d]+\s*\+\s*i\s*\*\s*([.\d]+),[^\]]+\],\s*\[\s*([.\d]+),/))
+    };
+}
 
 async function main() {
     const [number,out,site,manifest]=process.argv.slice(2);
@@ -62,7 +78,7 @@ async function main() {
             const data=await task[method](ctx,arg);
             return {...data,events:ctx.log.events,runnerAttached:ctx.log.attached,errors:ctx.game.errors,build:ctx.game.build,device:ctx.game.device().type};
         },{method,arg});
-        const run=check.play?await check.play({page,collect,ready,loadMs}):await collect();
+        const run=check.play?await check.play({page,collect,ready,loadMs,decks:spec.live===5?deckDeclarations():null}):await collect();
         run.errors=[...errors,...run.errors];
         run.liveCapture=true;
         run.fingerprint=identity.fingerprint;

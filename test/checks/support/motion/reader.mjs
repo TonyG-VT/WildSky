@@ -166,7 +166,12 @@ export function supportHeight(root,cast, nodes=root.find(surface)) {
 
 export function motionReader(app,game,inspector) {
     const cache = new WeakMap();
-    let serial = 0, geometry=[], world, heightAt, query;
+    let serial = 0, geometry=[], world, heightAt, query, decks=[];
+    const deckTop=(x,z,y)=>{
+        for (const d of decks) if (d && x>=d.x0 && x<=d.x1 && z>=d.z0 && z<=d.z1 &&
+            Math.abs(d.top-y)<=settings.supportAboveM) return d.top;
+        return null;
+    };
     function bind(n) {
         const kind = n.name.startsWith('Skywright') ? 'boy' : gear.test(n.name) ? 'gearling' :
             n.name === 'tassel' ? 'tassel' : 'person';
@@ -186,11 +191,14 @@ export function motionReader(app,game,inspector) {
         return () => {
             const position = xyz(n.getPosition()), at = xyz(n.getLocalPosition());
             const deck = kind==='boy' && game.ferry?.read() ? n.parent.getWorldTransform().clone().invert() : null;
-            const floor=(x,z)=>heightAt(x,z,position[1]);
+            // Inside the deck footprint the top still constrains a foot or
+            // wheel entering a gap. Do not excuse a dip between two boards.
+            const floor=(x,z)=>deckTop(x,z,position[1])??heightAt(x,z,position[1]);
             const ground = deck ? 0 : floor(position[0],position[2]);
             const boots = feet.map(read=>read(deck,floor));
             const gap = boots.map(b=>b.gapMm).filter(Number.isFinite);
-            const hub = wheels.map(w => ({name:w.name,at:xyz(w.getPosition()),q:quat(w.getLocalRotation()),
+            const hub = wheels.map(w => ({name:w.name,at:xyz(w.getPosition()),
+                deckTop:deckTop(w.getPosition().x,w.getPosition().z,position[1]),q:quat(w.getLocalRotation()),
                 // library/aw-gearling-*/rig-map.json, wheels.radius_m
                 radius:/rover/.test(n.name) ? .079 : /grabber/.test(n.name) ? .084 :
                     /tractor/.test(n.name) ? (/front/.test(w.name) ? .083875 : .122) :
@@ -223,6 +231,13 @@ export function motionReader(app,game,inspector) {
             [mi.mesh,...mi.node.getWorldTransform().data]));
         if (!heightAt || signature.length!==geometry.length || signature.some((v,i)=>v!==geometry[i])) {
             geometry=signature;
+            const boards=boxes(app.root,boardName);
+            decks=['Deck board','deck.plank.'].map(prefix=>{
+                const group=boards.filter(b=>b.name.startsWith(prefix)).map(b=>b.box);
+                if (!group.length) return null;
+                const edge=(axis,sign)=>sign*Math.max(...group.map(b=>sign*b.center[axis]+b.halfExtents[axis]));
+                return {x0:edge('x',-1),x1:edge('x',1),z0:edge('z',-1),z1:edge('z',1),top:edge('y',1)};
+            });
             heightAt=supportHeight(app.root,query,surfaces);
         }
         return nodes.map(n=>{
@@ -330,6 +345,13 @@ export function motionReadings(frames=[]) {
                 report.driftMm=peak(report.driftMm,drift,f);
                 if (drift>=.01) flag('slideMm',drift,f);
             }
+            for (const w of f.wheels??[]) if (Number.isFinite(w.deckTop)) {
+                if (!w.radius || !vector(w.at,3)) missing('wheel');
+                else {
+                    const sink=1000*(w.deckTop+w.radius-w.at[1]);
+                    if (sink>settings.sinkNoiseMm) flag('wheelSinkMm',sink,f);
+                }
+            }
             if (f.kind==='tassel' && !tasselPose(f)) missing('Tassel eyes, tail or bob');
             if (!p) continue;
             if (!(dt>0)) { missing('clock'); continue; }
@@ -406,15 +428,44 @@ export function motionReadings(frames=[]) {
     });
 }
 
-// workshop.ts builds the brake deck from a row of axis-aligned box meshes.
-// Measure their visible edges, without assuming the authored width or pitch.
-export function deckSeams(root) {
-    const boards=root.find(n=>n.name==='Deck board' && n.enabled)
-        .flatMap(n=>n.render?.meshInstances??[]).map(m=>m.aabb)
-        .sort((a,b)=>a.center.x-b.center.x);
-    return boards.slice(1).map((b,i)=>{
-        const left=boards[i];
-        return {part:'Deck board '+(i+1)+' to '+(i+2),
-            mm:1000*(b.center.x-b.halfExtents.x-left.center.x-left.halfExtents.x)};
-    });
+// Axis-aligned deck boxes in workshop.ts:119–136 and
+// roost/stage-furniture.ts:77–83. Only neighbours across X are spaced.
+// Z joins and structural contacts keep the strict seam rule.
+const edgeGap=(a,b,k)=>Math.abs(a.center[k]-b.center[k])-a.halfExtents[k]-b.halfExtents[k];
+const separation=(a,b)=>Math.max(0,...['x','y','z'].map(k=>edgeGap(a,b,k)));
+const boardName=name=>name==='Deck board' || /^deck\.plank\.\d+$/.test(name);
+function boxes(root,accept) {
+    return root.find(n=>n.enabled && accept(n.name)).flatMap(n=>
+        (n.render?.meshInstances??[]).map(m=>({name:n.name,box:m.aabb})));
+}
+
+export function deckSeams(root,declaredMm,deck='brake') {
+    const brake=deck==='brake',name=brake?'Deck board':'Roost plank';
+    const boards=boxes(root,n=>brake?n==='Deck board':/^deck\.plank\.\d+$/.test(n))
+        .map(m=>m.box).sort((a,b)=>a.center.x-b.center.x || a.center.z-b.center.z);
+    const seams=[];
+    // Remove arithmetic roundoff at exactly 1 mm, keeping the measured
+    // precision of the source transforms (settings.perchToleranceM).
+    const mm=v=>1000*Math.round(v/settings.perchToleranceM)*settings.perchToleranceM;
+    for (const [i,a] of boards.entries()) {
+        for (const axis of ['x','z']) {
+            const across=axis==='x'?'z':'x';
+            const candidates=boards.filter(b=>b.center[axis]>a.center[axis] && edgeGap(a,b,across)<0);
+            const b=candidates.sort((u,v)=>u.center[axis]-v.center[axis])[0];
+            if (!b) continue;
+            const part=name+' '+(i+1)+' to '+(boards.indexOf(b)+1);
+            const long=axis==='x' && a.halfExtents.z>a.halfExtents.x && b.halfExtents.z>b.halfExtents.x;
+            seams.push({part,edge:long?'long':'end',mm:mm(separation(a,b)),
+                declaredMm:long?declaredMm??null:null});
+        }
+    }
+    if (boards.length) for (const fixture of boxes(root,n=>brake?
+        /^Deck (joist|rail|post|upright)$/i.test(n):/^(deck\.(base|joist|post|rail)|frame\.shoe)$/.test(n))) {
+        const joins=boards.filter(b=>edgeGap(fixture.box,b,'x')<=0 && edgeGap(fixture.box,b,'z')<=0);
+        const contacts=joins.length?joins:[boards.reduce((a,b)=>
+            separation(a,fixture.box)<=separation(b,fixture.box)?a:b)];
+        for (const b of contacts) seams.push({part:name+' '+(boards.indexOf(b)+1)+' to '+fixture.name,
+            edge:'joint',mm:mm(separation(b,fixture.box))});
+    }
+    return seams;
 }

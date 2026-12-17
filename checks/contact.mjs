@@ -2,12 +2,12 @@ import {result} from '../test/checks/support/adapter.mjs';
 import {settings} from '../test/checks/support/settings.mjs';
 import {deckSeams,motionReadings} from '../test/checks/support/motion/reader.mjs';
 
-export async function play({page,collect}) {
+export async function play({page,collect,decks}) {
     await page.keyboard.down('w');
-    try { return await collect(); } finally { await page.keyboard.up('w'); }
+    try { return await collect('capture',decks); } finally { await page.keyboard.up('w'); }
 }
 
-export async function capture(ctx) {
+export async function capture(ctx,decks={}) {
     await ctx.game.morning.testGearlings(10);
     const frames=[];
     // Town's held apple and hand are both spheres (town/stage.ts and
@@ -22,7 +22,7 @@ export async function capture(ctx) {
             grips.push({part:'Bea hand to held apple',mm:gap*1000});
         }
         return {frame:f.frame,ms:f.ms,event:f.event,grips,bodies:ctx.bodyReader(),
-            ...(i===0 && {seams:deckSeams(ctx.app.root)})};
+            ...(i===0 && {seams:deckSeams(ctx.app.root,decks?.brake)})};
     }));
     // End the first track before the jump to avoid scoring a teleport.
     const tracks=motionReadings(frames);
@@ -31,6 +31,7 @@ export async function capture(ctx) {
     for (let i=0;i<settings.roostDraws;i++) yard.push(await ctx.step(f=>({
         frame:f.frame,ms:f.ms,event:f.event,bodies:ctx.bodyReader()
     })));
+    if (frames.length) frames[0].seams.push(...deckSeams(ctx.app.root,decks?.roost,'roost'));
     return {tracks:[...tracks,...motionReadings(yard)],frames:frames.map(({bodies,...f})=>f)};
 }
 
@@ -54,7 +55,10 @@ export default function check(run,spec) {
         }
         for (const seam of f.seams??[]) {
             if (!Number.isFinite(seam.mm)) missing('seam distance');
-            else if (seam.mm>1) issues.push('Seam gap over 1 mm at '+seam.part);
+            else if (seam.edge==='long' && Number.isFinite(seam.declaredMm) && seam.declaredMm>0) {
+                if (Math.abs(seam.mm-seam.declaredMm)>settings.seamToleranceMm)
+                    issues.push('Plank spacing outside '+seam.declaredMm+' ±1 mm at '+seam.part);
+            } else if (seam.mm>settings.seamToleranceMm) issues.push('Seam gap over 1 mm at '+seam.part);
             seams++;
         }
     }

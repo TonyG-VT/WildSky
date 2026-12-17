@@ -5,9 +5,14 @@ import {
     existsSync, lstatSync, readFileSync, readdirSync, renameSync, utimesSync
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { homedir } from 'node:os';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { game } from './fixtures/game.mjs';
+import config from '../checks/default-checks.json' with { type: 'json' };
+
+const { fingerprint: defaultFingerprint } = await import(
+    join(homedir(), '.claude/skills/build-checks/scripts/defaults/lib.mjs'));
 
 const writer = resolve(import.meta.dirname, '../../tools/direction/evidence.mjs');
 const other = '0'.repeat(64);
@@ -28,7 +33,11 @@ async function setup() {
     await delay(5); // The seal has millisecond precision.
     const { fingerprint, sourceCommit, standardsVersion } = hand;
     const at = new Date().toISOString();
-    const defaults = { fingerprint, full: true, results: [], at };
+    g.put('test/checks/default-checks.json', config);
+    const defaults = { fingerprint, full: true, ok: true, list: config.list, results: [], at };
+    const build = defaultFingerprint(join(cwd, 'dist'));
+    const subject = { fingerprint: build, config: { build } };
+    hand.motionReader.results = [{ id: 'fixture', kind: 'person', samples: 2 }];
     const files = {
         'defaults.json': defaults,
         'runner.json': structuredClone(hand.runner),
@@ -42,10 +51,11 @@ async function setup() {
         const { maker, checker, watcher, observation } = hand.checks.find(r => r.id === id);
         files['reviews/' + id + '.json'] = structuredClone({ fingerprint, id, maker, checker, watcher, observation });
         if (!live) {
-            const proof = id.endsWith('-look')
-                ? { report: { at, check: id, verdict: 'pass', by: 'fixture-b', evidence: ['grade'] } }
-                : { runs: [{ cmd: 'fixture ' + id, status: 0 }] };
-            defaults.results.push({ id, state: 'PASS', ...proof });
+            const def = config.checks.find(check => check.id === id);
+            const details = def.kind === 'look'
+                ? { report: { at, check: id, verdict: 'pass', by: 'fixture-b', evidence: ['grade'], subject } }
+                : { runs: def.run.map(cmd => ({ cmd, status: 0 })) };
+            defaults.results.push({ id, state: 'PASS', ...details });
             continue;
         }
         spec.version = '3.0.0';
@@ -54,6 +64,10 @@ async function setup() {
             const capture = { ...variant && { variant }, build: { commit: sourceCommit.slice(0, 8) } };
             const evidence = live === 4 ? structuredClone(hand.motionReader.results) : [{ frame: 3 }];
             const result = { reading: { samples: live }, watcher: spec.watcher, evidence, capture };
+            if ([3, 6, 8, 10].includes(live)) {
+                capture.gpuLoad = 'fixture load';
+                result.captureControl = { intervals: 2, settled: true };
+            }
             files[join(variant ?? '', id + '.json')] = { id, fingerprint, version: spec.version, status: 'pass', result };
         }
     }
@@ -220,44 +234,82 @@ test('inventory continues across gaps and never creates evidence', async () => {
 });
 
 const more = [
-    ['old review', /reviews\/live-2.json.*not newer/, g => backdate(join(g.runs, 'reviews/live-2.json'))],
-    ['old default run in new file', /invalid run time/, g => { g.files['defaults.json'].at = old; g.supply(); }],
+    ['missing second command on a pass', /library-copies.*command results/, g => {
+        g.files['defaults.json'].results[0].runs.pop();
+    }],
+    ['foreign look inside a matching defaults file', /look judged another build/, g => {
+        g.files['defaults.json'].results.find(r => r.report).report.subject.config.build = other;
+    }],
+    ['duplicate default', /repeated default/, g => {
+        const { results } = g.files['defaults.json'];
+        results.push(results[0]);
+    }],
+    ['failed speed run with a struggling empty page', /unsettled under load/, g => {
+        const timed = g.files['live-10.json'];
+        timed.status = 'fail';
+        timed.result.captureControl.settled = false;
+    }],
+    ['unexpected motion data', /missing motion-reader results/, g => {
+        g.files['live-4.json'].result.evidence = [{ frame: 1 }];
+    }],
+    ['half a pair', /missing observer pairs/, g => {
+        delete g.files['observer/observer-evidence.json'].pairs[0].observed;
+    }],
+    ['another review fingerprint', /reviews\/live-3.json.*fingerprint/, g => {
+        g.files['reviews/live-3.json'].fingerprint = other;
+    }],
+    ['another archive fingerprint', /freshPlay.json.*fingerprint/, g => {
+        g.files['freshPlay.json'].freshPlay.fingerprint = other;
+    }],
+    ['unknown live version', /wrong live check or version/, g => {
+        g.files['live-7.json'].version = 'wrong';
+    }],
+    ['other windmill commit', /captured a different commit/, g => {
+        g.files['--steer-proposed/live-1.json'].result.capture.build.commit = '01234567';
+    }],
+    ['missing runner binding', /missing runner binding/, g => {
+        g.files['runner.json'].sheets[0].bindings.pop();
+    }],
+    ['old default run in new file', /invalid run time/, g => { g.files['defaults.json'].at = old; }],
     ['unsealed rough runner', /runner.json.*fingerprint/, g => {
         delete g.files['runner.json'].fingerprint;
-        g.supply();
     }],
     ['unsealed defaults', /defaults.json.*fingerprint/, g => {
         delete g.files['defaults.json'].fingerprint;
-        g.supply();
     }],
     ['copied watcher prompt', /watcher prompt/, g => {
         g.files['reviews/live-2.json'].observation = g.files['live-2.json'].result.watcher;
-        g.supply();
     }],
     ['observer mismatch', /observer mismatches/, g => {
         g.files['observer/report.json'].mismatchCount++;
-        g.supply();
     }],
     ['unsettled', /live-3.json.*unsettled/, g => {
         g.files['live-3.json'].status = 'unsettled';
-        g.supply();
     }],
-    ['missing default', /library-copies.*did not run/, g => { g.files['defaults.json'].results.shift(); g.supply(); }],
-    ['no findings list', /missing findings list/, g => { delete g.files['findings.json'].findings; g.supply(); }],
+    ['missing default', /library-copies.*did not run/, g => { g.files['defaults.json'].results.shift(); }],
+    ['no findings list', /missing findings list/, g => { delete g.files['findings.json'].findings; }],
     ['changed site', /dist does not match/, g => g.put('dist/index.html', '<p>changed</p>')]
 ];
 for (const [name, why, plant] of more) test('writer refuses ' + name, async () => {
     const g = await setup();
-    g.supply();
     plant(g);
+    g.supply();
     refusal(g, why);
+});
+
+test('writer refuses an old review even when the contents match', async () => {
+    const g = await setup();
+    g.supply();
+    backdate(join(g.runs, 'reviews/live-2.json'));
+    refusal(g, /reviews\/live-2.json.*not newer/);
 });
 
 test('keeps failed checks, every windmill route and open findings so release refuses the move', async () => {
     const g = await setup();
     const first = g.files['defaults.json'].results[0];
-    first.runs[0].status = 1;
+    first.runs.at(-1).status = 1;
     first.state = 'FAIL';
+    g.files['defaults.json'].ok = false;
     g.files['--steer/live-1.json'].status = 'fail';
     g.files['findings.json'].findings.push({ id: 'fixture', severity: 'confuses', status: 'open' });
     g.supply();

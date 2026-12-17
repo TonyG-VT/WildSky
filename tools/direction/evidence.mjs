@@ -8,11 +8,16 @@
 // Only write creates a file. A complete failed run is evidence of failure.
 import { createHash } from 'node:crypto';
 import { createReadStream, lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { marked } from './markers.mjs';
 import { manifest, proofDir, text } from './used.mjs';
 
-const json = file => JSON.parse(readFileSync(file, 'utf8'));
+function json(file) {
+    const content = readFileSync(file, 'utf8');
+    try { return JSON.parse(content); }
+    catch { throw Error('invalid JSON in ' + file); }
+}
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const data = x => text(x) || Number.isFinite(x) || typeof x === 'boolean'
     || (x !== null && typeof x === 'object' && Object.values(x).some(data));
@@ -51,18 +56,25 @@ function review(row, spec) {
     return { maker, checker, watcher, observation };
 }
 
-function defaultResult(row, afterSeal) {
+function defaultResult(row, definition, afterSeal, build) {
     need(row, 'did not run');
     need(['PASS', 'FAIL'].includes(row.state), 'skipped or incomplete default result');
     const pass = row.state === 'PASS';
-    if (row.report) {
+    if (definition.kind === 'look') {
         const report = row.report;
+        need(report && !row.runs, 'missing independent look report');
         afterSeal(report.at);
+        // default_checks uses NUL between path and digest. The seal uses a space.
+        need(report.subject?.config?.build === build && report.subject.fingerprint === build,
+            'look judged another build');
         need(report.check === row.id && report.verdict === (pass ? 'pass' : 'fail')
             && text(report.by) && someRows(report.evidence, text), 'missing or inconsistent look report');
     } else {
-        need(someRows(row.runs, run => text(run?.cmd) && Number.isInteger(run.status))
-            && row.runs.every(run => run.status === 0) === pass, 'missing or inconsistent command results');
+        // A failing script stops at the first nonzero exit. A pass needs every command.
+        need(!row.report && someRows(row.runs, run => text(run?.cmd) && Number.isInteger(run.status))
+            && row.runs.length <= definition.run.length && (!pass || row.runs.length === definition.run.length)
+            && row.runs.slice(0, -1).every(run => run.status === 0)
+            && (row.runs.at(-1).status === 0) === pass, 'missing or inconsistent command results');
     }
     return { status: pass ? 'pass' : 'fail', result: row };
 }
@@ -114,18 +126,20 @@ async function collect(mode, runs) {
     const { version, sourceCommit, sealedAt, site } = json(sealPath);
     const fingerprint = site?.fingerprint;
     const start = Date.parse(sealedAt);
-    need(version === 1 && /^[a-f0-9]{40}$/.test(sourceCommit) && start <= Date.now()
-        && /^[a-f0-9]{64}$/.test(fingerprint), 'invalid seal');
+    need(version === 1 && text(sourceCommit) && /^[a-f0-9]{40}$/.test(sourceCommit)
+        && text(sealedAt) && start <= Date.now() && text(fingerprint) && /^[a-f0-9]{64}$/.test(fingerprint), 'invalid seal');
     const { compareSite } = await manifest();
     need(lstatSync(dist).isDirectory() && site.files.some(f => f.path === 'index.html' && f.size)
         && compareSite(site, dist).ok, 'dist does not match the sealed fingerprint');
 
     const registry = json('checks/registry.json');
     const specs = registry.checks;
-    const defaults = specs.filter(s => s.live === undefined).map(s => s.id);
+    const config = json('test/checks/default-checks.json');
+    const defaults = new Map(config.checks.map(check => [check.id, check]));
     need(registry.version === 1 && registry.defaults === '0.4.0' && specs.length === 26
-        && defaults.length === 16 && new Set(specs.map(s => s.id)).size === specs.length
-        && specs.every(s => /^[\w-]+$/.test(s.id))
+        && config.list.version === registry.defaults && defaults.size === 16
+        && new Set(specs.map(s => s.id)).size === specs.length
+        && specs.every(s => text(s.id) && /^[\w-]+$/.test(s.id) && (s.live === undefined) === defaults.has(s.id))
         && Array.from({ length: 10 }, (_, i) => i + 1).every(n =>
             specs.some(s => s.live === n && s.id === 'live-' + n)), 'expected 16 defaults and 10 live checks');
 
@@ -143,7 +157,7 @@ async function collect(mode, runs) {
     function inspect(label, get) {
         try {
             const result = get();
-            if (mode === 'list') console.log('present ' + label);
+            if (mode === 'list') console.log('present ' + label + (result?.status ? ' ' + result.status : ''));
             return result;
         } catch (error) {
             gaps++;
@@ -165,25 +179,40 @@ async function collect(mode, runs) {
 
     const report = input('defaults.json', row => {
         afterSeal(row.at);
-        need(row.full === true && Array.isArray(row.results), 'need default_checks.mjs --full --json results');
+        need(row.full === true && row.list?.version === registry.defaults && Array.isArray(row.results),
+            'need default_checks.mjs --full --json results for the installed version');
+        need(row.ok === row.results.every(r => ['PASS', 'SKIP'].includes(r?.state)),
+            'inconsistent default verdict');
         const byId = new Map();
         for (const result of row.results) {
-            need(defaults.includes(result?.id) && !byId.has(result.id), 'unknown or repeated default check');
+            need(defaults.has(result?.id) && !byId.has(result.id), 'unknown or repeated default check');
             byId.set(result.id, result);
         }
         return byId;
     });
+    const { fingerprint: defaultFingerprint } = await import(
+        join(homedir(), '.claude/skills/build-checks/scripts/defaults/lib.mjs'));
+    const build = report && defaultFingerprint(dist);
 
     function live(spec, variant) {
         const path = join(variant ?? '', spec.id + '.json');
         return input(path, row => {
-            need(row.id === spec.id && row.version === spec.version, 'wrong live check or version');
+            need(row.id === spec.id && text(spec.version) && row.version === spec.version, 'wrong live check or version');
             need(['pass', 'fail'].includes(row.status), 'skipped, unsettled or unknown result');
             need(reading(row.result?.reading), 'empty live result');
             const capture = row.result.capture;
             need(capture?.variant === variant, 'wrong windmill route');
-            if (capture?.build || variant) need(/^[a-f0-9]{8,40}$/.test(capture?.build?.commit)
+            if (capture || variant) need(/^[a-f0-9]{8,40}$/.test(capture?.build?.commit)
                 && sourceCommit.startsWith(capture.build.commit), 'captured a different commit');
+            if (spec.live !== 4) need(someRows(row.result.evidence, reading), 'missing measured live evidence');
+            if ([3, 6, 8, 10].includes(spec.live)) {
+                const control = row.result.captureControl;
+                need(text(capture?.gpuLoad) && control?.intervals > 0 && typeof control.settled === 'boolean',
+                    'missing load or simultaneous empty-page measurement');
+                need(row.status === 'pass' || control.settled, 'unsettled under load');
+            }
+            const dock = row.result.reading.dock;
+            if (dock?.fingerprint !== undefined) need(dock.fingerprint === fingerprint, 'dock on another fingerprint');
             return { status: row.status, result: row.result };
         });
     }
@@ -199,11 +228,12 @@ async function collect(mode, runs) {
                 status: routes.every(r => r.status === 'pass') ? 'pass' : 'fail', result: { routes }
             };
         } else if (spec.live) outcome = live(spec);
-        else outcome = inspect(id, () => defaultResult(report?.get(id), afterSeal));
+        else outcome = inspect(id, () => defaultResult(report?.get(id), defaults.get(id), afterSeal, build));
 
         if (spec.live === 4) motionReader = inspect('live-4 motion-reader results', () => {
             const results = outcome?.result.evidence;
-            need(someRows(results, reading), 'missing motion-reader results');
+            need(someRows(results, track => text(track?.id) && text(track.kind)
+                && Number.isInteger(track.samples) && track.samples > 0), 'missing motion-reader results');
             return { fingerprint, results };
         });
         const people = input('reviews/' + id + '.json', row => review(row, spec));
@@ -237,12 +267,13 @@ async function collect(mode, runs) {
     }
     const record = input('findings.json', findingsRecord);
     if (gaps) throw Error(gaps + ' missing or invalid inputs. No evidence written.');
+    need(checks.length === specs.length, 'missing registered results');
     const { standardsVersion, findings } = record;
     const evidence = { version, sourceCommit, sealedAt, fingerprint, standardsVersion,
         checks, runner, motionReader, observer, freshPlay, findings };
     const failures = checks.filter(c => c.status === 'fail').map(c => c.id);
     const open = findings.filter(f => f.status === 'open').map(f => f.id);
-    if (failures.length || open.length) console.log('Release blocked by ' + [...failures, ...open].join(', '));
+    if (failures.length || open.length) console.log('Failed checks or open findings: ' + [...failures, ...open].join(', '));
     if (mode === 'list') return;
     const body = JSON.stringify(evidence) + '\n';
     for (const [path, time] of files) need(plain(path).mtimeNs === time, 'changed during collection: ' + path);

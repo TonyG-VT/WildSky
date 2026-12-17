@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 12:50 AM (to the Game Director's thread, answering its question "Mara's eyelash: pass it, or what should change?", sent with lash round 3's lash.png: her lash in the game, shut, half shut, three-quarters shut and open, from the front and at 40 degrees): "I would be hard-pressed to call those eyelashes. Can you make them a little thicker? (i.e., eyelashes tend to have more eyelashes.)"
+  - Claude's note: Mara's lash (wildsky/mara-blink) gets a fresh set of 3 rounds; the Director recorded the owner's words in the ledger. Its reading for round 1 of the set: only the hairs on top of the thin tapered band change: many more of them, in a fuller row two or three deep with no gaps showing between them, each a little thicker and tapering to a fine tip, longer toward the outer corner, with slight natural clumping and differences in length and curve, never a comb or a solid brush. The band, the flick, the eye and the blink stay as round 3 has them. The check asks first whether they read as real, full eyelashes.
+
 - About 12:44 AM (to the Game Director's thread, picking an answer on its question "The boy's brows: pass them, or what should change?", sent with the full-size picture of his head without and with the brows, in Blender and in the game, from the front, at 45 degrees and from the side): "Pass them"
   - Claude's note: the boy's eyebrows pass as round 3 made them (brows round 3, the last of 3; Fable's check at 12:10 AM found nothing left to fix now, only small leftovers: pale flecks of skin inside the brows in the game, a faint twinkle in the film, a slightly spiky lower edge at the inner ends). The Director recorded wildsky/boy-brows as passed. The files are in ~/ai-runs/char-child/brows-r3/build/stages/r3-brows/.
 

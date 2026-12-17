@@ -30,9 +30,11 @@ function stage(t,{hidePoint,missAim}={}) {
         renderTargetDepth=target(depth);
         prepare() {
             ids.fill(255);
-            if (sails.pick) ids.set([0,0,1,0,0,0,1,0]);
-            if (cloud.pick) ids.set([0,0,2,0,0,0,2,0],8);
-            if (hand.pick && frame!==hidePoint) ids.set([0,0,3,0],16);
+            for(let i=0;i<79;i++) {
+                if (sails.pick) ids.set([0,0,1,0],4*i);
+                if (cloud.pick) ids.set([0,0,2,0],4*(79+i));
+            }
+            if (hand.pick && frame!==hidePoint) ids.set([0,0,3,0],4*158);
         }
     }
     const old=globalThis.pc;
@@ -51,6 +53,8 @@ test('F12 · one pixel is a speck even with depth, a visible pointing hand and a
     const frames=[0,1,2].map(frame=>({frame,ms:frame*1000/60,target:'windmill_sails',
         line:frame?'town.3.01':null,speaking:!!frame,pixels:1,depthM:12,pointingHand:true}));
     assert.equal(named({frames},spec).status,'fail');
+    for (const f of frames) f.pixels=78;
+    assert.match(named({frames},spec).result.why,/1080p area floor/);
     for (const f of frames) f.pixels=79; // camera/READY.md:103, smallest studied sails
     assert.equal(named({frames},spec).status,'pass');
 });

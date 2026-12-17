@@ -5,8 +5,9 @@ import {cast} from '../test/checks/support/motion/reader.mjs';
 // Adapted from lab/scenes/camera/visibility. Count pixels in one matched
 // asynchronous ID/depth pass. A widened player-only pass at the same pitch
 // includes even the missing part of a body cut by the edge of the frame.
+const width=320,height=180;
+const areaAt1080=pixels=>pixels*(1920/width)*(1080/height);
 export function viewReader(app,pc,fullBoy=false) {
-    const width=320,height=180;
     const scene=new pc.Picker(app,width,height,true);
     const solo=fullBoy && new pc.Picker(app,2*width,2*height);
     const pixels=rt=>rt.colorBuffer.read(0,0,rt.width,rt.height,{immediate:true,renderTarget:rt});
@@ -124,7 +125,7 @@ export async function capture(ctx,mentions=hill) {
 
 export default function check(run,spec) {
     const frames=run.frames??[],issues=[],mentions=[];
-    const seen=f=>Number.isFinite(f?.pixels) && f.pixels>=settings.targetPixels &&
+    const seen=f=>Number.isFinite(f?.pixels) && areaAt1080(f.pixels)>=settings.targetPixels1080 &&
         Number.isFinite(f.depthM) && f.depthM>0;
     const checkTarget=f=>{
         if (!f?.target || !Number.isFinite(f.pixels) || !Number.isFinite(f.depthM))
@@ -141,14 +142,17 @@ export default function check(run,spec) {
             while (start>0 && frames[start-1].target===f.target && seen(frames[start-1])) start--;
             if (start===i) issues.push('Target absent before '+f.line);
             mentions.push({line:f.line,target:f.target,leadMs:f.ms-frames[start].ms,
-                nameMs:null,draws:0,missingTarget:0,missingHand:0});
+                nameMs:null,draws:0,missingTarget:0,undersized:0,missingHand:0});
         }
         const mention=mentions.at(-1);
         if (!f.line || f.target!==mention.target) issues.push('no reading: line or consistent target');
         checkTarget(f);
         draws++;
         mention.draws++;
-        if (!seen(f)) mention.missingTarget++;
+        if (!seen(f)) {
+            if (f.pixels>0 && f.depthM>0) mention.undersized++;
+            else mention.missingTarget++;
+        }
         if (f.named!==false) mention.nameMs??=f.ms;
         const needsHand=mention.nameMs!=null;
         if (needsHand && typeof f.pointingHand!=='boolean') issues.push('no reading: pointing hand for '+f.line);
@@ -162,7 +166,8 @@ export default function check(run,spec) {
     for (const m of mentions) {
         if (m.nameMs==null) issues.push('no reading: name timing for '+m.line);
         if (m.missingTarget) issues.push(m.missingTarget+' named draws lack visible pixels or depth for '+m.line);
+        if (m.undersized) issues.push(m.undersized+' draws below the 1080p area floor for '+m.line);
         if (m.missingHand) issues.push(m.missingHand+' named draws lack a visible pointing hand for '+m.line);
     }
-    return result(spec,run,{draws,missing,mentions,grid:[320,180],targetPixels:settings.targetPixels},issues,frames);
+    return result(spec,run,{draws,missing,mentions,grid:[width,height],targetPixels1080:settings.targetPixels1080},issues,frames);
 }

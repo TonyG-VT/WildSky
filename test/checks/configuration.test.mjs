@@ -21,8 +21,8 @@ test('F13 slate uses counted state, then the fixed group subtotals',()=>{
 });
 test('F15 one settings object for unrated limits and reading windows',async()=>{
     const {settings}=await import('./support/settings.mjs');
-    for(const key of ['targetPixels','earshotM','hoverMm','sinkNoiseMm','freezeMs','sineResidual',
-        'effectsMs','perchToleranceM','captionEntryMs','captionEntryPx','namedDraws','speakerDraws',
+    for(const key of ['targetPixels1080','earshotM','hoverMm','sinkNoiseMm','freezeMs','sineResidual',
+        'effectsMs','perchToleranceM','captionEntryMs','namedDraws','speakerDraws',
         'soundDraws','turnDraws','bodyDraws','walkDraws','roostDraws','actionDraws','actionWaitDraws',
         'memoryMinMs','memoryMaxMs','memoryDraws','helpSearchDraws','helpLeadDraws','touchDraws'])
         assert.ok(settings[key]>0,key);

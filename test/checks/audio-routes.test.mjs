@@ -56,11 +56,17 @@ test('F8 · slow handoff at 1290 ms, with actual overlapping sources, attention 
 });
 test('F8 · only the designed caption entry is allowed',()=>{
     const frames=exchange();
-    for (const f of frames.slice(0,22)) {
-        f.cardSlide=12*(1-f.ms/220);
+    for (const f of frames.slice(0,25)) {
+        f.cardSlide=12*(1-f.ms/250);
         f.cardTop+=f.cardSlide;
     }
     assert.equal(readTurns(frames).status,'pass');
+    const moving=exchange();
+    for (const f of moving.slice(0,100)) {
+        f.cardSlide=12*(1-f.ms/1000);
+        f.cardTop+=f.cardSlide;
+    }
+    assert.match(readTurns(moving).result.why,/moved/);
     frames[40].cardTop-=2;
     assert.match(readTurns(frames).result.why,/moved/);
 });

@@ -81,6 +81,7 @@ export default function check(run,spec) {
             if (run.runnerAttached && !signal && !f.cut) issues.push('no reading: runner line end '+turn.line);
             turn.endMs=signal?.ms??f.ms;
             turn.endSource=signal?'line.ended':'first draw no longer playing';
+            if (last?.cardSlide>0) issues.push('Caption moved throughout '+turn.line);
             turn.endFrame=f.frame;
             previous=turn;
             turn=null;
@@ -116,7 +117,7 @@ export default function check(run,spec) {
                 // still testing the card's layout during the transition.
                 const top=Math.round(f.cardTop-(f.cardSlide??0));
                 turn.cardTop??=top;
-                if (top!==turn.cardTop || f.cardSlide<0 || f.cardSlide>settings.captionEntryPx ||
+                if (top!==turn.cardTop || f.cardSlide<0 ||
                     (f.cardSlide && f.ms-turn.ms>settings.captionEntryMs) ||
                     (last?.line===line && f.cardSlide>last.cardSlide)) issues.push('Caption moved within '+line);
             }

@@ -6,7 +6,7 @@ import speaker from '../../checks/speaker.mjs';
 
 const spec=n=>registry.checks.find(c=>c.live===n);
 const nameFrames=()=>[0,1,2].map(frame=>({frame,ms:frame*1000/60,target:'windmill_sails',
-    line:frame?'town.3.01':null,speaking:!!frame,pixels:32,depthM:12,pointingHand:true}));
+    line:frame?'town.3.01':null,speaking:!!frame,pixels:79,depthM:12,pointingHand:true}));
 const pair={frame:1,ms:16,line:'town.3.01',speaker:'tassel',listener:'rafi',speakerFace:23,listenerFace:7,
     clear:true,speakerDot:.9,listenerDot:.9,distanceM:2.5};
 
@@ -25,6 +25,8 @@ test('F1 · a named thing needs a pointing hand reading when named and until the
 test('F1 · distance decides earshot even when the call declaration is missing',()=>{
     const run=change=>speaker({frames:[{...pair,...change}]},spec(2));
     assert.equal(run({}).status,'pass');
+    assert.equal(run({distanceM:7.149}).status,'pass');
+    assert.match(run({distanceM:23.978}).result.why,/distant call/);
     assert.match(run({distanceM:27}).result.why,/no reading.*distant call/i);
     assert.match(run({distanceM:null}).result.why,/no reading.*separation/i);
     assert.match(run({listenerDot:NaN}).result.why,/no reading.*facing/i);

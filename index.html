@@ -25,6 +25,8 @@
             -webkit-background-clip: text; background-clip: text; color: transparent;
             filter: drop-shadow(0 6px 18px rgba(40, 24, 8, 0.45)); }
         .aw-loading-words { margin: 0; font-size: clamp(28px, 2.8vw, 44px); font-weight: 600; }
+        .aw-loading-mark { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left));
+            font-size: clamp(11px, .8vw, 15px); font-weight: 550; padding: .62em 1em; border-radius: 24px; background: #142e3d; }
         .aw-loading-dots { display: flex; gap: 18px; }
         .aw-loading-dots span { width: 16px; height: 16px; border-radius: 50%; background: #F2C45A; opacity: 0.25;
             animation: aw-loading-pulse 1.6s ease-in-out infinite; }
@@ -60,6 +62,7 @@
 <body>
     <canvas id="app"></canvas>
     <div id="aw-loading" role="status" aria-live="polite">
+        <span class="aw-loading-mark">stand-in · labels</span>
         <div data-aw-word="title.name" class="aw-loading-name">WildSky</div>
         <p data-aw-word="loading" class="aw-loading-words" id="aw-loading-words">Loading…</p>
         <div class="aw-loading-dots" aria-hidden="true"><span></span><span></span><span></span></div>

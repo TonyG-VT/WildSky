@@ -16,8 +16,15 @@ it('plays from Start, commits one reply on one press and comes back to the live 
     try {
         const page = await site.open('');
         expect(await game(page, 'g => g.errors')).toEqual([]);
+        const preview = 'Stop 2 preview (rough), not a release';
+        expect(await page.title()).toBe('WildSky · ' + preview);
+        expect(await page.locator('.rough-preview').innerText()).toBe(preview);
+        expect(await page.locator('.rough-preview').isVisible()).toBe(true);
+        expect(await page.locator('.rough-mark').innerText()).toContain('labels');
         await page.locator('.aw-start-go').click();
         await beat(page,'Dawn');
+        expect(await page.locator('.rough-preview').isVisible()).toBe(false);
+        expect(await page.locator('.rough-mark').innerText()).toContain('stand-in');
         // The title must not switch off the ferry's daylight driver.
         expect(await game(page,'g => g.sky.time()')).toMatchObject({
             followingDocking: true, position: 0, target: 'midday'
@@ -62,6 +69,7 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         await game(page,'g => g.save.settled()');
         await page.goto(page.url());
         await beat(page, 'Ready');
+        expect(await page.locator('.rough-preview').isVisible()).toBe(true);
         await page.locator('.aw-start-new').click();
         const box = page.getByRole('dialog');
         const question = loadPlay().get('pick/title')!.lines['ui.new-confirm-n'];

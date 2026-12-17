@@ -13,6 +13,7 @@ const html = readFileSync(fileURLToPath(new URL('../../index.html', import.meta.
 
 describe("index.html's own words", () => {
     it('say the same as the game does', () => {
+        expect(html).toContain('<span class="aw-loading-mark">stand-in · labels</span>');
         expect(html).toContain(`data-aw-word="loading" class="aw-loading-words" id="aw-loading-words">${STAND_IN_WORDS['loading']}</p>`);
         expect(html).toContain(`data-aw-word="title.name" class="aw-loading-name">${STAND_IN_WORDS['title.name']}</div>`);
         expect(html).toContain(`data-aw-word="problem.load">${STAND_IN_WORDS['problem.load']}</p>`);

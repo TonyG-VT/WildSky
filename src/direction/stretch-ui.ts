@@ -17,6 +17,10 @@ import './ferry.css';
 import './stretch.css';
 
 export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, contact: (name: string, perch?: number) => void) {
+    const preview = 'Stop 2 preview (rough), not a release';
+    const tab = document.title;
+    document.title = tab + ' · ' + preview;
+    root.append(el('p', 'rough-preview', preview));
     const bar = el('nav','direction-bar');
     const badge = el('span','rough-mark');
     const choices = el('div','ferry-choices greeting-replies');
@@ -140,8 +144,8 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         for (const part of [buttons,choices,tasks,hints]) part.replaceChildren();
         const cast = Object.keys((scene as Scene & { actors:Record<string,unknown> }).actors)
             .filter(id => id in names).map(id => names[id as keyof typeof names]).join(', ');
-        const details = [cast, 'head', 'motion', hasTemporarySound(scene) ? 'sound' : '', scene.part === 'roost' ? 'slate, bell' :
-            scene.visit === 'horn' ? 'props, pier crowd' : scene.part === 'pick' ? '' : 'props', temp ? 'temporary voice' : ''].filter(Boolean);
+        const details = [cast, 'head', 'motion', hasTemporarySound(scene) ? 'sound' : '', scene.part === 'roost' ? 'Gearlings, slate, bell' :
+            scene.visit === 'horn' ? 'props, pier crowd' : scene.part === 'pick' ? 'labels' : 'props', temp ? 'temporary voice' : ''].filter(Boolean);
         badge.textContent = 'stand-in · ' + details.join(' · ');
         if (asleep && scene.part !== 'pick') button(buttons,'soundOn','Sound on', () => shell.sound.wake());
         const help = scene.exit.help.startsWith('Help lines, in order:');
@@ -205,5 +209,5 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         pats.forEach(p => p.hidden = true);
         keys.clear(); signature = ''; choices.hidden = hints.hidden = true;
         buttons.replaceChildren(); tasks.replaceChildren(); draw(null,-1);
-    }, destroy() { off(); card.destroy(); window.removeEventListener('keydown',keydown,true); } };
+    }, destroy() { document.title = tab; off(); card.destroy(); window.removeEventListener('keydown',keydown,true); } };
 }

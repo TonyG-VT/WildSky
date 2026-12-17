@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 4:37 AM (to the Game Director's thread, answering its question box "Rafi's eyes: pass them, or what should change?", after the full-size picture of her whole face beside her drawing, from the front, both sides and in profile, in Blender and in the game, and the 8-second film of her eyes in the game as she turns her head and blinks; round 3, the last of the fresh set): "Pass them"
+  - Claude's note: Rafi's eyes (Fix 3, built the boy's way: a real globe with iris, pupil and clear cap, lids cut round it, the blink turning about the eye) are passed. What the last blind check still listed (a small pucker in the skin below each outer corner, a dent at the temple beside it, a soft cloudy catchlight, light outer lashes, red slivers at the ends of the shut line) stays on file as notes, not work. The Studio thread folds her eyes into the character-eyes skill as passed work, from the world lead's hand-over.
+
 - About 4:03 AM (to the Game Director's thread, typed in answer to its question "Add a third Codex account for more room?", after the Director had slowed the studio's Codex use because both Codex accounts were near a quarter of their week): "You have plenty of room to work on Codex. I don't need to add another account."
   - Claude's note: no third Codex account; the Director's Codex pacing (about 3:03 AM) is lifted. Codex Astra goes back to its planned uses: the hardest visual work (with Fable), watching and listening checks, and hard code. Checks moved to Claude Opus only to spare Codex may go back to a fresh Astra where it is the better grader, keeping room on both accounts for independent checks; hourly lines carry both Codex accounts' percentages.
 

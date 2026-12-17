@@ -35,8 +35,8 @@ import { airOnDay, DAY_RECORDS, StoryTime, type DayRecords, type StoryTimeState,
 import { createSkyTone, type SkyTone } from './tone.ts';
 import { CloudSea, Dome, FarIslands, SEA_LOOK, Threads, type AirFrame } from './parts.ts';
 
-/** The library's built far islands, copied in with `library use aw-world-far-islands`. */
-const FAR_ISLANDS_URL = new URL('../../../library/aw-world-far-islands/far-islands.glb', import.meta.url).href;
+/** Four world landmarks with High and Low children under each anchor. */
+const FAR_ISLANDS_URL = new URL('../../../art/3d/m1/world/islands.glb', import.meta.url).href;
 
 /** How far the sky reaches: the camera's far clip while it shows, metres. */
 export const SKY_REACH = 12000;
@@ -161,7 +161,7 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
     const islands = new FarIslands(device, model.islands, { wisps: options.tier === 'high' ? 6 : 3 }, col ? [{ x: col.x, z: col.z, radius: col.radius }] : [], layer.id, root);
     if (options.builtIslands !== false) {
         try {
-            islands.addBuilt(await loadContainer(stage, FAR_ISLANDS_URL));
+            islands.addBuilt(await loadContainer(stage, FAR_ISLANDS_URL), options.tier);
         } catch (err) {
             options.onError?.(err instanceof Error ? err.message : String(err));
         }

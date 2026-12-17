@@ -177,7 +177,7 @@ export function ferryLines(shell: Shell, project: Project, touch: boolean) {
             hint.hidden = reading() && settings.current().captions;
             return reading() ? ids : [];
         },
-        update() {
+        update(shot = '') {
             if (disposed) return;
             if (!hint.hidden && (choices.length || clock.now - shownAt > 15700)) hint.hidden = true;
             if (savedAnswer && !current && clock.now - savedAt >= 1800) {
@@ -185,7 +185,13 @@ export function ferryLines(shell: Shell, project: Project, touch: boolean) {
                 savedAnswer = null;
                 answer();
             }
-            followSpeaker(card, project, panel);
+            // The count and the island cutaway have no visible speaker.
+            // Keep the words below the landmarks and above the bottom controls.
+            if ((shot === 'count' || shot === 'haven') && panel.hidden && innerWidth - card.offsetWidth > 324) {
+                card.style.setProperty('--ferry-x', '50vw');
+                card.style.setProperty('--ferry-y', Math.max(16, Math.round(innerHeight * 0.89) - card.offsetHeight) + 'px');
+                card.classList.remove('ferry-anchored');
+            } else followSpeaker(card, project, panel);
         },
         read() {
             const armed = group?.armed()?.dataset;

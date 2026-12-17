@@ -8,6 +8,7 @@ import {
 } from 'playcanvas';
 import type { SkyFrame } from '../../core/sky/model.ts';
 import type { AirLight } from './look.ts';
+import { BUILT_FAR_ISLANDS } from '../../core/sky/layout.ts';
 import type { FarIsland } from '../../core/sky/islands.ts';
 import { islandMesh, wispOpacity, wispsFor, type Wisp } from '../../core/sky/islands.ts';
 import { fallUniforms, seaCentre, tilePlaces } from '../../core/sky/cloud-sea.ts';
@@ -289,7 +290,7 @@ export class FarIslands {
     private readonly slots = new Map<string, Entity>();
     private built: Entity | null = null;
     private builtOwn: Array<{ mi: MeshInstance; material: Material }> = [];
-    private surface: 'grey' | 'own' = 'grey';
+    private surface: 'grey' | 'own' = 'own';
 
     constructor(device: GraphicsDevice, islands: readonly FarIsland[], look: IslandsLook, keep: ReadonlyArray<{ x: number; z: number; radius: number }>, layer: number, parent: Entity) {
         this.root = new Entity('aw-sky-far-islands');
@@ -313,7 +314,10 @@ export class FarIslands {
             made.mi.cull = false;
             this.slots.set(isle.id, made.entity);
         }
-        for (const isle of islands) this.wisps.push(...wispsFor(isle, look.wisps, keep));
+        for (const isle of islands) {
+            // The built waterfalls narrow to fine strands in open air. Keep the cliffs clear.
+            if (isle.source.kind !== 'built') this.wisps.push(...wispsFor(isle, look.wisps, keep));
+        }
         this.wispMaterial = shaderMaterial('aw-sky-wisps', cards('cloud'), CARD_ATTRIBUTES);
         this.wispMaterial.blendType = BLEND_PREMULTIPLIED;
         this.wispMaterial.depthWrite = false;
@@ -328,19 +332,37 @@ export class FarIslands {
         made.mi.drawOrder = 20;
     }
 
-    /** Puts the library's built far islands in (aw-world-far-islands@1.0.0: nodes far.1 to far.4 at their anchors). */
-    addBuilt(container: ContainerResource): void {
+    /** Place each island once at the same anchor used by its threads. */
+    addBuilt(container: ContainerResource, tier: 'high' | 'low'): void {
         const e = container.instantiateRenderEntity();
+        for (const { id, at, yaw, scale } of BUILT_FAR_ISLANDS) {
+            const node = e.findByName(id) as Entity;
+            node.setLocalPosition(...at);
+            node.setLocalEulerAngles(0, yaw, 0);
+            node.setLocalScale(scale, scale, scale);
+            for (const child of node.children) child.enabled = child.name.startsWith(tier === 'low' ? 'Low' : 'High');
+        }
         e.name = 'aw-sky-built-far-islands';
         for (const r of e.findComponents('render') as RenderComponent[]) {
             r.layers = [this.layer];
             r.castShadows = false;
             for (const mi of r.meshInstances) {
-                mi.cull = false;
+                // Each rigid piece has a real world bound, including the crown and sails.
+                mi.cull = true;
                 const own = mi.material;
                 if (!own) continue;
                 this.builtOwn.push({ mi, material: own });
-                if (!this.materials.includes(own)) this.materials.push(own);
+                if (this.materials.includes(own)) continue;
+                // Match Haven's sunlit stone on the much smaller faces at this distance.
+                if (own instanceof StandardMaterial && own.name === 'Haven | bedded sandstone') {
+                    own.diffuse.set(1.53, 1.53, 1.26);
+                    own.update();
+                } else if (own instanceof StandardMaterial && own.name === 'Haven | root bark') {
+                    // Carry the warm ridges of the kit bark through the aerial haze.
+                    own.diffuse.set(1.30, 1.24, 1.09);
+                    own.update();
+                }
+                this.materials.push(own);
             }
         }
         this.root.addChild(e);

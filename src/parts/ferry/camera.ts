@@ -60,6 +60,7 @@ export function rideCamera(shell: Shell, ship: Entity) {
     let elapsed = 0;
     let last = '';
     let skipped = '';
+    let horizon = 0;
     let steeringAt: number | undefined;
     function update(dt: number, ride: Ride, walk: FerryFrame, skip: boolean) {
         const { time, stagingCue: line, dock, reveal, haven } = ride;
@@ -70,13 +71,14 @@ export function rideCamera(shell: Shell, ship: Entity) {
         const blend = steeringAt === undefined ? 0 :
             Math.min(1, (time - steeringAt) / Math.min(RETURN_TIME, GLIDE_TIME - steeringAt));
         const glide = blend >= 1 ? GLIDE_TIME : lerp(time, GLIDE_TIME, blend);
-        // The island look spans the waterfall at the end of Gale's first
-        // line and the windmill at the start of her next. The lines play out.
+        // The approach frames the whole island, then returns to the ship
+        // for Gale’s windmill line. The dialogue keeps its own clock.
         const view = glide < GLIDE_TIME ? 'glide'
             : line === '1.23' ? 'point'
             : line === '1.24' || line === '1.25' ? 'loom'
             : reveal >= 0 && haven < 0 ? 'count'
-            : haven >= 4.18 && haven < 10.12 ? 'haven'
+            : line === '1.37' ? 'mill'
+            : haven >= 0 && ride.mill < 0 ? 'haven'
             : line === '1.40' ? 'bakery'
             : dock >= 0 ? 'dock'
             : 'follow';
@@ -121,24 +123,27 @@ export function rideCamera(shell: Shell, ship: Entity) {
                 fov = 46;
                 break;
             case 'loom':
-                // The loop in the shared haven.far1 curve peaks around
-                // [-141,-39,-265]. Follow its bend across the sky.
-                eye.set(-110 - elapsed * 0.76, -58, -278 + elapsed * 0.8);
-                aim.set(-142, -47, -260 - elapsed * 1.15);
+                // Look across haven.far4 to the loop of haven.far1.
+                eye.set(66 - elapsed * 0.68, 35, 225 + elapsed * 0.7);
+                aim.set(9, 25, 247 + elapsed * 1.2);
                 fov = 47;
                 break;
             case 'count':
-                eye = world([3, 2.22, -0.4]);
-                aim = world([50, 5.1, 0]);
+                eye = world([3, 2.94, -0.4]);
+                aim = world([50, 0.41, -5 * smoother((reveal - 6) / 7)]);
                 fov = 49;
                 break;
             case 'haven': {
-                const t = smoother((haven - 4.18) / 5.94);
-                eye.set(...lerp3([18, 12, -137], [-49, 32, -112], t));
-                aim.set(...lerp3([-38, -14, -69], [-85, 24, -52], t));
-                fov = lerp(53, 36, t);
+                const t = smoother(haven / 8.2);
+                eye.set(...lerp3([-250, 31, -118], [-107, 59, -150], t));
+                aim.set(...lerp3([-51, -21, -37], [-45, -18, -68], t));
+                fov = lerp(39, 40, t);
                 break;
             }
+            case 'mill':
+                eye = world([3, 2.22, -0.4]);
+                aim.copy(shell.stage.app.root.findByName('windmill_sails')?.getPosition() ?? new Vec3(-85.42, 25.19, -44.60));
+                break;
             case 'bakery':
                 eye.set(-8 - elapsed * 0.36, 13, 15);
                 aim.set(-25, 5.6, 3.4);
@@ -152,6 +157,10 @@ export function rideCamera(shell: Shell, ship: Entity) {
                 break;
             }
         }
+        // Look out over the rail as Tassel finishes talking. Steering still wins.
+        const cruise = reveal < 0 && (line === '1.31' || line === '1.32' || horizon > 0 && !line);
+        horizon = Math.max(0, Math.min(1, horizon + (cruise && !interrupt ? dt / 4.5 : -dt)));
+        if (shot === 'follow' && reveal < 0) aim.y += eye.distance(aim) * 0.33 * smoother(horizon);
         camera.setPosition(eye);
         camera.lookAt(aim);
         lens.fov = fov;

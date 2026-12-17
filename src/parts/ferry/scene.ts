@@ -155,7 +155,7 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
             shot = camera.update(dt, ride, frame, skip);
             skip = false;
             if (shot === 'follow' && ride.task === 'glide') ride.land(lines.prompts());
-            skipButton.hidden = !['glide', 'haven', 'loom', 'count', 'bakery'].includes(shot);
+            skipButton.hidden = !['glide', 'haven', 'mill', 'loom', 'count', 'bakery'].includes(shot);
             const grip = camera.project(actors.horn.getPosition());
             walk.horn(grip, near && ride.canPull, p => camera.project(camera.world(p)));
             // An edge arrow points to the actual mark when it is behind the player.
@@ -166,7 +166,7 @@ export async function openRide(shell: Shell, sky: Sky, run: PartRun) {
                 const right = shell.stage.camera.right.dot(target.getPosition().clone().sub(shell.stage.camera.getPosition())) > 0;
                 pointer.classList.toggle('right', right);
             }
-            lines.update();
+            lines.update(shot);
         }
         tick(0);
         disposals.push(shell.clock.on('tick', ({ dt }) => tick(dt / 1000)));

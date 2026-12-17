@@ -83,9 +83,10 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
         node.addComponent('render', { type: 'plane', material, castShadows: false });
         node.setLocalScale(w, 1, h);
         node.setLocalEulerAngles(90, 90, 0);
-        return (x: number, y: number, z: number, opacity: number, light = 1) => {
+        return (x: number, y: number, z: number, opacity: number, light = 1, width = w) => {
             node.enabled = opacity > 0.002;
             node.setLocalPosition(x, y, z);
+            if (width !== node.getLocalScale().x) node.setLocalScale(width, 1, h);
             material.opacity = opacity;
             material.emissiveIntensity = light;
             material.update();
@@ -94,30 +95,17 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
     const bank = Array.from({ length: 10 }, (_, i) => puff(50 + (i % 3) * 12, 18 + (i % 4) * 2));
     const wave = Array.from({ length: 4 }, () => puff(60, 8));
     const curtain = [puff(260, 150), puff(260, 150)];
-    // Re-frame the four built islands for this one view. The shared sky's
-    // layout and thread materials stay intact, including on a quit mid-count.
-    const far = sky.root.findByName('aw-sky-far-islands') as Entity;
-    // The sky is still hidden during setup. Read the inherited enabled
-    // state on the first tick after sky.show(), before hiding the islands.
-    let wasEnabled: boolean | undefined;
-    sky.setIslandSurface('own');
-    const isles = [1, 2, 3, 4].map(i => {
-        const node = (far.findByName('far.' + i) as Entity).clone();
-        root.addChild(node);
-        return { node, mist: puff(84, 29) };
-    });
-    const fourthCloud = puff(132, 86);
+    // The ferry clears the mill first, then the tree and finally the terraces.
+    const fourthCloud = puff(83, 123);
+    let crossingAt: number | undefined;
     const sun = new Vec3();
     function update(ride: Ride, holdCount = false, openingLook = false) {
         const { time, gust, ripple, reveal, fourth } = ride;
         // Keep the bank moving with the ship while the count fades out.
         const haven = holdCount ? -1 : ride.haven;
-        const count = reveal >= 0 && haven < 0;
         const haze = 1 - smooth(gust / 2);
         root.setPosition(ship.getPosition());
         root.setRotation(ship.getRotation());
-        wasEnabled ??= far.enabled;
-        far.enabled = haven >= 0 && wasEnabled;
         ship.getRotation().clone().invert().transformVector(sun.set(...sky.air().toSun), sun);
         bank.forEach((draw, i) => {
             // Stagger two low banks. Their shoulders frame the sun with
@@ -129,7 +117,7 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
             const facing = (sun.x * x + sun.z * z) / Math.hypot(x, z);
             // Fade out in front of the figurehead. A flat wisp crossing
             // the deck leaves a hard seam through the rail and the player.
-            draw(x, y, z, (0.12 + haze * 0.84) * Math.sin(Math.PI * s) * (1 - smooth(haven / 2)),
+            draw(x, y - 27 * smooth((reveal + 0.01) / 1.5), z, (0.12 + haze * 0.84) * Math.sin(Math.PI * s) * (1 - smooth(haven / 2)),
                 0.70 + 0.20 * smooth(facing));
         });
         wave.forEach((draw, i) => {
@@ -138,32 +126,19 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
         });
         const apart = smoother(reveal / 1.7);
         const cover = smooth((fourth - 3.8) / 1.8);
-        const clear = smooth(haven / 1.7);
+        const clear = haven >= 0 ? 1 : 0;
         curtain.forEach((draw, i) => draw(57 + 2 * i, 1, (i ? 1 : -1) * (30 + 130 * apart * (1 - cover) + 135 * clear),
             smooth((reveal + 0.01) / 0.25) * (1 - clear)));
-        const aspect = Math.min(1, window.innerWidth / window.innerHeight * 9 / 16);
-        isles.forEach(({ node, mist }, i) => {
-            const enter = i === 3 ? smoother((fourth + 0.05) / 1.1) : 1;
-            const z = (i - 1.5) * 61 * aspect + (1 - enter) * 24;
-            // The last model has no buildings. Its entire silhouette hangs
-            // below its origin, so lift the rim well clear of its wisp.
-            const y = [29, 21, 32, 48][i] + Math.sin(i + time * 0.36);
-            // The first three silhouettes are already on the horizon when
-            // the child explores. Only Tassel's later count parts the cloud.
-            node.enabled = (count && enter > 0) || (openingLook && i < 3);
-            node.setLocalPosition(183 + (i === 1 ? 8 : 0), y, z);
-            const size = aspect * (i === 2 ? 0.85 : 1);
-            node.setLocalScale(size, size, size);
-            mist(170, y - [25, 26, 39, 46][i] * size, z, node.enabled ? 0.40 * enter : 0);
-        });
-        const part = smoother(fourth / 1.3);
-        fourthCloud(131, 20, 82 * aspect + 92 * part, count ? 1 - part : 0);
+        // As the ferry passes the bank its far edge stays over the lookout.
+        if (ride.stagingCue === '1.30') crossingAt ??= time;
+        const age = time - (crossingAt ?? time);
+        const bankLeft = smooth(age / 3) * (1 - smooth((age - 3) / 9.5)) * (1 - smooth(reveal));
+        const part = smoother(fourth / 1.1);
+        fourthCloud(127, 28, 78 - 74 * bankLeft + 92 * part, (1 - part) * (1 - clear), 1, 83 + 148 * bankLeft);
     }
     return {
         update,
         destroy() {
-            if (wasEnabled !== undefined) far.enabled = wasEnabled;
-            sky.setIslandSurface('grey');
             root.destroy();
             for (const m of materials) m.destroy();
             texture.destroy();

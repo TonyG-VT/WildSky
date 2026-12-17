@@ -73,15 +73,13 @@ export const fallColumn = (fall: FallRoom = FALL): { x: number; z: number; radiu
     top: fall.rim[1] + 30
 });
 
-/**
- * The four built far islands, as the library's far-islands file places them (aw-world-far-islands@1.0.0: each
- * island's origin is the middle of its top, standing at its anchor; sizes from M1's world.json "far_islands").
- */
-export const BUILT_FAR_ISLANDS: readonly FarIsland[] = [
-    { id: 'far.1', kind: 'table', at: [-200, 25, -440], across: 46, depth: 24, source: { kind: 'built', node: 'far.1' } },
-    { id: 'far.2', kind: 'table', at: [420, -30, -850], across: 48, depth: 28, source: { kind: 'built', node: 'far.2' } },
-    { id: 'far.3', kind: 'table', at: [-380, 120, -1950], across: 56, depth: 30, source: { kind: 'built', node: 'far.3' } },
-    { id: 'far.4', kind: 'table', at: [760, -105, -280], across: 42, depth: 26, source: { kind: 'built', node: 'far.4' } }
+// Ground anchors in world metres. Local +Z faces the incoming ferry.
+// Scale the entire landmark together, including the homes and gardens.
+export const BUILT_FAR_ISLANDS: readonly (FarIsland & { yaw: number; scale: number })[] = [
+    { id: 'far.1', kind: 'table', at: [-243, 172, 616], across: 132, depth: 97.7, yaw: 156, scale: 2.64, source: { kind: 'built', node: 'far.1' } },
+    { id: 'far.2', kind: 'table', at: [-176, 26, 160], across: 136.4, depth: 97.9, yaw: 133, scale: 2.2, source: { kind: 'built', node: 'far.2' } },
+    { id: 'far.3', kind: 'spire', at: [-755, 155, 153], across: 86.8, depth: 149, yaw: 95, scale: 3.1, source: { kind: 'built', node: 'far.3' } },
+    { id: 'far.4', kind: 'table', at: [27, 39, 352], across: 70, depth: 63.6, yaw: 163, scale: 2, source: { kind: 'built', node: 'far.4' } }
 ];
 
 /** How many stand-in islands each tier draws (the lowest tier may draw a simpler sky: drop-in spec rule 26). */

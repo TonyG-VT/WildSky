@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 3:49 PM (to the Game Director's thread, answering its question "Should the studio fix those 10 mistakes before you play: yes, fix them, or no, leave them?", about the first stretch's staging; they had been told they would play it about 8:30 PM): "Yes, fix them"
+  - Claude's note: the 10 mistakes are the ten items round 3's two blind checks listed for the first stretch's blocking (wildsky/blocking), sent with a labelled picture each at 3:06 PM. So a fresh set starts, and its round 1 fixes all ten from round 3's result, with the Game Director's two calls of 3:15 PM (04 Explore's islands: the steeper-to-wider tilt in the live follow behind the boy, with no held framing; 22 Down: the cut to 23/1's shelf angle on "roost" if nobody shows there too early, otherwise the roost first seen in 23) and the Director's 3:37 PM addition to item 6 (Rafi's raised hand in view through her line at the windmill, and the sails big enough on all four routes). The Demo lead then re-imports the checked sheets.
+
 - About 2:53 PM (to the Game Director's thread, typed while it was working, after the boy's mouth-width measurement): "Regarding the mouth sizing, this is also a problem with Gale. That's why her smile was overly big, exaggerated, and creepy, unhuman-like. This is probably something we need to watch out for in the rest of the characters."
   - Claude's note: this is the owner's diagnosis of the laugh they called "unnatural-looking" at 1:23 PM, so it goes into Gale's running face round (wildsky/gale-face, laugh-surprise-r1): her mouth measured against her drawing at the same pupil spacing, and its corners brought in to her drawing's width on every shape, the smile and laugh above all, keeping the E and A changes of 1:35 PM. "The rest of the characters" makes the same measurement a check for every character's mouth.
 

@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 11:07 PM (to the Game Director's thread, answering its question "The mill water: fix the two bucket ends, or pass it?", after the round 3 film falls-round3-bucket-spills.mp4): "Pass it"
+  - Claude's note: the mill water's bucket lines (stage 05c) pass as round 3 made them. The two small leftovers its check found, the left ends of buckets 3 and 4 poking a little past the board, stay as they are: no fix was asked. The Director's ledger has wildsky/falls as passed.
+
 - About 11:01 PM (to the Game Director's thread, answering its question "Rover, the right film: pass it, or slow down the fold into a box?", about rover-r1-studied.mp4): "Pass it"
   - Claude's note: Rover, the roost's Gearling, passes as round 1's yard film shows him: the owner's first version with only their three 1:37 PM asks changed (paler dust, the crouch before the hop, and a snore instead of the purr). The Director's ledger has wildsky/gearling and wildsky/rover-snore as passed.
 

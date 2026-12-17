@@ -8,21 +8,19 @@ import { join } from 'node:path';
 const text = value => typeof value === 'string' && value.trim().length > 0;
 const locate = path => path.startsWith('~/') ? join(homedir(), path.slice(2)) : path;
 
-// Short words such as "Pass it" stand in many entries, so the time must match too: each part of it
-// on the words' own line, or in the heading above, where the logs keep their dates.
+// Short words such as "Pass it" stand in many entries, so the time must match too: every part of it
+// on the words' own line. A heading never supplies a part, because its time belongs to many lines.
 // An AI's words never count: not a Claude's note or anything indented under it, and not the question
 // the owner answered, which often says "pass it" itself. In `time (question): "answer"` only the answer does.
 function quoted(log, words, time) {
-    let heading = '';
     let note = Infinity;
     for (const line of log.split('\n')) {
         const indent = line.search(/\S/);
         if (indent < 0 || indent > note) continue;
         note = /^\W*Claude's note/.test(line) ? indent : Infinity;
-        if (line.startsWith('#')) heading = line;
         if (line.startsWith('#') || note < Infinity || /^\W*Question:/.test(line)) continue;
         const said = line.replace(/^.*\)(, \w+)?: "|^[^"]*: "/, '');
-        if (said.includes(words) && time.split(', ').every(part => line.includes(part) || heading.includes(part))) return true;
+        if (said.includes(words) && time.split(', ').every(part => line.includes(part))) return true;
     }
     return false;
 }

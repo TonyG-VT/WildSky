@@ -28,6 +28,13 @@ function armRig(body: GraphNode) {
         const scale = sleeve.getLocalScale().clone();
         const shoulder = centre.clone().mulScalar(2).sub(rest);
         const reach = rest.clone().sub(shoulder);
+        function fitSleeve(delta: Vec3, weight: number) {
+            sleeve.setLocalPosition(shoulder.clone().addScaled(delta, .5));
+            // The built-in capsule is two units long. Stop the cuff just
+            // inside the palm rather than covering the raised hand.
+            const half = delta.length() * .5 - .02;
+            sleeve.setLocalScale(scale.x, scale.y + weight * (half - scale.y), scale.z);
+        }
         return {
             right: shoulder.x > 0,
             restore() {
@@ -42,17 +49,16 @@ function armRig(body: GraphNode) {
                 const stretch = 1 + weight * (to.length() / reach.length() - 1);
                 const delta = new Quat().slerp(Quat.IDENTITY, arc, weight).transformVector(reach).mulScalar(stretch);
                 hand.setLocalPosition(shoulder.clone().add(delta));
-                sleeve.setLocalPosition(shoulder.clone().addScaled(delta,.5));
+                fitSleeve(delta, weight);
                 const raised = new Quat().setFromDirections(Vec3.DOWN, to.normalize());
                 sleeve.setLocalRotation(new Quat().slerp(rotation,raised,weight));
-                sleeve.setLocalScale(scale.x, scale.y * stretch, scale.z);
             },
             aim(at: Vec3, weight: number) {
                 const dir = at.clone().sub(shoulder).normalize();
                 const arc = new Quat().setFromDirections(reach.clone().normalize(), dir);
                 const delta = new Quat().slerp(Quat.IDENTITY, arc, weight).transformVector(reach);
                 hand.setLocalPosition(shoulder.clone().add(delta));
-                sleeve.setLocalPosition(shoulder.clone().addScaled(delta, .5));
+                fitSleeve(delta, weight);
                 const raised = new Quat().setFromDirections(Vec3.DOWN, dir);
                 sleeve.setLocalRotation(new Quat().slerp(rotation, raised, weight));
             }

@@ -98,6 +98,14 @@ it('18 Ask uses the recorded or proposed take and swings the actual tail once, t
     }
 });
 
+// PlayCanvas uses a two-unit capsule for the stand-in's sleeves. Its
+// rounded end should meet the hand without continuing past its centre.
+function expectCuff(sleeve: GraphNode, hand: GraphNode) {
+    const wrist = hand.getLocalPosition().distance(sleeve.getLocalPosition());
+    expect(sleeve.getLocalScale().y).toBeGreaterThan(wrist - .05);
+    expect(sleeve.getLocalScale().y).toBeLessThanOrEqual(wrist + .001);
+}
+
 it('18 Tell has the near hand out before the first word, keeps aiming through a nod and releases both arms', () => {
     const cue = pointCue(points, townWalk.lines['3.02'])!;
     expect(cue.from).toBe("It's");
@@ -108,6 +116,7 @@ it('18 Tell has the near hand out before the first word, keeps aiming through a 
         sleeve: group(body,'sleeve',sign*.244,.841,.058),
         hand: group(body,'hand',sign*.241,.704,.154)
     }));
+    for (const {sleeve} of pairs) sleeve.setLocalScale(.14,.35,.15);
     const arm = pointingArm();
     for (let i = 0; i < 180; i++) {
         rafi.setPosition(5.95+i*.012,0,6.2);
@@ -118,10 +127,12 @@ it('18 Tell has the near hand out before the first word, keeps aiming through a 
         const hand = pairs[0].hand.getPosition();
         const ray = hand.clone().sub(pairs[0].sleeve.getPosition()).normalize();
         expect(ray.dot(new Vec3(...cue.target).sub(hand).normalize())).toBeGreaterThan(.99999);
+        expectCuff(pairs[0].sleeve,pairs[0].hand);
         expect(pairs[1].hand.getLocalPosition().y).toBeCloseTo(.704);
     }
     arm(rafi,undefined,1,1);
     for (const pair of pairs) expect(pair.hand.getLocalPosition().y).toBeCloseTo(.704);
+    for (const pair of pairs) expect(pair.sleeve.getLocalScale().y).toBeCloseTo(.35);
 });
 
 it('21 Tell cups both hands at Rafi’s mouth and faces the scaffold by the first word, then releases', () => {
@@ -136,9 +147,10 @@ it('21 Tell cups both hands at Rafi’s mouth and faces the scaffold by the firs
     const eye = group(body,'Eye',.073,1.255,.163);
     const cap = group(body,'rafi-beanie',0,1.41,-.02);
     const hands = [-1,1].map(sign => {
-        group(body,'sleeve',sign*.244,.841,.058);
+        group(body,'sleeve',sign*.244,.841,.058).setLocalScale(.14,.35,.15);
         return group(body,'hand',sign*.241,.704,.154);
     });
+    const sleeves = body.children.filter(n => n.name === 'sleeve');
     const mara = new GraphNode('head');
     mara.setPosition(new Vec3(...marks.mara.position).add(new Vec3(0,1.35,0)));
     const call = callingPose(rafi), lead = scene.paces.slow.lead;
@@ -157,6 +169,7 @@ it('21 Tell cups both hands at Rafi’s mouth and faces the scaffold by the firs
             expect(offset.length()).toBeLessThan(.14);
             expect(offset.dot(head.right)*(index ? 1 : -1)).toBeGreaterThan(.08);
             expect(offset.dot(aim)).toBeGreaterThan(0);
+            expectCuff(sleeves[index],hand);
         }
         expect(eye.getPosition().distance(head.getPosition())).toBeCloseTo(before[2].distance(before[0])*.88);
         expect(cap.getPosition().distance(head.getPosition())).toBeCloseTo(before[3].distance(before[0])*.88);
@@ -165,6 +178,7 @@ it('21 Tell cups both hands at Rafi’s mouth and faces the scaffold by the firs
     call(undefined,lead,lead);
     for (const [i,n] of body.children.entries()) expect(n.getLocalPosition().distance(before[i])).toBeLessThan(1e-6);
     expect(head.getLocalRotation().w).toBeCloseTo(1);
+    for (const sleeve of sleeves) expect(sleeve.getLocalScale().y).toBeCloseTo(.35);
 });
 
 type Lens = GraphNode & { camera?: { fov: number } };

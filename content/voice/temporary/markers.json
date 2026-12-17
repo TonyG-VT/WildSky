@@ -1,5 +1,6 @@
 {
   "ui.new-confirm-n": {
+    "standIn": true,
     "voice": "Daniel",
     "rate": 0.413,
     "text": "Start again from the beginning? Your saved game will be gone.",
@@ -18,6 +19,7 @@
     ]
   },
   "1.13-b": {
+    "standIn": true,
     "voice": "Samantha",
     "rate": 0.46,
     "text": "Oh! The threads. They're all in a tangle!",
@@ -33,6 +35,7 @@
     ]
   },
   "1.15-b": {
+    "standIn": true,
     "voice": "Samantha",
     "rate": 0.46,
     "text": "Oh, hello! Did I land on your head?",
@@ -48,6 +51,7 @@
     ]
   },
   "1.19-b": {
+    "standIn": true,
     "voice": "Samantha",
     "rate": 0.413,
     "text": "Sorry! I was asleep up there, and the wind shook me out.",
@@ -67,6 +71,7 @@
     ]
   },
   "1.20-b": {
+    "standIn": true,
     "voice": "Samantha",
     "rate": 0.413,
     "text": "I don't know! I was asleep up there, and the wind shook me out.",
@@ -88,6 +93,7 @@
     ]
   },
   "1.21-b": {
+    "standIn": true,
     "voice": "Samantha",
     "rate": 0.413,
     "text": "Am I? Ooh, I am! I was asleep up there, and the wind shook me out.",
@@ -111,6 +117,7 @@
     ]
   },
   "1.21-n": {
+    "standIn": true,
     "voice": "Moira",
     "rate": 0.413,
     "text": "Bring your friend up here! Let me have a look.",
@@ -128,6 +135,7 @@
     ]
   },
   "1.23-b": {
+    "standIn": true,
     "voice": "Moira",
     "rate": 0.46,
     "text": "Up there? Oh, look at that. See all those threads?",
@@ -145,6 +153,7 @@
     ]
   },
   "1.25-b": {
+    "standIn": true,
     "voice": "Moira",
     "rate": 0.413,
     "text": "And look, it's all in a tangle. That's why the wind's gone wild.",
@@ -165,6 +174,7 @@
     ]
   },
   "1.26-b": {
+    "standIn": true,
     "voice": "Moira",
     "rate": 0.413,
     "text": "And you're a little bit of it that came loose. Wide awake, too.",
@@ -185,6 +195,7 @@
     ]
   },
   "1.34-b": {
+    "standIn": true,
     "voice": "Samantha",
     "rate": 0.46,
     "text": "Ooh, there's one more. Four!",
@@ -197,6 +208,7 @@
     ]
   },
   "1.41-b": {
+    "standIn": true,
     "voice": "Moira",
     "rate": 0.413,
     "text": "There's the dock! Give the horn a pull, so they know we're coming.",
@@ -217,6 +229,7 @@
     ]
   },
   "2.09-b": {
+    "standIn": true,
     "voice": "Karen",
     "rate": 0.46,
     "text": "Did you see them? My Gearlings! The wind blew them all away.",
@@ -236,6 +249,7 @@
     ]
   },
   "2.11-b": {
+    "standIn": true,
     "voice": "Karen",
     "rate": 0.46,
     "text": "Ha! No, I'm Rafi. Gearlings are my little machines.",
@@ -252,6 +266,7 @@
     ]
   },
   "3.01-b": {
+    "standIn": true,
     "voice": "Samantha",
     "rate": 0.413,
     "text": "Look, up on the hill. Is that windmill waving at us?",
@@ -270,6 +285,7 @@
     ]
   },
   "3.03-b": {
+    "standIn": true,
     "voice": "Tessa",
     "rate": 0.46,
     "text": "Is that my Skywright? Hello, I'm Mara! I can't come down. If I let go, this whole thing shakes loose!",
@@ -297,6 +313,7 @@
     ]
   },
   "3.06-b": {
+    "standIn": true,
     "voice": "Tessa",
     "rate": 0.53,
     "text": "Hello, Skywright! I'm Mara. Rafi's Gearlings blew away. Go on, help her first! She's down at her roost. I'm not going anywhere.",
@@ -326,6 +343,7 @@
     ]
   },
   "4.02-b": {
+    "standIn": true,
     "voice": "Samantha",
     "rate": 0.53,
     "text": "Listen. Something's growling.",
@@ -336,6 +354,7 @@
     ]
   },
   "4.03-b": {
+    "standIn": true,
     "voice": "Karen",
     "rate": 0.46,
     "text": "Ha! That's snoring. This one slept right through the whole thing.",
@@ -354,6 +373,7 @@
     ]
   },
   "4.04-n": {
+    "standIn": true,
     "voice": "Karen",
     "rate": 0.46,
     "text": "Ten Gearlings live here. There's a perch for every one.",
@@ -371,6 +391,7 @@
     ]
   },
   "4.07-b": {
+    "standIn": true,
     "voice": "Karen",
     "rate": 0.413,
     "text": "Ring the bell once for each one. I'll write it down.",
@@ -389,6 +410,7 @@
     ]
   },
   "4.18-n": {
+    "standIn": true,
     "voice": "Karen",
     "rate": 0.46,
     "text": "Listen. Hear that? That's one of them!",
@@ -403,6 +425,7 @@
     ]
   },
   "1.33-b": {
+    "standIn": true,
     "voice": "Samantha",
     "rate": 0.46,
     "text": "One, with a big tree. Two, with a windmill. And three, with a farm.",

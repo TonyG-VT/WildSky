@@ -12,6 +12,16 @@ const sound = (wait: string) => at(wait, 'sound.ended');
 const back = at('backAndSettled'), load = press('snapshotLoaded'), helm = press('helmReturn');
 const pair = 'pair', follow = 'follow';
 
+// A beat may start with its own framing inside the named shot. Once a
+// player steers, keep the live camera even after they let go of the keys.
+export function beatShot<T extends { follow?: 'child'; byBeat?: Record<string, T> }>(base: T, beat: string) {
+    let current = base.byBeat?.[beat] ?? base;
+    return (steering: boolean) => {
+        if (steering && base.follow === 'child') current = base;
+        return current;
+    };
+}
+
 function action(gate: Gate, camera: string, animation: string, sound: string, reentry?: Gate): Binding {
     return { ...gate, camera, animation, sound, caption: 'clear', input: 'steer', reentry };
 }
@@ -93,6 +103,8 @@ export const catalog: Catalog = {
             Turn: action(at('helmFree'), pair, 'turn', 'deck', back),
             Tell: line(at('framed'), pair, 'talk', '1.08', back),
             Look: line(end(), 'overDeck', 'point', '1.09', back),
+            // Game Director's ruling, 17 Dec, received about 9:33 AM. 04 keeps
+            // the Director's follow and island lists. No held explore shot.
             Explore: ask(action(at('wheelAgain'), follow, 'idle', 'deck', load))
         }),
         'early-horn': horn(),
@@ -139,6 +151,8 @@ export const catalog: Catalog = {
             Cloud: action(end(), 'islandsView', 'turn', 'cloudPass', back),
             Four: line(at('islandsFourthOut'), 'islandsView', 'islandsDart', '1.34', back),
             Proud: line(end(), pair, 'talk', '1.35', back),
+            // Game Director's ruling, 17 Dec, received about 9:33 AM. 10 holds
+            // islandsView inside follow.byBeat.Sail until the first steering input.
             Sail: action(end(), follow, 'idle', 'deck', load)
         }),
         approach: scene({

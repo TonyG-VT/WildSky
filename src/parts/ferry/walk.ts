@@ -62,14 +62,15 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
     let remainder = 0;
 
     function step(dt: number, climbing?: boolean) {
-        let moving = false, jump = false, interact = false, skip = false;
+        let moving = false, jump = false, interact = false, skip = false, steering = false;
         remainder += dt;
         while (remainder >= STEP - 1e-10) {
             remainder -= STEP;
             const sample = input.read();
             moving ||= !!(sample.walk || sample.stick);
             jump ||= sample.jump;
-            skip ||= !!(moving || jump || sample.turn || sample.held || sample.lookYaw || sample.lookPitch || sample.action);
+            steering ||= !!(moving || jump || sample.turn || sample.held || sample.lookYaw || sample.lookPitch);
+            skip ||= steering || !!sample.action;
             if (hornReady && sample.action) {
                 interact = true;
                 sample.action = false;
@@ -86,7 +87,7 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
         const { facing: yaw, velocity, mode } = frame.child;
         return {
             frame, position: frame.drawn, yaw, mode, speed: Math.hypot(velocity[0], velocity[2]),
-            moving, jump, interact, skip, eye: frame.camera.pos, aim: frame.camera.look,
+            moving, jump, interact, skip, steering, eye: frame.camera.pos, aim: frame.camera.look,
         };
     }
 

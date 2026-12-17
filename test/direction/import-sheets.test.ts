@@ -7,6 +7,7 @@ import { packSheets } from '../../tools/direction/import-sheets.mjs';
 import run from '../../content/story/run.json';
 import blocking from '../../content/story/blocking.json';
 import type { Scene } from '../../src/direction/sheet.ts';
+import { catalog, beatShot } from '../../src/direction/bindings.ts';
 
 const parts = run.parts.slice(0, 5);
 const bundles = parts.map(({ id }) => JSON.parse(readFileSync('content/story/beats/' + id + '.json', 'utf8')) as
@@ -44,6 +45,77 @@ it('keeps the complete 26 scenes and blocking in run order with no first-stretch
 });
 
 const name = '03-ferry-greeting.json', sidecar = '03-ferry-greeting.blocking.json';
+
+function edit(world: Map<string, Buffer>, file: string, change: (data: any) => void) {
+    const data = JSON.parse(world.get(file)!.toString());
+    change(data);
+    world.set(file, Buffer.from(JSON.stringify(data)));
+}
+const job = '04-ferry-job.json', islands = '10-ferry-islands.json';
+const findBeat = (scene: any, id: string) => scene.beats.find((beat: { id: string }) => beat.id === id);
+function explore(world: Map<string, Buffer>) {
+    edit(world, job, scene => {
+        const beat = findBeat(scene, 'Explore');
+        beat.camera = 'explore';
+        Object.assign(beat.view, {
+            first: 'From the stern corner of the helm deck: Gale whole at the wheel, turned to him, her arm out toward the bow; the boy beside her, his face turned up to her; the open deck and the bow ahead, an island past it.',
+            before: ['gale', 'child'], during: ['gale', 'child', 'bow']
+        });
+        scene.cast.child[0] += .125;
+    });
+    edit(world, '04-ferry-job.blocking.json', stage => { stage.shots.explore = stage.shots.pair; });
+}
+function sail(world: Map<string, Buffer>) {
+    edit(world, islands, scene => { findBeat(scene, 'Sail').camera = 'islandsView'; });
+}
+
+it('names a third camera change even with both authorised exceptions present', () => {
+    const { director, world } = sources();
+    explore(world);
+    sail(world);
+    const other = '11-ferry-approach.json';
+    edit(world, other, scene => { findBeat(scene, 'Out').camera = 'follow'; });
+    expect(() => packSheets(director, world)).toThrow(other);
+});
+
+it('04 Explore keeps follow and the original first, before and during, but takes the staged cast', () => {
+    const { director, world } = sources();
+    explore(world);
+    const result = packSheets(director, world);
+    const visit = result.get('beats/ferry.json').visits.find((v: Scene) => v.visit === 'job');
+    expect(visit.cast).toEqual(JSON.parse(world.get(job)!.toString()).cast);
+    expect(findBeat(visit, 'Explore')).toEqual(findBeat(JSON.parse(director.get(job)!.toString()), 'Explore'));
+    expect(catalog.ferry!.job!.beats.Explore!.camera).toBe('follow');
+    expect(result.get('blocking.json')['ferry.job'].shots).not.toHaveProperty('explore');
+});
+
+it('10 Sail holds only the islands shot within follow until the first input, even if the player stops', () => {
+    const { director, world } = sources();
+    sail(world);
+    const result = packSheets(director, world);
+    const visit = result.get('beats/ferry.json').visits.find((v: Scene) => v.visit === 'islands');
+    expect(findBeat(visit, 'Sail')).toEqual(findBeat(JSON.parse(director.get(islands)!.toString()), 'Sail'));
+    expect(catalog.ferry!.islands!.beats.Sail!.camera).toBe('follow');
+    const { follow, islandsView } = result.get('blocking.json')['ferry.islands'].shots;
+    expect(follow.byBeat.Sail).toEqual(islandsView);
+    const shot = beatShot(follow, 'Sail');
+    expect(shot(false)).toBe(follow.byBeat.Sail);
+    expect(shot(true)).toBe(follow);
+    expect(shot(false)).toBe(follow);
+    expect(beatShot(follow, 'Walk')(false)).toBe(follow);
+    expect(beatShot(follow, 'Sail')(false)).toBe(follow.byBeat.Sail);
+});
+
+it('does not mask another change on either exceptional sheet', () => {
+    for (const file of [job, islands]) {
+        const { director, world } = sources();
+        if (file === job) explore(world);
+        else sail(world);
+        edit(world, file, scene => { findBeat(scene, file === job ? 'Explore' : 'Sail').view.during.push('gale'); });
+        expect(() => packSheets(director, world)).toThrow(file);
+    }
+});
+
 it('swaps the stage with the same six files, keeping every line and branch', () => {
     const { director, world } = sources();
     const first = packSheets(director, world);

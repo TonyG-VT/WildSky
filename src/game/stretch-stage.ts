@@ -4,6 +4,7 @@ import { lerp, lerp3, smooth } from '../core/sky/vec.ts';
 import type { Point3 } from '../core/child-pose.ts';
 import type { Scene } from '../direction/sheet.ts';
 import type { Greeting } from '../direction/greeting.ts';
+import { beatShot } from '../direction/bindings.ts';
 import type { Entry, Runner } from '../direction/runner.ts';
 import { standinArms, standinFace } from '../direction/standins.ts';
 import { createActors } from '../parts/ferry/actors.ts';
@@ -20,7 +21,7 @@ import { stretchIsland } from './stretch-island.ts';
 
 export type Mark = { position: Point3; yaw: number };
 type View = { eye: Point3; aim: Point3; fov: number };
-type Shot = View & { in: number; follow?: 'child' };
+type Shot = View & { in: number; follow?: 'child'; byBeat?: Record<string, Shot> };
 type Block = { frame: 'world'|'ferry'; shots: Record<string, Shot>; marks: Record<string, Record<string, Mark>> };
 export type StageScene = Scene & { cast: Record<string, Point3>; view: View };
 const blocks = blocking as unknown as Record<string, Block>;
@@ -82,6 +83,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     sky.show();
     let scene = scenes.get('pick/title') as StageScene;
     let block = blocks['pick.title'], shot: Shot, view = scene.view, from = view;
+    let selectShot: (steering: boolean) => Shot;
     let row = block.marks.Load, beat = '', action = '', take = '', tag = '', follow = false;
     let age = 0, blendTime = 0, blendLength = 0, yaw = row.child.yaw, heading = 0, hand = 0;
     let released = false, free = false, onLand = false, wasSteering = false;
@@ -143,7 +145,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         island?.show(approaching || land, land);
         const nextShot = block.shots[cameraName] ?? (cameraName === 'follow'
             ? { ...scene.view, in: .59, follow: 'child' as const } : { ...scene.view, in: 0 });
-        setShot(nextShot, !shown || change || tag === 'greeting.Meet' || tag === 'gust.Level');
+        selectShot = beatShot<Shot>(nextShot, released ? '' : beat);
+        setShot(selectShot(false), !shown || change || tag === 'greeting.Meet' || tag === 'gust.Level');
         if (returningToPath) {
             walk.place(last, previousYaw);
         } else if (!shown || fresh || !free && distance(last, row.child.position) > .08 && !released) {
@@ -180,6 +183,10 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const { child } = frame;
         const { visit } = scene;
         const input = moving || jump || w.skip;
+        if (w.steering && shot === selectShot(false)) {
+            const live = selectShot(true);
+            if (live !== shot) setShot(live, true);
+        }
         last = at;
         wasSteering = input;
         previousYaw = w.yaw;
@@ -209,7 +216,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (aimAt) setShot(aimAt);
         else if (tag === 'horn.Go' && shot !== block.shots.follow) setShot(block.shots.follow);
         const rig = { eye: w.eye, aim: w.aim, fov: frame.camera.fov };
-        const steering = shot.follow === 'child' || input && scene.part !== 'pick' ||
+        const steering = shot.follow === 'child' || w.steering && scene.part !== 'pick' ||
             tag === 'gap.Tell' && !run.playing;
         // A handoff during a moving shot starts from the picture the
         // player saw last. The walker responds on the first input frame.

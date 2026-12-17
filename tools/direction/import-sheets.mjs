@@ -23,15 +23,49 @@ function script({ cast, actors, view: { eye, aim, fov, ...view }, ...rest }) {
 
 const point = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
 const lens = shot => point(shot?.eye) && point(shot.aim) && shot.fov > 0 && shot.fov < 180;
+const validShot = shot => lens(shot) && Number.isFinite(shot.in) && shot.in >= 0 &&
+    (shot.follow === undefined || shot.follow === 'child');
+
+// Game Director, 17 Dec, received about 9:33 AM. Recognise the two exact
+// incoming edits before the ordinary full-script comparison. Neither ships
+// as a change to a Director beat. All other fields still have to compare.
+function followStaging(name, source, scene, stage) {
+    const explore = name === '04-ferry-job.json';
+    if (!explore && name !== '10-ferry-islands.json') return;
+    const id = explore ? 'Explore' : 'Sail';
+    const original = source.beats.find(b => b.id === id);
+    const beat = scene.beats.find(b => b.id === id);
+    const follow = stage.shots.follow;
+    if (original?.camera !== 'follow' || follow?.follow !== 'child') throw Error('Expected follow for ' + id);
+    if (explore) {
+        if (follow.byBeat?.Explore) throw Error('Explore must use the live camera');
+        delete stage.shots.explore;
+        if (beat?.camera !== 'explore') return;
+        const { first, before, during } = beat.view;
+        if (!isDeepStrictEqual({ first, before, during }, {
+            first: 'From the stern corner of the helm deck: Gale whole at the wheel, turned to him, her arm out toward the bow; the boy beside her, his face turned up to her; the open deck and the bow ahead, an island past it.',
+            before: ['gale', 'child'], during: ['gale', 'child', 'bow']
+        })) throw Error('Unrecognised Explore view');
+        for (const key of ['first', 'before', 'during']) beat.view[key] = original.view[key];
+    } else {
+        const hold = stage.shots.islandsView;
+        if (follow.byBeat?.Sail && !isDeepStrictEqual(follow.byBeat.Sail, hold)) throw Error('Conflicting Sail shot');
+        if (beat?.camera !== 'islandsView') return;
+        if (!validShot(hold) || hold.follow) throw Error('Missing held islandsView');
+        follow.byBeat = { ...follow.byBeat, Sail: hold };
+    }
+    beat.camera = original.camera;
+}
 
 function checkStage(scene, stage) {
     const frame = ['pick', 'ferry'].includes(scene.part) ? 'ferry' : 'world';
     if (stage.frame !== frame || !lens(scene.view)) throw Error('Invalid scene frame or view');
     for (const camera of new Set([scene.release.camera, ...scene.beats.map(b => b.camera)])) {
         const shot = stage.shots[camera];
-        if (!lens(shot) || !Number.isFinite(shot.in) || shot.in < 0 ||
-            (shot.follow !== undefined && shot.follow !== 'child'))
-            throw Error('Missing or invalid shot ' + camera);
+        if (!validShot(shot)) throw Error('Missing or invalid shot ' + camera);
+        for (const [id, override] of Object.entries(shot.byBeat ?? {}))
+            if (!validShot(override) || !scene.beats.some(b => b.id === id && b.camera === camera))
+                throw Error('Invalid shot for ' + camera + '/' + id);
     }
     for (const beat of scene.beats) {
         const marks = stage.marks[beat.id];
@@ -61,6 +95,7 @@ export function packSheets(director, world) {
             const stage = JSON.parse(world.get(sidecar(name)));
             if (stage.sheet !== createHash('sha256').update(bytes).digest('hex'))
                 throw Error(sidecar(name) + ' has a stale Director sheet sha256');
+            followStaging(name, source, scene, stage);
             if (!isDeepStrictEqual(script(scene), script(source))) throw Error('Changed outside stage fields');
             if (!valid(scene)) throw Error('Invalid scene ' + JSON.stringify(valid.errors));
             const { part, visit } = scene;

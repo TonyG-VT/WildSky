@@ -55,6 +55,7 @@ function review(row, spec) {
 // Match the literal command recorded by checks/default_checks.mjs. The run
 // may come from a separate checkout, so use its recorded game directory.
 function registeredCommand(template, game) {
+    // Without a recorded workspace only the exact registered text can match.
     if (game === undefined) return template;
     need(text(game) && isAbsolute(game), 'invalid defaults game directory');
     const quote = value => /^[A-Za-z0-9_./:=@%+-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'";
@@ -89,10 +90,28 @@ function defaultResult(defaults, definition, afterSeal, build) {
             && row.runs.length <= definition.run.length && (!pass || row.runs.length === definition.run.length)
             && row.runs.slice(0, -1).every(run => run.status === 0)
             && (row.runs.at(-1).status === 0) === pass, 'missing or inconsistent command results');
-        need(row.runs.every(({ cmd }, i) => !/[;&|`$<>\r\n]/.test(cmd)
-            && cmd === registeredCommand(definition.run[i], defaults.game)), 'unregistered command or shell chaining');
+        for (const [i, { cmd }] of row.runs.entries()) {
+            need(!/[;&|`$<>\r\n]/.test(cmd) && cmd === registeredCommand(definition.run[i], defaults.game),
+                'unregistered command or shell chaining at run ' + (i + 1));
+        }
     }
     return { status: pass ? 'pass' : 'fail', result: row };
+}
+
+// play.mjs withControl counts a passing run with a slow empty page, but
+// never one with a hidden page, no intervals or invalid frame times.
+function validControl(control) {
+    if (control?.visible !== true) return false;
+    const { intervals, under17, under20, settled, times } = control;
+    if (!Number.isInteger(intervals) || intervals <= 0 || typeof settled !== 'boolean'
+        || !Number.isFinite(under17) || !Number.isFinite(under20)
+        || under17 < 0 || under17 > under20 || under20 > 1) return false;
+    if (times === undefined) return true;
+    if (!Array.isArray(times) || times.length !== intervals + 1 || !times.every(Number.isFinite)) return false;
+    const dt = times.slice(1).map((t, i) => t - times[i]);
+    return dt.every(ms => Number.isFinite(ms) && ms > 0)
+        && under17 === dt.filter(ms => ms < 17).length / intervals
+        && under20 === dt.filter(ms => ms < 20).length / intervals;
 }
 
 function runnerRecord(row) {
@@ -102,13 +121,13 @@ function runnerRecord(row) {
     return row; // Strict checks these against every sheet and recording.
 }
 
+const severity = level => text(level) && level.trim().toLowerCase().replace('-', ' ');
 function findingsRecord(row) {
     need(text(row.standardsVersion), 'missing standardsVersion');
     need(Array.isArray(row.findings), 'missing findings list');
     for (const finding of row.findings) {
-        const level = finding?.severity;
-        need(text(finding?.id) && text(level) && ['blocks play', 'confuses', 'must fix', 'noticeable rough spot']
-            .includes(level.trim().toLowerCase().replace('-', ' ')) && ['open', 'resolved'].includes(finding.status),
+        need(text(finding?.id) && ['blocks play', 'confuses', 'must fix', 'noticeable rough spot']
+            .includes(severity(finding.severity)) && ['open', 'resolved'].includes(finding.status),
         'unknown or incomplete finding');
         need(finding.status !== 'resolved' || text(finding.resolution), 'missing resolution for ' + finding.id);
     }
@@ -257,11 +276,7 @@ async function collect(mode, runs) {
             if (spec.live !== 4) need(someRows(row.result.evidence, reading), 'missing measured live evidence');
             if ([3, 6, 8, 10].includes(spec.live)) {
                 const control = row.result.captureControl;
-                need(text(capture.gpuLoad) && control?.visible === true
-                    && Number.isInteger(control.intervals) && control.intervals > 0
-                    && Number.isFinite(control.under17) && Number.isFinite(control.under20)
-                    && control.under17 >= 0 && control.under17 <= control.under20 && control.under20 <= 1
-                    && typeof control.settled === 'boolean',
+                need(text(capture.gpuLoad) && validControl(control),
                     'missing load or simultaneous empty-page measurement');
                 need(row.status === 'pass' || control.settled, 'unsettled under load');
             }
@@ -331,10 +346,12 @@ async function collect(mode, runs) {
     const { standardsVersion, findings } = record;
     const evidence = { version, sourceCommit, sealedAt, fingerprint, standardsVersion,
         checks, runner, motionReader, observer, freshPlay, findings };
-    const failures = checks.filter(c => c.status === 'fail').map(c => c.id);
-    const open = findings.filter(f => f.status === 'open').map(f => f.id);
-    if (failures.length || open.length) console.log('Failed checks or open findings: ' + [...failures, ...open].join(', '));
+    const failures = checks.filter(c => c.status === 'fail');
+    const open = findings.filter(f => f.status === 'open');
+    const issues = [...failures, ...open].map(row => row.id);
+    if (issues.length) console.log('Failed checks or open findings: ' + issues.join(', '));
     if (mode === 'list') return;
+    for (const finding of open) need(severity(finding.severity) !== 'blocks play', 'blocks play: ' + finding.id);
     const body = JSON.stringify(evidence) + '\n';
     await preflight(proof, body, freshPlay.capture.file);
     for (const [path, time] of files) need(plain(path).mtimeNs === time, 'changed during collection: ' + path);

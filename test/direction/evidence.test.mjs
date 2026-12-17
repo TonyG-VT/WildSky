@@ -444,6 +444,93 @@ for (const [name, why, plant] of faults) test(name, async () => {
     refusal(g, why);
 });
 
+test('F39 list reports an open play blocker but write leaves proof untouched', async () => {
+    const g = await setup();
+    g.files['findings.json'].findings.push({ id: 'open-blocker', severity: 'blocks play', status: 'open' });
+    g.supply();
+    const list = g.run('list');
+    assert.equal(list.code, 0, list.log);
+    assert.match(list.log, /open-blocker/);
+    refusal(g, /blocks play: open-blocker/);
+});
+
+for (const file of ['seal.json', 'evidence.json', 'moves.pending', 'gate.json',
+    'approval.json', 'site.json', 'runner.json', 'MOVES.JSON']) {
+    test('reserves ' + file + ' before looking up a capture', async () => {
+        const g = await setup();
+        g.files['freshPlay.json'].freshPlay.capture.file = file;
+        g.supply();
+        refusal(g, /reserved proof file/);
+    });
+}
+
+for (const [live, invalid] of [
+    [3, { visible: false }], [6, { intervals: 0.5 }], [8, { intervals: '2' }],
+    [10, { under17: null }], [10, { under20: null }], [10, { under20: 0.5 }],
+    [10, { times: [0, 16, 16] }]
+]) test('rejects invalid live-' + live + ' control ' + JSON.stringify(invalid), async () => {
+    const g = await setup();
+    Object.assign(g.files['live-' + live + '.json'].result.captureControl, invalid);
+    g.supply();
+    refusal(g, /empty-page/);
+});
+
+test('a pass counts with a visible but slow control and a resolved blocker', async () => {
+    const g = await setup();
+    Object.assign(g.files['live-10.json'].result.captureControl,
+        { times: [0, 16, 41], under17: 0.5, under20: 0.5, settled: false });
+    const { findings } = g.files['findings.json'];
+    findings.push({ id: 'fixed', severity: 'blocks play', status: 'resolved', resolution: 'replay' });
+    g.supply();
+    const write = g.run('write');
+    assert.equal(write.code, 0, write.log);
+    assert.deepEqual(g.load('evidence.json').findings, findings);
+});
+
+test('observer must include the mismatch list even when the count is zero', async () => {
+    const g = await setup();
+    delete g.files['observer/report.json'].mismatches;
+    g.supply();
+    refusal(g, /observer mismatches/);
+});
+
+test('commands from another registered check cannot replace the second run', async () => {
+    const g = await setup();
+    const { results } = g.files['defaults.json'];
+    const judge = id => results.find(r => r.id === id).runs[1];
+    judge('camera-hides-action').cmd = judge('scripted-walk-misses').cmd;
+    g.supply();
+    refusal(g, /camera-hides-action.*registered command/);
+});
+
+test('accept expanded default commands from a quoted workspace and refuse chaining', async () => {
+    const g = await setup();
+    const defaults = g.files['defaults.json'];
+    defaults.game = "/work/demo's copy";
+    const root = join(homedir(), 'Code/nerdy-games/library');
+    const library = process.env.NEW_GAME_LIBRARY_CMD || join(homedir(), '.local/bin/library');
+    const skills = process.env.NEW_GAME_SKILLS_DIR || join(homedir(), '.claude/skills');
+    for (const row of defaults.results) {
+        const suffix = row.id === 'library-copies' ? '' : '/test';
+        for (const run of row.runs ?? []) {
+            run.cmd = run.cmd.replace('{library}', library + ' --root ' + root).replace('{library_root}', root)
+                .replace('{skills}', skills).replace('{game}', "'/work/demo'\\''s copy" + suffix + "'");
+        }
+    }
+    const run = defaults.results[0].runs[1];
+    const original = run.cmd;
+    for (const chain of ['; true', ' && true', ' || true', ' | true', '\ntrue', '$(true)']) {
+        run.cmd = original + chain;
+        g.supply();
+        refusal(g, /library-copies.*shell chaining/);
+    }
+    run.cmd = original;
+    g.supply();
+    const write = g.run('write');
+    assert.equal(write.code, 0, write.log);
+    assert.deepEqual(g.load('evidence.json').checks[0].result.runs, defaults.results[0].runs);
+});
+
 for (const [name, file, why, change] of [
     ['F07 future input mtime', 'live-2.json', /live-2.json.*future/, futureFile],
     ['F20 hard-linked input', 'live-2.json', /without links/, path => linkSync(path, path + '.linked')]

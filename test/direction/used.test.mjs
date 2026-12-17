@@ -318,6 +318,14 @@ const plants = [
         Object.assign(g.standard.citation, { words: 'Yes, in that case, the bell scene passes.', time: '16 Dec, about 12:46 AM' });
         putStandards(g);
     }],
+    // The bell words were said on 16 Dec at about 1:58 PM. "6 Dec" is inside "16 Dec", and "8 PM" is inside "1:58 PM".
+    // Each time here is cut out of the real one, so each must be refused. The whole time passes in the test above.
+    ...['6 Dec, about 1:58 PM', '16 De, about 1:58 PM', '16 Dec, 8 PM', '16 Dec, 58 PM', '16 Dec, about 1', '16 Dec, about 1:5'].map(time => [
+        'cited time that is only a piece of the real one: ' + time,
+        only(`Stop 1 kept framing cites "Yes, in that case, the bell scene passes\\." \\(${time}\\), which is not in fixture-words\\.md`), g => {
+            Object.assign(g.standard.citation, { words: 'Yes, in that case, the bell scene passes.', time });
+            putStandards(g);
+        }]),
     ['cited words found only in a heading', only('Stop 1 kept framing cites "approving the plan" \\(15 Dec, about 12:46 AM\\), which is not in fixture-words\\.md'), g => {
         Object.assign(g.standard.citation, { words: 'approving the plan', time: '15 Dec, about 12:46 AM' });
         putStandards(g);

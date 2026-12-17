@@ -6,6 +6,12 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 8:34 PM (to the Game Director's thread, answering its question "The camera: fix the stairs drop, or pass it as it is?"): "Fix the stairs drop"
+  - Claude's note: this starts a fresh set of rounds for the camera, and its round 1 fixes only the stairs drop.
+
+- About 8:32 PM (to the Game Director's thread, typed while it was working, after its 8:31 PM report that the pieces under the owner's review go first in the heavy-job queue, so other jobs waited behind them for up to 2 hours and one gave up, and that the fix is for any job waiting an hour to join the front of the line in the order it arrived): "Yes we should fix that. The question is whether that is short-lived inside the threads and will be forgotten upon compaction or upon us moving to a new Claude account, or if that will be permanently built in somewhere."
+  - Claude's note: the Director answered that the rule goes into the queue programs themselves, files on the Mac that every heavy job runs through, which compaction, a new thread or a new Claude account don't touch. Studio puts the one-hour rule into both copies (the lab's tools/heavy.zsh and the world's aetherwild-world/heavy.zsh), adds the queue program and its rules to the studio's shared skills, and proves with a test that a job waiting over an hour moves to the front.
+
 - About 8:28 PM (to the Game Director's thread, answering its question "The script: fix its two wiring faults in one more round?"): "Fix the wiring"
   - Claude's note: the first stretch's scene sheets (26 sheets, round 3 frozen at 7:43 PM) had used their 3 rounds, and the last check (Grok, 8:06 PM) found two wiring faults, with no line changes: Gale's line when the boy comes back to her (sheet 17), and the route where he reaches the roost before meeting Mara (sheets 21 to 23). The owner's answer starts a fresh set of rounds for the sheets. The Demo engineer builds the fix inside the rough first stretch (plan step 4b), using the Game Director's 8:11 PM contract rule: where the next beat depends on what the player has done, the sheet lists the choices in order and the first that fits plays.
 

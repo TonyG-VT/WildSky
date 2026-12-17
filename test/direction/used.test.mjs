@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { cpSync, readFileSync, symlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { game } from './fixtures/game.mjs';
 
@@ -43,6 +44,31 @@ test('used counts every first and next candidate and each action source once', (
     const result = g.used();
     assert.equal(result.code, 0, result.output);
 });
+
+test('a marked part waits for its sheet, and its run.json visit is not checked', () => {
+    const g = game();
+    addPart(g, 'mill-1', marker);
+    const result = g.used();
+    assert.equal(result.code, 0, result.output);
+});
+
+test('a citation can name a file under the home folder', () => {
+    const g = game();
+    // From home to the fixture's own file, wherever the temporary folder is.
+    g.standard.citation.file = '~/' + relative(homedir(), join(g.proof, '../game/fixture-words.md'));
+    putStandards(g);
+    const result = g.used();
+    assert.equal(result.code, 0, result.output);
+});
+
+const marker = { row: 'fixture row', stop: 'fixture stop' };
+function addPart(g, id, mark) {
+    g.runSheet.parts.push({ id, marker: mark });
+    g.put('content/story/run.json', g.runSheet);
+}
+const putStandards = g => g.put('standards/v1/manifest.json', g.standards);
+// The tool's whole output, so the planted fault is the only refusal.
+const only = message => new RegExp(`^used: 1 wiring problems\\nused: ${message}\\n$`);
 
 // Start from complete proof every time. No refusal can ride on an earlier plant.
 const plants = [
@@ -185,7 +211,66 @@ const plants = [
     ['copy without release receipt', /move lost-copy missing a matching release receipt/, g => {
         g.record('moves.json', [{ id: 'lost-copy', target: g.target, move: 'copy',
             fingerprint: g.seal.site.fingerprint, sourceCommit: g.seal.sourceCommit }]);
-    }]
+    }],
+    ['kept standard without a citation', only('Stop 1 kept framing has no citation \\(missing: words, time, file\\)'), g => {
+        delete g.standard.citation;
+        putStandards(g);
+    }],
+    ['cited words that are not in the file', only('Stop 1 kept framing cites "The fixture framing fails\\.".*not in fixture-words\\.md'), g => {
+        g.standard.citation.words = 'The fixture framing fails.';
+        putStandards(g);
+    }],
+    ['cited words said at another time', only('Stop 1 kept framing cites .* \\(2 Jan, about 1:00 AM\\), which is not in fixture-words\\.md'), g => {
+        g.standard.citation.time = '2 Jan, about 1:00 AM';
+        putStandards(g);
+    }],
+    ["Claude's note cited as the owner's words", only('Stop 1 kept framing cites "the fixture framing is fine".*not in fixture-words\\.md'), g => {
+        Object.assign(g.standard.citation, { words: 'the fixture framing is fine', time: '1 Jan, about 3:00 AM' });
+        putStandards(g);
+    }],
+    ["line under a Claude's note cited as the owner's words", only('Stop 1 kept framing cites "it counts as passed".*not in fixture-words\\.md'), g => {
+        Object.assign(g.standard.citation, { words: 'it counts as passed', time: '1 Jan, about 3:00 AM' });
+        putStandards(g);
+    }],
+    ["question on the answer's line cited as the owner's words", only('Stop 1 kept framing cites "pass it".*not in fixture-words\\.md'), g => {
+        Object.assign(g.standard.citation, { words: 'pass it', time: '1 Jan, about 4:00 AM' });
+        putStandards(g);
+    }],
+    ["question on its own line cited as the owner's words", only('Stop 1 kept framing cites "the framing pass".*not in fixture-words\\.md'), g => {
+        Object.assign(g.standard.citation, { words: 'the framing pass', time: '1 Jan, about 5:00 AM' });
+        putStandards(g);
+    }],
+    ['missing cited file', only('Stop 1 kept framing cites gone\\.md, which is missing.*'), g => {
+        g.standard.citation.file = 'gone.md';
+        putStandards(g);
+    }],
+    ['pending standard inside the kept list', only('standard framing must be marked "kept", not "pending owner"'), g => {
+        g.standard.status = 'pending owner';
+        putStandards(g);
+    }],
+    ['standard that is neither kept nor pending owner', only('standard other must be marked "pending owner", not "kept"'), g => {
+        g.standards.standards.push({ ...g.standard, id: 'other' });
+        putStandards(g);
+    }],
+    ['standard whose check is not registered', only('standard framing needs a registered check'), g => {
+        g.standard.check = 'live-11';
+        putStandards(g);
+    }],
+    ['study card that does not exist', only('standard framing study card is missing: gone-card'), g => {
+        g.standard.studyCards.push('gone-card');
+        putStandards(g);
+    }],
+    ['marked part that has a sheet', /used: markers: ferry has a beat sheet, so its marker must go\n/, g => {
+        g.runSheet.parts[0].marker = marker;
+        g.put('content/story/run.json', g.runSheet);
+    }],
+    ['unmarked part with no sheet', /used: markers: town has no beat sheet and no marker\n/, g => addPart(g, 'town')],
+    ['marker with no plan row', only('markers: mill-1 marker names no plan row'), g => addPart(g, 'mill-1', { stop: 'fixture stop' })],
+    ['marker with no stop', only('markers: mill-1 marker names no stop'), g => addPart(g, 'mill-1', { row: 'fixture row', stop: ' ' })],
+    ['marker outside the ceiling', only("markers: new-part can't be marked, because the marker list only shrinks"),
+        g => addPart(g, 'new-part', marker)],
+    ...['pick', 'way-in', 'town', 'roost'].map(id => ['first-stretch part still marked: ' + id,
+        only(`markers-first-stretch: ${id} is still marked`), g => addPart(g, id, marker)])
 ];
 
 for (const [name, message, plant] of plants) {

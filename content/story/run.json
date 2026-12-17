@@ -5,7 +5,11 @@
       "id": "pick",
       "heading": "Part 0. The start screens",
       "ready": true,
-      "spot": null
+      "spot": null,
+      "marker": {
+        "row": "B5, What every scene must cover: 0 · `pick`",
+        "stop": "Stop 2"
+      }
     },
     {
       "id": "ferry",
@@ -22,6 +26,10 @@
         "pos": [30, 1.027, 12.3],
         "yaw": 180,
         "radius": 3
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 2 · `way-in`, 3 · `town`",
+        "stop": "Stop 2"
       }
     },
     {
@@ -33,6 +41,10 @@
         "pos": [5.5673, -0.002, 13],
         "yaw": -90,
         "radius": 3.5
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 2 · `way-in`, 3 · `town`",
+        "stop": "Stop 2"
       }
     },
     {
@@ -44,6 +56,10 @@
         "pos": [0, 0.0122, 1.8],
         "yaw": 180,
         "radius": 3.5
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 4 · `roost` and the visit to Plum during the hunt",
+        "stop": "Stop 2"
       }
     },
     {
@@ -55,6 +71,10 @@
         "pos": [-18.2, 0.03, 3.95],
         "yaw": -90,
         "radius": 3
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 4 exit, 5 · `bakery-1`",
+        "stop": "Preview sitting 1, after Stop 3"
       }
     },
     {
@@ -66,6 +86,10 @@
         "pos": [-95.2, 11.9422, -48],
         "yaw": 90,
         "radius": 4
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 6 · `mill-1` through 6A–B",
+        "stop": "Preview sitting 1, after Stop 3"
       }
     },
     {
@@ -77,6 +101,10 @@
         "pos": [-18.2, 0.03, 3.95],
         "yaw": -90,
         "radius": 3
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 7 · `bakery-2`, 7A–D",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
@@ -88,6 +116,10 @@
         "pos": [-64, 0, 5.2],
         "yaw": 180,
         "radius": 3.5
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 8 · `bea-1`, 8A–C",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
@@ -99,6 +131,10 @@
         "pos": [-112.6, 0.0547, 1.6],
         "yaw": -90,
         "radius": 4
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 9 · `bridge`, 9A–E",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
@@ -109,6 +145,10 @@
       "card": {
         "lineId": "card.next-day",
         "text": "The next day"
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: `card-next-day`, 10 · `mill-2`, 10A–F",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
@@ -120,6 +160,10 @@
         "pos": [-85, 12, -56.5],
         "yaw": 90,
         "radius": 4
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: `card-next-day`, 10 · `mill-2`, 10A–F",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
@@ -131,6 +175,10 @@
         "pos": [-64, 0, 5.2],
         "yaw": 180,
         "radius": 3.5
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 11 · `bea-2`, 11A–D",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
@@ -141,6 +189,10 @@
       "card": {
         "lineId": "card.week-later",
         "text": "A week later"
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: `card-week-later`, 12 · `mill-3`, 12A–D",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
@@ -152,6 +204,10 @@
         "pos": [-95.2, 11.9422, -48],
         "yaw": 90,
         "radius": 4
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: `card-week-later`, 12 · `mill-3`, 12A–D",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
@@ -163,6 +219,10 @@
         "pos": [-64, 0, 5.2],
         "yaw": 180,
         "radius": 3.5
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 13 · `bea-3`, 13A–C",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
@@ -174,13 +234,21 @@
         "pos": [18.9, 0, 13],
         "yaw": -90,
         "radius": 3.5
+      },
+      "marker": {
+        "row": "B5, What every scene must cover: 14 · `dock`, 14A–C, 15 · `ending`, 15A–B",
+        "stop": "Preview sitting 2, before Stop 4"
       }
     },
     {
       "id": "ending",
       "heading": "Part 15. The ending: the roots grow deep",
       "ready": false,
-      "spot": null
+      "spot": null,
+      "marker": {
+        "row": "B5, What every scene must cover: 14 · `dock`, 14A–C, 15 · `ending`, 15A–B",
+        "stop": "Preview sitting 2, before Stop 4"
+      }
     }
   ]
 }

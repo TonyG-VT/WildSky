@@ -1,0 +1,406 @@
+{
+  "version": "v1",
+  "source": "~/ai-runs/aetherwild-direction-2026-12-14/01/standards.md",
+  "standards": [
+    {
+      "id": "MOV-1",
+      "title": "First move",
+      "check": "live-8",
+      "field": "actions.answer.firstFrame",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/movement/card.md", "~/ai-runs/aetherwild-direction-2026-12-14/01/studies/feedback/card.md"],
+      "scenes": ["movement"],
+      "status": "pending owner"
+    },
+    {
+      "id": "MOV-2",
+      "title": "Start, stop and turn",
+      "check": "live-4",
+      "field": "actions.answer.body",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/movement/card.md"],
+      "scenes": ["movement"],
+      "status": "pending owner"
+    },
+    {
+      "id": "MOV-3",
+      "title": "Jump forgiveness",
+      "check": "live-8",
+      "field": "actions.when",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/movement/card.md"],
+      "scenes": ["movement"],
+      "status": "pending owner"
+    },
+    {
+      "id": "MOV-4",
+      "title": "Planted boots",
+      "check": "live-5",
+      "field": "actions.answer.contact",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/movement/card.md"],
+      "scenes": ["movement"],
+      "status": "pending owner"
+    },
+    {
+      "id": "MOV-5",
+      "title": "Jump and landing",
+      "check": "live-4",
+      "field": "actions.answer.body",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/animation/card.md", "~/ai-runs/aetherwild-direction-2026-12-14/01/studies/movement/card.md", "~/ai-runs/aetherwild-direction-2026-12-14/01/studies/sound/card.md"],
+      "scenes": ["movement"],
+      "status": "pending owner"
+    },
+    {
+      "id": "MOV-6",
+      "title": "After a fall",
+      "check": "live-8",
+      "field": "actions.answer.control",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/movement/card.md"],
+      "scenes": ["movement"],
+      "status": "pending owner"
+    },
+    {
+      "id": "FBK-1",
+      "title": "Every action is answered",
+      "check": "live-8",
+      "field": "actions.answer",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/feedback/card.md"],
+      "scenes": ["bell"],
+      "status": "kept",
+      "citation": {
+        "words": "Yes, in that case, the bell scene passes.",
+        "time": "16 Dec, about 1:58 PM",
+        "file": "~/ai-runs/aetherwild-direction-2026-12-14/owner-words-1121pm-1246am.md"
+      }
+    },
+    {
+      "id": "FBK-2",
+      "title": "One action, one result",
+      "check": "live-7",
+      "field": "purpose.done",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/feedback/card.md", "~/ai-runs/aetherwild-direction-2026-12-14/01/studies/sound/card.md", "~/ai-runs/aetherwild-direction-2026-12-14/01/studies/world-reacting/card.md"],
+      "scenes": ["bell"],
+      "status": "kept",
+      "citation": {
+        "words": "Yes, in that case, the bell scene passes.",
+        "time": "16 Dec, about 1:58 PM",
+        "file": "~/ai-runs/aetherwild-direction-2026-12-14/owner-words-1121pm-1246am.md"
+      }
+    },
+    {
+      "id": "FBK-3",
+      "title": "A try that can't work",
+      "check": "live-8",
+      "field": "actions.wrong",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/feedback/card.md"],
+      "scenes": ["bell"],
+      "status": "kept",
+      "citation": {
+        "words": "Yes, in that case, the bell scene passes.",
+        "time": "16 Dec, about 1:58 PM",
+        "file": "~/ai-runs/aetherwild-direction-2026-12-14/owner-words-1121pm-1246am.md"
+      }
+    },
+    {
+      "id": "CAM-1",
+      "title": "The player stays in view",
+      "check": "live-9",
+      "field": "beats.view.during",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/camera/card.md"],
+      "scenes": ["camera"],
+      "status": "pending owner"
+    },
+    {
+      "id": "CAM-2",
+      "title": "Camera help is short",
+      "check": "live-9",
+      "field": "beats.camera",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/camera/card.md"],
+      "scenes": ["camera", "greeting"],
+      "status": "pending owner"
+    },
+    {
+      "id": "CAM-3",
+      "title": "The view comes back (provisional)",
+      "check": "live-9",
+      "field": "beats.view.viewBack",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/camera/card.md"],
+      "scenes": ["camera"],
+      "status": "pending owner"
+    },
+    {
+      "id": "CAM-4",
+      "title": "What's named is seen",
+      "check": "live-1",
+      "field": "beats.view.before",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/camera/card.md", "~/ai-runs/aetherwild-direction-2026-12-14/01/studies/staging/card.md"],
+      "scenes": ["camera", "greeting"],
+      "status": "pending owner"
+    },
+    {
+      "id": "WLD-1",
+      "title": "The warning comes first",
+      "check": "live-3",
+      "field": "beats.view.first",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/world-reacting/card.md"],
+      "scenes": ["camera"],
+      "status": "pending owner"
+    },
+    {
+      "id": "WLD-2",
+      "title": "A hit lands when it touches",
+      "check": "live-5",
+      "field": "actions.answer.contact",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/world-reacting/card.md"],
+      "scenes": ["camera"],
+      "status": "pending owner"
+    },
+    {
+      "id": "WLD-3",
+      "title": "Bodies ride the moving deck",
+      "check": "live-4",
+      "field": "actions.answer.body",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/world-reacting/card.md"],
+      "scenes": ["camera", "movement"],
+      "status": "pending owner"
+    },
+    {
+      "id": "SND-1",
+      "title": "Sound starts with its picture",
+      "check": "live-3",
+      "field": "beats.sound",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/sound/card.md"],
+      "scenes": ["bell", "movement"],
+      "status": "pending owner"
+    },
+    {
+      "id": "SND-2",
+      "title": "A sound you can find",
+      "check": "live-3",
+      "field": "sounds.origin",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/sound/card.md"],
+      "scenes": ["follow-sound"],
+      "status": "pending owner"
+    },
+    {
+      "id": "SND-3",
+      "title": "\"Listen\" has something to hear",
+      "check": "live-3",
+      "field": "sounds.heard",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/sound/card.md", "~/ai-runs/aetherwild-direction-2026-12-14/01/studies/camera/card.md"],
+      "scenes": ["follow-sound"],
+      "status": "pending owner"
+    },
+    {
+      "id": "SND-4",
+      "title": "Promised sounds are heard",
+      "check": "live-3",
+      "field": "lines.heard",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/sound/card.md"],
+      "scenes": ["bell", "greeting"],
+      "status": "pending owner"
+    },
+    {
+      "id": "ANI-1",
+      "title": "Wheels that roll",
+      "check": "live-5",
+      "field": "actions.answer.contact",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/animation/card.md"],
+      "scenes": ["gearling (yard film)"],
+      "status": "kept",
+      "citation": {
+        "words": "Pass it",
+        "time": "16 Dec, 11:00:32 PM",
+        "file": "~/ai-runs/aetherwild-direction-2026-12-14/owner-words-1121pm-1246am.md"
+      }
+    },
+    {
+      "id": "ANI-2",
+      "title": "Weight in start, hop, landing and stop",
+      "check": "live-4",
+      "field": "actions.answer.body",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/animation/card.md"],
+      "scenes": ["gearling (yard film)"],
+      "status": "kept",
+      "citation": {
+        "words": "Pass it",
+        "time": "16 Dec, 11:00:32 PM",
+        "file": "~/ai-runs/aetherwild-direction-2026-12-14/owner-words-1121pm-1246am.md"
+      }
+    },
+    {
+      "id": "ANI-3",
+      "title": "Waking up",
+      "check": "live-4",
+      "field": "beats.actors",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/animation/card.md"],
+      "scenes": ["gearling (yard film)"],
+      "status": "kept",
+      "citation": {
+        "words": "Pass it",
+        "time": "16 Dec, 11:00:32 PM",
+        "file": "~/ai-runs/aetherwild-direction-2026-12-14/owner-words-1121pm-1246am.md"
+      }
+    },
+    {
+      "id": "ANI-4",
+      "title": "The flyer flies",
+      "check": "live-4",
+      "field": "actions.answer.body",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/animation/card.md"],
+      "scenes": ["gearling (flight film)"],
+      "status": "pending owner"
+    },
+    {
+      "id": "ANI-5",
+      "title": "Tassel is alive",
+      "check": "live-4",
+      "field": "actors.facing",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/animation/card.md"],
+      "scenes": ["tassel"],
+      "status": "pending owner"
+    },
+    {
+      "id": "ANI-6",
+      "title": "A real grip",
+      "check": "live-5",
+      "field": "actions.answer.contact",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/animation/card.md"],
+      "scenes": ["bell"],
+      "status": "kept",
+      "citation": {
+        "words": "Yes, in that case, the bell scene passes.",
+        "time": "16 Dec, about 1:58 PM",
+        "file": "~/ai-runs/aetherwild-direction-2026-12-14/owner-words-1121pm-1246am.md"
+      }
+    },
+    {
+      "id": "ANI-7",
+      "title": "No pops",
+      "check": "live-5",
+      "field": "actions.answer.body",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/animation/card.md"],
+      "scenes": ["bell"],
+      "status": "kept",
+      "citation": {
+        "words": "Yes, in that case, the bell scene passes.",
+        "time": "16 Dec, about 1:58 PM",
+        "file": "~/ai-runs/aetherwild-direction-2026-12-14/owner-words-1121pm-1246am.md"
+      }
+    },
+    {
+      "id": "CMP-1",
+      "title": "Beside you and in view",
+      "check": "live-2",
+      "field": "actors.visible",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/companions/card.md"],
+      "scenes": ["gearling (walk film)"],
+      "status": "pending owner"
+    },
+    {
+      "id": "CMP-2",
+      "title": "No jumping from place to place",
+      "check": "live-5",
+      "field": "actors.position",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/companions/card.md"],
+      "scenes": ["gearling (walk film)"],
+      "status": "pending owner"
+    },
+    {
+      "id": "CMP-3",
+      "title": "A call is answered",
+      "check": "live-8",
+      "field": "actions.answer.reaction",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/companions/card.md"],
+      "scenes": ["gearling (walk film)"],
+      "status": "pending owner"
+    },
+    {
+      "id": "CMP-4",
+      "title": "Stopping together",
+      "check": "live-4",
+      "field": "actors.position",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/companions/card.md"],
+      "scenes": ["gearling (walk film)"],
+      "status": "pending owner"
+    },
+    {
+      "id": "STG-1",
+      "title": "You see who is talking",
+      "check": "live-2",
+      "field": "actors.visible",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/staging/card.md"],
+      "scenes": ["greeting"],
+      "status": "pending owner"
+    },
+    {
+      "id": "STG-2",
+      "title": "One thing to read at a time",
+      "check": "live-6",
+      "field": "beats.caption",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/staging/card.md"],
+      "scenes": ["greeting"],
+      "status": "pending owner"
+    },
+    {
+      "id": "STG-3",
+      "title": "Cutting in",
+      "check": "live-6",
+      "field": "lines.interruption",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/staging/card.md"],
+      "scenes": ["greeting"],
+      "status": "pending owner"
+    },
+    {
+      "id": "STG-4",
+      "title": "The pace of talk",
+      "check": "live-6",
+      "field": "paces.lead",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/staging/card.md"],
+      "scenes": ["greeting"],
+      "status": "pending owner"
+    },
+    {
+      "id": "FLW-1",
+      "title": "Nothing runs on a timer",
+      "check": "live-6",
+      "field": "lines.wait",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/flow/card.md", "~/ai-runs/aetherwild-direction-2026-12-14/01/studies/animation/card.md"],
+      "scenes": ["greeting"],
+      "status": "pending owner"
+    },
+    {
+      "id": "FLW-2",
+      "title": "The way on",
+      "check": "live-9",
+      "field": "exit.destination",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/flow/card.md"],
+      "scenes": [],
+      "status": "pending owner"
+    },
+    {
+      "id": "TIE-1",
+      "title": "One event moves everything",
+      "check": "live-8",
+      "field": "beats.id",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/ties-together/card.md"],
+      "scenes": ["greeting"],
+      "status": "pending owner"
+    },
+    {
+      "id": "TIE-2",
+      "title": "Waiting, and never twice",
+      "check": "live-10",
+      "field": "exit.save",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/ties-together/card.md"],
+      "scenes": ["greeting", "bell"],
+      "status": "pending owner"
+    },
+    {
+      "id": "TIE-3",
+      "title": "Runs smoothly",
+      "check": "live-10",
+      "field": "proof.limit",
+      "studyCards": ["~/ai-runs/aetherwild-direction-2026-12-14/01/studies/movement/card.md"],
+      "scenes": ["movement"],
+      "status": "pending owner"
+    }
+  ]
+}

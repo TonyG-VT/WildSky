@@ -224,12 +224,12 @@
       "id": "live-1",
       "live": 1,
       "file": "named.mjs",
-      "version": "3.0.0",
-      "reads": "Town hill references 3.01, 3.04 and 3.05. Read the camera, target samples and depth on a 320×180 grid, highlighted word and pointing mesh.",
+      "version": "3.1.0",
+      "reads": "Town references in the stretch: 3.01 on the town walk, then 3.04 and 3.05 in town.mara at the foot of the windmill's scaffold, each reached by the saved Start route and Keep playing. Read the camera, target samples and depth on a 320×180 grid, highlighted word, pointing mesh and the visit of each draw.",
       "limit": "Meet targetPixels1080 in equivalent area before speech and on every speaking draw. From the named word through the end, show a visible finger, hand or tail aimed at the target bounds.",
-      "source": "PLAN-APPROVED.md B4 row 1, 01/standards.md CAM-4, camera/READY.md:96,103,196, greeting/READY.md:188, src/parts/town/lines.ts. CAM-4. The smallest studied sail area is 79 samples on 320×180, equivalent to 2844 pixels at 1080p (camera/READY.md:103,196). See test/checks/support/settings.mjs for the Director, with its source. The good cloud has at least 734 samples (greeting/READY.md:515, rigging.ts:74). Use the smaller of these good examples.",
+      "source": "PLAN-APPROVED.md B4 row 1, 01/standards.md CAM-4, camera/READY.md:96,103,196, greeting/READY.md:188, content/story/beats/town.json (walk, mara; the old town part's hill map from src/parts/town/lines.ts retired by the Game Director, 17 Dec 2026, 5:33 PM). CAM-4. The smallest studied sail area is 79 samples on 320×180, equivalent to 2844 pixels at 1080p (camera/READY.md:103,196). See test/checks/support/settings.mjs for the Director, with its source. The good cloud has at least 734 samples (greeting/READY.md:515, rigging.ts:74). Use the smaller of these good examples.",
       "watcher": "Point to the named thing before speech, even through glass or mist.",
-      "missing": "Other references need mappings. Visible pointing uses a finger, arm and hand, or tail axis and the actual caption rectangle. Confirm intent, mist and glass separately.",
+      "missing": "A direct ?part=town start runs the old town part and is not measured here; its test is listed for later under Plan B5, the world remembers (fresh Start, direct entry, continuous play). Other references need mappings. Visible pointing uses a finger, arm and hand, or tail axis and the actual caption rectangle. Confirm intent, mist and glass separately.",
       "known": []
     },
     {

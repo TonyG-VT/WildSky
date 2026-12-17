@@ -112,6 +112,41 @@ async function walkToJerk(page, ready, steer) {
     } finally { if (steer) await page.keyboard.up('w'); }
 }
 
+// Check 1's plain route (the Game Director, 17 Dec 2026, 5:33 PM). walkToJerk has already
+// reached town.walk/Path by the saved Start route, standing; 3.01 is measured there. Then the
+// saved Start route to town.mara/Kick and Keep playing, the same way, for 3.04 and 3.05.
+async function plainRoute(page,ready,collect,hill) {
+    const at=visit=>Object.fromEntries(Object.entries(hill).filter(([,m])=>m.visit===visit));
+    const walk=await collect('capture',at('town.walk'));
+    const mara=await reachSaved(page,ready,'town.mara/Kick');
+    const scaffold=await collect('capture',at('town.mara'));
+    return {...scaffold,frames:[...walk.frames,...scaffold.frames],expected:[...walk.expected,...scaffold.expected],
+        complete:walk.complete && scaffold.complete,events:[...walk.events,...scaffold.events],
+        errors:[...walk.errors,...scaffold.errors],legs:{walkFrames:walk.frames.length,mara}};
+}
+
+// Write the saved Start route to DESTINATION (visit/beat), reload, press Keep playing and wait
+// until the stretch is in that visit.
+async function reachSaved(page,ready,destination) {
+    const {stretchReach}=await import('../browser/stretch-reach.ts');
+    const read=file=>JSON.parse(readFileSync('content/story/'+file+'.json','utf8'));
+    const files=Object.fromEntries(read('run').parts.slice(0,5).map(({id})=>[id+'.json',read('beats/'+id)]));
+    const saved=stretchReach(destination,files);
+    await page.evaluate(async roughStretch=>{
+        const {save}=window.__game;
+        await save.write({look:'look-1',sections:{...save.read().sections,roughStretch}});
+        await save.settled();
+    },saved);
+    await page.goto(page.url(),{waitUntil:'domcontentloaded'});
+    await ready();
+    const button=await page.locator('.aw-start-go').innerText();
+    await page.locator('.aw-start-go').click();
+    const visit=destination.split('/')[0];
+    await page.waitForFunction(v=>window.__game.direction.state().current===v,visit,{timeout:90000});
+    const state=await page.evaluate(()=>{const s=window.__game.direction.state(); return {current:s.current,at:s.at};});
+    return {destination,button,state};
+}
+
 async function main() {
     const [number,out,site,manifest,variant]=process.argv.slice(2);
     if (variant && (number!=='1' || !/^--(steer|stand)(-proposed)?$/.test(variant)))
@@ -122,7 +157,13 @@ async function main() {
     const identity=compareSite(JSON.parse(readFileSync(manifest)),site);
     if (!identity.ok) throw Error('Manifest does not match served folder');
     const check=await import('../../checks/'+spec.file);
-    const route=variant?{persist:true}:check.route??{part:'town'};
+    // Check 1's plain route arrives the real way, like the four: 3.01 on the town walk, then 3.04
+    // and 3.05 in town.mara (the Game Director, 17 Dec 2026, 5:33 PM). The direct ?part=town start
+    // runs the old town part, which no player reaches: a resume lands on the real arrival
+    // (~/ai-runs/aetherwild-demo/phase2-2026-12-16/hill-check1/resume-1048ad63). A direct-entry
+    // test is listed for later (registry live-1, missing), outside this check.
+    const plain=spec.live===1 && !variant;
+    const route=variant||plain?{persist:true}:check.route??{part:'town'};
     const origin=address();
     const errors=[];
     const browser=await chromium.launch({headless:true,channel:'chromium',args:['--mute-audio']});
@@ -155,8 +196,8 @@ async function main() {
         }
         const began=performance.now();
         await page.goto(url,{waitUntil:'domcontentloaded'});
-        const steering=variant?await walkToJerk(page,ready,variant.startsWith('--steer')):undefined;
-        if (!variant) await ready();
+        const steering=variant||plain?await walkToJerk(page,ready,!!variant?.startsWith('--steer')):undefined;
+        if (!variant && !plain) await ready();
         const loadMs=performance.now()-began;
         const collect=async (method='capture',arg)=>page.evaluate(async ({method,arg})=>{
             const {task,ctx}=globalThis.__liveJob;
@@ -169,7 +210,8 @@ async function main() {
             [proposed?'3.01-b':'3.01']:{target:'windmill_sails',word:'windmill'},
             '3.02':{target:'windmill_sails',word:'it'}
         }:undefined;
-        const run=check.play?await check.play({page,collect,ready,loadMs,decks:spec.live===5?deckDeclarations():null}):await collect('capture',mentions);
+        const run=check.play?await check.play({page,collect,ready,loadMs,decks:spec.live===5?deckDeclarations():null}):
+            plain?await plainRoute(page,ready,collect,check.hill):await collect('capture',mentions);
         const control=stopControl && await stopControl();
         run.errors=[...errors,...run.errors];
         run.liveCapture=true;
@@ -178,7 +220,7 @@ async function main() {
             run.dock=JSON.parse(readFileSync(process.env.DOCK_TRACE,'utf8'));
         const row=check.default(run,spec);
         if (route.real) withControl(row,control);
-        row.result.capture={url,variant,steering,build:run.build,device:run.device,loadMs,gpuLoad:process.env.HEAVY_GPU_LOAD??null};
+        row.result.capture={url,variant,steering,legs:run.legs,build:run.build,device:run.device,loadMs,gpuLoad:process.env.HEAVY_GPU_LOAD??null};
         const line=[row.id,row.status,row.result.why].join(' — ').replaceAll('\n',' ');
         mkdirSync(out,{recursive:true});
         writeFileSync(join(out,row.id+'.json'),JSON.stringify(row,null,2)+'\n');

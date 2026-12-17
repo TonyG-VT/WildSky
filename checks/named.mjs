@@ -186,13 +186,22 @@ export function viewReader(app,pc,fullBoy=false) {
     };
 }
 
-// Explicit references on the town hill route (town/lines.ts). Supply the
-// line, target node, named word and optional pointing actor on other routes.
-const hill={
-    'town.3.01':{target:'windmill_sails',word:'windmill'},
-    'town.3.04':{target:'Mara',word:'mara'},
-    'town.3.05':{target:'windmill_sails',word:'windmill'}
+// Check 1's town references in the stretch (content/story/beats/town.json). 3.01 plays on the
+// town walk; 3.04 and 3.05 play in town.mara, at the foot of the windmill's scaffold. The old
+// town part's hill map (town.3.01, town.3.04 and town.3.05 from src/parts/town/lines.ts) is
+// retired: the stretch never plays those lines on the hill (the Game Director, 17 Dec 2026,
+// 5:33 PM; runs in ~/ai-runs/aetherwild-demo/phase2-2026-12-16/hill-check1). Each line names
+// the visit it must be measured in. Supply the line, target node, named word, visit and
+// optional pointing actor on other routes.
+export const hill={
+    '3.01':{target:'windmill_sails',word:'windmill',visit:'town.walk'},
+    '3.04':{target:'Mara',word:'mara',visit:'town.mara'},
+    '3.05':{target:'windmill_sails',word:'windmill',visit:'town.mara'}
 };
+
+// The visit a draw belongs to, from its event (part/visit/epoch/index), such as town.mara.
+export const visitOf=event=>typeof event==='string' && event.split('/').length>=2 ?
+    event.split('/').slice(0,2).join('.') : null;
 
 export async function capture(ctx,mentions=hill) {
     const view=viewReader(ctx.app,globalThis.pc);
@@ -203,7 +212,7 @@ export async function capture(ctx,mentions=hill) {
             const speaking=draw.playing && Object.hasOwn(mentions,draw.line);
             const id=speaking?draw.line:expected[seen.size];
             if (!id) return null;
-            const {target,word,pointer}=mentions[id];
+            const {target,word,pointer,visit}=mentions[id];
             const {words,lit}=ctx.game.captions();
             const litWord=words?.[lit]?.toLowerCase().match(/\p{L}+/gu);
             if (!speaking || frames.at(-1)?.line!==id) named=false;
@@ -211,12 +220,12 @@ export async function capture(ctx,mentions=hill) {
                 seen.add(id);
                 named ||= !!litWord?.includes(word.toLowerCase());
             }
-            return view({...draw,target,speaking,named,pointer:pointer??draw.speaker},target);
+            return view({...draw,target,speaking,named,pointer:pointer??draw.speaker,visit},target);
         });
         if (!f) {complete=true;break;}
-        const {frame,ms,event,line,camera,target,speaking,pointer}=f;
+        const {frame,ms,event,line,camera,target,speaking,pointer,visit}=f;
         const hand=f.pointing[pointer];
-        frames.push({frame,ms,event,line,camera,target,speaking,named,pointer,hand,
+        frames.push({frame,ms,event,line,camera,target,speaking,named,pointer,hand,visit,
             pointingHand:hand?hand.aimed&&hand.pixels>0:null,...f.stats[target]});
     }
     return {frames,expected,complete};
@@ -242,7 +251,8 @@ export default function check(run,spec) {
             while (start>0 && frames[start-1].target===f.target && seen(frames[start-1])) start--;
             if (start===i) issues.push('Target absent before '+f.line);
             mentions.push({line:f.line,target:f.target,leadMs:f.ms-frames[start].ms,
-                nameMs:null,draws:0,missingTarget:0,undersized:0,missingHand:0});
+                nameMs:null,draws:0,missingTarget:0,undersized:0,missingHand:0,
+                visit:f.visit??null,wrongVisit:0});
         }
         const mention=mentions.at(-1);
         if (!f.line || f.target!==mention.target) issues.push('no reading: line or consistent target');
@@ -257,7 +267,10 @@ export default function check(run,spec) {
         const needsHand=mention.nameMs!=null;
         if (needsHand && typeof f.pointingHand!=='boolean') issues.push('no reading: pointing hand for '+f.line);
         if (needsHand && f.pointingHand!==true) mention.missingHand++;
-        if (!seen(f) || (needsHand && f.pointingHand!==true)) missing++;
+        // A line measured outside the visit it belongs to is no reading of that line.
+        const outside=!!f.visit && visitOf(f.event)!==f.visit;
+        if (outside) mention.wrongVisit++;
+        if (!seen(f) || (needsHand && f.pointingHand!==true) || outside) missing++;
     }
     if (!mentions.length) issues.push('no reading: named line');
     for (const id of run.expected??[]) {
@@ -268,6 +281,7 @@ export default function check(run,spec) {
         if (m.missingTarget) issues.push(m.missingTarget+' named draws lack visible pixels or depth for '+m.line);
         if (m.undersized) issues.push(m.undersized+' draws below the 1080p area floor for '+m.line);
         if (m.missingHand) issues.push(m.missingHand+' named draws lack a visible pointing hand for '+m.line);
+        if (m.wrongVisit) issues.push(m.wrongVisit+' named draws measured outside '+m.visit+' for '+m.line);
     }
     return result(spec,run,{draws,missing,mentions,grid:[width,height],targetPixels1080:settings.targetPixels1080},issues,frames);
 }

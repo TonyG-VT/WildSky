@@ -233,8 +233,9 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         // Use the existing solid rail and the walker camera. Looking over
         // the side never starts the count or takes control from the child.
         const side = Math.sign(at[2]);
-        const overRail = exploring && child.grounded && Math.abs(at[1]) < .1 &&
-            Math.abs(at[2]) > Math.abs(scene.cast.rail[2]) - .42 && Math.cos(yaw * Math.PI / 180) * side > .65;
+        const besideRail = exploring && Math.abs(at[2]) > Math.abs(scene.cast.rail[2]) - .45;
+        const overRail = besideRail && child.grounded && Math.abs(at[1]) < .1 &&
+            Math.cos(yaw * Math.PI / 180) * side > .65;
         const touchRail = overRail && !leaning;
         leaning = overRail;
         if (overRail) {
@@ -312,7 +313,10 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const inReach = (p: Point3, range: number) => distance(at,p) < range && Math.abs(at[1]-p[1]) < 1.6;
         const horn = !!scene.cast.horn && inReach(scene.cast.horn,1.32);
         const perches = scene.part === 'roost' && (visit === 'arrive' || visit === 'bell') ? island!.atHome() : [];
-        run.help.update({ jumping:busy, climbing:/climb|mantle/.test(w.mode), gliding:w.mode === 'glide', carrying:!!child.carried,
+        // A quiet look at the rail is still exploring, even after the child
+        // releases the pointer. Explicit help remains available there.
+        run.help.update({ exploring:besideRail || exploring && input,
+            jumping:busy, climbing:/climb|mantle/.test(w.mode), gliding:w.mode === 'glide', carrying:!!child.carried,
             placing:w.mode === 'place', cameraIdle:!input, targetVisible: visit !== 'horn' || !!projection, speechReady:framed });
         return { w, at, near, input, busy, ready, inReach, horn, tag, free, age, follow, framed, view, perches, touchRail,
             reached: tag === 'dock.Near' ? dock >= 8.8 : tag === 'dock.Gate' ? path.gate >= 1 :

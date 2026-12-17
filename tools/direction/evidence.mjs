@@ -2,16 +2,18 @@
 // From the game root, with WILDSKY_PROOF set as for release.mjs:
 //   node tools/direction/evidence.mjs list|write RUNS
 // RUNS contains defaults.json, --stand/live-1.json (and three siblings),
-// live-2.json ... live-10.json, reviews/ID.json, runner.json, observer/
+// live-1.json ... live-10.json, reviews/ID.json, runner.json, observer/
 // {observer-evidence,report}.json, freshPlay.json and findings.json.
 // The blind rig's archive belongs beside seal.json, where strict hashes it.
 // Only write creates a file. A complete failed run is evidence of failure.
 import { createHash } from 'node:crypto';
-import { createReadStream, lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+    copyFileSync, cpSync, createReadStream, lstatSync, mkdirSync, mkdtempSync,
+    readFileSync, realpathSync, rmSync, writeFileSync
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
-import { marked } from './markers.mjs';
-import { manifest, proofDir, text } from './used.mjs';
+import { audit, manifest, proofDir, releaseRecords, text } from './used.mjs';
 
 function json(file) {
     const content = readFileSync(file, 'utf8');
@@ -36,21 +38,13 @@ function plain(file) {
     return info;
 }
 
-// Match used.mjs. Either a common AI or a common job makes it a self-grade.
+// Keep the assignment tied to its file. Strict compares the actual identities.
 function review(row, spec) {
-    const key = value => {
-        need(text(value) && !/[^A-Za-z0-9. -]/.test(value), 'missing or invalid AI or job name');
-        return value.trim().replace(/ +/g, ' ').toUpperCase();
-    };
     const { id, maker, checker, watcher, observation } = row;
     need(id === spec.id, 'review for another check');
-    for (const role of spec.live ? ['checker', 'watcher'] : ['checker']) {
-        need(row[role], 'missing ' + role);
-        for (const field of ['ai', 'job']) {
-            need(key(maker?.[field]) !== key(row[role][field]), role + ' self-graded (' + field + ')');
-        }
-    }
+    need(maker && checker, 'missing maker or checker');
     if (!spec.live) return { maker, checker };
+    need(watcher, 'missing watcher');
     need(text(observation) && observation.trim() !== spec.watcher?.trim(),
         'missing observation or copied watcher prompt');
     return { maker, checker, watcher, observation };
@@ -83,27 +77,10 @@ function runnerRecord(row) {
     need(someRows(row.visits, text) && someRows(row.captions, text)
         && someRows(row.sheets, s => text(s?.part) && text(s.visit) && someRows(s.bindings, text))
         && someRows(row.events, reading), 'missing visits, caption IDs, sheets, bindings or events');
-    const parts = json('content/story/run.json').parts.filter(part => !marked(part));
-    for (const { id } of parts) {
-        need(row.visits.includes(id), 'missing runner visit ' + id);
-        const sheet = json('content/story/beats/' + id + '.json');
-        for (const scene of sheet.visits ?? [sheet]) {
-            const matches = row.sheets.filter(s => s.part === id && s.visit === scene.visit);
-            const name = id + '/' + scene.visit;
-            need(matches.length === 1, 'missing or repeated runner sheet ' + name);
-            const bound = matches[0].bindings;
-            need((scene.beats ?? []).every(beat => bound.includes(beat.id)), 'missing runner binding ' + name);
-            need(row.events.some(event => event.kind === 'beat.enter' && event.part === id
-                && event.visit === scene.visit && bound.includes(event.beat)), 'no bound beat.enter for ' + name);
-        }
-    }
-    return row;
+    return row; // Strict checks these against every sheet and recording.
 }
 
 function findingsRecord(row) {
-    const current = json('standards/current.json').version;
-    need(text(current) && /^[\w-][\w.-]*$/.test(current) && row.standardsVersion === current
-        && json('standards/' + current + '/manifest.json').version === current, 'missing or stale standardsVersion');
     need(Array.isArray(row.findings), 'missing findings list');
     for (const finding of row.findings) {
         const level = finding?.severity;
@@ -115,6 +92,38 @@ function findingsRecord(row) {
     return row;
 }
 
+// Strict resolves the sites recorded in the ledger by absolute path and scans
+// the proof's parent. Keep the same parent, and copy only what audit reads.
+// Never follow a link or turn a linked receipt hash into a trusted plain file.
+async function preflight(proof, body, capture) {
+    const scratch = mkdtempSync(proof + '.audit-');
+    const records = releaseRecords(scratch);
+    function copy(source, target) {
+        if (!lstatSync(source, { throwIfNoEntry: false })) return;
+        cpSync(source, target, { recursive: true, filter(file) {
+            const stat = lstatSync(file);
+            need(stat.isDirectory() || (stat.isFile() && stat.nlink === 1), 'unexpected link or special file: ' + file);
+            return true;
+        } });
+    }
+    try {
+        mkdirSync(records, { mode: 0o700 });
+        try {
+            for (const name of ['seal.json', capture]) copyFileSync(join(proof, name), join(scratch, name));
+            for (const name of ['moves.json', 'moves.pending', 'receipts']) copy(join(proof, name), join(scratch, name));
+            copy(releaseRecords(proof), records);
+            writeFileSync(join(scratch, 'evidence.json'), body, { flag: 'wx', mode: 0o600 });
+            const { problems } = await audit(scratch, 'strict');
+            // Like release.mjs, distinguish invalid evidence from a real failed run.
+            need(!problems.length, 'strict audit: ' + problems.join('\n'));
+        } finally {
+            rmSync(records, { recursive: true });
+        }
+    } finally {
+        rmSync(scratch, { recursive: true });
+    }
+}
+
 async function collect(mode, runs) {
     const proof = proofDir();
     const output = join(proof, 'evidence.json');
@@ -123,6 +132,8 @@ async function collect(mode, runs) {
     need(proof !== dist && !proof.startsWith(dist + sep) && !dist.startsWith(proof + sep),
         'proof must be outside dist');
     const sealTime = plain(sealPath).mtimeNs;
+    const nowNs = () => BigInt(Date.now()) * 1000000n;
+    need(sealTime <= nowNs(), 'seal.json modified in the future');
     const { version, sourceCommit, sealedAt, site } = json(sealPath);
     const fingerprint = site?.fingerprint;
     const start = Date.parse(sealedAt);
@@ -149,6 +160,7 @@ async function collect(mode, runs) {
     function fresh(file) {
         const time = plain(file).mtimeNs;
         need(time > sealTime && time > BigInt(start) * 1000000n, 'input not newer than the seal');
+        need(time <= nowNs(), 'input modified in the future');
         files.set(file, time);
     }
 
@@ -164,15 +176,23 @@ async function collect(mode, runs) {
             console.error('missing or invalid ' + label + ' — ' + error.message);
         }
     }
-    function input(name, check, unwrap = x => x) {
+    function metadata(row, wrapper = false) {
+        need(object(row), 'expected a JSON object');
+        if (!wrapper || 'fingerprint' in row) {
+            need(row.fingerprint === fingerprint, 'missing or different sealed fingerprint');
+        }
+        if ('sourceCommit' in row) need(row.sourceCommit === sourceCommit, 'different source commit');
+        if ('sealedAt' in row) need(row.sealedAt === sealedAt, 'different seal time');
+        if ('at' in row) afterSeal(row.at);
+    }
+    function input(name, check, nested) {
         return inspect(name, () => {
             const file = join(runs, name);
             fresh(file);
-            const row = unwrap(json(file));
-            need(row?.fingerprint === fingerprint, 'missing or different sealed fingerprint');
-            if ('sourceCommit' in row) need(row.sourceCommit === sourceCommit, 'different source commit');
-            if ('sealedAt' in row) need(row.sealedAt === sealedAt, 'different seal time');
-            if ('at' in row) afterSeal(row.at);
+            const raw = json(file);
+            if (nested) metadata(raw, true);
+            const row = nested ? raw[nested] : raw;
+            metadata(row);
             return check(row);
         });
     }
@@ -201,9 +221,12 @@ async function collect(mode, runs) {
             need(['pass', 'fail'].includes(row.status), 'skipped, unsettled or unknown result');
             need(reading(row.result?.reading), 'empty live result');
             const capture = row.result.capture;
-            need(capture?.variant === variant, 'wrong windmill route');
-            if (capture || variant) need(/^[a-f0-9]{8,40}$/.test(capture?.build?.commit)
-                && sourceCommit.startsWith(capture.build.commit), 'captured a different commit');
+            // test/checks/play.mjs attaches capture to every live result.
+            need(object(capture), 'missing live capture');
+            need(capture.variant === variant, 'wrong windmill route');
+            const commit = capture.build?.commit;
+            need(text(commit) && /^[a-f0-9]{8,40}$/.test(commit)
+                && sourceCommit.startsWith(commit), 'captured a different commit');
             if (spec.live !== 4) need(someRows(row.result.evidence, reading), 'missing measured live evidence');
             if ([3, 6, 8, 10].includes(spec.live)) {
                 const control = row.result.captureControl;
@@ -223,9 +246,12 @@ async function collect(mode, runs) {
         const { id } = spec;
         let outcome;
         if (spec.live === 1) {
+            // The four windmill routes override the town hill mentions in named.mjs.
+            const town = live(spec);
             const routes = variants.map(v => live(spec, v));
-            if (routes.every(Boolean)) outcome = {
-                status: routes.every(r => r.status === 'pass') ? 'pass' : 'fail', result: { routes }
+            if (town && routes.every(Boolean)) outcome = {
+                status: [town, ...routes].every(r => r.status === 'pass') ? 'pass' : 'fail',
+                result: { town, routes }
             };
         } else if (spec.live) outcome = live(spec);
         else outcome = inspect(id, () => defaultResult(report?.get(id), defaults.get(id), afterSeal, build));
@@ -255,7 +281,7 @@ async function collect(mode, runs) {
         need(text(name) && /^[\w.-]+$/.test(name) && !['.', '..'].includes(name)
             && /^[a-f0-9]{64}$/.test(row.capture.sha256), 'missing capture basename or SHA-256');
         return row;
-    }, row => row?.freshPlay);
+    }, 'freshPlay');
     if (freshPlay) {
         const { file, sha256 } = freshPlay.capture;
         const path = join(proof, file);
@@ -276,6 +302,7 @@ async function collect(mode, runs) {
     if (failures.length || open.length) console.log('Failed checks or open findings: ' + [...failures, ...open].join(', '));
     if (mode === 'list') return;
     const body = JSON.stringify(evidence) + '\n';
+    await preflight(proof, body, freshPlay.capture.file);
     for (const [path, time] of files) need(plain(path).mtimeNs === time, 'changed during collection: ' + path);
     writeFileSync(output, body, { flag: 'wx', mode: 0o600 });
     console.log('Wrote ' + output + ' for ' + fingerprint);

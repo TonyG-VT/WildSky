@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-    existsSync, lstatSync, readFileSync, readdirSync, renameSync, utimesSync
+    existsSync, linkSync, lstatSync, readFileSync, readdirSync, renameSync, symlinkSync, utimesSync
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
@@ -60,7 +60,7 @@ async function setup() {
         }
         spec.version = '3.0.0';
         spec.watcher = 'Question for ' + id;
-        for (const variant of live === 1 ? variants : [undefined]) {
+        for (const variant of live === 1 ? [undefined, ...variants] : [undefined]) {
             const capture = { ...variant && { variant }, build: { commit: sourceCommit.slice(0, 8) } };
             const evidence = live === 4 ? structuredClone(hand.motionReader.results) : [{ frame: 3 }];
             const result = { reading: { samples: live }, watcher: spec.watcher, evidence, capture };
@@ -123,6 +123,7 @@ test('list is read-only, write once, then strict copy installs only the sealed s
     const evidence = g.load('evidence.json');
     assert.equal(evidence.checks.length, 26);
     assert.deepEqual(evidence.checks[0].result, g.files['defaults.json'].results[0]);
+    assert.deepEqual(evidence.checks[16].result.town.result, g.files['live-1.json'].result);
     assert.deepEqual(evidence.checks[16].result.routes.map(r => r.result.capture.variant), variants);
     assert.deepEqual(evidence.checks[17].result, g.files['live-2.json'].result);
     assert.equal(evidence.checks[17].observation, g.files['reviews/live-2.json'].observation);
@@ -154,7 +155,7 @@ const plants = [
     ['earlier seal', /different seal time/, /stale evidence/, ({ files, hand }) => {
         files['runner.json'].sealedAt = hand.sealedAt = old;
     }],
-    ['maker also checker', /checker self-graded/, /library-copies self-graded/, ({ files, hand }) => {
+    ['maker also checker', /strict audit: check library-copies self-graded/, /library-copies self-graded/, ({ files, hand }) => {
         const review = files['reviews/library-copies.json'];
         review.checker = review.maker;
         hand.checks[0].checker = hand.checks[0].maker;
@@ -183,10 +184,10 @@ const plants = [
     ['other runner fingerprint', /runner.json.*fingerprint/, /runner missing for this sealed fingerprint/, ({ files, hand }) => {
         files['runner.json'].fingerprint = hand.runner.fingerprint = other;
     }],
-    ['same job across AIs', /checker self-graded/, /live-10 self-graded/, ({ files, hand }) => {
+    ['same job across AIs', /strict audit: check live-10 self-graded/, /live-10 self-graded/, ({ files, hand }) => {
         files['reviews/live-10.json'].checker.job = hand.checks.at(-1).checker.job = 'BUILD';
     }],
-    ['other standards', /standardsVersion/, /expected standards version/, ({ files, hand }) => {
+    ['other standards', /strict audit: expected standards version v1 in evidence/, /expected standards version/, ({ files, hand }) => {
         files['findings.json'].standardsVersion = hand.standardsVersion = 'another';
     }]
 ];
@@ -267,7 +268,7 @@ const more = [
     ['other windmill commit', /captured a different commit/, g => {
         g.files['--steer-proposed/live-1.json'].result.capture.build.commit = '01234567';
     }],
-    ['missing runner binding', /missing runner binding/, g => {
+    ['missing runner binding', /strict audit: ferry\/greeting beat Greet has no binding in code/, g => {
         g.files['runner.json'].sheets[0].bindings.pop();
     }],
     ['old default run in new file', /invalid run time/, g => { g.files['defaults.json'].at = old; }],
@@ -336,4 +337,92 @@ test('negative control catches a stand-in that always writes, even if it exits 2
     ].join('\n')];
     assert.throws(() => refusal(g, /live-10.json/, alwaysWrites), /created evidence on refusal/);
     assert.ok(existsSync(g.output));
+});
+
+// Blind check, round 1. Change only the named input, then compare the entire
+// game, proof, release records, target and run tree across the refused write.
+const future = '2099-01-01T00:00:00.000Z';
+const futureFile = path => utimesSync(path, new Date(future), new Date(future));
+const badWrapper = { fingerprint: other, sourceCommit: other.slice(0, 40), sealedAt: old, at: future };
+const faults = [
+    ['F01 empty live result', /empty live result/, g => { g.files['live-2.json'].result = {}; }],
+    ['F02 missing default commands', /command results/, g => { delete g.files['defaults.json'].results[0].runs; }],
+    ['F03 same AI with case and space changes', /self-graded/, g => {
+        const people = g.files['reviews/library-copies.json'];
+        people.maker.ai = 'Claude Opus 5.5';
+        people.checker.ai = '  claude   opus  5.5 ';
+    }],
+    ['F04 job-only watcher', /missing or invalid/, g => { delete g.files['reviews/live-5.json'].watcher.ai; }],
+    ['F05 future default time', /invalid run time/, g => { g.files['defaults.json'].at = future; }],
+    ['F06 future look time', /invalid run time/, g => {
+        g.files['defaults.json'].results.find(row => row.report).report.at = future;
+    }],
+    ['F08 future capture mtime', /capture.bin.*future/, g => futureFile(join(g.proof, 'capture.bin'))],
+    ['F09 same-size changed capture', /capture.*changed/, g => {
+        const path = join(g.proof, 'capture.bin');
+        g.record('capture.bin', 'x'.repeat(lstatSync(path).size));
+    }],
+    ['F10 symlink to matching capture', /without links|symlink/, g => {
+        const path = join(g.proof, 'capture.bin');
+        renameSync(path, path + '.saved');
+        symlinkSync(path + '.saved', path);
+    }],
+    ['F11 duplicated live-2', /expected 16 defaults|repeats live-2/, g => {
+        g.registry.checks.push(g.registry.checks.find(row => row.id === 'live-2'));
+        g.put('checks/registry.json', g.registry);
+    }],
+    ['F13 no live-2 capture', /live-2.json.*capture/, g => { delete g.files['live-2.json'].result.capture; }],
+    ['F14 unknown runner sheet', /runner loaded ghost\/fake without a beat sheet/, g => {
+        g.files['runner.json'].sheets.push({ part: 'ghost', visit: 'fake', bindings: ['GhostBeat'] });
+    }],
+    ['F15 extra binding', /binding GhostBeat has no sheet beat/, g => {
+        g.files['runner.json'].sheets[0].bindings.push('GhostBeat');
+    }],
+    ['F16 unknown beat.enter', /fired GhostBeat but no sheet has that beat/, g => {
+        const { events } = g.files['runner.json'];
+        events.push({ ...events[0], beat: 'GhostBeat' });
+    }],
+    ['F17 unrecorded caption', /caption unrecorded\.9\.99 has no recording ID/, g => {
+        g.files['runner.json'].captions.push('unrecorded.9.99');
+    }],
+    ['F18 mismatched outer freshPlay fields', /freshPlay.json.*fingerprint/, g => {
+        Object.assign(g.files['freshPlay.json'], badWrapper);
+    }],
+    ['F19 Cyrillic checker name', /invalid name|invalid AI/, g => {
+        g.files['reviews/library-copies.json'].checker.ai = 'fixture-\u0430';
+    }],
+    ['F21 missing timed load', /missing load/, g => { g.files['live-10.json'].result.capture.gpuLoad = null; }],
+    ['F22 resolution without proof', /missing resolution/, g => {
+        g.files['findings.json'].findings.push({ id: 'f-1', severity: 'confuses', status: 'resolved' });
+    }],
+    ['F23 dock fingerprint mismatch', /dock on another fingerprint/, g => {
+        g.files['live-10.json'].result.reading.dock = { fingerprint: other };
+    }]
+];
+for (const [name, why, plant] of faults) test(name, async () => {
+    const g = await setup();
+    plant(g);
+    g.supply();
+    refusal(g, why);
+});
+
+for (const [name, file, why, change] of [
+    ['F07 future input mtime', 'live-2.json', /live-2.json.*future/, futureFile],
+    ['F20 hard-linked input', 'live-2.json', /without links/, path => linkSync(path, path + '.linked')]
+]) test(name, async () => {
+    const g = await setup();
+    g.supply();
+    change(join(g.runs, file));
+    refusal(g, why);
+});
+
+test('F12 preserve preexisting evidence byte for byte', async () => {
+    const g = await setup();
+    g.supply();
+    g.record('evidence.json', '{"preexisting":true}\n');
+    const before = snapshot(join(g.proof, '..'));
+    const result = g.run('write');
+    assert.equal(result.code, 2, result.log);
+    assert.match(result.log, /EEXIST/);
+    assert.deepEqual(snapshot(join(g.proof, '..')), before);
 });

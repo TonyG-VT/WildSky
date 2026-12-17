@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { packSheets } from '../../tools/direction/import-sheets.mjs';
+import { packHalf, packSheets } from '../../tools/direction/import-sheets.mjs';
 import run from '../../content/story/run.json';
 import blocking from '../../content/story/blocking.json';
 import type { Scene } from '../../src/direction/sheet.ts';
@@ -215,6 +215,44 @@ it('swaps the stage with the same six files, keeping every line and branch', () 
     first.set('beats/ferry.json', ferry);
     first.get('blocking.json')['ferry.greeting'] = stage;
     expect(next).toEqual(first);
+});
+
+it('imports the two checked halves in turn with exactly the same result as a complete swap', () => {
+    const { director, world } = sources();
+    const old = packSheets(director, world);
+    for (const file of [name, '14-way-in-gap.json']) {
+        edit(world, file, scene => { scene.view.fov += 1; });
+        edit(world, file.replace('.json', '.blocking.json'), stage => { stage.shots.follow.eye[0] += .25; });
+    }
+    const ferry = new Map([...world].filter(([file]) => Number(file.slice(0, 2)) <= 13));
+    const shore = new Map([...world].filter(([file]) => !ferry.has(file)));
+    const first = packHalf(director, ferry, 'ferry', old);
+    const full = packSheets(director, world);
+    for (const { id } of parts) {
+        const path = 'beats/' + id + '.json';
+        expect(first.get(path)).toEqual((['pick', 'ferry'].includes(id) ? full : old).get(path));
+    }
+    for (const [i, key] of Object.keys(blocking).entries())
+        expect(first.get('blocking.json')[key]).toEqual((i < 13 ? full : old).get('blocking.json')[key]);
+    expect(packHalf(director, shore, 'shore', first)).toEqual(full);
+});
+
+it('refuses incomplete or mixed halves, changed words and stale retained signatures by name', () => {
+    const { director, world } = sources();
+    const old = packSheets(director, world);
+    const ferry = new Map([...world].filter(([file]) => Number(file.slice(0, 2)) <= 13));
+    const attempt = () => packHalf(director, ferry, 'ferry', old);
+    expect(() => packSheets(director, ferry)).toThrow('14-way-in-gap.json');
+    expect(() => packHalf(director, world, 'ferry', old)).toThrow('14-way-in-gap.json');
+    expect(() => packHalf(director, ferry, 'shore', old)).toThrow('01-pick-title.json');
+    ferry.delete(sidecar);
+    expect(attempt).toThrow(sidecar);
+    ferry.set(sidecar, world.get(sidecar)!);
+    edit(ferry, name, scene => { scene.lines['1.01'].text += ' '; });
+    expect(attempt).toThrow(name);
+    ferry.set(name, world.get(name)!);
+    old.get('blocking.json')['way-in.gap'].sheet = 'stale';
+    expect(attempt).toThrow('14-way-in-gap.json');
 });
 
 it('names any changed script, unsigned sheet, missing shot, mark or pair', () => {

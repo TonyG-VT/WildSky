@@ -1,4 +1,4 @@
-// node tools/direction/import-sheets.mjs BLOCKING_DIR
+// node tools/direction/import-sheets.mjs BLOCKING_DIR [--half ferry|shore]
 // World signs the Director's bytes, before World places the cast and the camera.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -133,17 +133,48 @@ export function packSheets(director, world) {
     return files;
 }
 
+// The Director cleared two deliveries, 01–13 and 14–26. Never fill a gap
+// in the incoming half from disk. Revalidate the other half with it.
+export function packHalf(director, incoming, half, installed) {
+    if (half !== 'ferry' && half !== 'shore') throw Error('Expected ferry or shore');
+    const names = [...director.keys()].sort();
+    const ferry = half === 'ferry';
+    const wanted = ferry ? names.slice(0, 13) : names.slice(13);
+    const expected = new Set([...wanted, ...wanted.map(sidecar)]);
+    for (const file of incoming.keys()) if (!expected.has(file)) throw Error('Unexpected sheet ' + file);
+    const combined = new Map(incoming);
+    const blocking = installed.get('blocking.json');
+    for (const name of names) {
+        if (expected.has(name)) continue;
+        const { part, visit } = JSON.parse(director.get(name));
+        const scene = installed.get('beats/' + part + '.json')?.visits.find(v => v.visit === visit);
+        const stage = blocking[part + '.' + visit];
+        if (!scene || !stage) throw Error('Missing installed scene or blocking for ' + name);
+        combined.set(name, JSON.stringify(scene));
+        combined.set(sidecar(name), JSON.stringify(stage));
+    }
+    return packSheets(director, combined);
+}
+
 function jsonFiles(dir) {
     return new Map(readdirSync(dir).filter(file => file.endsWith('.json')).map(file => [file, readFileSync(join(dir, file))]));
 }
 
 if (import.meta.main) {
-    const folder = process.argv[2];
-    if (!folder || process.argv.length !== 3) throw Error('Usage: node tools/direction/import-sheets.mjs BLOCKING_DIR');
+    const [folder, flag, half] = process.argv.slice(2);
+    if (!folder || !(process.argv.length === 3 || (process.argv.length === 5 && flag === '--half' && half)))
+        throw Error('Usage: node tools/direction/import-sheets.mjs BLOCKING_DIR [--half ferry|shore]');
     const director = join(homedir(), 'ai-runs/aetherwild-direction-2026-12-14/02/first-stretch/beats');
     const sheets = join(folder, 'sheets');
-    const files = packSheets(jsonFiles(director), jsonFiles(existsSync(sheets) ? sheets : folder));
-    for (const [file, data] of files)
-        writeFileSync(join(import.meta.dirname, '../../content/story', file), JSON.stringify(data, null, 2) + '\n');
-    console.log('Imported 26 visits with shots and marks into ' + [...files.keys()].join(', '));
+    const story = join(import.meta.dirname, '../../content/story');
+    const incoming = jsonFiles(existsSync(sheets) ? sheets : folder);
+    const installed = new Map();
+    if (half) for (const file of [...parts.map(part => 'beats/' + part + '.json'), 'blocking.json'])
+        installed.set(file, JSON.parse(readFileSync(join(story, file))));
+    const files = half ? packHalf(jsonFiles(director), incoming, half, installed) : packSheets(jsonFiles(director), incoming);
+    for (const [file, data] of files) {
+        if (!isDeepStrictEqual(installed.get(file), data))
+            writeFileSync(join(story, file), JSON.stringify(data, null, 2) + '\n');
+    }
+    console.log('Validated 26 visits. Imported ' + (half ? half + ' (13 visits)' : 'all 26 visits') + ' with shots and marks.');
 }

@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 11:43 PM (to the Game Director's thread, picking an answer on its question "Try separate flowing strands on Tassel's tail, built on the passed motion?"): "Yes, try strands"
+  - Claude's note: the owner's strand idea from about 11:19 PM goes ahead as a try: Tassel's tail fibres as separate flowing strands, built on the passed tail and its motion. The Director recorded the owner's words in the ledger (wildsky/tassel, a fresh set of rounds), and the Studio thread's Tassel lane builds it.
+
 - About 11:19 PM (to the Game Director's thread, typed while it was working, answering its question "Tassel's tail: pass it, or what should change?", about tassel-tail.mp4, the studied film of owner-tail2): "Yes, Tassel's tail passes. Now, the only thing I'm noticing that I'm wondering if it could be done would probably greatly improve it. I'm not sure exactly how we would need to go about this, but Tassel's tail is made up of strings or fibers. Currently, they're all tight, bunched up like a group, so they don't really have any free-flowing ability. / / I'm not saying this is the right way to do it. I'm just thinking how we design hairs to be individual strands, but they're still all part of the same system. Can we do something like that for Tassel's tail and combine it with everything we've done so far? Do you understand what I mean? Thoughts, opinions, suggestions?"
   - Claude's note: Tassel's tail passes as that film shows it, and the Director recorded the pass (wildsky/tassel). The strand idea is a question the owner asked for thoughts on, not yet a decision: the tail's fibres as separate strands that still move as one system, the way hair is built, combined with the passed motion. At about 11:20 PM the Director asked them next: "Try separate flowing strands on Tassel's tail, built on the passed motion?"
 

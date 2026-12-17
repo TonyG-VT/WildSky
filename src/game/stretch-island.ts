@@ -14,6 +14,7 @@ import { standinFace } from '../direction/standins.ts';
 import type { Scene } from '../direction/sheet.ts';
 import type { Point3 } from '../core/child-pose.ts';
 import type { Mark, StageScene } from './stretch-stage.ts';
+import { pierCrowd } from './stretch-crowd.ts';
 
 const make = shapes();
 const townContext = { withRafi: true, metRafiAtBank: true, followers: 0, allHome: false, millFixed: false };
@@ -81,7 +82,8 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
     make(numeral, 'Chalk', 'box', '#fff1bd', .076, 0, 0, .028, .285, .01);
     const oldSlate = root.findByName('slate') as Entity | null;
     if (oldSlate) oldSlate.enabled = false;
-    const crowd = Array.from({length: 3}, (_, i) => actor(root, make, 'Pier crowd', ['#387487','#98572f','#704477'][i], 1).root);
+    const chimney = root.findByName('chimney_top')!.getPosition();
+    const crowd = pierCrowd(root, make);
     let swing = 0, count = 0, reach = 0, touched = 0;
     function pat(n: number) {
         touched = n;
@@ -103,13 +105,7 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         dt: number, time: number, age: number, id: string, seconds: number, total: number) {
         const line = scene.lines[id];
         const { visit } = scene;
-        crowd.forEach((who, i) => {
-            who.enabled = visit === 'horn';
-            if (!who.enabled) return;
-            who.setPosition(28.2 + i * 1.15, 1.03, 12.5);
-            who.setEulerAngles(0, 180, 0);
-            who.findByName('body')!.setLocalEulerAngles(0, 0, 6 * Math.sin(6 * time + i));
-        });
+        crowd(visit === 'horn', beat, time, age);
         if (scene.part === 'ferry') return;
         talk.lines = scene.lines;
         path.update(dt, at);
@@ -160,6 +156,6 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
             plantAndReach(boy, 'L', target, .14, Math.min(1, age * 3 + (action === 'bellReach' ? 0 : 1)));
         }
     }
-    return { root, walk, pose, show, draw, people, head, path, pat, atHome,
+    return { root, walk, pose, show, draw, people, head, path, pat, atHome, chimney,
         destroy() { path.dispose(); town.dispose(); roost.destroy(); root.destroy(); } };
 }

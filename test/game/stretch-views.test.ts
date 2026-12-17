@@ -1,0 +1,68 @@
+import { expect, it } from 'vitest';
+import blocks from '../../content/story/blocking.json';
+import { loadPlay } from '../../src/direction/play.ts';
+import { flight, hornDistance } from '../../src/parts/ferry/flight.ts';
+import { BERTH } from '../../engine-tests/greybox/src/ferry.mjs';
+import { horizon, lineShot, reminderView, type Block } from '../../src/game/stretch-views.ts';
+
+const stage = blocks as unknown as Record<string, Block>;
+const scenes = loadPlay();
+
+it.each([
+    ['approach', 'approachView', '1.40', 1.52],
+    ['approach', 'approachView', '1.38', 1.04],
+    ['horn', 'hornShoreView', '1.43', 1.28]
+] as const)('frames %s %s line %s and cuts only at the named word', (visit,name,id,at) => {
+    const base = stage['ferry.' + visit].shots[name];
+    const beat = base.byBeat?.Proud ?? base;
+    const line = scenes.get('ferry/' + visit)!.lines[id];
+    const shot = base.byLine![id];
+    expect(lineShot(base,beat,id,line,at - .001)).toBe(shot);
+    expect(lineShot(base,beat,id,line,at)).toBe(shot.insert);
+    expect(lineShot(base,beat,id,line,line.end - .001)).toBe(shot.insert);
+    expect(lineShot(base,beat,id,line,line.end)).toBe(beat);
+});
+
+it('keeps the 04 live eye and azimuth and frames both the child and the horizon at the stairs', () => {
+    const eye: [number,number,number] = [-5,5,1.35];
+    const { aim, fov } = horizon({ eye, aim:[-2.85,3.13,1.35], fov:55 });
+    expect(aim[2]).toBe(eye[2]);
+    const pitch = Math.atan2(eye[1] - aim[1],aim[0] - eye[0]) * 180 / Math.PI;
+    expect(pitch).toBeCloseTo(23);
+    for (const [x,y] of [stage['ferry.job'].marks.Explore.child.position, [834,50]]) {
+        const down = Math.atan2(eye[1]-y,x-eye[0])*180/Math.PI;
+        expect(Math.abs(down-pitch)).toBeLessThan(fov/2);
+    }
+});
+
+it.each([true,false])('starts Gale early, points on On, holds for the reply then returns, deck=%s', deck => {
+    const rule = stage['ferry.horn'].help!['1.42'];
+    const line = scenes.get('ferry/horn')!.lines['1.42'];
+    const cue = reminderView();
+    const view = deck ? rule.alt!.deck : rule;
+    expect(cue.update(.39,rule,deck,true,undefined,0,false,.6).prepared).toBe(false);
+    expect(cue.update(.01,rule,deck,true,undefined,0,false,.6)).toMatchObject({prepared:true,view});
+    expect(cue.update(1.19,rule,deck,false,line,1.19,false,.6).point).toBeUndefined();
+    expect(cue.update(.01,rule,deck,false,line,1.2,false,.6).point).toBe('horn');
+    expect(cue.update(.5,rule,deck,false,undefined,0,false,.6)).toMatchObject({reacting:true,point:'horn'});
+    expect(cue.update(.1,rule,deck,false,undefined,0,false,.6).view).toBeUndefined();
+});
+
+it('04 only points from Go and steering ends the shot without taking it back', () => {
+    const rule = stage['ferry.job'].help!['1.11'];
+    const line = scenes.get('ferry/job')!.lines['1.11'];
+    const cue = reminderView();
+    expect(cue.update(1,rule,false,false,line,1,false,.6).point).toBeUndefined();
+    expect(cue.update(.2,rule,false,false,line,1.2,false,.6).point).toBe('farIslands');
+    expect(cue.update(.1,rule,false,false,line,1.3,true,.6).view).toBeUndefined();
+    expect(cue.update(.1,rule,false,false,line,1.4,false,.6).view).toBeUndefined();
+});
+
+it('leaves at least 60 m beyond the bow during either Dock call even when the child has waited', () => {
+    for (const time of [13, 90, 360]) {
+        const ride = { time, gust:10, reveal:15, haven:time, mill:8, dock:-1 };
+        const { position } = flight(ride, hornDistance(0));
+        expect(Math.hypot(position[0]-BERTH.pos[0], position[2]-BERTH.pos[2]) - 6.5).toBeGreaterThanOrEqual(60);
+        expect(flight(ride,hornDistance(5))).toEqual(flight(ride));
+    }
+});

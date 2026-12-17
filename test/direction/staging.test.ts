@@ -101,7 +101,7 @@ async function setup(scene: DeckScene = greeting()) {
             lastFacing = frame.child.facing;
             follow.set(...frame.camera.pos);
             const skip = !!(idle.walk || idle.jump || idle.turn || idle.held || idle.lookYaw || idle.lookPitch);
-            return { frame, position: frame.drawn, yaw: frame.child.facing, skip, steering: skip,
+            return { frame, position: frame.drawn, yaw: frame.child.facing, skip, steering: skip, looking: !!(idle.held || idle.lookYaw || idle.lookPitch),
                 mode: frame.child.mode, jump: idle.jump, speed: 0, moving: !!idle.walk, interact: false,
                 eye: frame.camera.pos, aim: frame.camera.look };
         }

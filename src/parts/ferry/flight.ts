@@ -2,13 +2,17 @@ import { ferryRot, routeAt, ROUTE_LENGTH } from '../../../engine-tests/greybox/s
 import { lerp, smooth, smoother } from '../../core/sky/vec.ts';
 import { DOCK_TIME, type Ride } from './story.ts';
 
+// 12 hornDockAhead. Account for the bow beyond the route origin, then
+// return to the established 32 m hold while the player goes to the horn.
+export const hornDistance = (afterCall: number) => lerp(68,32,smooth(afterCall/5));
+
 // The world route is measured in metres along the curve. Ease toward each
 // holding point so neither a long look round nor a quick answer can dock us.
-export function flight({ time, gust, reveal, haven, mill, dock }: Pick<Ride, 'time' | 'gust' | 'reveal' | 'haven' | 'mill' | 'dock'>) {
+export function flight({ time, gust, reveal, haven, mill, dock }: Pick<Ride, 'time' | 'gust' | 'reveal' | 'haven' | 'mill' | 'dock'>, holdBack = 32) {
     const closing = smooth(dock / (DOCK_TIME - 1.6));
     const cruise = (ROUTE_LENGTH - 245) * (1 - Math.exp(-time / 60));
     const clouds = lerp(cruise, ROUTE_LENGTH - 165, smoother(reveal / 15));
-    const approach = lerp(clouds, ROUTE_LENGTH - 32, smoother(haven / 13));
+    const approach = lerp(clouds, ROUTE_LENGTH - holdBack, smoother(haven / 13));
     const distance = lerp(approach, ROUTE_LENGTH, closing);
     const progress = distance / ROUTE_LENGTH;
     const { p, heading } = routeAt(distance);

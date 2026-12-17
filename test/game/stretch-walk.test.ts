@@ -1,0 +1,118 @@
+import { expect, it } from 'vitest';
+import blocking from '../../content/story/blocking.json';
+import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
+import type { Point3 } from '../../src/core/child-pose.ts';
+import { length, sub } from '../../src/core/sky/vec.ts';
+import { followMark, markWalk, type Mark } from '../../src/game/stretch-walk.ts';
+import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
+
+const horn = blocking['ferry.horn'];
+const help = horn.help['1.42'];
+const approach = blocking['ferry.approach'].marks;
+const walkRate = 1.2;
+
+it('visits each corner on the move from the bow to the helm, then turns to the mark', () => {
+    const from = approach.Out.child as Mark;
+    const to = approach.Falls.child as Mark;
+    const child = markWalk('child');
+    child.go(from.position, to);
+    let at = from.position, elapsed = 0;
+    for (const point of [...to.via!, to.position]) {
+        const seconds = length(sub(point, at)) / walkRate;
+        const pose = child.step(seconds)!;
+        elapsed += seconds;
+        expect(pose.position).toEqual(point);
+        if (point === to.position) expect(pose.yaw).toBe(to.yaw);
+        at = point;
+    }
+    expect(elapsed).toBeCloseTo(11.50, 2);
+    expect(child.active).toBe(false);
+});
+
+it('carries surplus time into the next segment and does not change the data', () => {
+    const tassel = markWalk('tassel');
+    const from = blocking['ferry.gust'].marks.Knock.tassel as Mark;
+    const to = blocking['ferry.gust'].marks.Level.tassel as Mark;
+    const original = structuredClone(to);
+    tassel.go(from.position, to);
+    expect(tassel.step(.65)!.position[1]).toBeLessThan(to.via![0][1]);
+    const arrival = tassel.step(1.13)!;
+    expect(arrival.position).toEqual(to.position);
+    expect(arrival.yaw).toBe(to.yaw);
+    expect(to).toEqual(original);
+});
+
+it.each([help, help.alt.deck])('stages the turn round the wheel and reverses the same help route', ({ marks }) => {
+    const gale = markWalk('gale');
+    const home = horn.marks.Go.gale as Mark;
+    const stair = marks.gale as Mark;
+    gale.go(home.position, stair);
+    expect(gale.step(.95)!.position).toEqual(stair.via![0]);
+    const pose = gale.step(.41)!;
+    expect(pose.position).toEqual(stair.position);
+    expect(pose.yaw).toBe(stair.yaw);
+    gale.go(pose.position, home, stair);
+    expect(gale.step(length(sub(stair.position, stair.via![0])))!.position).toEqual(stair.via![0]);
+    expect(gale.step(.95)!.position).toEqual(home.position);
+});
+
+it('does not send a player who walked down the steps back up to the helm', () => {
+    const child = markWalk('child');
+    const ready = horn.marks.Ready.child as Mark;
+    child.join([.3,0,1.94], horn.marks.Go.child as Mark, ready);
+    const arriving = child.step(.4)!;
+    expect(arriving.position[0]).toBeGreaterThan(.3);
+    expect(arriving.position[1]).toBe(0);
+    expect(child.step(.3)!.position).toEqual(ready.position);
+});
+
+it('drives the deck gait, then hands the same frame to real input and never resumes', async () => {
+    const { walk } = deckWalk(await loadAmmo());
+    const idle = { walk: 0, turn: 0, run: false, jump: false, held: false, lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
+    const steering = { ...idle, walk: 1 };
+    let sample = idle;
+    let placements = 0;
+    const real = {
+        place(at: Point3, yaw: number, keepInput?: boolean) {
+            expect(keepInput).toBe(true);
+            placements++;
+            walk.place(at, yaw);
+        },
+        step(dt: number) {
+            const frame = walk.step(dt, sample);
+            const moving = sample !== idle;
+            return { frame, position: frame.drawn, yaw: frame.child.facing, skip: moving, steering: moving, looking: false,
+                mode: frame.child.mode, jump: false, speed: 0, moving, interact: false,
+                eye: frame.camera.pos, aim: frame.camera.look };
+        }
+    };
+    const route = markWalk('child');
+    const from = approach.Out.child as Mark;
+    const to = approach.Falls.child as Mark;
+    walk.place(from.position, from.yaw);
+    route.go(from.position, to);
+    const first = followMark(real, route, 1/60, false, 174);
+    expect(first.steering).toBe(false);
+    expect(first.speed).toBeCloseTo(walkRate);
+    expect(first.frame.child.velocity[0]).toBeLessThan(0);
+    sample = steering;
+    expect(followMark(real, route, 1/60, false, 174).steering).toBe(true);
+    expect(route.active).toBe(false);
+    sample = idle;
+    followMark(real, route, 1/60, false, 174);
+    expect(placements).toBe(1);
+
+    // Restart on a fresh beat and follow every leg up the real stairs.
+    walk.place(from.position, from.yaw);
+    route.go(from.position, to);
+    let final = first, onStairs = false;
+    for (let n = 0; route.active && n < 13 * 60; n++) {
+        final = followMark(real, route, 1/60, false, 174);
+        onStairs ||= final.frame.child.onStairs;
+        expect(final.frame.child.grounded, 'airborne at ' + final.position).toBe(true);
+    }
+    expect(route.active).toBe(false);
+    expect(onStairs).toBe(true);
+    expect(length(sub(final.position, to.position))).toBeLessThan(.01);
+    expect(final.yaw).toBeCloseTo(to.yaw);
+});

@@ -62,11 +62,12 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
     let remainder = 0;
 
     function step(dt: number, climbing?: boolean) {
-        let moving = false, jump = false, interact = false, skip = false, steering = false;
+        let looking = false, moving = false, jump = false, interact = false, skip = false, steering = false;
         remainder += dt;
         while (remainder >= STEP - 1e-10) {
             remainder -= STEP;
             const sample = input.read();
+            looking ||= !!(sample.held || sample.lookYaw || sample.lookPitch);
             moving ||= !!(sample.walk || sample.stick);
             jump ||= sample.jump;
             steering ||= !!(moving || jump || sample.turn || sample.held || sample.lookYaw || sample.lookPitch);
@@ -87,7 +88,7 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
         const { facing: yaw, velocity, mode } = frame.child;
         return {
             frame, position: frame.drawn, yaw, mode, speed: Math.hypot(velocity[0], velocity[2]),
-            moving, jump, interact, skip, steering, eye: frame.camera.pos, aim: frame.camera.look,
+            looking, moving, jump, interact, skip, steering, eye: frame.camera.pos, aim: frame.camera.look,
         };
     }
 
@@ -113,11 +114,14 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
         else canvas.setAttribute('aria-label', previousLabel);
     }
 
-    function place(position: Point3, yaw: number) {
-        input.reset();
+    const neutral = { walk:0, turn:0, run:false, jump:false, held:false, lookYaw:0, lookPitch:0, distanceIndex:0 };
+    function place(position: Point3, yaw: number, keepInput = false) {
+        if (!keepInput) {
+            input.reset();
+            remainder = 0;
+        }
         walk.place(position, yaw);
-        remainder = 0;
-        frame = walk.step(0, input.read());
+        frame = walk.step(0, keepInput ? neutral : input.read());
     }
 
     return { step, world, openGate, ashore, horn, reset: input.reset, place, destroy };

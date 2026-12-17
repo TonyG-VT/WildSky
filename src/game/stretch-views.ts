@@ -1,0 +1,75 @@
+import type { Point3 } from '../core/child-pose.ts';
+import type { Line } from '../direction/sheet.ts';
+import { captionWords } from '../direction/timing.ts';
+import type { Mark } from './stretch-walk.ts';
+
+export type View = { eye: Point3; aim: Point3; fov: number };
+export type Shot = View & {
+    in: number; follow?: 'child'; byBeat?: Record<string, Shot>; byLine?: Record<string, Shot>;
+    insert?: Shot & { word: string };
+};
+type HelpView = { shot: Shot; marks: Record<string, Mark> };
+export type Help = HelpView & {
+    during: string[]; point: { at:string; from:string; to:string }; alt?: { deck: HelpView };
+};
+export type Block = {
+    frame: 'world'|'ferry'; shots: Record<string, Shot>; marks: Record<string, Record<string, Mark>>;
+    help?: Record<string, Help>;
+};
+
+// FIELDS.md uses the word on the live caption, so a trimmed clip, pause
+// or a different reply cannot move the insert to the wrong syllable.
+export function wordTime(line: Line, word: string) {
+    const i = line.words.findIndex(([text]) => text.replace(/\p{P}+$/u, '') === word);
+    if (i >= 0) return captionWords(line)[i].start;
+    if (!line.words.length) return (line.start + line.end) / 2;
+    throw Error('Missing shot word ' + word + ' in ' + line.caption);
+}
+
+export function lineShot(base: Shot, beat: Shot, id: string, line: Line | undefined, seconds: number) {
+    const first = line && (base.byLine?.[line.caption] ?? base.byLine?.[id]);
+    if (!first || seconds >= line!.end) return beat;
+    return first.insert && seconds >= wordTime(line!, first.insert.word) ? first.insert : first;
+}
+
+// 04 Explore keeps the collision-tested eye, live heading and player drag.
+// At the stairs the camera lifts for the rail. Frame the horizon too,
+// using the 23 degree pitch and 62 degree lens in b3-ferry/INSPECTION.
+export function horizon(rig: View): View {
+    const { eye, aim } = rig;
+    const flat = Math.hypot(aim[0]-eye[0],aim[2]-eye[2]);
+    const low = eye[1] - flat * Math.tan(23 * Math.PI / 180);
+    return { ...rig, aim:[aim[0], Math.max(aim[1],low), aim[2]], fov: Math.max(62,rig.fov) };
+}
+
+// Use the existing reminder timer. The first .4 s let Gale leave the
+// wheel before "The horn!". A requested cue uses the same entrance.
+export function reminderView() {
+    let current: Help | undefined, active: HelpView | undefined;
+    let age = 0, spoken = false, reaction = 0, released = false;
+    function reset() {
+        current = active = undefined;
+        age = reaction = 0;
+        spoken = released = false;
+    }
+    function update(dt: number, help: Help | undefined, deck: boolean, lead: boolean, line: Line | undefined,
+        seconds: number, steering: boolean, response: number) {
+        if (!help) reset();
+        if (help && !current && (lead || line) && !steering) {
+            current = help;
+            active = deck && help.alt ? help.alt.deck : help;
+        }
+        if (current) {
+            age += dt;
+            if (line) spoken = true;
+            else if (spoken) reaction += dt;
+            if (steering || age >= 8) released = true;
+            if (!line && !lead && (!spoken || current.point.to === 'end of the line' || reaction >= response)) reset();
+        }
+        const view = released ? undefined : active;
+        const pointing = view && current && (reaction || line && seconds >= wordTime(line, current.point.from));
+        return { view, point: pointing ? current?.point.at : undefined,
+            reacting: !!view && reaction > 0, prepared: !help?.alt || age >= .4 - 1e-8 };
+    }
+    return { update, reset };
+}

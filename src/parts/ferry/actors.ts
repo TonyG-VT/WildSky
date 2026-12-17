@@ -25,10 +25,18 @@ export interface ActorFrame {
     /** Negative before each event, then elapsed game seconds. */
     gust?: number;
     pull?: number;
+    roughHorn?: boolean;
     gate?: number;
     hint?: boolean;
     help?: boolean;
     toHorn?: boolean;
+}
+
+// Checked ferry FIELDS.md, scenes 05 and 12. The brass end, its target
+// and its glint must share a height even as the rope length changes.
+export function hornDrop(pull: number, roughHorn = false) {
+    const rest = roughHorn ? -.20 : 0;
+    return rest + HORN_PULL_DIRECTION[1] * .221 * smooth((pull - .12) / .33) * (1 - smooth((pull - .63) / .48));
 }
 
 function hornCord(root: Entity, mark: Entity, device: GraphicsDevice) {
@@ -61,8 +69,8 @@ function hornCord(root: Entity, mark: Entity, device: GraphicsDevice) {
     const hint = pulse('Cord glint', '#ffd477');
     call.node.setLocalEulerAngles(0, 0, -90);
     const [x, y, z] = BOARD_MARKS['horn.pull'];
-    return function pullCord({ time, pull = -1, hint: lit, help }: ActorFrame) {
-        const dy = HORN_PULL_DIRECTION[1] * 0.221 * smooth((pull - 0.12) / 0.33) * (1 - smooth((pull - 0.63) / 0.48));
+    return function pullCord({ time, pull = -1, hint: lit, help, roughHorn }: ActorFrame) {
+        const dy = hornDrop(pull, roughHorn);
         const scale = 1 - dy / (1.549 - y);
         cord.setLocalScale(1, scale, 1);
         cord.setLocalPosition(0, 1.549 * (1 - scale), 0);

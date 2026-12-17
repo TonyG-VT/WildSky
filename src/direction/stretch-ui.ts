@@ -141,7 +141,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const cast = Object.keys((scene as Scene & { actors:Record<string,unknown> }).actors)
             .filter(id => id in names).map(id => names[id as keyof typeof names]).join(', ');
         const details = [cast, 'head', 'motion', hasTemporarySound(scene) ? 'sound' : '', scene.part === 'roost' ? 'slate, bell' :
-            scene.visit === 'islands' ? 'fourth island' : scene.part === 'pick' ? '' : 'props', temp ? 'temporary voice' : ''].filter(Boolean);
+            scene.visit === 'horn' ? 'props, pier crowd' : scene.visit === 'islands' ? 'fourth island' : scene.part === 'pick' ? '' : 'props', temp ? 'temporary voice' : ''].filter(Boolean);
         badge.textContent = 'stand-in · ' + details.join(' · ');
         if (asleep && scene.part !== 'pick') button(buttons,'soundOn','Sound on', () => shell.sound.wake());
         const help = scene.exit.help.startsWith('Help lines, in order:');
@@ -175,6 +175,15 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
                 keys.set('Key'+keyboard,name);
                 button(tasks,name,labels[name],press,keyboard);
             }
+        }
+        // The lit control is the subject of 1.32a. It becomes actionable
+        // when the same help system offers the next cue.
+        if (scene.visit === 'name' && ['Light','Read','Free'].includes(run.beat!)) {
+            const label = scene.lines['1.32a'].text;
+            const ask = button(buttons, 'help', label, () => run.help.request());
+            ask.className = 'rough-ask';
+            ask.disabled = !run.help.available;
+            ask.dataset.read = String(run.beat === 'Read');
         }
         if (frame.tag === 'aboard.Stand') {
             const touch = matchMedia('(any-pointer: coarse)').matches;

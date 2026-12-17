@@ -281,12 +281,14 @@
   },
   {
     "path": "node_modules/.cache/morning/library/aw-skywright/skywright.glb",
+    "from": "studio:aetherwild/art/3d/m1/characters/skywright.glb",
     "preferredPath": "engine-tests/greybox/library/aw-skywright/skywright.glb",
     "sha256": "6ddb0045c3197c02e7d21bf02f3164eb4f2111c58260265ab247d1bee18cc591",
     "source": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/skywright.glb"
   },
   {
     "path": "node_modules/.cache/morning/library/aw-tassel/tassel.glb",
+    "from": "studio:aetherwild/art/3d/m1/characters/tassel.glb",
     "preferredPath": "engine-tests/greybox/library/aw-tassel/tassel.glb",
     "sha256": "1f916242114e36d0646052690858e6a8aec46dadbcc66b796c7d204eb3d67f72",
     "source": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tassel.glb"

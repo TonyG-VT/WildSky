@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { checkWorldFiles } from '../../tools/game/check-world-files.mjs';
 import files from '../../tools/game/world-files.json';
@@ -9,20 +10,26 @@ const faults = vi.hoisted(() => ({
     missing: 'art/3d/greybox/ground/aw-haven-island-v25/island-v40.glb',
     wrong: 'art/3d/greybox/water-v13/water-game-v13.glb',
     grass: 'engine-tests/greybox/library/aw-haven-island-v25/grass-colours.json',
+    wrongCast: 'node_modules/.cache/morning/library/aw-tassel/tassel.glb',
+    missingCast: 'node_modules/.cache/morning/library/aw-skywright/skywright.glb',
 }));
 vi.mock('node:fs', async importOriginal => {
     const fs = await importOriginal<typeof import('node:fs')>();
     return {
         ...fs,
         existsSync(path: string) {
-            if (path.endsWith(faults.missing)) return false;
-            if (path.endsWith(faults.wrong) || path.endsWith(faults.grass)) return true;
+            if (path.endsWith(faults.missing) || path.endsWith(faults.missingCast)
+                || /greybox\/library\/aw-(skywright|tassel)\//.test(path)) return false;
+            if ([faults.wrong, faults.grass, faults.wrongCast].some(name => path.endsWith(name))) return true;
             return fs.existsSync(path);
         },
         readFileSync(...args: Parameters<typeof fs.readFileSync>) {
             const path = String(args[0]);
-            if (path.endsWith(faults.missing)) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
-            if (path.endsWith(faults.wrong) || path.endsWith(faults.grass)) return Buffer.from('wrong version');
+            if (path.endsWith(faults.missing) || path.endsWith(faults.missingCast)) {
+                throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+            }
+            if ([faults.wrong, faults.grass, faults.wrongCast].some(name => path.endsWith(name))) return Buffer.from('wrong version');
+            if (path.endsWith('/characters/skywright.glb')) return Buffer.from('studio original');
             return fs.readFileSync(...args);
         },
     };
@@ -45,9 +52,9 @@ describe('ignored world files', () => {
     });
 
     it('reports every fault in one pass, with a restore source for each', () => {
-        const planted = files.filter(file => Object.values(faults).includes(file.path));
+        const planted = files.filter(file => [faults.missing, faults.grass, faults.wrong, faults.wrongCast].includes(file.path));
         const failures = checkWorldFiles(planted);
-        expect(failures).toHaveLength(3);
+        expect(failures).toHaveLength(4);
         for (const { path, source, sha256 } of planted) {
             const message = failures.find((failure: string) => failure.includes(path));
             expect(message).toContain(path === faults.missing ? 'Missing' : 'Wrong version');
@@ -56,10 +63,18 @@ describe('ignored world files', () => {
         }
     });
 
+    it('accepts a missing cast cache only when the studio source matches the pin', () => {
+        const original = files.find(row => row.path === faults.missingCast)!;
+        const sha256 = createHash('sha256').update('studio original').digest('hex');
+        expect(checkWorldFiles([{ ...original, sha256 }])).toEqual([]);
+        expect(checkWorldFiles([original])).toEqual([expect.stringContaining('characters/skywright.glb')]);
+    });
+
     it.each([
         ['/island.glb', faults.missing],
         ['/water-game-v13.glb', faults.wrong],
         ['/grass.json', faults.grass],
+        ['/tassel.glb', faults.wrongCast],
     ])('returns and logs the same error as the checker for %s', async (url, path) => {
         const use = vi.fn(), error = vi.fn(), next = vi.fn();
         morningAssets().configureServer({ middlewares: { use }, config: { logger: { error } } });

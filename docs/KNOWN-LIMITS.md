@@ -74,6 +74,8 @@ Findings before their required stage print as `used: report: ...` and do not cou
 
 ## Ignored world files
 
-Run `npm run check:world-files` before a local visit. [The inventory](../tools/game/world-files.json) lists destinations, SHA-256 hashes and original sources for a self-contained checkout. It includes the 56 files in `main-1/world-files.tsv` (47 greybox assets, six replacement ground models and three water files) and the two cached cast originals. For cast, a greybox copy takes precedence over the cache. The roost and scatter-height files are tracked.
+Run `npm run check:world-files` before a local visit. [The inventory](../tools/game/world-files.json) lists destinations, SHA-256 hashes and original sources for a self-contained checkout. It includes the 56 files in `main-1/world-files.tsv` (47 greybox assets, six replacement ground models and three water files) and the two cached cast originals. The roost and scatter-height files are tracked.
+
+For Skywright and Tassel, a greybox copy takes precedence over the morning cache. If both are missing, the check names and verifies the original in `aetherwild/art/3d/m1/characters/` beside the studio library. An installed file with a wrong hash still fails.
 
 A plain copy of `bd652db8` lacked 72 files and showed “WildSky didn't finish loading” without saying why. That count came from a different checkout. A wrong installed copy can be worse than a missing one. The loader chooses an installed file before the source in its lock, then rejects a mismatched hash even if the source would work. Restore the exact version named in the diagnostic. The development server sends the same directions in its response and log.

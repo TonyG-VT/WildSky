@@ -1,17 +1,21 @@
-// Check the installed copies, even when this Mac has the original files too.
+// Check installed copies first. The two cast caches can use their studio originals.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const worldFiles = JSON.parse(readFileSync(new URL('./world-files.json', import.meta.url)));
+const registry = process.env.AW_STUDIO_LIBRARY ?? resolve(homedir(), 'Code/nerdy-games/library');
+const sourceOf = entry => entry.from?.startsWith('studio:')
+    ? resolve(registry, '..', entry.from.slice(7)) : entry.source;
 
 class WorldFileError extends Error {}
 
 function problem(path, sha256, reason) {
     const entry = worldFiles.find(row => row.path === path || row.preferredPath === path);
-    const source = entry?.source ?? 'the project checkout';
+    const source = entry ? sourceOf(entry) : 'the project checkout';
     return new WorldFileError(`${reason} world file ${path}. Expected SHA-256 ${sha256}. Restore from ${source}. Run npm run check:world-files.`);
 }
 
@@ -40,12 +44,15 @@ export function worldFileMessage(error) {
 
 export function checkWorldFiles(files = worldFiles) {
     const failures = [];
-    for (const { path, preferredPath, sha256 } of files) {
-        // For the cast, the greybox copy wins over the morning cache.
+    for (const entry of files) {
+        const { path, preferredPath, sha256 } = entry;
+        // Cast priority matches world-assets.mjs. Never retry a wrong copy.
         const installed = preferredPath && existsSync(resolve(root, preferredPath))
             ? resolve(root, preferredPath) : resolve(root, path);
+        const file = entry.from && !existsSync(installed) ? sourceOf(entry) : installed;
         try {
-            verifyWorldFile(installed, installed, sha256);
+            verifyWorldFile(installed, file, sha256);
+            if (file !== installed) console.log(`Missing cache ${path}. Using verified source ${file}.`);
         } catch (error) {
             if (!(error instanceof WorldFileError)) throw error;
             failures.push(error.message);
@@ -58,5 +65,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const failures = checkWorldFiles();
     for (const message of failures) console.error(message);
     if (failures.length) process.exitCode = 1;
-    else console.log(`All ${worldFiles.length} installed world files match.`);
+    else console.log(`All ${worldFiles.length} world files match.`);
 }

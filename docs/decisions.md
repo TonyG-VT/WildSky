@@ -4,6 +4,14 @@ The user's own words about Aetherwild, newest first, word for word. Only the use
 
 The user's words about every Nerdy Games game (blank canvas, no limits, how to work, which tools) are in the studio's log, `~/Code/nerdy-games/docs/decisions.md`, and apply here too. The user's directive for this game is `docs/brief/owner-directive.md`.
 
+## 2026-12-17
+
+- About 12:14 AM (to the Game Director's thread, picking an answer on its question "The sound you follow: fix both problems in its last round, or not now?"): "Fix both"
+  - Claude's note: the sound you follow gets its last round, fixing both problems the Director named after the owner's words just below: every call clearly heard and clearly coming from its side (the second, third and fourth calls were almost silent), and a sound a listener names as a small machine playing (a blind listener heard "playful cartoon creatures"). The Director recorded the owner's words in the ledger (wildsky/follow-sound, a fresh set of rounds). The owner then tries it in the browser again and gets its film.
+
+- About 12:11 AM (to the Game Director's thread): "Never sent me an update after the first time you had me try to find the sound in the browser. And I told you I didn't hear a difference and that the sound of the gearlings didn't make sense."
+  - Claude's note: after the owner's 3:18 PM words on it (both tries sounded the same; the Gearling's sound was a random thud), Studio made a second round (finished 9:21 PM) and its check passed it, but nobody sent the owner an update; the Director then measured that round's film and found it still failed both of their points. Earlier, at about 11:44 PM, the owner had also said: "Also, I have no idea what you're referring to when you're talking about "fix the quiet calls.""
+
 ## 2026-12-16
 
 - About 11:43 PM (to the Game Director's thread, picking an answer on its question "Try separate flowing strands on Tassel's tail, built on the passed motion?"): "Yes, try strands"

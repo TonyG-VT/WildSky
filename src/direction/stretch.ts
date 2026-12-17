@@ -12,6 +12,7 @@ interface Facts {
     galeVisits: number;
     extraPulls?: number;
     catches?: number;
+    approachCut?: boolean;
 }
 export interface StretchSave {
     version: 1;
@@ -88,7 +89,12 @@ export function firstStretch(scenes: Map<string, Scene>, catalog: Catalog, clock
         run?.destroy();
         current = name;
         if (!saved && name === 'way-in.gale-again') facts.galeVisits++;
-        run = runner(scene, catalog[scene.part][scene.visit], clock, { ...stage, fact }, {
+        const callback = (line: string) => {
+            if (name !== 'ferry.approach') return true;
+            const rule = byName.get('ferry.greeting')?.callback;
+            return !facts.approachCut && (rule?.line !== line || !!saves['ferry.greeting']?.heard.includes(rule.requires));
+        };
+        run = runner(scene, catalog[scene.part][scene.visit], clock, { ...stage, fact, callback }, {
             ...options,
             // The town in the distance pays off his original answer to Gale.
             choice: name === 'ferry.approach' ? saves['ferry.greeting']?.choice ?? undefined : undefined,
@@ -97,6 +103,7 @@ export function firstStretch(scenes: Map<string, Scene>, catalog: Catalog, clock
                 const heard = [...new Set([...(saves[name]?.heard ?? []), ...value.heard])];
                 saves[name] = { ...value, heard };
                 if (name === 'way-in.rafi' && heard.includes('2.11')) facts.metRafi = true;
+                if (name === 'roost.bell' && /^Pull[123]$/.test(value.resume)) facts.bellRang = true;
                 write();
             }
         });
@@ -124,7 +131,12 @@ export function firstStretch(scenes: Map<string, Scene>, catalog: Catalog, clock
         revisit: (name: string) => open(name, saves[name]),
         reload(value: StretchSave) {
             if (run || clock.paused || value?.version !== 1 || !value.scenes?.[value.current] ||
-                !value.facts || !Number.isSafeInteger(value.facts.galeVisits) ||
+                !value.facts || !Number.isSafeInteger(value.facts.galeVisits) || value.facts.galeVisits < 0 ||
+                [value.facts.bellRang, value.facts.metMara, value.facts.metRafi, value.facts.rafiWithHim,
+                    value.facts.approachCut ?? false].some(fact => typeof fact !== 'boolean') ||
+                !Number.isSafeInteger(value.facts.extraPulls ?? 0) || (value.facts.extraPulls ?? 0) < 0 ||
+                (value.facts.extraPulls ?? 0) > 7 || !Number.isSafeInteger(value.facts.catches ?? 0) ||
+                (value.facts.catches ?? 0) < 0 || (value.current === 'way-in.gale-again' && !value.left) ||
                 Object.entries(value.scenes).some(([name, saved]) => !compatible(name, saved)) ||
                 (value.left && !compatible(nameOf(value.left), value.left))) return false;
             saves = { ...value.scenes };

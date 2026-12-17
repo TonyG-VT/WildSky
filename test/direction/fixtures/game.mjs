@@ -128,6 +128,7 @@ export function game(move = 'copy') {
         source: 'fixture decision record', approvedAt: new Date().toISOString(), sourceCommit, fingerprint, move, target
     };
     function save() {
+        record('runner.json', evidence.runner);
         record('evidence.json', evidence);
         record('gate.json', gate);
         approval.evidenceSha256 = hash(join(proof, 'evidence.json'));

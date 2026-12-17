@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { game } from './fixtures/game.mjs';
-import { gates } from '../../tools/direction/used.mjs';
+import { gates, pendingCeiling } from '../../tools/direction/used.mjs';
 
 test('new sections block immediately and only the first-stretch marker rule waits for rough', () => {
     for (const stage of ['groundwork', 'rough', 'strict']) {
@@ -15,12 +15,27 @@ test('new sections block immediately and only the first-stretch marker rule wait
     assert.throws(() => gates('unknown', 'story'), /unknown used stage/);
 });
 
-test('used is the last quick step and runs the wiring tool', () => {
+test('runner record immediately precedes the last quick step, used at rough', () => {
     const { steps } = JSON.parse(readFileSync(new URL('../../gate.json', import.meta.url)));
+    assert.deepEqual(steps[steps.findIndex(s => s.name === 'used') - 1], {
+        name: 'runner', run: [['node', '--experimental-strip-types', 'tools/direction/runner-record.mjs']]
+    });
     assert.deepEqual(steps.filter(s => !s.full).at(-1), {
-        name: 'used', run: [['node', 'tools/direction/used.mjs', '--stage', 'groundwork']]
+        name: 'used', run: [['node', 'tools/direction/used.mjs', '--stage', 'rough']]
     });
     assert.equal(steps.filter(s => s.name === 'used').length, 1);
+});
+
+test('rough checks its own runner walk, and strict uses only the sealed one', () => {
+    const g = game();
+    const other = structuredClone(g.evidence.runner);
+    other.events.push({ kind: 'beat.enter', part: 'ferry', visit: 'greeting', beat: 'Unbound' });
+    g.record('runner.json', other);
+    const rough = g.used('--stage', 'rough');
+    assert.equal(rough.code, 1, rough.output);
+    assert.match(rough.output, /fired Unbound but no sheet has that beat/);
+    const strict = g.used();
+    assert.equal(strict.code, 0, strict.output);
 });
 
 test('story wiring gates from rough onward while the registry always gates', () => {
@@ -356,3 +371,82 @@ for (const [name, message, plant] of plants) {
         assert.match(result.output, message);
     });
 }
+
+test('the pending ceiling can only shrink from the first rough map', () => {
+    const original = ['ending.card'];
+    assert.deepEqual(pendingCeiling.filter(id => !original.includes(id)), []);
+});
+
+const pending = {
+    id: 'ending.card', disposition: 'pending', targets: [], decision: 'fixture',
+    scene: 'ending/card', row: 'fixture B5 row', rowLine: 445, stop: 'fixture sitting'
+};
+
+function mapping(row, rows = [row]) {
+    const g = game();
+    addPart(g, 'ending', marker);
+    g.put('content/story/beats.json', { format: 'story-room/beats@1', beats: [{ id: row.id }] });
+    g.put('content/story/beat-map.json', rows);
+    return g;
+}
+
+test('a pending visit reports at rough and blocks strict, even if another visit in its part plays', () => {
+    for (const scene of ['ending/card', 'ferry/later']) {
+        const g = mapping({ ...pending, scene });
+        const rough = g.used('--stage', 'rough');
+        assert.equal(rough.code, 0, rough.output);
+        assert.ok(rough.output.includes('used: report: content/story/beat-map.json pending beat ending.card awaits ' + scene));
+        const strict = g.used();
+        assert.equal(strict.code, 1, strict.output);
+        assert.match(strict.output, only('content/story/beat-map.json pending beat ending.card awaits ' + scene + ' at fixture sitting'));
+    }
+});
+
+for (const [fault, change, reason] of [
+    ['a first-stretch visit left pending', { scene: 'ferry/greeting' }, /already has a sheet for ferry\/greeting/],
+    ['a pending scene outside run.json', { scene: 'absent/card' }, /needs a scene in a run.json part/],
+    ['a missing visit', { scene: 'ending/' }, /needs a scene in a run.json part/],
+    ['a missing disposition', { disposition: undefined }, /needs a mapping/],
+    ['a missing B5 row', { row: ' ' }, /needs its B5 row/],
+    ['a missing plan line', { rowLine: undefined }, /needs its B5 row/],
+    ['an invalid plan line', { rowLine: -1 }, /needs its B5 row/],
+    ['a missing stop', { stop: '' }, /needs its B5 row/],
+    ['a missing decision', { decision: ' ' }, /needs a decision/],
+    ['a pending row already mapped to a beat', { targets: ['ferry/greeting/Greet'] }, /empty targets list/],
+    ['a growing pending list', { id: 'ferry.wake' }, /outside the pending list/],
+    ['an uncited retirement', { disposition: 'retired' }, /needs an owner or approved plan source/],
+    ['a proposal used to retire a row', { disposition: 'retired', source: 'new, for the owner to judge' }, /needs an owner or approved plan source/]
+]) {
+    test('rough refuses ' + fault, () => {
+        const result = mapping({ ...pending, ...change }).used('--stage', 'rough');
+        assert.equal(result.code, 1, result.output);
+        assert.match(result.output, /used: 1 wiring problems/);
+        assert.match(result.output, reason);
+    });
+}
+
+test('rough refuses a missing map row', () => {
+    const result = mapping(pending, []).used('--stage', 'rough');
+    assert.equal(result.code, 1, result.output);
+    assert.match(result.output, /ending\.card needs a mapping/);
+});
+
+test('a later visit with a sheet must resolve even inside a grouped file', () => {
+    const g = mapping({ ...pending, scene: 'ferry/later' });
+    const later = { ...g.sheet, visit: 'later' };
+    g.put('content/story/beats/ferry.json', { part: 'ferry', visits: [g.sheet, later] });
+    const runner = g.evidence.runner;
+    runner.sheets.push({ ...runner.sheets[0], visit: 'later' });
+    runner.events.push({ ...runner.events[0], visit: 'later' });
+    g.save();
+    const result = g.used('--stage', 'rough');
+    assert.equal(result.code, 1, result.output);
+    assert.match(result.output, only('content/story/beat-map.json pending beat ending.card already has a sheet for ferry/later'));
+});
+
+test('an owner or approved plan citation allows a retirement with no targets', () => {
+    for (const source of ['owner:fixture', 'PLAN-APPROVED.md#B5']) {
+        const result = mapping({ id: pending.id, disposition: 'retired', targets: [], decision: 'fixture', source }).used();
+        assert.equal(result.code, 0, result.output);
+    }
+});

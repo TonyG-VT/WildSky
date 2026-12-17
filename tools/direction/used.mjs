@@ -103,9 +103,13 @@ function checkIncoming(scene, beats, name, problem) {
     }
 }
 
+// The first pending set only shrinks as later scenes land. Keep this
+// independent of the proposed map so an edit cannot grant itself a deferral.
+export const pendingCeiling = ['ending.card'];
+
 // The old story-room rows have no part/visit keys. Only the continuity
 // decision can link them to new beats, including splits and retirements.
-function oldBeats(read, destinations, problem) {
+function oldBeats(read, destinations, parts, scenes, problem, pending) {
     const path = 'content/story/beats.json';
     const file = lstatSync(path, { throwIfNoEntry: false });
     if (!file) return;
@@ -120,6 +124,22 @@ function oldBeats(read, destinations, problem) {
     for (const id of rows.keys()) {
         const row = decisions.get(id);
         const targets = list(row?.targets);
+        if (row?.disposition === 'pending') {
+            const label = map + ' pending beat ' + id;
+            if (!pendingCeiling.includes(id)) problem(label + ' is outside the pending list');
+            else if (!text(row.scene) || !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(row.scene) || !parts.has(row.scene.split('/')[0]))
+                problem(label + ' needs a scene in a run.json part');
+            else if (scenes.has(row.scene)) problem(label + ' already has a sheet for ' + row.scene);
+            else if (!text(row.row) || !Number.isSafeInteger(row.rowLine) || row.rowLine <= 0 || !text(row.stop))
+                problem(label + ' needs its B5 row, rowLine and stop');
+            else if (!text(row.decision) || !Array.isArray(row.targets) || targets.length)
+                problem(label + ' needs a decision and an empty targets list');
+            else pending(label + ' awaits ' + row.scene + ' at ' + row.stop);
+            continue;
+        }
+        if (row?.disposition === 'retired' &&
+            (!text(row.source) || !/^(?:owner:|plan:|PLAN-APPROVED\.md[#:])\s*\S/.test(row.source)))
+            problem(map + ' retired beat ' + id + ' needs an owner or approved plan source');
         if (!text(row?.decision) || !['kept', 'replaced', 'retired'].includes(row.disposition)
             || (row.disposition === 'retired' ? targets.length : !targets.length)) {
             problem(path + ' beat ' + id + ' needs a mapping in ' + map);
@@ -132,7 +152,7 @@ function oldBeats(read, destinations, problem) {
 
 // Compare observations from the running game with independent inputs. The runner
 // records keys from its code's binding table, never a second list made from the sheet.
-function story(read, runner, problem) {
+function story(read, runner, problem, pending) {
     const key = row => row?.part + '/' + row?.visit;
     const loaded = byId(list(runner?.sheets).map(row => ({ ...row, key: key(row) })), 'runner sheets', problem, 'key');
     // Use the runner's actual event names. Ignore previews, releases and signals.
@@ -152,6 +172,7 @@ function story(read, runner, problem) {
     }
     const played = new Set(list(runner?.visits));
     const loadedParts = new Set(), enteredParts = new Set(), destinations = new Set();
+    const written = new Set();
     const run = read('content/story/run.json');
     if (run?.format !== 'aetherwild/story-run/1') problem('unknown run.json version');
     const visits = byId(run?.parts, 'run.json', problem);
@@ -177,6 +198,7 @@ function story(read, runner, problem) {
         if (sheet.visits && sheet.lines !== undefined) lines(sheet.lines, file);
         for (const [visit, scene] of scenes) {
             const name = key({ part, visit });
+            written.add(name);
             if (scene.part !== undefined && scene.part !== part) problem(`${name} names another part`);
             if (scene.format !== undefined && scene.format !== 'wildsky/beats@1') problem(`${name} unknown beat-sheet version`);
             const beats = byId(scene.beats, name, problem);
@@ -217,7 +239,7 @@ function story(read, runner, problem) {
         else if (!loadedParts.has(id)) problem(`run.json visit ${id} has no loaded beat sheet`);
         else if (!enteredParts.has(id)) problem(`run.json visit ${id} has no beat.enter for a bound beat`);
     }
-    oldBeats(read, destinations, problem);
+    oldBeats(read, destinations, visits, written, problem, pending);
 
     const map = read('content/story/caption-recordings.json');
     if (!object(map)) problem('caption-to-recording map is missing or invalid');
@@ -395,6 +417,7 @@ const gateFrom = {
     markers: 'groundwork',
     firstStretchMarkers: 'rough',
     story: 'rough',
+    pending: 'strict',
     seal: 'strict',
     evidence: 'strict',
     standardsVersion: 'strict',
@@ -442,7 +465,11 @@ export async function audit(dir = proofDir(), stage = 'strict') {
     const registryCheck = section('registry');
     const standardsCheck = section('standards');
     const receiptCheck = section('receipts');
-    story(storyCheck.read, evidence?.runner, storyCheck.problem);
+    // The rough walk never writes into sealed evidence. Strict checks
+    // always read their own fingerprinted runner, even after a rough gate.
+    const walk = join(dir, 'runner.json');
+    const runner = stage === 'rough' ? storyCheck.read(walk) : evidence?.runner;
+    story(storyCheck.read, runner, storyCheck.problem, section('pending').problem);
     const markerCheck = section('markers');
     markers(markerCheck.read, markerCheck.problem, section('firstStretchMarkers').problem);
     const checks = registry(registryCheck.read, registryCheck.problem);

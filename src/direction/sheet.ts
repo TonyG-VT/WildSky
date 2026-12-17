@@ -58,6 +58,7 @@ export interface Scene {
     exit: { help: string; destination: Destination };
     silence: 'hold';
     wrong: 'retry';
+    callback?: { moment: string; requires: string; line: string };
     pairs: Record<string, string>;
     lines: Record<string, Line>;
     actions: Record<string, {

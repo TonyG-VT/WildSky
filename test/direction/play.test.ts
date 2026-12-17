@@ -153,3 +153,75 @@ it('retries an undercount and an overcount, with no credit for extra or repeated
     expect(b.game.count).toBe(0);
     expect(b.game.run.beat).toBe('Ready1');
 });
+
+it('does not award the cloud callback when the greeting answer was never heard', () => {
+    const a = session();
+    a.reach('ferry.greeting/Answer');
+    const row = a.game.scene.lines['1.05'];
+    // Skip in a heard tail, then reload before the actual completion.
+    const b = session(a.save());
+    b.arrived();
+    b.reach('ferry.greeting/Answer');
+    const cut = b.game.checkpoint();
+    expect(row.last).toBeLessThan(row.end);
+    expect(cut.scenes['ferry.greeting'].heard).not.toContain('1.05');
+    // The runner saves Return on this specific Skip. The real tail has
+    // no time to finish before the new game clock takes over.
+    let written: StretchSave | undefined;
+    const tail = play(scenes, new GameClock(), {
+        camera() {}, animation() {}, input() {}, sound() {}, caption() {}
+    }, { position: () => row.last, save: s => { written = s; } });
+    expect(tail.start(cut)).toBe(true);
+    expect(tail.arrived(tail.run.event) && tail.arrived(tail.run.event)).toBe(true);
+    expect(tail.act('interrupt')).toBe(true);
+    expect(written!.scenes['ferry.greeting'].resume).toBe('Return');
+    const c = session(written);
+    c.reach('ferry.horn/Dock');
+    expect(c.lines()).not.toContain('1.38');
+});
+
+it.each(['finished','skipped'])('never replays a %s terminal answer before the dock appears', action => {
+    const a = session();
+    a.reach('ferry.approach/Answer');
+    expect(action === 'finished' ? a.end() : a.game.act('skipAnswer')).toBe(true);
+    const b = session(a.save());
+    b.reach('ferry.horn/Dock');
+    expect(b.lines()).toEqual(['1.41']);
+});
+
+it('waits in silence on reply cards, even through the help ladder', () => {
+    const a = session();
+    a.reach('ferry.tassel/Choose');
+    a.clock.advance(35000);
+    a.game.run.help.update({ targetVisible: true });
+    expect(a.game.run.beat).toBe('Choose');
+    expect(a.lines().at(-1)).toBe('1.15');
+    expect(a.game.run.helpLine).toBeUndefined();
+});
+
+it('an early jump carries the active warning but needs real landing before the next script', () => {
+    const a = session();
+    a.reach('way-in.gap/Warn');
+    expect(a.game.act('jumpEarly')).toBe(true);
+    expect(a.game.jumpingEarly).toBe(true);
+    expect(a.arrived()).toBe(false);
+    expect(a.end()).toBe(true);
+    expect(a.game.run.beat).toBe('Warn');
+    expect(a.arrived()).toBe(true);
+    expect(a.game.run.beat).toBe('Land');
+    expect(a.game.jumpingEarly).toBe(false);
+    expect(a.lines().at(-1)).toBe('2.02');
+});
+
+it('a missed jump keeps the child on the near side and uses the next recorded catch', () => {
+    const a = session();
+    a.reach('way-in.gap/Ready');
+    for (const id of ['2.05a', '2.05b']) {
+        expect(a.game.act('jump')).toBe(true);
+        expect(a.game.act('fallShort')).toBe(true);
+        expect(a.lines().at(-1)).toBe(id);
+        expect(a.arrived()).toBe(false);
+        expect(a.end()).toBe(true);
+        expect(a.game.run.beat).toBe('Ready');
+    }
+});

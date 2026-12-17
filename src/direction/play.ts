@@ -23,6 +23,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     });
     let story = create();
     let done = false, takeRope = false, toRoost = false;
+    let earlyJump = '';
     let feedback: { id: string; end: End; retry: boolean } | undefined;
     const scene = () => scenes.get(story.current.replace('.', '/'))!;
     const beat = () => scene().beats.find(b => b.id === story.run.beat);
@@ -81,7 +82,12 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
                 .some(a => a.at.includes(row.id) && a.outcome.after === 'line.ended');
             if (tail || outcome.mode === 'suspend') return run.interrupt('skip');
             if (outcome.after) return false;
-            if (outcome.mode === 'advance' || name === 'skipAnswer') return run.cut(name);
+            if (name === 'skipAnswer') {
+                if (!run.cut(name)) return false;
+                story.update({ approachCut: true });
+                return true;
+            }
+            if (outcome.mode === 'advance') return run.cut(name);
             return run.releaseView(name);
         }
         if (outcome.destination) return story.act(run.event, name);
@@ -111,6 +117,11 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
                 return ringOrReply(name, name === 'doneTooFew' ? 'roost.plus0' : '4.11', 'Ready1');
             }
         } else if (name === 'pullAgain') return ringOrReply(name, 'horn');
+        if (name === 'jumpEarly') {
+            earlyJump = run.event;
+            run.activity(name);
+            return true;
+        }
         if (is('way-in.gap') && ['fallShort', 'fallWhileTheyTalk', 'walkOffTheEdge'].includes(name)) {
             const catches = story.checkpoint().facts.catches ?? 0;
             story.update({ catches: catches + 1 });
@@ -135,9 +146,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             feedback = undefined;
             return run.finishFeedback(event, retry);
         }
-        const from = run.beat;
         if (!run.signal(event, kind)) return false;
-        if (is('roost.bell') && from?.startsWith('Pull') && kind === 'sound.ended') story.update({ bellRang: true });
         if (toRoost && !run.playing) return enterYard();
         return true;
     }
@@ -147,6 +156,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         if (run.event !== event) return false;
         if (run.returning) return run.signal(event, run.returning.trigger, run.returning.wait);
         if (run.held || run.playing) return false;
+        if (earlyJump === event) return run.landEarly(event);
         if (run.pending) return run.ready(event, run.pending.wait);
         const row = beat();
         if (!row) return false;
@@ -174,6 +184,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         get done() { return done; },
         get actions() { return actions(); },
         get count() { return count(); },
+        get jumpingEarly() { return earlyJump !== '' && earlyJump === story.run.event; },
         get needsInput() {
             return !done && !feedback && !story.run.pending && (story.run.canReturn ||
                 story.run.upcoming?.trigger === 'player.acted' || (is('roost.arrive') && story.run.beat === 'Windmill'));

@@ -63,6 +63,7 @@ export type Stage = Record<Channel, (action: string, entry: Readonly<Entry>) => 
     help?: (entry: Readonly<Entry>) => void;
     fact?: (wait: string) => boolean;
     ready?: (wait: string) => boolean;
+    callback?: (line: string) => boolean;
 };
 
 export function eventLog() {
@@ -164,6 +165,10 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     }
     const help = helpSystem(clock, helpLines(scene), cue => {
         if (!row || held || closed || playing || pending) return;
+        // A reply waits in silence. Walk reminders only restore an unheard
+        // prompt. At the correct count Rafi waits for the chalk press.
+        if (cue.line && (row.input === 'choose' || heard.has(cue.line) ||
+            (scene.visit === 'bell' && row.id === 'Decide'))) return;
         const e = { ...entry('help', cue.cause, cue.line), level: cue.level };
         if (cue.line) reminder = e;
         dispatch(e, cue.line ? { sound: cue.line, caption: 'line' } : {});
@@ -172,6 +177,12 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         const sound = commands.sound;
         playing = commands.caption !== 'line' ? null : sound === 'choice' ? choice :
             sound === 'answer' && choice ? scene.pairs[choice] : sound;
+        // A terminal callback can still be in view after its one take
+        // finished. A reload keeps that shot and waits for the handoff.
+        if (playing && !row!.next && (heard.has(playing) || stage.callback?.(playing) === false)) {
+            playing = null;
+            commands = { ...commands, sound: 'quiet', caption: 'clear' };
+        }
         const e = entry(kind, cause, playing);
         if (tail) e.keepClip = true;
         owner = e.id;
@@ -348,6 +359,17 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
                 return true;
             }
             return enter(target, target.wait);
+        },
+        // The early jump is a stay action during speech. Only the far-side
+        // contact, after the current line, earns the same landing as a jump
+        // from Ready. A missed jump is handled by the sheet's catch action.
+        landEarly(event: string) {
+            if (event !== owner || !row || clock.paused || closed || applying || held || playing ||
+                !scene.actions.jumpEarly?.at.includes(row.id)) return false;
+            const leap = scene.actions.jump?.outcome.to;
+            const target = leap && rows.get(leap)?.next;
+            const land = typeof target === 'string' && rows.get(target);
+            return !!land && land.trigger === 'actor.arrived' && enter(land, land.wait);
         },
         // An explicit advance action may cut a voice without credit. The
         // next arrival still has to come from the live stage, on a fresh ID.

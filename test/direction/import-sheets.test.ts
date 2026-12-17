@@ -67,13 +67,51 @@ function explore(world: Map<string, Buffer>) {
 }
 function sail(world: Map<string, Buffer>) {
     edit(world, islands, scene => { findBeat(scene, 'Sail').camera = 'islandsView'; });
+    edit(world, '10-ferry-islands.blocking.json', ({ shots }) => {
+        if (shots.follow.byBeat) delete shots.follow.byBeat.Sail;
+    });
 }
+
+it('takes the Director’s follow beats and World’s nested shots without rewriting the sidecars', () => {
+    const { director, world } = sources();
+    const before = new Map<string, any>();
+    for (const [file, ids] of [[job, []], [islands, ['Sail']], ['18-town-walk.json', ['Jerk','Shake']]] as const) {
+        const path = file.replace('.json', '.blocking.json');
+        edit(world, path, stage => {
+            const { follow } = stage.shots;
+            for (const [i, id] of ids.entries()) {
+                const held = { ...follow, fov: 49 + i, follow: undefined, byBeat: undefined };
+                follow.byBeat = { ...follow.byBeat, [id]: held };
+            }
+        });
+        before.set(file.slice(3,-5).replace('-', '.'), JSON.parse(world.get(path)!.toString()));
+    }
+    const result = packSheets(director, world);
+    for (const [key, stage] of before) expect(result.get('blocking.json')[key]).toEqual(stage);
+});
+
+it('refuses contradictory held shots when converting the old camera edits', () => {
+    for (const [file, id, camera] of [[islands, 'Sail', 'islandsView'], ['18-town-walk.json', 'Jerk', 'showing']]) {
+        const { director, world } = sources();
+        edit(world, file, scene => { findBeat(scene, id).camera = camera; });
+        edit(world, file.replace('.json', '.blocking.json'), ({ shots }) => {
+            const hold = shots[camera];
+            shots.follow.byBeat = { [id]: { ...hold, fov: hold.fov + 1 } };
+        });
+        expect(() => packSheets(director, world)).toThrow(file);
+    }
+});
 
 function townShots() {
     const { director, world } = sources();
     const file = '18-town-walk.json';
     edit(world, file, scene => {
         for (const id of ['Jerk', 'Shake']) findBeat(scene, id).camera = 'showing';
+    });
+    edit(world, '18-town-walk.blocking.json', ({ shots }) => {
+        if (!shots.follow.byBeat) return;
+        delete shots.follow.byBeat.Jerk;
+        delete shots.follow.byBeat.Shake;
     });
     const result = packSheets(director, world);
     const walk = result.get('beats/town.json').visits[0];

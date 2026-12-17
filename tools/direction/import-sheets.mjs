@@ -32,13 +32,13 @@ const validShot = shot => lens(shot) && Number.isFinite(shot.in) && shot.in >= 0
 function followStaging(name, source, scene, stage) {
     if (name === '18-town-walk.json') {
         const { follow, showing } = stage.shots;
-        if (follow?.follow !== 'child' || !validShot(showing) || showing.follow)
-            throw Error('Expected town follow and held showing');
+        if (follow?.follow !== 'child') throw Error('Expected town follow');
         for (const id of ['Jerk', 'Shake']) {
             const beat = scene.beats.find(b => b.id === id);
+            if (beat?.camera !== 'showing') continue;
+            if (!validShot(showing) || showing.follow) throw Error('Expected held showing');
             if (follow.byBeat?.[id] && !isDeepStrictEqual(follow.byBeat[id], showing))
                 throw Error('Conflicting town shot ' + id);
-            if (beat?.camera !== 'showing') continue;
             if (source.beats.find(b => b.id === id)?.camera !== 'follow') throw Error('Expected follow for ' + id);
             follow.byBeat = { ...follow.byBeat, [id]: showing };
             beat.camera = 'follow';
@@ -54,8 +54,8 @@ function followStaging(name, source, scene, stage) {
     if (original?.camera !== 'follow' || follow?.follow !== 'child') throw Error('Expected follow for ' + id);
     if (explore) {
         if (follow.byBeat?.Explore) throw Error('Explore must use the live camera');
-        delete stage.shots.explore;
         if (beat?.camera !== 'explore') return;
+        delete stage.shots.explore;
         const { first, before, during } = beat.view;
         if (!isDeepStrictEqual({ first, before, during }, {
             first: 'From the stern corner of the helm deck: Gale whole at the wheel, turned to him, her arm out toward the bow; the boy beside her, his face turned up to her; the open deck and the bow ahead, an island past it.',
@@ -63,9 +63,9 @@ function followStaging(name, source, scene, stage) {
         })) throw Error('Unrecognised Explore view');
         for (const key of ['first', 'before', 'during']) beat.view[key] = original.view[key];
     } else {
+        if (beat?.camera !== 'islandsView') return;
         const hold = stage.shots.islandsView;
         if (follow.byBeat?.Sail && !isDeepStrictEqual(follow.byBeat.Sail, hold)) throw Error('Conflicting Sail shot');
-        if (beat?.camera !== 'islandsView') return;
         if (!validShot(hold) || hold.follow) throw Error('Missing held islandsView');
         follow.byBeat = { ...follow.byBeat, Sail: hold };
     }

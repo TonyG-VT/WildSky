@@ -38,6 +38,8 @@ export const settings=Object.freeze({
     // studies/animation/card.md:36,94, ANI-5 standards.md:361–366,
     // tassel/READY.md:32–43,51. Compare against the starting pose of a hold.
     freezeMs:500, stillDegrees:1, stillMm:1,
+    // tassel/READY.md:51, onset precision in millimetres or degrees.
+    posePrecision:.001,
     // gearling/measure.py:216,219 and gearling/READY.md:54.
     poweredRps:.01,
     // Director 16 Dec 19:32. STG-2 and src/captions/card.css:9–18.

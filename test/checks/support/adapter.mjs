@@ -118,8 +118,8 @@ export function installDefaults(game,inspector,stage) {
 export function result(spec,run,reading,issues,evidence) {
     if (!evidence.length || evidence.some(f=>!Number.isFinite(f.frame) || !Number.isFinite(f.ms)))
         issues.push('no reading: observed frames or game clock');
-    const entries=run.events?.filter(e=>e.kind==='beat.enter')??[];
-    if (run.runnerAttached && !entries.length) issues.push('no reading: runner beat history');
+    const entries=run.events?.filter(e=>['beat.enter','preview','preview.ended'].includes(e.kind))??[];
+    if (run.runnerAttached && !entries.some(e=>e.kind==='beat.enter')) issues.push('no reading: runner beat history');
     for (const beat of entries) {
         const channels=['camera','animation','sound','caption','input'];
         if (!beat.id || !Number.isFinite(beat.ms) || !Number.isInteger(beat.draw) ||

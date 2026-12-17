@@ -266,11 +266,25 @@ function repeatingFloat(track) {
     const span=periodAt(n-1);
     const repeated=(period,error)=>({amplitudeMm:amplitude*1000,residualMm:error*1000,periodMs:period});
     const tolerance=amplitude*settings.sineResidual;
-    // Also catch a loop with a shape other than a sine.
-    for (let lag=2;lag<=n/2;lag++) {
+    // Match a repeat even when the second cycle is incomplete. Require
+    // at least a half-cycle of overlap so a returning endpoint alone
+    // cannot prove a loop. Solve for the fractional lag by least squares
+    // between adjacent samples, then check every overlapping sample.
+    for (let lag=2;lag+(lag/2)<=n-1;lag++) {
+        let dot=0,norm=0;
+        for (let j=lag;j<n-1;j++) {
+            const d=y[j+1]-y[j];
+            dot+=d*(y[j-lag]-y[j]);
+            norm+=d*d;
+        }
+        const fraction=norm ? Math.min(1,Math.max(0,dot/norm)) : 0;
         let residual=0;
-        for (let i=lag;i<n && residual<=tolerance;i++) residual=Math.max(residual,Math.abs(y[i]-y[i-lag]));
-        if (residual<=tolerance) return repeated(periodAt(lag),residual);
+        for (let j=lag;j<n-1 && residual<=tolerance;j++)
+            residual=Math.max(residual,Math.abs(y[j]+fraction*(y[j+1]-y[j])-y[j-lag]));
+        if (residual<=tolerance) {
+            const period=periodAt(lag)+fraction*(periodAt(lag+1)-periodAt(lag));
+            return repeated(period,residual);
+        }
     }
     const mean=y.slice(1,-1).reduce((s,v)=>s+v,0)/(n-2);
     let xy=0, xx=0, sum=0;
@@ -293,6 +307,23 @@ function repeatingFloat(track) {
     s/=weight;
     const error=Math.max(...y.map((v,i)=>Math.abs(v-mid-c*Math.cos(omega*periodAt(i))-s*Math.sin(omega*periodAt(i)))));
     if (error<=tolerance) return repeated(2*Math.PI/omega,error);
+}
+
+// A motion pose is xyz + quaternion per joint. Measure against the
+// start of the hold, so many small intentional changes can add up.
+// q and −q describe the same rotation.
+function moved(a,b) {
+    if (!a || a.length!==b.length) return true;
+    const mm=settings.posePrecision/1000;
+    if (a.length%7) return distance(a,b)>mm; // scalar lab traces
+    for (let i=0;i<a.length;i+=7) {
+        for (let j=i;j<i+3;j++) if (Math.abs(a[j]-b[j])>mm) return true;
+        const u=a.slice(i+3,i+7),v=b.slice(i+3,i+7);
+        const sign=u.reduce((sum,x,k)=>sum+x*v[k],0)<0?-1:1;
+        const chord=Math.hypot(...u.map((x,k)=>x-sign*v[k]));
+        if (chord>2*Math.sin(settings.posePrecision*Math.PI/720)+Number.EPSILON) return true;
+    }
+    return false;
 }
 
 // Work on the loaded interval, not a succession of small one-frame deltas.
@@ -361,7 +392,7 @@ export function motionReadings(frames=[]) {
             const limit=boy && grounded ? 3.5 : gearling ? 5.25 : null;
             if (limit && travel>dt*limit+settings.sinkNoiseMm) flag('discontinuityMm',travel,f);
             const delta=distance(f.pose,p.pose);
-            if (delta>0) unchanged=f;
+            if (moved(unchanged.pose,f.pose)) unchanged=f;
             const frozen=f.ms-unchanged.ms;
             report.frozenMs=peak(report.frozenMs,frozen,f);
             if (frozen>=settings.freezeMs) flag('freezeMs',frozen,f);
@@ -388,7 +419,7 @@ export function motionReadings(frames=[]) {
                     missing('flight pose and rotor spin');
                     continue;
                 }
-                const powered=f.rotors.filter((q,j)=>angle(q,p.rotors[j])*1000/(2*Math.PI*dt)>.01).length;
+                const powered=f.rotors.filter((q,j)=>angle(q,p.rotors[j])*1000/(2*Math.PI*dt)>settings.poweredRps).length;
                 if (powered<2) flag('unpoweredRotors',2-powered,f);
                 report.airTicks=(report.airTicks??0)+1;
                 // Project chassis lean along the path and bank into the bend.
@@ -408,9 +439,9 @@ export function motionReadings(frames=[]) {
                 // tassel/READY.md:51. Old traces stored the tip in the
                 // root frame. Remove the body's Y motion from those too.
                 if (!tasselPose(still) || f.eyes.length!==still.eyes.length ||
-                    f.eyes.some((q,j)=>angle(q,still.eyes[j])>Math.PI/180) ||
-                    tip(f).some((v,j)=>Math.abs(v-tip(still)[j])>.001)) still=f;
-                if (f.ms-still.ms>=500) flag('stillEyesAndTailMs',f.ms-still.ms,f);
+                    f.eyes.some((q,j)=>angle(q,still.eyes[j])>settings.stillDegrees*Math.PI/180) ||
+                    tip(f).some((v,j)=>Math.abs(v-tip(still)[j])>settings.stillMm/1000)) still=f;
+                if (f.ms-still.ms>=settings.freezeMs) flag('stillEyesAndTailMs',f.ms-still.ms,f);
             }
         }
         for (const axis of ['lean','bank']) {

@@ -149,9 +149,11 @@ describe('the story run in Chromium', () => {
                 await waitForPart(page, 'roost');
                 await expectResumedRoost(page);
                 if (await g('g => !!g.roost')) {
-                    // The spine bot plays the full hunt. Check that the first choice is available here.
-                    await page.locator('.rs-controls [data-roost="pad.1"]').waitFor({ timeout: 60_000 });
-                    expect(await g('g => g.roost.read().phase')).toBe('count');
+                    // Rafi enables taps during 4.05, before the count checkpoint is saved.
+                    const firstPad = page.locator('.rs-controls [data-roost="pad.1"]');
+                    await firstPad.waitFor({ timeout: 60_000 });
+                    await expect.poll(() => g('g => g.roost.read().phase'), { timeout: 60_000 }).toBe('count');
+                    expect(await firstPad.isEnabled()).toBe(true);
                     await g('g => g.run.finish()');
                     continue;
                 }

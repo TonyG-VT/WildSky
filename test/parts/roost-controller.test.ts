@@ -117,7 +117,7 @@ async function openCount() {
         scene.choose('pad.' + n);
     }
     const spoken = () => read().log.filter(row => row.id === '4.06').map(row => row.n);
-    return { clock, read, tap, spoken };
+    return { clock, read, tap, spoken, save };
 }
 
 it('waits for the count view to settle and takes a tap while Rafi invites the child to count', async () => {
@@ -133,6 +133,19 @@ it('waits for the count view to settle and takes a tap while Rafi invites the ch
     await clock.stepAsync(3000);
     expect(read().state.touches).toEqual([2]);
     expect(spoken()).toEqual([1]);
+});
+
+it('reopens the saved count without repeating the invitation or the intro', async () => {
+    const { clock, read, save } = await openCount();
+    await clock.stepAsync(5000);
+    await save.settled();
+    expect(save.section('roostStory')).toMatchObject({ phase: 'count' });
+    await part.stop();
+    await part.start({ resumed: true, finished: vi.fn() });
+    await clock.stepAsync(5000);
+    expect(read().phase).toBe('count');
+    expect(read().log).toEqual([]);
+    expect(scene.buttons).toContain('pad.1');
 });
 
 it('counts distinct taps in order even when the child repeats a tap during “One”', async () => {

@@ -99,7 +99,11 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
     const fourthCloud = puff(83, 123);
     // Fix 3's lookout is far.3. Keep all four at the thread anchors,
     // including when a free look opens before the crossing starts.
-    const landmarks = ['far.1', 'far.4', 'far.2', 'far.3'].map(id => sky.root.findByName(id));
+    const far = sky.root.findByName('aw-sky-far-islands') as Entity;
+    const landmarks = ['far.1', 'far.4', 'far.2', 'far.3'].map(id => far.findByName(id));
+    // The shared sky is hidden at construction. Sample its inherited state
+    // on the first visible tick and restore it at Haven or on an early exit.
+    let wasEnabled: boolean | undefined;
     let crossingAt: number | undefined;
     const sun = new Vec3();
     function update(ride: Ride, holdCount = false, openingLook = false) {
@@ -134,7 +138,9 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
             smooth((reveal + 0.01) / 0.25) * (1 - clear)));
         // As the ferry passes the bank its far edge stays over the lookout.
         if (ride.stagingCue === '1.30') crossingAt ??= time;
+        wasEnabled ??= far.enabled;
         const crossing = crossingAt !== undefined || reveal >= 0;
+        far.enabled = haven >= 0 ? wasEnabled : openingLook || crossing;
         landmarks.forEach((node, i) => {
             if (node) node.enabled = i < 3 ? openingLook || crossing : fourth >= 0 || haven >= 0;
         });
@@ -147,6 +153,7 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
         update,
         destroy() {
             for (const node of landmarks) if (node) node.enabled = true;
+            if (wasEnabled !== undefined) far.enabled = wasEnabled;
             root.destroy();
             for (const m of materials) m.destroy();
             texture.destroy();

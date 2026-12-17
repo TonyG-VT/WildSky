@@ -38,7 +38,9 @@ it.each([true, false])('hides all islands until the count and restores the origi
         const ride = { time: 0, gust: -1, ripple: -1, reveal: -1, fourth: -1, haven: -1 } as Ride;
         function count(hold = false) {
             bank.update(ride, hold);
-            return group.children.filter(c => c.name.startsWith('far.') && c.enabled).length;
+            // The approved islands remain in the sky. No copy follows the bank.
+            expect(group.children.filter(c => c.name.startsWith('far.'))).toHaveLength(0);
+            return far.children.filter(c => c.name.startsWith('far.') && c.enabled).length;
         }
         for (const t of [0, 0.35, 20, 38, 42, 85, 120]) {
             ride.time = t;
@@ -53,21 +55,23 @@ it.each([true, false])('hides all islands until the count and restores the origi
         expect(count()).toBe(3);
         ride.fourth = 1.5;
         expect(count()).toBe(4);
-        expect(far.enabled).toBe(false);
+        expect(far.enabled).toBe(true);
         // The last render from the counting camera still sees the four
         // islands after 1.36 starts. Only the next view sees Haven.
         ship.setPosition(2, 1, 0);
         ride.haven = 1 / 24;
         expect(count(true)).toBe(4);
         expect(group.getPosition().toArray()).toEqual([2, 1, 0]);
-        expect(far.enabled).toBe(false);
-        expect(count()).toBe(0);
+        expect(far.enabled).toBe(true);
+        for (const node of far.children) expect(node.getPosition().toArray()).toEqual([0, 0, 0]);
+        expect(count()).toBe(enabled ? 4 : 0);
         expect(far.enabled).toBe(enabled);
         ride.haven = -1;
         count();
         bank.destroy();
         expect(far.enabled).toBe(enabled);
-        expect(setIslandSurface).toHaveBeenLastCalledWith('grey');
+        // Leave the approved surface untouched, even on an early quit.
+        expect(setIslandSurface).not.toHaveBeenCalled();
         expect(app.root.findByName('Ferry cloud bank')).toBeNull();
     } finally {
         vi.restoreAllMocks();

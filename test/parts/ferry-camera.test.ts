@@ -70,7 +70,8 @@ it.each([
     ['point', { stagingCue: '1.23' }],
     ['loom', { stagingCue: '1.24' }],
     ['count', { reveal: 1 }],
-    ['haven', { haven: 5 }],
+    ['haven', { haven: 5, mill: -1 }],
+    ['mill', { haven: 11, mill: 1, stagingCue: '1.37' }],
     ['bakery', { stagingCue: '1.40' }],
     ['dock', { dock: 4 }],
 ] as const)('steering interrupts %s, cancels a pending fade and keeps following on release', (name, fields) => {

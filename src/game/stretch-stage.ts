@@ -87,7 +87,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     let released = false, free = false, onLand = false, wasSteering = false;
     let last = row.child.position, start = last;
     let runTime = -1, gust = -1, reveal = -1, fourth = -1, haven = -1, mill = -1, dock = -1, pull = -1;
-    let shown = false;
+    let shown = false, holdingCord = false;
     let previousYaw = yaw;
     function setShot(next: Shot, cut = false) {
         if (shot === next && !cut) return;
@@ -108,6 +108,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const land = block.frame === 'world';
         beat = entry.beat;
         tag = scene.visit + '.' + beat;
+        if (tag !== 'horn.Dock') holdingCord = false;
         row = block.marks[beat];
         action = scene.visit === 'bell' && entry.kind === 'commit' && entry.cause === 'pullAgain' && !entry.line
             ? 'bellSwing' : animation;
@@ -260,6 +261,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             pointArm(hand);
             if (visit === 'tassel' && !free) crouch(boy, .3 * smooth(age / pace.lead));
             if (action === 'pullCord') plantAndReach(boy,'L',actors.horn.getPosition(),.06,smooth(pull/.4));
+            if (holdingCord && distance(at, scene.cast.horn) <= 1.32)
+                plantAndReach(boy,'L',actors.horn.getPosition(),.06,1);
             childFace(dt,time,t ? tassel.getPosition() : galeHead.getPosition(),line,seconds,0);
             galeFace(dt,time,look ? target.getPosition() : childHead.getPosition(),line,seconds,0);
         }
@@ -293,9 +296,10 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         })();
         const inReach = (p: Point3, range: number) => distance(at,p) < range && Math.abs(at[1]-p[1]) < 1.6;
         const horn = !!scene.cast.horn && inReach(scene.cast.horn,1.32);
+        const perches = scene.part === 'roost' && (visit === 'arrive' || visit === 'bell') ? island!.atHome() : [];
         run.help.update({ jumping:busy, climbing:/climb|mantle/.test(w.mode), gliding:w.mode === 'glide', carrying:!!child.carried,
             placing:w.mode === 'place', cameraIdle:!input, targetVisible: visit !== 'horn' || !!projection, speechReady:framed });
-        return { w, at, near, input, busy, ready, inReach, horn, tag, free, age, follow, framed, view,
+        return { w, at, near, input, busy, ready, inReach, horn, tag, free, age, follow, framed, view, perches,
             reached: tag === 'dock.Near' ? dock >= 8.8 : tag === 'dock.Gate' ? path.gate >= 1 :
                 tag === 'gust.Hit' ? gust >= 1.2 : tag === 'gust.Knock' ? gust >= 2.84 :
                 tag === 'islands.Cloud' ? fourth >= 1.3 : tag === 'approach.Out' ? haven >= 2 :
@@ -305,6 +309,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         setShot(block.shots.follow ?? { ...view, in: .59, follow: 'child' });
     }
     return { enter, draw, point, preload, release, reset: walk.reset,
+        pat(n: number) { island?.pat(n); },
+        grip() { holdingCord = true; },
         destroy() {
             active = false;
             walk.destroy(); lens.restore(); clouds.destroy(); material.destroy();

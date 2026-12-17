@@ -191,6 +191,7 @@ export async function createStage(shell: Shell, loading?: AbortSignal) {
     make(coverMark, 'long', 'box', '#fff5d8', .036, .047, 0, .034, .245, .01).setLocalEulerAngles(0, 0, -35);
     coverMark.enabled = false;
     let time = 0, big = 0, tug = 0, gust = 0, strong = false, closed = false;
+    let patted = 0, shuffle = 0;
     let marks: readonly number[] = [], hints = false;
     const seated = new Set([1, 2, 3]);
     function refreshMarks() {
@@ -216,7 +217,9 @@ export async function createStage(shell: Shell, loading?: AbortSignal) {
         rafi.draw(dt, time);
         gust = Math.max(0, gust - dt);
         const shake = Math.sin(gust * 23) * (strong ? 4.5 : 2.6) * Math.sin(gust * Math.PI);
-        for (const actor of cast.friends) actor.draw(dt, time, shake);
+        shuffle = Math.max(0, shuffle - dt);
+        cast.friends.forEach((actor, i) => actor.draw(dt, time, shake +
+            (i + 1 === patted ? 5 * Math.sin(shuffle * Math.PI * 4) * shuffle : 0)));
         if (tug) {
             tug = Math.max(0, tug - dt);
             cord.setLocalPosition(rope[0], rope[1] - .11 * Math.sin(Math.PI * tug / .55), rope[2]);
@@ -265,6 +268,7 @@ export async function createStage(shell: Shell, loading?: AbortSignal) {
             } else { bells[n - 1].swing = 1; tug = .55; }
         },
         jolt(harder: boolean) { strong = harder; gust = 1; },
+        pat(n: number) { patted = n; shuffle = .75; },
         gesture: rafi.gesture,
         drawing(visible: boolean) { sheet.enabled = visible; },
         liftWhistle,

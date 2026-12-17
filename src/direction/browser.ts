@@ -78,7 +78,10 @@ function observe(game: Play, f: StageFrame) {
         case 'climb.Crates':
             if ((w.jump || w.mode === 'mantle' || w.frame.child.jumping) && at[0] <= 17.8) act('climb');
             return;
-        case 'climb.Climb': if (at[1] < 1.69 || busy || at[0] > 13.5) return; break;
+        case 'climb.Climb':
+            if (!busy && at[1] < .35 && at[0] > 16.95 && w.moving) { act('dropBack'); return; }
+            if (at[1] < 1.69 || busy || at[0] > 13.5) return;
+            break;
         case 'climb.Top': if (at[0] < cast.bankTop[0]) act('slide'); return;
         case 'climb.Slide': if (at[0] > cast.bankFoot[0]+1 || busy) return; break;
         case 'walk.Street':
@@ -109,7 +112,12 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     let foot = 0;
     let queued: { sound:string; entry:Entry } | undefined;
     const events: Entry[] = [];
-    const ui = stretchUI(shell, root, () => game);
+    const ui = stretchUI(shell, root, () => game, (name, perch) => {
+        if (name === 'patOne' && perch) stage.pat(perch);
+        if (name === 'handUpEarly') stage.grip();
+        const cue = game.scene.actions[name].answer?.sound;
+        if (cue) audio.cue(cue);
+    });
     const audio = await stretchSound(shell, scenes, (id, kind) => {
         if (active) game.ended(id,kind);
     }, stage.point);

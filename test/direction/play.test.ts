@@ -121,6 +121,29 @@ it.each([['thereYet','1.02','1.05','1.38'], ['bed','1.03','1.06','1.39'], ['hung
     }
 );
 
+it('keeps the active speaker on early contact and retries the crates after dropping back', () => {
+    const a = session();
+    for (const [beat, action] of [
+        ['ferry.horn/Dock', 'handUpEarly'], ['way-in.climb/Climb', 'dropBack'],
+        ['roost.arrive/Growl', 'patOne'], ['roost.bell/Ask', 'patOne']
+    ]) {
+        a.reach(beat);
+        const { event, playing } = a.game.run;
+        expect(a.game.act(action)).toBe(true);
+        if (action === 'dropBack') {
+            expect(a.game.run.held).toBe('away');
+            expect(a.arrived()).toBe(true);
+            expect(a.game.run.beat).toBe('Crates');
+            continue;
+        }
+        expect(playing).toBeTruthy();
+        expect(a.game.run.playing).toBe(playing);
+        expect(a.game.run.event).toBe(event);
+        expect(a.game.count).toBe(0);
+        expect(a.end()).toBe(true);
+    }
+});
+
 it('preserves Explore through early horn and Street through both side visits', () => {
     const a = session();
     a.reach('ferry.job/Explore');

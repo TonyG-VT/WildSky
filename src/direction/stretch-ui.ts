@@ -16,7 +16,7 @@ import '../parts/ferry/lines-ui.css';
 import './ferry.css';
 import './stretch.css';
 
-export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) {
+export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, contact: (name: string, perch?: number) => void) {
     const bar = el('nav','direction-bar');
     const badge = el('span','rough-mark');
     const choices = el('div','ferry-choices greeting-replies');
@@ -77,6 +77,10 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
             duration:line.duration, screens:[{tokens,frames:[],start:0,end:line.duration}] }, -1);
     }
     const keys = new Map<string, string>();
+    let nearest = 0;
+    function pressAction(id: string, perch = nearest) {
+        if (current().act(id) && (id === 'patOne' || id === 'handUpEarly')) contact(id, perch);
+    }
     let signature = '', command = '';
     function keydown(e: KeyboardEvent) {
         if (e.metaKey || e.ctrlKey || e.altKey || shell.clock.paused || !root.isConnected || root.hidden) return;
@@ -84,7 +88,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
         if (!id) return; // The shell owns Escape.
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (!e.repeat) current().act(id);
+        if (!e.repeat) pressAction(id);
     }
     window.addEventListener('keydown',keydown,true);
     function button(parent: HTMLElement, name: string, label: string, act: () => void, key = '') {
@@ -98,16 +102,37 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
         return b;
     }
     function input(action: string) { command = action; signature = ''; }
+    const pats = [1,2,3].map(n => {
+        const target = el('button', 'rough-pat');
+        target.type = 'button';
+        target.hidden = true;
+        target.dataset.action = 'patOne';
+        target.ariaLabel = 'Pat';
+        target.onclick = () => pressAction('patOne', n);
+        root.append(target);
+        return target;
+    });
     function update(frame: StageFrame, at: number) {
         const game = current(), { scene, run } = game;
         const plan = state.plan;
         if (plan) draw(plan, at > 0 ? plan.screens[0].tokens.findIndex(t =>
             t.start !== null && t.end !== null && at >= t.start && at < t.end) : -1);
         const available = game.actions;
+        let closest = Infinity;
+        nearest = 0;
+        for (const [i, target] of pats.entries()) {
+            const perch = frame.perches[i];
+            target.hidden = !available.includes('patOne') || !perch?.visible;
+            if (!perch || target.hidden) continue;
+            target.style.left = perch.x + 'px';
+            target.style.top = perch.y + 'px';
+            const d = Math.hypot(frame.at[0] - perch.at[0], frame.at[2] - perch.at[2]);
+            if (d < closest) { nearest = perch.n; closest = d; }
+        }
         const asleep = !shell.params.bot && shell.settings.current().sound && !shell.sound.running();
         const canPull = !['bell.Rope','bell.Ask'].includes(frame.tag) || frame.inReach((scene as Scene & { cast:Record<string,[number,number,number]> }).cast.rope,1.45);
         const key = [run.event, available.join(), run.help.available, run.help.offering,
-            frame.near, canPull, temp, asleep, command].join('/');
+            frame.near, frame.horn, !!nearest, canPull, temp, asleep, command].join('/');
         if (signature === key) return;
         signature = key;
         keys.clear();
@@ -127,7 +152,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
             const a = scene.actions[name];
             const keyboard = a.devices?.keyboard ?? '';
             const digit = /^Press ([1-9]) once/.exec(keyboard)?.[1];
-            const press = () => game.act(name);
+            const press = () => pressAction(name);
             if (a.event === 'commit' && digit && a.outcome.choice && command === 'choose') {
                 const reply = a.outcome.choice;
                 keys.set('Digit' + digit, name);
@@ -142,7 +167,9 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
             } else if (a.event === 'back' && frame.near) {
                 button(buttons,name,scene.visit === 'greeting' ? 'Return to Gale' : 'Return',press);
             } else if (a.event === 'use' && /^[A-Z]$/.test(keyboard)) {
-                const labels: Record<string,string> = { takeRope:'Rope', takeRopeEarly:'Rope', pull:'Pull', pullAgain:'Pull',
+                if (name === 'patOne' && nearest && !keys.has('Key'+keyboard)) keys.set('Key'+keyboard,name);
+                if (name === 'handUpEarly' && !frame.horn) continue;
+                const labels: Record<string,string> = { handUpEarly:'Horn', takeRope:'Rope', takeRopeEarly:'Rope', pull:'Pull', pullAgain:'Pull',
                     done:'Chalk', doneTooFew:'Chalk', doneTooMany:'Chalk' };
                 if (!labels[name] || keys.has('Key'+keyboard) || !canPull && name.startsWith('takeRope')) continue;
                 keys.set('Key'+keyboard,name);
@@ -157,6 +184,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play) 
         hints.hidden = !hints.childElementCount;
     }
     return { caption, input, update, confirmation, clear() {
+        pats.forEach(p => p.hidden = true);
         keys.clear(); signature = ''; choices.hidden = hints.hidden = true;
         buttons.replaceChildren(); tasks.replaceChildren(); draw(null,-1);
     }, destroy() { off(); card.destroy(); window.removeEventListener('keydown',keydown,true); } };

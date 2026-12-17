@@ -82,7 +82,18 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
     const oldSlate = root.findByName('slate') as Entity | null;
     if (oldSlate) oldSlate.enabled = false;
     const crowd = Array.from({length: 3}, (_, i) => actor(root, make, 'Pier crowd', ['#387487','#98572f','#704477'][i], 1).root);
-    let swing = 0, count = 0;
+    let swing = 0, count = 0, reach = 0, touched = 0;
+    function pat(n: number) {
+        touched = n;
+        reach = .75;
+        roost.pat(n);
+    }
+    function atHome() {
+        return [1, 2, 3].map(n => {
+            const at = roost.point(n);
+            return { n, at, ...roost.project(at) };
+        });
+    }
     function show(visible: boolean, ashore: boolean) {
         root.enabled = grass.enabled = visible;
         yard.enabled = boy.enabled = pier.enabled = street.enabled = ashore;
@@ -125,7 +136,11 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
                 }
             }
         }
-        face(dt, time, people[line?.listener ?? 'rafi']?.getPosition(), id, seconds, 0);
+        reach = Math.max(0, reach - dt);
+        const lid = reach ? new Vec3(...roost.point(touched)) : undefined;
+        if (lid && Math.hypot(lid.x - at[0], lid.z - at[2]) <= 1)
+            plantAndReach(boy, 'L', lid, .08, Math.sin(Math.PI * reach / .75));
+        face(dt, time, lid ?? people[line?.listener ?? 'rafi']?.getPosition(), id, seconds, 0);
         hand.setLocalEulerAngles(visit === 'orin' ? 25 * Math.sin(5 * age) : 0, 0, 0);
         if (action === 'beaPan') town.tipScale(12 * Math.cos(age * 4));
         if (count !== total) {
@@ -145,6 +160,6 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
             plantAndReach(boy, 'L', target, .14, Math.min(1, age * 3 + (action === 'bellReach' ? 0 : 1)));
         }
     }
-    return { root, walk, pose, show, draw, people, head, path,
+    return { root, walk, pose, show, draw, people, head, path, pat, atHome,
         destroy() { path.dispose(); town.dispose(); roost.destroy(); root.destroy(); } };
 }

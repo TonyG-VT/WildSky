@@ -65,6 +65,8 @@ async function main() {
         const run=check.play?await check.play({page,collect,ready,loadMs}):await collect();
         run.errors=[...errors,...run.errors];
         run.fingerprint=identity.fingerprint;
+        if (spec.live===10 && process.env.DOCK_TRACE)
+            run.dock=JSON.parse(readFileSync(process.env.DOCK_TRACE,'utf8'));
         const row=check.default(run,spec);
         row.result.capture={url,build:run.build,device:run.device,loadMs,gpuLoad:process.env.HEAVY_GPU_LOAD??null};
         const line=[row.id,row.status,row.result.why].join(' — ').replaceAll('\n',' ');

@@ -64,6 +64,35 @@ export async function play({page,collect,ready,loadMs}) {
         errors:[...before.errors,...after.errors],conditions:'Cold Chromium diagnostic'};
 }
 
+// World uses Chrome Display::FrameDisplayed times, not game ticks. Never
+// assign town draws or a covered crossing to the playable dock.
+function readDock(trace,gap,issues) {
+    const {name,tier,device,marks,display}=trace??{};
+    const playing=marks?.playing;
+    if (name!=='story' || !tier || !device || !Number.isFinite(playing) ||
+        !Array.isArray(display) || display.some((t,i)=>!Number.isFinite(t) || (i && t<display[i-1])) ||
+        !(display.at(-2)>=playing)) {
+        issues.push('no reading: World story display intervals after playing');
+        return null;
+    }
+    const tenth=t=>Math.round(t*10)/10;
+    const gaps=[], used=new Set();
+    for (let i=1;i<display.length;i++) {
+        const startMs=tenth(display[i-1]-playing), dt=tenth(display[i]-display[i-1]);
+        if (startMs<0 || dt<=gap.missAboveMs) continue;
+        const match=gap.windows.find(w=>tier===gap.tier && device===w.device && !used.has(w) &&
+            startMs>=w.startMs && tenth(startMs+dt)<=w.endMs && dt<=w.peakMs);
+        if (match) {
+            used.add(match);
+            gaps.push({status:'KNOWN',startMs,dt,what:gap.what,source:gap.source});
+        } else {
+            gaps.push({status:'fail',startMs,dt});
+            issues.push('Dock interval at +'+startMs+' ms lasted '+dt+' ms');
+        }
+    }
+    return {tier,device,playing,display,gaps};
+}
+
 export default function check(run,spec) {
     const {before,after,frames}=run,issues=[];
     const times=frames.map(f=>f.dt).sort((a,b)=>a-b);
@@ -94,7 +123,12 @@ export default function check(run,spec) {
         }
     }
     if (![run.loadMs,run.reloadMs].every(t=>Number.isFinite(t) && t>=0)) issues.push('no reading: load or reload time');
-    return result(spec,run,{fps,under17:under(17),under20:under(20),p50:p(.5),p95:p(.95),p99:p(.99),
+    const dock=run.dock===undefined?undefined:readDock(run.dock,spec.known[0],issues);
+    const verdict=result(spec,run,{dock,fps,under17:under(17),under20:under(20),p50:p(.5),p95:p(.95),p99:p(.99),
         pause:run.pause,replay:run.replay,conditions:run.conditions,loadMs:run.loadMs,reloadMs:run.reloadMs,before,after,
         resumeFrame:run.resumeFrame,resumeMs:run.resumeMs},issues,frames);
+    const known=dock?.gaps.filter(g=>g.status==='KNOWN');
+    if (known?.length) verdict.result.why+=' / KNOWN '+known[0].what+' '+
+        known.map(g=>'+'+g.startMs+' ms for '+g.dt+' ms').join(', ')+' — '+known[0].source;
+    return verdict;
 }

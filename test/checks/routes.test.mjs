@@ -44,3 +44,24 @@ test('F10 help must end even with no key and drag follow must start at two secon
     assert.match(run(idle,[]).result.why,/no reading/);
     assert.match(run(idle,drag(120),frames.map(f=>({...f,position:[0,0,0]}))).result.why,/control/);
 });
+
+test('Director: mark the two measured dock stalls KNOWN and fail another anywhere else',()=>{
+    const progress={orin:true}, before={part:'town',progress,stored:progress,credits};
+    const story={name:'story',tier:'high',device:'webgpu',marks:{playing:1000},
+        display:[1367.2,1468,1568.7,1585]};
+    const run=dock=>memory({before,after:{...before,resumed:true},loadMs:300,reloadMs:900,
+        frames:[{frame:1,ms:17,dt:16}],dock},spec(10));
+    const row=run(story);
+    assert.equal(row.status,'pass');
+    assert.match(row.result.why,/KNOWN.*NUMBERS\.md/);
+    assert.deepEqual(row.result.reading.dock.gaps.map(g=>[g.status,g.startMs,g.dt]),
+        [['KNOWN',367.2,100.8],['KNOWN',468,100.7]]);
+    const extra=run({...story,display:[...story.display,1686]});
+    assert.equal(extra.status,'fail');
+    assert.match(extra.result.why,/585.*101 ms/);
+    assert.match(extra.result.why,/KNOWN/);
+    assert.equal(run({...story,tier:'low'}).status,'fail');
+    assert.equal(run({...story,display:[1367.2,1470]}).status,'fail');
+    assert.equal(run({...story,device:'webgl2',display:[1287.9,1390.1]}).status,'pass');
+    assert.match(run({...story,marks:{}}).result.why,/no reading/);
+});

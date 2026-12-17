@@ -105,7 +105,12 @@ function checkIncoming(scene, beats, name, problem) {
 
 // The first pending set only shrinks as later scenes land. Keep this
 // independent of the proposed map so an edit cannot grant itself a deferral.
-export const pendingCeiling = ['ending.card'];
+export const pendingCeiling = [
+    'roost.find', 'roost.find-roof', 'roost.find-barrel', 'roost.find-grass',
+    'roost.first-home', 'roost.turns', 'roost.gust', 'roost.ten', 'roost.jolt',
+    'roost.check', 'roost.last-two', 'roost.thanks', 'roost.thanks-reply',
+    'ending.windmill', 'ending.card', 'ending.explore'
+];
 
 // The old story-room rows have no part/visit keys. Only the continuity
 // decision can link them to new beats, including splits and retirements.

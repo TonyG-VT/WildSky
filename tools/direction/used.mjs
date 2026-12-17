@@ -7,6 +7,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { keptOrPending } from './kept.mjs';
 import { marked, markers } from './markers.mjs';
+import { scopeFor } from './stops.mjs';
 
 const skills = join(homedir(), '.claude/skills');
 export const proofDir = () => resolve(process.env.WILDSKY_PROOF || 'test-results/direction');
@@ -139,7 +140,7 @@ function oldBeats(read, destinations, parts, scenes, problem, pending) {
                 problem(label + ' needs its B5 row, rowLine and stop');
             else if (!text(row.decision) || !Array.isArray(row.targets) || targets.length)
                 problem(label + ' needs a decision and an empty targets list');
-            else pending(label + ' awaits ' + row.scene + ' at ' + row.stop);
+            else pending(label, row);
             continue;
         }
         if (row?.disposition === 'retired' &&
@@ -156,13 +157,14 @@ function oldBeats(read, destinations, parts, scenes, problem, pending) {
 }
 
 // The checked map contains only the bank's recordings. At rough the measured
-// temporary take is a second source of recording IDs, never a bank entry.
-function recordings(read, spoken, captions, stage, problem) {
+// temporary take is a second source of recording IDs, never a bank entry. A release
+// named Stop 2 also takes it, only when its entry is marked standIn: true.
+function recordings(read, spoken, captions, stage, problem, scope, standIn) {
     const map = read('content/story/caption-recordings.json');
     if (!object(map)) return problem('caption-to-recording map is missing or invalid');
     let temporary, measured;
     function hasTemporary(id, lines) {
-        if (stage !== 'rough' || !/^[\w.-]+$/.test(id) || !lines?.length
+        if ((stage !== 'rough' && !scope?.standIns) || !/^[\w.-]+$/.test(id) || !lines?.length
             || !lines.every(line => line?.file === 'not recorded yet: ' + id)) return false;
         temporary ??= read('content/voice/temporary/markers.json') ?? {};
         measured ??= read('content/story/voice-onsets.json') ?? {};
@@ -183,12 +185,16 @@ function recordings(read, spoken, captions, stage, problem) {
         if (['screen.title.name', 'screen.loading'].includes(id) && !spoken.has(id)
             && lines?.every(line => line?.file === 'no recording: read on screen only (' + id + ')')) continue;
         if (!hasTemporary(id, lines)) problem(`caption ${id} has no recording ID`);
+        else if (stage === 'rough') continue;
+        else if (temporary[id].standIn !== true) {
+            problem(`caption ${id} has a temporary take not marked as a stand-in (standIn in content/voice/temporary/markers.json)`);
+        } else standIn(id);
     }
 }
 
 // Compare observations from the running game with independent inputs. The runner
 // records keys from its code's binding table, never a second list made from the sheet.
-function story(read, runner, problem, pending, stage) {
+function story(read, runner, problem, pending, stage, scope, standIn) {
     const key = row => row?.part + '/' + row?.visit;
     const loaded = byId(list(runner?.sheets).map(row => ({ ...row, key: key(row) })), 'runner sheets', problem, 'key');
     // Use the runner's actual event names. Ignore previews, releases and signals.
@@ -281,7 +287,7 @@ function story(read, runner, problem, pending, stage) {
     }
     oldBeats(read, destinations, visits, written, problem, pending);
 
-    recordings(read, new Set(list(runner?.captions)), captions, stage, problem);
+    recordings(read, new Set(list(runner?.captions)), captions, stage, problem, scope, standIn);
 }
 
 function registry(read, problem) {
@@ -448,6 +454,7 @@ function receipts(dir, read, { sha256, describeSite }, problem) {
 // blocks immediately. The markers themselves come from the inputs branch.
 const stages = ['groundwork', 'rough', 'strict'];
 const gateFrom = {
+    stop: 'groundwork',
     registry: 'groundwork',
     standards: 'groundwork',
     markers: 'groundwork',
@@ -468,8 +475,22 @@ export function gates(stage, section) {
     return stages.indexOf(stage) >= stages.indexOf(gateFrom[section]);
 }
 
-export async function audit(dir = proofDir(), stage = 'strict') {
-    const problems = [], failed = [], reports = [];
+// The release's stop is the one record its seal keeps (release.mjs seal --stop). A stop named here, as used.mjs
+// --stop does, stands in before there is a seal and must agree with the seal once there is one. No stop on
+// either side keeps the plain audit: every pending beat blocks at strict, and the plan is never read.
+function releaseStop(seal, options, problem) {
+    const sealed = object(seal) && Object.hasOwn(seal, 'stop');
+    const named = Object.hasOwn(options, 'stop');
+    const name = value => value === undefined ? 'no stop' : JSON.stringify(value);
+    if (named && object(seal) && (!sealed || seal.stop !== options.stop)) {
+        problem(`the seal names ${name(seal.stop)} as the release stop, not ${name(options.stop)}`);
+        return null;
+    }
+    return sealed || named ? scopeFor(sealed ? seal.stop : options.stop, problem) : null;
+}
+
+export async function audit(dir = proofDir(), stage = 'strict', options = {}) {
+    const problems = [], failed = [], reports = [], deferred = [], standIns = [];
     // Route missing JSON and validation failures through the same section.
     function section(name) {
         const destination = gates(stage, name) ? problems : reports;
@@ -505,7 +526,25 @@ export async function audit(dir = proofDir(), stage = 'strict') {
     // always read their own fingerprinted runner, even after a rough gate.
     const walk = join(dir, 'runner.json');
     const runner = stage === 'rough' ? storyCheck.read(walk) : evidence?.runner;
-    story(storyCheck.read, runner, storyCheck.problem, section('pending').problem, stage);
+    const scope = releaseStop(seal, options, section('stop').problem);
+    const pendingCheck = section('pending');
+    // A pending beat the plan defers past this release's stop is listed, not blocking.
+    function pending(label, row) {
+        const message = label + ' awaits ' + row.scene + ' at ' + row.stop;
+        const deferral = scope?.defer(row);
+        if (!scope) pendingCheck.problem(message);
+        else if (typeof deferral === 'string') pendingCheck.problem(message + '; not deferred: ' + deferral);
+        else {
+            deferred.push(deferral);
+            reports.push(label.replace(' pending beat ', ' deferred beat ') + ' awaits ' + row.scene + ' at ' + row.stop
+                + ', after this release\'s ' + scope.stop);
+        }
+    }
+    function standIn(id) {
+        standIns.push(id);
+        reports.push(`caption ${id} plays its temporary take, marked as a stand-in, at this release's ${scope.stop}`);
+    }
+    story(storyCheck.read, runner, storyCheck.problem, pending, stage, scope, standIn);
     const markerCheck = section('markers');
     markers(markerCheck.read, markerCheck.problem, section('firstStretchMarkers').problem);
     const checks = registry(registryCheck.read, registryCheck.problem);
@@ -514,16 +553,21 @@ export async function audit(dir = proofDir(), stage = 'strict') {
     results(checks, evidence, fingerprint, section('results').problem, gates(stage, 'results') ? failed : reports);
     coverage(evidence, fingerprint, dir, sha256, section('coverage').problem);
     receipts(dir, receiptCheck.read, tools, receiptCheck.problem);
-    return { problems, failed, reports, seal, evidence };
+    return { problems, failed, reports, seal, evidence, scope, deferred, standIns };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     try {
         const args = process.argv.slice(2);
-        if (args.length && (args.length !== 2 || args[0] !== '--stage' || !stages.includes(args[1]))) {
-            throw new Error('usage: node tools/direction/used.mjs [--stage groundwork|rough|strict]');
+        const options = {};
+        let stage;
+        for (let at = 0; at < args.length; at += 2) {
+            const [flag, value] = args.slice(at, at + 2);
+            if (flag === '--stage' && stage === undefined && stages.includes(value)) stage = value;
+            else if (flag === '--stop' && !Object.hasOwn(options, 'stop') && value !== undefined) options.stop = value;
+            else throw new Error('usage: node tools/direction/used.mjs [--stage groundwork|rough|strict] [--stop STOP]');
         }
-        const { problems, failed, reports } = await audit(proofDir(), args[1]);
+        const { problems, failed, reports } = await audit(proofDir(), stage, options);
         for (const message of reports) console.log(`used: report: ${message}`);
         const blocking = [...problems, ...failed];
         for (const message of blocking) console.error(`used: ${message}`);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/direction/release.mjs seal
+// node tools/direction/release.mjs seal [--stop STOP]
 // node tools/direction/release.mjs copy|join|batch TARGET
 // Run at the clean game root. Exit 1 for a failed test or finding, 2 for missing
 // or untrusted evidence. A seal prepares evidence collection and moves nothing.
@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { scopeFor } from './stops.mjs';
 import { audit, manifest, proofDir, releaseRecords, siteFolders, text } from './used.mjs';
 
 function requireProof(ok, reason) {
@@ -27,7 +28,9 @@ function sourceCommit() {
     return git('rev-parse', 'HEAD');
 }
 
-function sealSite(dir, commit, describeSite) {
+// A stop, when named, is one the approved plan defines. The seal keeps it, so evidence and approval can't change it.
+function sealSite(dir, commit, describeSite, stop) {
+    if (stop !== undefined) scopeFor(stop, message => requireProof(false, message));
     const site = describeSite('dist');
     requireProof(site.files.some(file => file.path === 'index.html' && file.size), 'dist has no built index.html');
     mkdirSync(dir, { recursive: true });
@@ -42,9 +45,9 @@ function sealSite(dir, commit, describeSite) {
     const records = releaseRecords(dir);
     mkdirSync(records);
     writeFileSync(join(records, 'initial.json'), json(initial), { flag: 'wx' });
-    const seal = { version: 1, sourceCommit: commit, sealedAt: new Date().toISOString(), site };
+    const seal = { version: 1, sourceCommit: commit, sealedAt: new Date().toISOString(), ...stop !== undefined && { stop }, site };
     writeFileSync(join(dir, 'seal.json'), json(seal), { flag: 'wx' });
-    console.log(`release: sealed ${commit} ${site.fingerprint}`);
+    console.log(`release: sealed ${commit} ${site.fingerprint}` + (stop === undefined ? '' : ` for ${stop}`));
 }
 
 // Consume the unedited rh-gate --json report. --quick and --only cannot supply it.
@@ -70,13 +73,15 @@ function checkGate(report, seal, failed) {
     requireProof(report.verdict === 'gate: green', 'gate did not report green');
 }
 
-function checkFindings(findings, failed) {
+// A release named Stop 2 lists open noticeable rough spots instead of blocking on them.
+function checkFindings(findings, failed, scope, listed) {
     requireProof(Array.isArray(findings), 'missing findings list');
     for (const finding of findings) {
         const severity = text(finding?.severity) && finding.severity.trim().toLowerCase().replace('-', ' ');
         requireProof(['blocks play', 'confuses', 'must fix', 'noticeable rough spot'].includes(severity)
             && text(finding.id) && ['open', 'resolved'].includes(finding.status), 'unknown or incomplete finding');
-        if (finding.status === 'open') failed.push(`${finding.severity}: ${finding.id}`);
+        if (finding.status === 'open' && scope?.roughSpots && severity === 'noticeable rough spot') listed.push(finding);
+        else if (finding.status === 'open') failed.push(`${finding.severity}: ${finding.id}`);
         else requireProof(text(finding.resolution), `missing resolution evidence for ${finding.id}`);
     }
 }
@@ -144,23 +149,24 @@ export async function release(args, getSource = sourceCommit) {
         requireProof(lstatSync('dist').isDirectory(), 'dist must be a plain folder');
         requireProof(!inside(dir, resolve('dist')) && !inside(resolve('dist'), dir), 'proof must be outside dist');
         if (existsSync(dir)) requireProof(realpathSync(dir) === dir, 'use the real path of the proof folder');
-        if (move === 'seal' && args.length === 1) {
-            sealSite(dir, commit, tools.describeSite);
+        if (move === 'seal' && (args.length === 1 || (args.length === 3 && arg === '--stop'))) {
+            sealSite(dir, commit, tools.describeSite, args[2]);
             return 0;
         }
         requireProof(['join', 'batch', 'copy'].includes(move) && args.length === 2 && text(arg),
-            'usage: release.mjs seal | join|batch|copy TARGET');
+            'usage: release.mjs seal [--stop STOP] | join|batch|copy TARGET');
         const target = destination(arg, dir);
         const digest = name => tools.sha256(readFileSync(join(dir, name)));
         const evidenceSha256 = digest('evidence.json');
         const gateSha256 = digest('gate.json');
-        const { problems, failed, seal, evidence } = await audit(dir);
+        const { problems, failed, seal, evidence, scope, deferred, standIns } = await audit(dir);
         requireProof(!problems.length, problems.join('\n'));
         requireProof(seal.sourceCommit === commit, 'stale source commit');
         const fingerprint = seal.site.fingerprint;
         const gate = read(join(dir, 'gate.json'));
         checkGate(gate, seal, failed);
-        checkFindings(evidence.findings, failed);
+        const roughSpots = [];
+        checkFindings(evidence.findings, failed, scope, roughSpots);
         if (failed.length) {
             for (const reason of failed) console.error(`release: ${reason}`);
             return 1;
@@ -172,16 +178,20 @@ export async function release(args, getSource = sourceCommit) {
             && text(approval.decisionId) && text(approval.approvedBy) && text(approval.source)
             && Date.parse(approval.approvedAt) >= Date.parse(gate.at) && Date.parse(approval.approvedAt) <= Date.now()
             && approval.move === move && approval.target === target && approval.sourceCommit === commit
-            && approval.fingerprint === fingerprint, 'unapproved move or unknown approval version');
+            && approval.fingerprint === fingerprint && approval.stop === seal.stop, 'unapproved move or unknown approval version');
         requireProof(approval.evidenceSha256 === evidenceSha256 && approval.gateSha256 === gateSha256
             && digest('evidence.json') === evidenceSha256 && digest('gate.json') === gateSha256,
         'evidence or gate changed since approval');
+        // A release named for a stop records it with what it let through: the beats the plan defers past it, and
+        // at Stop 2 the stand-in takes and open rough spots.
         const receipt = {
             version: 1, tool: 'release.mjs', id: randomUUID(), move, target, sourceCommit: commit, fingerprint,
-            sealedAt: seal.sealedAt, releasedAt: new Date().toISOString(), standardsVersion: evidence.standardsVersion,
+            sealedAt: seal.sealedAt, ...scope && { stop: scope.stop, deferred, standIns, roughSpots },
+            releasedAt: new Date().toISOString(), standardsVersion: evidence.standardsVersion,
             checks: evidence.checks, findings: evidence.findings, gate: gate.results, approval
         };
         publish(dir, receipt, seal.site, tools);
+        for (const finding of roughSpots) console.log(`release: listed, not blocking at ${scope.stop}: ${finding.severity}: ${finding.id}`);
         return 0;
     } catch (error) {
         console.error(`release: ${error.message}`);

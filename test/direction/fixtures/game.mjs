@@ -18,6 +18,8 @@ const sourceCommit = sha256('fixture source').slice(0, 40);
 const gameGate = read(join(root, 'gate.json'));
 const usedTool = join(root, 'tools/direction/used.mjs');
 const releaseTool = pathToFileURL(join(root, 'tools/direction/release.mjs'));
+// The tools read the release stops from the sample plan, never the approved one (fixtures/sample-plan.mjs).
+const samplePlan = ['--import', new URL('./sample-plan.mjs', import.meta.url).href];
 
 export function game(move = 'copy') {
     const base = realpathSync(mkdtempSync(join(process.env.WILDSKY_TEST_DIR || tmpdir(), 'wildsky-')));
@@ -42,12 +44,12 @@ export function game(move = 'copy') {
     // Only the clean Git identity is supplied by the fixture. Run the real command
     // handler in a child so cwd, exit status and messages match command-line use.
     function release(...args) {
-        return run('--input-type=module', '-e', `
+        return run(...samplePlan, '--input-type=module', '-e', `
             import { release } from '${releaseTool.href}';
             process.exitCode = await release(process.argv.slice(1), () => '${sourceCommit}');
         `, ...args);
     }
-    const used = (...args) => run(usedTool, ...args);
+    const used = (...args) => run(...samplePlan, usedTool, ...args);
     const before = join(base, 'original.json');
     function verify(file = before) {
         const result = run(manifest, 'verify', target, file);

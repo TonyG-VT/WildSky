@@ -147,6 +147,32 @@ function measureParts(body: HTMLElement): number[] {
     return starts;
 }
 
+/** A silent first screen for painting under a cover. Reuse the real layout without
+ * subscribing to speech, announcing the line, or attaching the live card's controls. */
+export function previewCard(source: HTMLElement, plan: CaptionPlan, names: Readonly<Record<string, string>>): HTMLElement {
+    const card = source.cloneNode(false) as HTMLElement;
+    card.removeAttribute('aria-live');
+    card.setAttribute('aria-hidden', 'true');
+    card.inert = true;
+    card.dataset.shown = 'false';
+    card.dataset.level = plan.level;
+    card.dataset.kind = plan.kind;
+    card.dataset.speaker = plan.speaker;
+    const rim = el('div', 'aw-caption-rim');
+    const body = el('div', 'aw-caption-body');
+    drawScreen(body, plan, 0, captionName(plan.speaker, null, names));
+    rim.append(body);
+    card.append(rim);
+    return card;
+}
+
+/** Measure only after the preview is in the document. */
+export function fitPreview(card: HTMLElement): void {
+    const body = card.querySelector<HTMLElement>('.aw-caption-body')!;
+    const end = measureParts(body)[1] ?? Infinity;
+    body.querySelectorAll<HTMLElement>('.aw-w').forEach((word, i) => { word.hidden = i >= end; });
+}
+
 /** Mounts the card on the page (default: the body). It follows the speaker from then on. */
 export function mountCaptionCard(speaker: ReadingSpeaker, root: HTMLElement = document.body, options: CaptionCardOptions = {}): CaptionCard {
     const card = el('section', 'aw-caption');

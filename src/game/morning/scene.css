@@ -43,6 +43,29 @@
 .visit-opening > :is(.morning-ui, .aw-small-map) {
     visibility: hidden;
 }
+/* Only while the opaque island sheet covers the dock. Paint the radial sky,
+   then its circular clip, the moving parts, the border and each shadow. */
+body.visit-opening.dock-sky > :is(.morning-ui, .aw-small-map) {
+    visibility: visible;
+}
+.visit-opening.dock-sky:not(.dock-clip) .aw-small-map-window {
+    clip-path: none;
+    border-radius: 0;
+}
+.visit-opening.dock-sky:not(.dock-picture) .aw-small-map-picture,
+.visit-opening.dock-sky:not(.dock-arrow) .aw-small-map svg,
+.visit-opening.dock-sky:not(.dock-ring) .aw-small-map-rim {
+    visibility: hidden;
+}
+.visit-opening.dock-ring:not(.dock-shadow) .aw-small-map-rim {
+    box-shadow: none;
+}
+.visit-opening.dock-shadow:not(.dock-edge) .aw-small-map-rim {
+    box-shadow: 0 6px 18px rgba(20, 14, 8, 0.35);
+}
+.visit-opening.dock-edge:not(.dock-inset) .aw-small-map-rim {
+    box-shadow: 0 6px 18px rgba(20, 14, 8, 0.35), inset 0 0 0 1px rgba(255, 236, 190, 0.35);
+}
 .morning-ui button {
     pointer-events: auto;
 }

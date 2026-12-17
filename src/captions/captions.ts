@@ -8,14 +8,14 @@
 //
 // The menu's settings reach the card: Captions off hides it, Bigger captions makes its words bigger.
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
-import { createLineLibrary, type LineLibrary } from '../../library/rh-captions/index.ts';
+import { createLineLibrary, planCaption, type LineLibrary } from '../../library/rh-captions/index.ts';
 import { createReadingSpeaker, type ReadingSpeaker, type SaidLine } from './speaker.ts';
 import type { VoiceSource } from '../../library/rh-captions/voice.ts';
 import { validateLinesFile } from '../../library/rh-reading-lines/validate.ts';
 import type { LinesFile } from '../../library/rh-reading-lines/types.ts';
 import type { Settings, SettingsHandle } from '../core/settings.ts';
 import { LINE_LEVEL } from '../audio/sound.ts';
-import { mountCaptionCard, type CaptionCard } from './card.ts';
+import { mountCaptionCard, previewCard, type CaptionCard } from './card.ts';
 import { applyCardTheme } from './palette.ts';
 
 export interface CaptionsState {
@@ -34,6 +34,8 @@ export interface CaptionsState {
 export interface Captions {
     readonly speaker: ReadingSpeaker;
     readonly card: CaptionCard;
+    /** Detached first screen of a fixed line, with the current font and registered names. */
+    preview(id: string): HTMLElement | null;
     /** Adds a lines file (Riverheart's format). Returns its problems; lines with problems aren't added. */
     add(file: unknown, name?: string): string[];
     /** Says a line by id, with the numbers that fill its slots. Resolves when it has been said on the game clock. */
@@ -88,6 +90,12 @@ export function mountCaptions(options: CaptionsOptions): Captions {
     return {
         speaker,
         get card() { return card; },
+        preview(id) {
+            if (!options.settings.current().captions) return null;
+            const line = library.get(id);
+            if (!line) return null;
+            return previewCard(card.element, planCaption(line, LINE_LEVEL, library.table, {}), names);
+        },
         add(file, name = 'lines') {
             const checked = validateLinesFile(file);
             const problems = [

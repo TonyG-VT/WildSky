@@ -8,13 +8,89 @@ import type { morningScene } from './scene.ts';
 import { CREW, type FollowerId, type Machine, type MorningEntry, type StoryIsland, type StoryMode } from './story.ts';
 import { el } from '../../ui/dom.ts';
 import type { Ledger, VisitId } from './adapter.ts';
-import { holdPicture } from '../../stage/first-look.ts';
+import { holdPicture, workDone } from '../../stage/first-look.ts';
+import { fitPreview } from '../../captions/card.ts';
+import { LINE_IDS } from '../../parts/way-in/lines.ts';
 import { pipelinesAside } from '../../stage/pipelines.ts';
 import words from './lines.json';
 import './scene.css';
 
 const ISLAND = 'part.island';
 const CARDS = new Set(['part.way-in', 'part.town', 'part.roost', 'part.bakery-1', 'part.mill-1']);
+
+// Allow the browser a paint between changes. The device fence drains the scene's
+// submissions only. It cannot promise that the browser has finished page paint.
+async function paintStep({ frames, device }: Shell['stage']): Promise<void> {
+    await frames.waitFrames(2);
+    await workDone(device);
+}
+
+async function warmDeparture(shell: Shell): Promise<void> {
+    const card = shell.captions.preview(LINE_IDS.departure);
+    if (!card) return;
+    const paint = () => paintStep(shell.stage);
+    const rim = card.querySelector<HTMLElement>('.aw-caption-rim')!;
+    rim.style.background = 'none';
+    rim.style.boxShadow = 'none';
+    // Keep the moving state available even on a slow first paint.
+    card.style.willChange = 'transform, opacity';
+    document.body.append(card);
+    try {
+        fitPreview(card);
+        const words = card.querySelectorAll<HTMLElement>('.aw-w:not([hidden])');
+        await shell.stage.frames.nextFrame();
+        card.dataset.shown = 'true';
+        await paint();
+        rim.style.removeProperty('background');
+        await paint();
+        rim.style.boxShadow = '0 10px 28px rgba(28, 20, 12, 0.34)';
+        await paint();
+        rim.style.removeProperty('box-shadow');
+        await paint();
+        for (let i = 0; i < Math.min(3, words.length); i++) {
+            if (i === 1) {
+                // The first word arrives during the slide. The next one lights on
+                // the settled card. Let the layer go before painting that change.
+                for (const animation of card.getAnimations()) animation.finish();
+                card.style.removeProperty('will-change');
+                await paint();
+            }
+            words[i - 1]?.classList.remove('lit');
+            words[i]!.classList.add('lit');
+            const fades = rim.getAnimations({ subtree: true });
+            for (const fade of fades) fade.pause();
+            // A slow first draw can otherwise skip the entire 90 ms glow.
+            for (const fraction of [0.15, 0.5, 0.85]) {
+                for (const fade of fades) {
+                    if (fade.effect) fade.currentTime = Number(fade.effect.getComputedTiming().endTime) * fraction;
+                }
+                await shell.stage.frames.nextFrame();
+            }
+            for (const fade of fades) fade.finish();
+            await paint();
+        }
+    } finally {
+        card.remove();
+    }
+}
+
+async function warmArrival(shell: Shell): Promise<void> {
+    const map = document.querySelector<HTMLImageElement>('img.aw-small-map-picture');
+    const layers = ['dock-sky', 'dock-clip', 'dock-picture', 'dock-arrow', 'dock-ring', 'dock-shadow', 'dock-edge', 'dock-inset'];
+    const classes = document.body.classList;
+    try {
+        if (map) {
+            await map.decode().catch(() => {});
+            for (const layer of layers) {
+                classes.add(layer);
+                await paintStep(shell.stage);
+            }
+        }
+        await warmDeparture(shell);
+    } finally {
+        classes.remove(...layers);
+    }
+}
 
 export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof makeShellView>): StoryIsland {
     // Dusk is the sky's blue hour. The older 0–1 docking control only covers dawn to midday.
@@ -56,6 +132,7 @@ export function registerMornings(shell: Shell, sky: Sky, view: ReturnType<typeof
                     await shell.stage.frames.waitFrames(2);
                     // (By a link the town's own last pipelines are still being built here: this waits for those as well.)
                 }, { smooth: true, covers: true });
+                if (cover && mode === 'walk' && part === 'way-in') await warmArrival(shell);
                 generation++;
             } catch (error) {
                 haven.root.destroy();

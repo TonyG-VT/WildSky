@@ -68,7 +68,7 @@ export function showKinds(batch: readonly Kind[]): () => void {
 }
 
 /** When the browser's graphics process has done what it was given. (A device lost meanwhile never will: go on, the game makes a new one.) */
-async function workDone(device: GraphicsDevice): Promise<void> {
+export async function workDone(device: GraphicsDevice): Promise<void> {
     const { wgpu, clientWaitAsync } = device as unknown as {
         wgpu?: { queue: { onSubmittedWorkDone(): Promise<unknown> } };
         clientWaitAsync?(flags: number, everyMs: number): Promise<void>;

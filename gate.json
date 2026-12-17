@@ -1,6 +1,7 @@
 {
   "about": "Aetherwild's gate: every check a branch passes before it is merged, in order, stopping at the first that fails. npm run gate runs all of it; npm run gate:quick leaves out the steps marked full (the build and the longer integration checks) and says it is not a full gate. Run with the library's gate (library/rh-gate/gate.mjs, rh-gate@1.0.0). Add a step here when a part of the game brings a check of its own.",
   "steps": [
+    { "name": "node", "run": [["node", "tools/game/node-version.mjs"]] },
     { "name": "typecheck", "run": [
       ["node", "node_modules/typescript/bin/tsc", "-p", "tsconfig.json"],
       ["node", "node_modules/typescript/bin/tsc", "-p", "tsconfig.strict.json"],

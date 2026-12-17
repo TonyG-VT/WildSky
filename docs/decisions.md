@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 11:01 PM (to the Game Director's thread, answering its question "Rover, the right film: pass it, or slow down the fold into a box?", about rover-r1-studied.mp4): "Pass it"
+  - Claude's note: Rover, the roost's Gearling, passes as round 1's yard film shows him: the owner's first version with only their three 1:37 PM asks changed (paler dust, the crouch before the hop, and a snore instead of the purr). The Director's ledger has wildsky/gearling and wildsky/rover-snore as passed.
+
 - About 10:52 PM (to the Game Director's thread, after the studio's pause for the switch to a new Claude account): "Resume"
   - Claude's note: the studio's PAUSE file was already gone, so every guarded job carried on from its PROGRESS.md; the world's boy mouth round 2, Gale's face round 2, Rafi's eyelid fix and the scene plan picked up at about 10:52 to 10:53 PM. The app and the leads now run on Claude slot 4. The world lead put its heavy line back to 4 places, restarted its hourly check and watchers, recorded the two checks that came back during the pause (the boy's hair round 1 and the islands round 2, both better), looked at the pictures, and started the next rounds: the boy's brows, Mara's lash and Orin's beard round 3 (the last, fixing only what each round 2 check named), the boy's hair round 2 and the islands round 3 (the last).
 

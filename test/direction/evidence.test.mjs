@@ -1,0 +1,287 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+    existsSync, lstatSync, readFileSync, readdirSync, renameSync, utimesSync
+} from 'node:fs';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { game } from './fixtures/game.mjs';
+
+const writer = resolve(import.meta.dirname, '../../tools/direction/evidence.mjs');
+const other = '0'.repeat(64);
+const old = '2000-01-01T00:00:00.000Z';
+const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+const variants = ['--stand', '--steer', '--stand-proposed', '--steer-proposed'];
+
+// game() uses WILDSKY_TEST_DIR and an isolated game, proof and target.
+// Keep its hand-made evidence outside the inputs. It is the independent
+// strict control for each plant, never read by the writer.
+async function setup() {
+    const g = game();
+    const { proof, evidence: hand, registry } = g;
+    const cwd = join(proof, '../game');
+    const runs = join(proof, '../runs');
+    const output = join(proof, 'evidence.json');
+    renameSync(output, join(proof, '../hand.json'));
+    await delay(5); // The seal has millisecond precision.
+    const { fingerprint, sourceCommit, standardsVersion } = hand;
+    const at = new Date().toISOString();
+    const defaults = { fingerprint, full: true, results: [], at };
+    const files = {
+        'defaults.json': defaults,
+        'runner.json': structuredClone(hand.runner),
+        'findings.json': { fingerprint, standardsVersion, findings: [] },
+        'observer/observer-evidence.json': { ...structuredClone(hand.observer), run: runs },
+        'observer/report.json': { fingerprint, run: runs, counts: { pairs: 1 }, mismatchCount: 0 },
+        'freshPlay.json': { freshPlay: structuredClone(hand.freshPlay) }
+    };
+    for (const spec of registry.checks) {
+        const { id, live } = spec;
+        const { maker, checker, watcher, observation } = hand.checks.find(r => r.id === id);
+        files['reviews/' + id + '.json'] = structuredClone({ fingerprint, id, maker, checker, watcher, observation });
+        if (!live) {
+            const proof = id.endsWith('-look')
+                ? { report: { at, check: id, verdict: 'pass', by: 'fixture-b', evidence: ['grade'] } }
+                : { runs: [{ cmd: 'fixture ' + id, status: 0 }] };
+            defaults.results.push({ id, state: 'PASS', ...proof });
+            continue;
+        }
+        spec.version = '3.0.0';
+        spec.watcher = 'Question for ' + id;
+        for (const variant of live === 1 ? variants : [undefined]) {
+            const capture = { ...variant && { variant }, build: { commit: sourceCommit.slice(0, 8) } };
+            const evidence = live === 4 ? structuredClone(hand.motionReader.results) : [{ frame: 3 }];
+            const result = { reading: { samples: live }, watcher: spec.watcher, evidence, capture };
+            files[join(variant ?? '', id + '.json')] = { id, fingerprint, version: spec.version, status: 'pass', result };
+        }
+    }
+    g.put('checks/registry.json', registry);
+
+    function supply() {
+        for (const [key, row] of Object.entries(files)) g.put(join(runs, key), row);
+    }
+    function run(mode, tool = [writer]) {
+        const child = spawnSync(process.execPath, [...tool, mode, runs], {
+            cwd, encoding: 'utf8', env: { ...process.env, WILDSKY_PROOF: proof }
+        });
+        assert.ifError(child.error);
+        assert.equal(child.signal, null);
+        return { code: child.status, log: child.stdout + child.stderr };
+    }
+    function copy() {
+        g.approval.evidenceSha256 = digest(output);
+        g.record('approval.json', g.approval);
+        return g.release('copy', g.target);
+    }
+    return { ...g, hand, runs, output, files, supply, run, copy };
+}
+
+function snapshot(dir) {
+    return readdirSync(dir, { recursive: true }).sort().map(name => {
+        const file = join(dir, name);
+        const stat = lstatSync(file);
+        return [name, stat.mtimeMs, stat.isFile() && digest(file)];
+    });
+}
+
+function refusal(g, message, tool) {
+    const before = snapshot(join(g.proof, '..'));
+    const result = g.run('write', tool);
+    assert.equal(existsSync(g.output), false, 'created evidence on refusal');
+    assert.deepEqual(snapshot(join(g.proof, '..')), before);
+    assert.equal(result.code, 2, result.log);
+    assert.match(result.log, message);
+}
+
+test('list is read-only, write once, then strict copy installs only the sealed site', async t => {
+    const g = await setup();
+    g.supply();
+    const before = snapshot(join(g.proof, '..'));
+    const list = g.run('list');
+    assert.equal(list.code, 0, list.log);
+    assert.match(list.log, /present live-4 motion-reader results/);
+    assert.deepEqual(snapshot(join(g.proof, '..')), before);
+
+    const result = g.run('write');
+    assert.equal(result.code, 0, result.log);
+    const evidence = g.load('evidence.json');
+    assert.equal(evidence.checks.length, 26);
+    assert.deepEqual(evidence.checks[0].result, g.files['defaults.json'].results[0]);
+    assert.deepEqual(evidence.checks[16].result.routes.map(r => r.result.capture.variant), variants);
+    assert.deepEqual(evidence.checks[17].result, g.files['live-2.json'].result);
+    assert.equal(evidence.checks[17].observation, g.files['reviews/live-2.json'].observation);
+    assert.deepEqual(evidence.motionReader, g.hand.motionReader);
+    assert.deepEqual(evidence.freshPlay, g.hand.freshPlay);
+    assert.deepEqual(evidence.observer, g.files['observer/observer-evidence.json']);
+    assert.deepEqual(evidence.runner, g.hand.runner);
+    const once = snapshot(g.proof);
+    const again = g.run('write');
+    assert.equal(again.code, 2, again.log);
+    assert.match(again.log, /EEXIST/);
+    assert.deepEqual(snapshot(g.proof), once);
+    const copy = g.copy();
+    assert.equal(copy.code, 0, copy.output);
+    t.diagnostic(copy.output.trim() + ' | ' + g.verify(join(g.proof, 'seal.json')));
+    assert.equal(g.load('moves.json').length, 1);
+    assert.equal(g.used().code, 0);
+});
+
+const backdate = file => utimesSync(file, new Date(old), new Date(old));
+const plants = [
+    ['missing check', /live-10.json/, /live-10 did not run/, ({ files, hand }) => {
+        delete files['live-10.json'];
+        hand.checks.pop();
+    }],
+    ['other check fingerprint', /live-2.json.*fingerprint/, /live-2 ran on another fingerprint/, ({ files, hand }) => {
+        files['live-2.json'].fingerprint = hand.checks[17].fingerprint = other;
+    }],
+    ['earlier seal', /different seal time/, /stale evidence/, ({ files, hand }) => {
+        files['runner.json'].sealedAt = hand.sealedAt = old;
+    }],
+    ['maker also checker', /checker self-graded/, /library-copies self-graded/, ({ files, hand }) => {
+        const review = files['reviews/library-copies.json'];
+        review.checker = review.maker;
+        hand.checks[0].checker = hand.checks[0].maker;
+    }],
+    ['no watcher', /missing watcher/, /live-10 watcher self-graded/, ({ files, hand }) => {
+        delete files['reviews/live-10.json'].watcher;
+        delete hand.checks.at(-1).watcher;
+    }],
+    ['no observation', /missing observation/, /live-10 needs a watcher/, ({ files, hand }) => {
+        delete files['reviews/live-10.json'].observation;
+        delete hand.checks.at(-1).observation;
+    }],
+    ['maker watching', /watcher self-graded/, /live-10 watcher self-graded/, ({ files, hand }) => {
+        files['reviews/live-10.json'].watcher.ai = hand.checks.at(-1).watcher.ai = ' FIXTURE-A ';
+    }],
+    ['no motion tracks', /missing motion-reader results/, /missing motion-reader results/, ({ files, hand }) => {
+        files['live-4.json'].result.evidence = hand.motionReader.results = [];
+    }],
+    ['no pairs', /missing observer pairs/, /missing observer pairs/, ({ files, hand }) => {
+        files['observer/observer-evidence.json'].pairs = hand.observer.pairs = [];
+    }],
+    ['missing capture', /capture.bin/, /capture missing, empty or changed/, g => {
+        renameSync(join(g.proof, 'capture.bin'), join(g.proof, '../held.bin'));
+    }],
+    ['changed capture', /capture changed/, /capture missing, empty or changed/, g => g.record('capture.bin', 'changed')],
+    ['other runner fingerprint', /runner.json.*fingerprint/, /runner missing for this sealed fingerprint/, ({ files, hand }) => {
+        files['runner.json'].fingerprint = hand.runner.fingerprint = other;
+    }],
+    ['same job across AIs', /checker self-graded/, /live-10 self-graded/, ({ files, hand }) => {
+        files['reviews/live-10.json'].checker.job = hand.checks.at(-1).checker.job = 'BUILD';
+    }],
+    ['other standards', /standardsVersion/, /expected standards version/, ({ files, hand }) => {
+        files['findings.json'].standardsVersion = hand.standardsVersion = 'another';
+    }]
+];
+
+for (const [name, writerError, strictError, plant] of plants) {
+    test('writer and strict both refuse ' + name, async () => {
+        const g = await setup();
+        plant(g);
+        g.supply();
+        refusal(g, writerError);
+        g.record('evidence.json', g.hand);
+        const strict = g.used('--stage', 'strict');
+        assert.equal(strict.code, 1, strict.output);
+        assert.match(strict.output, strictError);
+    });
+}
+
+test('mtime alone is invisible to strict on this base, even on the capture itself', async t => {
+    const g = await setup();
+    g.supply();
+    backdate(join(g.proof, 'capture.bin'));
+    refusal(g, /capture.bin.*not newer/);
+    g.record('evidence.json', g.hand);
+    const strict = g.used('--stage', 'strict');
+    t.diagnostic('mtime-only control ' + g.proof + ' | strict exit ' + strict.code + ' ' + strict.output.trim());
+    // If strict learns to enforce this, require the refusal to name its actual cause.
+    if (strict.code !== 0) assert.match(strict.output, /(?:stale|time|older).*capture|capture.*(?:stale|time|older)/i);
+    else assert.match(strict.output, /0 wiring problems/);
+});
+
+test('inventory continues across gaps and never creates evidence', async () => {
+    const g = await setup();
+    delete g.files['reviews/live-5.json'];
+    delete g.files['--stand-proposed/live-1.json'];
+    delete g.files['findings.json'];
+    g.supply();
+    const before = snapshot(join(g.proof, '..'));
+    const list = g.run('list');
+    assert.equal(list.code, 2, list.log);
+    for (const name of ['reviews/live-5.json', '--stand-proposed/live-1.json', 'findings.json', 'present runner.json']) {
+        assert.ok(list.log.includes(name), list.log);
+    }
+    assert.deepEqual(snapshot(join(g.proof, '..')), before);
+    refusal(g, /--stand-proposed/);
+});
+
+const more = [
+    ['old review', /reviews\/live-2.json.*not newer/, g => backdate(join(g.runs, 'reviews/live-2.json'))],
+    ['old default run in new file', /invalid run time/, g => { g.files['defaults.json'].at = old; g.supply(); }],
+    ['unsealed rough runner', /runner.json.*fingerprint/, g => {
+        delete g.files['runner.json'].fingerprint;
+        g.supply();
+    }],
+    ['unsealed defaults', /defaults.json.*fingerprint/, g => {
+        delete g.files['defaults.json'].fingerprint;
+        g.supply();
+    }],
+    ['copied watcher prompt', /watcher prompt/, g => {
+        g.files['reviews/live-2.json'].observation = g.files['live-2.json'].result.watcher;
+        g.supply();
+    }],
+    ['observer mismatch', /observer mismatches/, g => {
+        g.files['observer/report.json'].mismatchCount++;
+        g.supply();
+    }],
+    ['unsettled', /live-3.json.*unsettled/, g => {
+        g.files['live-3.json'].status = 'unsettled';
+        g.supply();
+    }],
+    ['missing default', /library-copies.*did not run/, g => { g.files['defaults.json'].results.shift(); g.supply(); }],
+    ['no findings list', /missing findings list/, g => { delete g.files['findings.json'].findings; g.supply(); }],
+    ['changed site', /dist does not match/, g => g.put('dist/index.html', '<p>changed</p>')]
+];
+for (const [name, why, plant] of more) test('writer refuses ' + name, async () => {
+    const g = await setup();
+    g.supply();
+    plant(g);
+    refusal(g, why);
+});
+
+test('keeps failed checks, every windmill route and open findings so release refuses the move', async () => {
+    const g = await setup();
+    const first = g.files['defaults.json'].results[0];
+    first.runs[0].status = 1;
+    first.state = 'FAIL';
+    g.files['--steer/live-1.json'].status = 'fail';
+    g.files['findings.json'].findings.push({ id: 'fixture', severity: 'confuses', status: 'open' });
+    g.supply();
+    const result = g.run('write');
+    assert.equal(result.code, 0, result.log);
+    const row = g.load('evidence.json').checks[16];
+    assert.deepEqual(row.result.routes.map(r => r.status), ['pass', 'fail', 'pass', 'pass']);
+    const copy = g.copy();
+    assert.equal(copy.code, 1, copy.output);
+    assert.match(copy.output, /live-1 failed/);
+    assert.match(copy.output, /library-copies failed/);
+    assert.match(copy.output, /confuses: fixture/);
+    g.verify();
+});
+
+test('negative control catches a stand-in that always writes, even if it exits 2', async () => {
+    const g = await setup();
+    delete g.files['live-10.json'];
+    g.supply();
+    const alwaysWrites = ['-e', [
+        "require('node:fs').writeFileSync(process.env.WILDSKY_PROOF + '/evidence.json', '{}')",
+        "console.error('missing live-10.json')",
+        'process.exitCode = 2'
+    ].join('\n')];
+    assert.throws(() => refusal(g, /live-10.json/, alwaysWrites), /created evidence on refusal/);
+    assert.ok(existsSync(g.output));
+});

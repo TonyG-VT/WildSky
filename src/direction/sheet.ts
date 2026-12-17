@@ -92,10 +92,12 @@ const plain = (value: unknown): boolean =>
 export function validateDestination(destination: Destination, waits: WaitKinds = {}) {
     const candidates = Array.isArray(destination) ? destination : [destination];
     if (!plain(candidates.at(-1))) throw Error('Exit needs a plain scene or return as default');
-    for (const candidate of candidates) {
+    for (const candidate of candidates.slice(0, -1)) {
         if (typeof candidate === 'string') {
-            if (!plain(candidate) && !(candidate.endsWith('@saved') && plain(candidate.slice(0, -6)) &&
-                candidate !== 'return@saved')) throw Error('Invalid exit ' + candidate);
+            if (candidate === 'return') continue;
+            if (plain(candidate)) throw Error('Exit candidates must wait on a fact');
+            if (!candidate.endsWith('@saved') || !plain(candidate.slice(0, -6)) ||
+                candidate === 'return@saved') throw Error('Invalid exit ' + candidate);
         } else if (!candidate || !plain(candidate.scene) || candidate.scene === 'return' || waits[candidate.wait] !== 'fact') {
             throw Error('Exit candidates must wait on a fact');
         }

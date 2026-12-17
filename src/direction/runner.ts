@@ -2,8 +2,7 @@ import type { GameClock } from '../../library/rh-game-clock/index.ts';
 import { helpSystem, type Cue } from './help.ts';
 import { bind, channels, helpLines, type Beat, type BeatTarget, type Bindings, type Channel, type Commands, type Scene, type Trigger } from './sheet.ts';
 
-// Store the location of the last list, so a reload reads the same sheet
-// with today's facts even after a plain successor (TurnFirst → Still).
+// Only the current pick needs its source to recheck facts on return.
 type ListSource = 'first' | `next:${string}`;
 export interface Checkpoint {
     list?: ListSource;
@@ -18,6 +17,15 @@ export interface Checkpoint {
     choice: string | null;
 }
 
+// Gale's turn frames its own greeting (TurnFirst → Still). Once the line
+// ends, the saved successor is independent of that pick.
+function framesLine(turn: Beat, beat: Beat) {
+    return turn.next === beat.id && !turn.resumeFromNextOn && beat.resumeFromNextOn === 'line.ended';
+}
+function inPick(scene: Scene, ids: string[], beat: Beat) {
+    return ids.includes(beat.id) || scene.beats.some(turn => ids.includes(turn.id) && framesLine(turn, beat));
+}
+
 // Check every scene in a multi-visit save before any of it can affect play.
 export function canRestore(scene: Scene, bindings: Bindings, saved: Checkpoint) {
     if (saved.part !== scene.part || saved.visit !== scene.visit || saved.revision !== scene.revision ||
@@ -25,7 +33,7 @@ export function canRestore(scene: Scene, bindings: Bindings, saved: Checkpoint) 
         (saved.choice !== null && !Object.hasOwn(scene.pairs, saved.choice))) return false;
     const from = scene.beats.find(beat => beat.id === saved.resume);
     if (!from || (!from.nextWithChoice && !!bindings.beats[from.id].needsChoice !== !!saved.choice)) return false;
-    if (saved.list === undefined) return !Array.isArray(scene.first);
+    if (saved.list === undefined) return !Array.isArray(scene.first) || !inPick(scene, scene.first, from);
     if (saved.list === 'first') return Array.isArray(scene.first);
     return typeof saved.list === 'string' && saved.list.startsWith('next:') &&
         Array.isArray(scene.beats.find(beat => 'next:' + beat.id === saved.list)?.next);
@@ -94,6 +102,10 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     }
     function candidates(source: ListSource) {
         return source === 'first' ? scene.first : rows.get(source.slice(5))?.next;
+    }
+    function advanceList(from: Beat, target: Beat) {
+        if (Array.isArray(from.next)) list = `next:${from.id}`;
+        else if (!framesLine(from, target)) list = undefined;
     }
     function recovery() {
         const saved = list ? select(candidates(list)!) : rows.get(savedId)!;
@@ -204,8 +216,9 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
                 a.event === 'skip' && a.at.includes(row!.id) && a.outcome.after === 'line.ended');
         if (keep && playing) {
             tail = { event: owner, stay: keep.outcome.mode === 'stay', line: playing };
-            if (Array.isArray(row.next)) list = `next:${row.id}`;
-            savedId = select(row.next).id;
+            const target = select(row.next);
+            advanceList(row, target);
+            savedId = target.id;
         }
         held = reason;
         pending = undefined;
@@ -214,8 +227,10 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     }
     function restore(saved: Checkpoint) {
         if (!canRestore(scene, bindings, saved)) return false;
-        list = saved.list;
         savedId = saved.resume;
+        // Earlier saves kept the last list even after advancing to Ten or Board.
+        const ids = saved.list && candidates(saved.list);
+        list = Array.isArray(ids) && inPick(scene, ids, rows.get(savedId)!) ? saved.list : undefined;
         choice = saved.choice;
         if (Array.isArray(saved.heard)) for (const key of saved.heard)
             if (Object.hasOwn(scene.lines, key)) heard.add(key);
@@ -295,7 +310,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
                 if (options.audible?.()) heard.add(playing);
                 playing = null;
             }
-            if (Array.isArray(row.next)) list = `next:${row.id}`;
+            advanceList(row, target);
             if (row.resumeFromNextOn === (commit ? 'commit' : type)) {
                 savedId = target.id;
                 save();

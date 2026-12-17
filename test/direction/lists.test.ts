@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { GameClock } from '../../library/rh-game-clock/index.ts';
 import { speech } from '../../src/direction/audio.ts';
 import { catalog as ferry, greeting } from '../../src/direction/greeting.ts';
+import { canRestore, runner } from '../../src/direction/runner.ts';
 import { bind, loadScenes, type Catalog, type Destination, type Scene } from '../../src/direction/sheet.ts';
 import { firstStretch, stretchWaits, type StretchSave } from '../../src/direction/stretch.ts';
 import schema from './beat-sheet.schema.json';
@@ -30,6 +31,13 @@ describe('list checks', () => {
         scene.first = 'Meet';
         scene.exit.destination = [{ scene: 'ferry.job', wait: 'framed' }, 'return'];
         expect(() => bind(scene, stage)).toThrow('must wait on a fact');
+    });
+    it('allows a bare scene only as the exit default', () => {
+        const scene = structuredClone(greeting());
+        scene.exit.destination = ['roost.arrive', 'roost.alone'];
+        expect(() => bind(scene, ferry.ferry.greeting)).toThrow('must wait on a fact');
+        scene.exit.destination = ['roost.arrive@saved', 'return', 'roost.alone'];
+        expect(() => bind(scene, ferry.ferry.greeting)).not.toThrow();
     });
     it('rejects missing beats and unresolved defaults even without schema validation', () => {
         const scene = structuredClone(greeting());
@@ -101,6 +109,13 @@ function play(saved?: StretchSave) {
         clock.advance(source!.lines[id].end * 1000 + 1);
         expect(story.run.checkpoint().heard).toContain(id);
     }
+    function skipTail(id: string) {
+        expect(lines.at(-1)).toBe(id);
+        const line = source!.lines[id];
+        clock.advance((line.last - Math.max(0, line.start - .045)) * 1000 + 1);
+        expect(story.run.interrupt('skip')).toBe(true);
+        expect(story.run.checkpoint().heard).not.toContain(id);
+    }
     function reenter() {
         const gate = story.run.returning!;
         expect(story.run.signal(story.run.event, gate.trigger, gate.wait)).toBe(true);
@@ -142,13 +157,41 @@ function play(saved?: StretchSave) {
         arrive('detourHolds');
         settle('detourAtRoost');
     }
-    return { story, lines, clock, arrive, finish, reenter, reload, settle, meet, growl, board, detour };
+    return { story, lines, clock, arrive, finish, skipTail, reenter, reload, settle, meet, growl, board, detour };
 }
 type ReturnTypeOfPlay = ReturnType<typeof play>;
 
 describe.skipIf(!process.env.WILDSKY_BEATS && !existsSync(folder))('first stretch on the game clock', () => {
     beforeAll(() => { scenes = loadStretch(); });
     it('loads all 26 sheets', () => { expect(scenes.size).toBe(26); });
+    it.each([
+        ['way-in.gale-again', 'TurnFirst'], ['town.mara', 'Kick'],
+        ['town.detour', 'Kick'], ['roost.arrive', 'Snore']
+    ])('%s refuses revision 2 even though save version 1 is readable', (name, first) => {
+        const g = play();
+        g.story.visit('town.walk');
+        g.story.update({ rafiWithHim: true });
+        g.story.visit(name);
+        const saved = structuredClone(g.story.checkpoint());
+        const point = saved.scenes[name];
+        const scene = scenes.get(point.part + '/' + point.visit)!;
+        const bindings = catalog[point.part][point.visit];
+        expect(point).toMatchObject({ revision: 3, version: 1 });
+        expect(canRestore(scene, bindings, point)).toBe(true);
+        point.revision = 2;
+        expect(canRestore(scene, bindings, point)).toBe(false);
+        const fresh = play();
+        expect(fresh.story.reload(saved)).toBe(false);
+        expect(fresh.story.current).toBe('');
+        const run = runner(scene, bindings, new GameClock(), {
+            camera() {}, animation() {}, input() {}, caption() {}, sound() {}
+        });
+        expect(run.start(point)).toBe(true);
+        expect(run.beat).toBe(first);
+        expect(run.held).toBeNull();
+        expect(run.checkpoint().revision).toBe(3);
+        run.destroy();
+    });
     it('17 picks Gale’s first, later and after-bell turns, returning to the saved town beat', () => {
         const g = play();
         g.story.visit('town.walk');
@@ -185,25 +228,38 @@ describe.skipIf(!process.env.WILDSKY_BEATS && !existsSync(folder))('first stretc
         g.reenter();
         expect([g.story.current, g.story.run.beat]).toEqual(['town.walk','Jerk']);
     });
-    it('17 reload inside Still reads the bell again without a walk-away event', () => {
+    it.each([false, true])('17 reload inside Still reads the bell again (bell %s)', bellRang => {
         const g = play();
         g.story.visit('town.walk');
         g.story.visit('way-in.gale-again');
         g.arrive('framed');
-        g.story.update({ bellRang:true });
+        g.story.update({ bellRang });
         const fresh = g.reload();
         fresh.reenter();
-        expect(fresh.story.run.beat).toBe('TurnAfterBell');
+        expect(fresh.story.run.beat).toBe(bellRang ? 'TurnAfterBell' : 'TurnFirst');
+        fresh.arrive(bellRang ? 'inView' : 'framed');
+        expect(fresh.lines).toEqual([bellRang ? '2.08' : '2.06']);
+    });
+    it('17 reload after Still finishes resumes Away even if the bell has rung', () => {
+        const g = play();
+        g.story.visit('town.walk');
+        g.story.visit('way-in.gale-again');
+        g.arrive('framed');
+        g.finish('2.06');
+        g.story.update({ bellRang: true });
+        const fresh = g.reload();
+        fresh.reenter();
+        expect(fresh.story.run.beat).toBe('Away');
+        expect(fresh.lines).toEqual([]);
+        fresh.settle('againLeft');
+        expect(fresh.story.current).toBe('town.walk');
     });
     it.each([false, true])('23 Growl tests actual 2.11 completion (finished %s)', finished => {
         let g = play();
         g.meet();
         if (finished) g.finish('2.11');
         else {
-            const line = scenes.get('way-in/rafi')!.lines['2.11'];
-            g.clock.advance((line.last - Math.max(0, line.start - .045)) * 1000 + 1);
-            expect(g.story.run.interrupt('skip')).toBe(true);
-            expect(g.story.run.checkpoint().heard).not.toContain('2.11');
+            g.skipTail('2.11');
             g = g.reload();
             g.reenter();
         }
@@ -211,6 +267,66 @@ describe.skipIf(!process.env.WILDSKY_BEATS && !existsSync(folder))('first stretc
         g.growl();
         expect(g.story.run.beat).toBe(finished ? 'SnoringMet' : 'Snoring');
         expect(g.lines.at(-1)).toBe(finished ? '4.03-b' : '4.03');
+        const fresh = g.reload();
+        fresh.reenter();
+        expect(fresh.story.run.beat).toBe(finished ? 'SnoringMet' : 'Snoring');
+        expect(fresh.lines).toEqual([finished ? '4.03-b' : '4.03']);
+    });
+    it.each([false, true])('23 reload resumes Ten without repeating a finished line (arrived %s)', arrived => {
+        const g = play();
+        g.story.visit('roost.arrive');
+        g.growl();
+        g.finish('4.03');
+        if (arrived) g.arrive('arriveTenSeen');
+        const saved = g.story.run.checkpoint();
+        expect(saved.resume).toBe('Ten');
+        const fresh = g.reload();
+        fresh.reenter();
+        expect(fresh.story.run.beat).toBe('Ten');
+        expect(fresh.lines).toEqual(['4.04-n']);
+        expect(fresh.lines.some(id => saved.heard.includes(id))).toBe(false);
+        expect(saved.list).toBeUndefined();
+        fresh.finish('4.04-n');
+        fresh.arrive('arriveBoardSeen');
+        const board = fresh.reload();
+        board.reenter();
+        expect(board.story.run.beat).toBe('Board');
+        expect(board.lines).toEqual(['4.04']);
+    });
+    it('23 leaving after 4.03 ends returns directly to Ten', () => {
+        const g = play();
+        g.story.visit('roost.arrive');
+        g.growl();
+        g.finish('4.03');
+        expect(g.story.run.interrupt('away')).toBe(true);
+        g.reenter();
+        expect(g.story.run.beat).toBe('Ten');
+        expect(g.lines).toEqual(['4.02', '4.03', '4.04-n']);
+    });
+    it('23 Skip in the tail of 4.03 saves Ten without keeping Growl or crediting the line', () => {
+        const g = play();
+        g.story.visit('roost.arrive');
+        g.growl();
+        g.skipTail('4.03');
+        expect(g.story.run.checkpoint().list).toBeUndefined();
+        const fresh = g.reload();
+        fresh.reenter();
+        expect(fresh.story.run.beat).toBe('Ten');
+        expect(fresh.lines).toEqual(['4.04-n']);
+        expect(fresh.story.run.checkpoint().heard).not.toContain('4.03');
+    });
+    it('23 ignores a stale Growl list already written at Ten by round 1', () => {
+        const g = play();
+        g.story.visit('roost.arrive');
+        g.growl();
+        g.finish('4.03');
+        const saved = structuredClone(g.story.checkpoint());
+        saved.scenes['roost.arrive'].list = 'next:Growl';
+        const fresh = play(saved);
+        fresh.reenter();
+        expect(fresh.story.run.beat).toBe('Ten');
+        expect(fresh.lines).toEqual(['4.04-n']);
+        expect(fresh.story.run.checkpoint().list).toBeUndefined();
     });
     it('23 Board with Mara already met saves Turn until the actor arrives', () => {
         const g = play();

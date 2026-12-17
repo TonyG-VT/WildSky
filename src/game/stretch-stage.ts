@@ -269,7 +269,28 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (framed) runTime += dt;
         else runTime = 0;
         const ready = framed && runTime >= (action === 'react' || action === 'turn' || action === 'point' ? pace.gesture : pace.lead);
-        const near = distance(at, start) < 2.55 && Math.abs(at[1]-start[1]) < 1;
+        // The sheet gives different distances for leaving and coming
+        // back. Mara stands above the street on the scaffold, so measure
+        // these distances across the ground, not up to her head.
+        const returning = !!run.held;
+        const near = (() => {
+            switch (visit) {
+                case 'greeting': case 'job': case 'loom': case 'name':
+                    return at[1] > 1.94 && distance(at,scene.cast.gale) < 2.52;
+                case 'islands': return at[0] >= 4.48;
+                case 'early-horn': case 'horn': return distance(at,scene.cast.horn) <= 1.32;
+                case 'tassel': return distance(at,row.tassel?.position ?? scene.cast.tassel) <= 2.52;
+                case 'rafi': return distance(at,row.rafi?.position ?? scene.cast.rafi) <= 4.4;
+                case 'orin': return distance(at,scene.cast.orin) <= (returning ? 7.5 : 10.5);
+                case 'bea': return distance(at,scene.cast.bea) <= (returning ? 7.2 : 10);
+                case 'mara': case 'detour': return distance(at,scene.cast.mara) <= (returning ? 14.5 : 20);
+                case 'arrive': case 'ask':
+                    return distance(at,row.rafi?.position ?? scene.cast.rafi) <= 2.52;
+                case 'bell': return distance(at,scene.cast.rope) <=
+                    (['Invite','Ask','Rope'].includes(beat) ? 6 : 1.45);
+                default: return distance(at,start) < 2.55 && Math.abs(at[1]-start[1]) < 1;
+            }
+        })();
         const inReach = (p: Point3, range: number) => distance(at,p) < range && Math.abs(at[1]-p[1]) < 1.6;
         const horn = !!scene.cast.horn && inReach(scene.cast.horn,1.32);
         run.help.update({ jumping:busy, climbing:/climb|mantle/.test(w.mode), gliding:w.mode === 'glide', carrying:!!child.carried,

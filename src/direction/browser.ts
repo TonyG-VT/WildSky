@@ -45,9 +45,14 @@ function observe(game: Play, f: StageFrame) {
         if (away && act(away)) return;
     }
     if (scene.visit === 'approach' && input && game.actions.includes('steerOnward') && act('steerOnward')) return;
-    if (scene.visit === 'walk' && game.actions.includes('goToTheRoost') && inReach(cast.roost,1.8)) {
-        act('goToTheRoost');
-        return;
+    if (scene.visit === 'walk' && w.moving && game.actions.includes('goToTheRoost') && inReach(cast.roost,3.5)) {
+        // Street starts inside the yard radius. Crossing the road in
+        // front of the roost should not count as turning into its door.
+        const toward = Math.atan2(cast.roost[0] - at[0], cast.roost[2] - at[2]);
+        if (Math.cos(toward - w.yaw * Math.PI / 180) > .9 || inReach(cast.roost,1)) {
+            act('goToTheRoost');
+            return;
+        }
     }
     switch (tag) {
         case 'aboard.Dawn': if (input) { act('moveEarly'); return; } break;
@@ -56,8 +61,8 @@ function observe(game: Play, f: StageFrame) {
             if (f.horn && !busy && !game.checkpoint().scenes['ferry.early-horn']) { act('reachTheHorn'); return; }
             if (!inReach(cast.bow,1.65) || busy) return;
             break;
-        case 'tassel.Up': if (!inReach(cast.gale,2.45) || busy) return; break;
-        case 'islands.Walk': if (!inReach(cast.bow,1.65) || busy) return; break;
+        case 'tassel.Up': if (!inReach(cast.gale,2.52) || busy) return; break;
+        case 'islands.Walk': if (at[0] < 4.48 || busy) return; break;
         case 'horn.Go': if (!f.horn || busy) return; break;
         case 'gap.Tell':
             if (busy || !inReach(cast.gap,2.5)) return;
@@ -77,8 +82,8 @@ function observe(game: Play, f: StageFrame) {
         case 'climb.Top': if (at[0] < cast.bankTop[0]) act('slide'); return;
         case 'climb.Slide': if (at[0] > cast.bankFoot[0]+1 || busy) return; break;
         case 'walk.Street':
-            if (inReach(cast.bea,3.1) && !game.checkpoint().scenes['town.bea']) { act('stopByBea'); return; }
-            if (inReach(cast.orin,3.1) && !game.checkpoint().scenes['town.orin']) { act('stopByOrin'); return; }
+            if (inReach(cast.bea,7.2) && !game.checkpoint().scenes['town.bea']) { act('stopByBea'); return; }
+            if (inReach(cast.orin,7.5) && !game.checkpoint().scenes['town.orin']) { act('stopByOrin'); return; }
             if (!inReach([-95.5,11.86,-46.4],5)) return;
             break;
         case 'mara.Down': case 'detour.Down': if (!inReach(cast.roost,4.8)) return; break;

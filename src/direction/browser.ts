@@ -1,5 +1,6 @@
 import { hasPriorSave } from '../core/fresh-player.ts';
 import type { Shell } from '../game/shell.ts';
+import { atHelm } from '../game/stretch-walk.ts';
 import { stretchStage, type StageFrame, type StageScene } from '../game/stretch-stage.ts';
 import { confirmRestart } from '../parts/ending.ts';
 import { el } from '../ui/dom.ts';
@@ -61,7 +62,7 @@ function observe(game: Play, f: StageFrame) {
             if (f.horn && !busy && !game.checkpoint().scenes['ferry.early-horn']) { act('reachTheHorn'); return; }
             if (!inReach(cast.bow,1.65) || busy) return;
             break;
-        case 'tassel.Up': if (!inReach(cast.gale,2.52) || busy) return; break;
+        case 'tassel.Up': if (!atHelm(at,cast.gale) || busy) return; break;
         case 'islands.Walk': if (at[0] < 4.48 || busy) return; break;
         case 'horn.Go': if (!f.horn || busy) return; break;
         case 'gap.Tell':

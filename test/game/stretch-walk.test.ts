@@ -3,7 +3,7 @@ import blocking from '../../content/story/blocking.json';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import type { Point3 } from '../../src/core/child-pose.ts';
 import { length, sub } from '../../src/core/sky/vec.ts';
-import { followMark, markWalk, type Mark } from '../../src/game/stretch-walk.ts';
+import { atHelm, followMark, markWalk, type Mark } from '../../src/game/stretch-walk.ts';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
 
 const horn = blocking['ferry.horn'];
@@ -132,4 +132,16 @@ it('drives the deck gait, then hands the same frame to real input and never resu
     expect(onStairs).toBe(true);
     expect(length(sub(final.position, to.position))).toBeLessThan(.01);
     expect(final.yaw).toBeCloseTo(to.yaw);
+});
+
+it('keeps the walk up the stairs in 07 until the helm where 08 can start', () => {
+    const gather = blocking['ferry.loom'].marks.Gather;
+    const gale = gather.gale.position as Point3;
+    // Real arrival followed by one more frame with W down. Both are
+    // already in the horizontal radius, still below the helm.
+    expect(atHelm([-1.74, 1.42, 1.80], gale)).toBe(false);
+    expect(atHelm([-1.77, 1.44, 1.80], gale)).toBe(false);
+    expect(atHelm([-2.9, 2.1, 1.78], gale)).toBe(true);
+    expect(atHelm(gather.child.position as Point3, gale)).toBe(true);
+    expect(atHelm([0, 2.1, 0], gale)).toBe(false);
 });

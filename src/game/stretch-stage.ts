@@ -17,7 +17,7 @@ import type { Sky } from '../world/sky/sky.ts';
 import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
-import { markWalk, followMark, type Mark } from './stretch-walk.ts';
+import { atHelm, markWalk, followMark, type Mark } from './stretch-walk.ts';
 import { horizon, lineShot, reminderView, type View, type Shot, type Block } from './stretch-views.ts';
 import { hornGrip, hornPullTime, hornReplyYaw } from './stretch-horn.ts';
 import { stretchDock } from './stretch-dock.ts';
@@ -394,7 +394,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const near = (() => {
             switch (visit) {
                 case 'greeting': case 'job': case 'loom': case 'name':
-                    return at[1] > 1.94 && distance(at,scene.cast.gale) < 2.52;
+                    return atHelm(at,scene.cast.gale);
                 case 'islands': return at[0] >= 4.48;
                 case 'early-horn': case 'horn': return distance(at,scene.cast.horn) <= 1.32;
                 case 'tassel': return distance(at,row.tassel?.position ?? scene.cast.tassel) <= 2.52;

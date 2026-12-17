@@ -82,3 +82,8 @@ export function followMark(walk: Pick<FerryWalk, 'step' | 'place'>, route: Retur
     staged.speed = pose.speed;
     return staged;
 }
+
+// 07 Up and 08 Gather share the helm radius and deck height from direction/deck.ts.
+export function atHelm(at: Point3, gale: Point3) {
+    return Math.hypot(at[0]-gale[0], at[2]-gale[2]) < 2.52 && at[1] > 1.94;
+}

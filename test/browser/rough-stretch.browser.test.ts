@@ -1,33 +1,8 @@
 import type { Page } from 'playwright';
 import { expect, it } from 'vitest';
-import { GameClock } from '../../library/rh-game-clock/index.ts';
-import { loadPlay, play } from '../../src/direction/play.ts';
-import type { StretchSave } from '../../src/direction/stretch.ts';
+import { loadPlay } from '../../src/direction/play.ts';
+import { stretchReach } from './stretch-reach.ts';
 import { builtPage, game } from './built-page.ts';
-
-// Walk the real sheets to the hand on the rope. Only use this to get
-// there. Pull, strike, count, disk write and reload all run in Chromium.
-function handOnRope() {
-    const clock = new GameClock();
-    let checkpoint: StretchSave | undefined;
-    const player = play(loadPlay(), clock, {
-        camera() {}, animation() {}, sound() {}, caption() {}, input() {}
-    }, { save(s) { checkpoint = structuredClone(s); }, audible: () => true });
-    expect(player.start()).toBe(true);
-    for (let n = 0; n < 300; n++) {
-        const { run, scene, actions } = player;
-        if (player.current === 'roost.bell' && run.beat === 'Ready1') {
-            player.destroy();
-            return checkpoint!;
-        }
-        const action = actions.find(k => scene.actions[k].outcome.mode === 'advance');
-        const advanced = run.playing ? player.ended(run.event) :
-            run.upcoming?.trigger === 'sound.ended' ? player.ended(run.event,'sound.ended') :
-            player.needsInput && action ? player.act(action) : player.arrived(run.event);
-        if (!advanced) throw Error(player.current + '/' + run.beat);
-    }
-    throw Error('Did not reach the rope');
-}
 
 async function beat(page: Page, name: string) {
     await page.waitForFunction(expected => {
@@ -62,7 +37,7 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         expect((await game<string[]>(page,spoken)).filter(x => /^1\.0[2-7]$/.test(x))).toEqual(['1.02','1.05']);
         await game(page,'g => g.save.settled()');
         await game(page,'g => g.save.write({sections:{...g.save.read().sections,roughStretch:' +
-            JSON.stringify(handOnRope()) + '}})');
+            JSON.stringify(stretchReach('roost.bell/Ready1')) + '}})');
         await page.reload();
         await beat(page,'Ready1');
         await page.locator('[data-action="pull"]').click();

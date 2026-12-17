@@ -1,5 +1,5 @@
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
-import { canRestore, runner, type Checkpoint, type Runner, type Stage } from './runner.ts';
+import { canRestore, runner, type Checkpoint, type Event, type Runner, type Stage } from './runner.ts';
 import { validateDestination, type Catalog, type Destination, type Scene, type WaitKinds } from './sheet.ts';
 
 // The stage supplies the bell and walking companion. Meeting someone and
@@ -52,7 +52,7 @@ const scaffold: Destination = [{ scene: 'town.mara', wait: 'rafiWithHim' }, 'tow
 const nameOf = (scene: Scene | Checkpoint) => scene.part + '.' + scene.visit;
 
 export function firstStretch(scenes: Map<string, Scene>, catalog: Catalog, clock: GameClock, stage: Stage,
-    options: { save?: (value: StretchSave) => void; audible?: () => boolean; position?: () => number; draw?: () => number } = {}) {
+    options: { observe?: (event: Event) => void; save?: (value: StretchSave) => void; audible?: () => boolean; position?: () => number; draw?: () => number } = {}) {
     const byName = new Map([...scenes.values()].map(scene => [nameOf(scene), scene]));
     const mara = catalog.town?.mara;
     if (mara) validateDestination(scaffold, mara.waits);
@@ -107,6 +107,7 @@ export function firstStretch(scenes: Map<string, Scene>, catalog: Catalog, clock
                 write();
             }
         });
+        if (options.observe) run.subscribe(options.observe);
         const ok = run.start(saved);
         if (saved && ok) {
             // A second reload can happen before the stage sends the fresh reentry gate.

@@ -183,7 +183,16 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         choices.hidden = !choices.childElementCount;
         hints.hidden = !hints.childElementCount;
     }
-    return { caption, input, update, confirmation, clear() {
+    function captions() {
+        const settings = shell.settings.current();
+        const words = [...card.element.querySelectorAll<HTMLElement>('.aw-w')].filter(w => !w.hidden && state.plan);
+        return {
+            on: settings.captions, big: settings.bigCaptions, showing: card.element.dataset.shown === 'true',
+            line: state.plan?.line ?? null, speaker: state.plan?.speaker ?? null, playing: state.playing,
+            words: words.map(w => w.textContent ?? ''), lit: words.findIndex(w => w.classList.contains('lit'))
+        };
+    }
+    return { caption, captions, input, update, confirmation, clear() {
         pats.forEach(p => p.hidden = true);
         keys.clear(); signature = ''; choices.hidden = hints.hidden = true;
         buttons.replaceChildren(); tasks.replaceChildren(); draw(null,-1);

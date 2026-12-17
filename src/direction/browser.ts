@@ -6,7 +6,7 @@ import { el } from '../ui/dom.ts';
 import type { Sky } from '../world/sky/sky.ts';
 import { stretchSound } from './audio.ts';
 import { loadPlay, play, type Play } from './play.ts';
-import type { Entry, Stage } from './runner.ts';
+import { eventLog, type Entry, type Stage } from './runner.ts';
 import type { StretchSave } from './stretch.ts';
 import { stretchUI } from './stretch-ui.ts';
 import { proposedTakes, temporary } from './timing.ts';
@@ -114,7 +114,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     let picture: StageFrame | undefined;
     let foot = 0;
     let queued: { sound:string; entry:Entry } | undefined;
-    const events: Entry[] = [];
+    const events = eventLog();
     const ui = stretchUI(shell, root, () => game, (name, perch) => {
         if (name === 'patOne' && perch) stage.pat(perch);
         if (name === 'handUpEarly') stage.grip();
@@ -147,17 +147,14 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             if (!queued) ui.caption(sceneOf(entry), entry);
             else ui.caption(sceneOf(entry), { ...entry, line:null });
         },
-        input(action, entry) {
-            events.push(entry);
-            ui.input(action);
-        }
+        input: ui.input
     };
     function title() {
         game?.destroy();
         queued = undefined;
         ui.clear();
         game = play(scenes, clock, channels, {
-            resume:read(), position, draw:() => draw, audible: () => !shell.sound.off(),
+            resume:read(), position, observe: events.publish, draw:() => draw, audible: () => !shell.sound.off(),
             save(value) {
                 void save.setSection('roughStretch', JSON.parse(JSON.stringify(value)))
                     .catch(error => shell.onError(String(error)));
@@ -224,10 +221,14 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         if (run.event === event && !queued) observe(game, picture);
         if (game.run.beat) ui.update(picture,position());
     });
+    // Read the card that is actually on screen and the completed applications
+    // from each visit, including the first entry after a saved return.
+    shell.hook('captions', () => active ? ui.captions() : shell.captions.state());
     shell.hook('direction', {
         state: () => ({ current:game.current, beat:game.run.beat, event:game.run.event, held:game.run.held,
             choice:game.run.choice, position:position(), line, ms:clock.now, count:game.count, done:game.done,
-            at:picture?.at, yaw:picture?.w.yaw, moving, ready:picture?.ready, view:picture?.view, actions:game.actions }),
-        events: () => events.slice(), checkpoint: () => game.checkpoint()
+            at:picture?.at, yaw:picture?.w.yaw, moving, ready:picture?.ready, view:picture?.view, actions:game.actions,
+            steering:picture?.w.steering, follow:picture?.follow }),
+        events: events.read, subscribe: events.subscribe, checkpoint: () => game.checkpoint()
     });
 }

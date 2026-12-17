@@ -66,6 +66,23 @@ it('does not send a player who walked down the steps back up to the helm', () =>
     expect(child.step(.3)!.position).toEqual(ready.position);
 });
 
+it('finishes the last leg to the knob when Pull is pressed before the turn', () => {
+    const path = markWalk('child');
+    const from: Point3 = [.04,0,1.83];
+    path.join(from,horn.marks.Go.child as Mark,horn.marks.Ready.child as Mark);
+    let at = from;
+    let yaw = 77;
+    const press = {
+        place(p: Point3, heading: number) { at = p; yaw = heading; },
+        step() {
+            return { skip:true, steering:false, frame:{ child:{ jumping:false } }, yaw, position:at };
+        }
+    } as unknown as Parameters<typeof followMark>[0];
+    for (let i=0; i<150 && path.active; i++) followMark(press,path,1/60,false,174);
+    expect(at).toEqual(horn.marks.Pull.child.position);
+    expect(path.active).toBe(false);
+});
+
 it('drives the deck gait, then hands the same frame to real input and never resumes', async () => {
     const { walk } = deckWalk(await loadAmmo());
     const idle = { walk: 0, turn: 0, run: false, jump: false, held: false, lookYaw: 0, lookPitch: 0, distanceIndex: 0 };

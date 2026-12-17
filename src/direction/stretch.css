@@ -25,3 +25,5 @@ body.rough-title .rough-stretch .direction-bar { left: calc(96px + env(safe-area
     border:3px solid #fff4d6; box-shadow:0 0 20px #ffe1a0; opacity:1;
 }
 .rough-stretch .direction-bar .rough-ask[data-read=true] { transform:translateX(-50%) scale(1.25); }
+
+.rough-stretch .direction-bar .rough-ask span { color:inherit; }

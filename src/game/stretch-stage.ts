@@ -87,7 +87,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     sky.show();
     let scene = scenes.get('pick/title') as StageScene;
     let block = blocks['pick.title'], shot: Shot, view = scene.view, from = view;
-    let base: Shot, manualLook = false, closing = 0, letGo = false;
+    let base: Shot, manualLook = false, closing = 0, letGo = false, borrowed = 0;
     let lastGale: Point3 | undefined, lastTassel: Point3 | undefined;
     let stagedMarks = block.marks.Load;
     let selectShot: (steering: boolean, heldSeconds?: number) => Shot;
@@ -173,14 +173,22 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         setShot(firstShot, !shown || change || tag === 'greeting.Meet' || tag === 'gust.Level' ||
             live && !!nextShot.byBeat?.[beat] && firstShot === nextShot);
         reminder.reset();
-        childPath.cancel();
+        // Ready and Pull share a mark. A press on the way there owns
+        // the pull now, but must not cancel the remaining walk to the grip.
+        const takingCord = !released && tag === 'horn.Pull';
+        if (!takingCord) childPath.cancel();
         manualLook = letGo = false;
+        borrowed = 0;
         if (!aboard || !shown) {
             lastGale = lastTassel = undefined;
             galePath.cancel();
             tasselPath.cancel();
         }
-        if (returningToPath) {
+        if (takingCord) {
+            if (!childPath.active && distance(last,row.child.position) > .02) {
+                childPath.join(last,block.marks.Go.child,block.marks.Ready.child);
+            }
+        } else if (returningToPath) {
             walk.place(last, previousYaw);
         } else if (aboard && shown && !released && !fromTitle && scene.visit !== 'aboard' && scene.visit !== 'greeting') {
             // A live arrival has already walked part of this route. Keep
@@ -276,11 +284,15 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         manualLook ||= !!w.looking;
         const behind = { eye: w.eye, aim: w.aim, fov: frame.camera.fov };
         const rig = exploring && !manualLook ? horizon(behind) : behind;
+        // Falls starts with the 11.5 second walk from the bow. Follow
+        // the walk and frame the named waterfall for the actual line.
+        const crossing = tag === 'approach.Falls' && childPath.active;
+        if (!crossing) borrowed += dt;
         // Leave a borrowed view at the first input, including throughout
         // an ongoing voice. The 8 s limit includes the blend back.
         if (!prompt.view && !onLand && scene.part === 'ferry' && !shot.follow &&
-            (w.steering || age >= 8 - block.shots.follow.in)) letGo = true;
-        const steering = letGo || shot.follow === 'child' || w.steering && scene.part !== 'pick' ||
+            (w.steering || borrowed >= 8 - block.shots.follow.in)) letGo = true;
+        const steering = crossing || letGo || shot.follow === 'child' || w.steering && scene.part !== 'pick' ||
             tag === 'gap.Tell' && !run.playing;
         // A handoff during a moving shot starts from the picture the
         // player saw last. The walker responds on the first input frame.

@@ -68,7 +68,7 @@ export function markWalk(who: 'child' | 'gale' | 'tassel') {
 export function followMark(walk: Pick<FerryWalk, 'step' | 'place'>, route: ReturnType<typeof markWalk>,
     dt: number, climbing: boolean, turnDegPerSec: number) {
     const live = walk.step(dt, climbing);
-    const pose = route.step(dt, live.skip || live.steering || live.frame.child.jumping);
+    const pose = route.step(dt, live.steering || live.frame.child.jumping);
     if (!pose) return live;
     const delta = pose.yaw - live.yaw;
     const turn = delta - 360 * Math.round(delta / 360);

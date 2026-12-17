@@ -8,7 +8,7 @@
       ["node", "node_modules/typescript/bin/tsc", "-p", "tsconfig.test.json"] ] },
     { "name": "tests", "run": [
       ["node", "node_modules/vitest/vitest.mjs", "run"],
-      ["node", "--test", "test/direction/used.test.mjs"] ] },
+      ["node", "--test", "test/direction/used.test.mjs"], ["node", "--test", "test/direction/release.test.mjs"] ] },
     { "name": "packages", "run": [["node", "tools/game/packages-test.mjs"]] },
     { "name": "boundary", "run": [["node", "tools/game/engine-boundary.mjs", "--src", "src", "--engine", "playcanvas",
       "--allow", "stage", "--allow", "render", "--allow", "world", "--allow", "actors", "--allow", "game",

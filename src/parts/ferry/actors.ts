@@ -30,6 +30,8 @@ export interface ActorFrame {
     hint?: boolean;
     help?: boolean;
     toHorn?: boolean;
+    /** A live pose and optional target, both in the island frame. */
+    shorePoint?: { position: V3; yaw: number; target?: V3 };
 }
 
 // Checked ferry FIELDS.md, scenes 05 and 12. The brass end, its target

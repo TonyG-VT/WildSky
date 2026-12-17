@@ -11,6 +11,29 @@ const help = horn.help['1.42'];
 const approach = blocking['ferry.approach'].marks;
 const walkRate = 1.2;
 
+it('takes Gale down the stairs, the child out through the gate and Rafi round the hill stones', () => {
+    const { Gate } = blocking['way-in.gap'].marks;
+    const { Send, Down } = blocking['town.mara'].marks;
+    const trips: ['child'|'gale'|'rafi', Point3, Mark, number][] = [
+        ['child',[30.4,1.027,10.05],Gate.child as Mark,2],
+        ['gale',[35.95,3.127,8.85],Gate.gale as Mark,8],
+        ['rafi',Send.rafi.position as Point3,Down.rafi as Mark,9]
+    ];
+    for (const [actor,start,end,count] of trips) {
+        const route = markWalk(actor);
+        expect(end.via).toHaveLength(count);
+        route.go(start,end);
+        let last = start;
+        for (const point of [...end.via!,end.position]) {
+            const leg = length(sub(point,last));
+            const pose = route.step(leg / (actor === 'child' ? walkRate : 1))!;
+            expect(pose.position).toEqual(point);
+            last = point;
+        }
+        expect(route.active).toBe(false);
+    }
+});
+
 it('visits each corner on the move from the bow to the helm, then turns to the mark', () => {
     const from = approach.Out.child as Mark;
     const to = approach.Falls.child as Mark;

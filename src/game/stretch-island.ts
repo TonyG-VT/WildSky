@@ -14,10 +14,29 @@ import { standinFace } from '../direction/standins.ts';
 import type { Scene } from '../direction/sheet.ts';
 import type { Point3 } from '../core/child-pose.ts';
 import type { Mark, StageScene } from './stretch-stage.ts';
+import { stretchBell } from './stretch-bell.ts';
 import { pierCrowd } from './stretch-crowd.ts';
 
 const make = shapes();
 const townContext = { withRafi: true, metRafiAtBank: true, followers: 0, allHome: false, millFixed: false };
+
+// Keep the 01–13 approach exactly as staged on the ferry build. The
+// town and the roost each own their closer props once the child lands.
+function approachProps(root: Entity, scale: Point3, furniture: Record<string, Point3>) {
+    const distant = group(root, 'Shore from the ferry');
+    const counter = group(distant, 'Counter', ...scale);
+    make(counter, 'Wood', 'box', '#97532b', .5, -.07, 0, 2.5, .13, .57);
+    for (const sign of [-1, 1])
+        make(counter, 'Leg', 'box', '#71492f', .5 + sign * .95, -.51, 0, .13, .87, .4);
+    const bell = group(distant, 'Bell over rope', ...furniture.bell);
+    make(bell, 'Bell', 'cylinder', '#e0a239', 0, 0, 0, .31, .25, .31);
+    make(bell, 'Lip', 'cylinder', '#ffd876', 0, -.13, 0, .4, .06, .4);
+    make(bell, 'Clapper', 'sphere', '#75411f', 0, -.2, 0, .13, .15, .13);
+    const slate = group(distant, 'Count board', ...furniture.board);
+    make(slate, 'Frame', 'box', '#88552e', 0, 0, 0, .94, .87, .07);
+    make(slate, 'Slate', 'box', '#24474a', 0, 0, .04, .85, .79, .03);
+    return distant;
+}
 
 // Keep the perches, machinery, cloth, stepping surfaces and the child rig
 // from the game. Only the scene runner owns the narrative and the lens.
@@ -63,28 +82,20 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
     const hand = group(clock, 'Hammer');
     make(hand, 'Hand', 'box', '#683f35', .09, .24, 0, .08, .55, .06);
     make(hand, 'Head', 'sphere', '#ae7a28', .09, .52, 0, .18, .15, .18);
-    const counter = group(root, 'Counter', ...cast('town/bea').scale);
-    make(counter, 'Wood', 'box', '#97532b', .5, -.07, 0, 2.5, .13, .57);
+    const distant = approachProps(root, cast('town/bea').scale, cast('roost/bell'));
+    // b3-ashore HANDOVER, 20. The scale's mark is on the ground
+    // between the speakers. Bea's apples sit on a separate counter.
+    const counter = group(street, 'Counter', -62.7, 0, 4.08);
+    make(counter, 'Wood', 'box', '#97532b', 0, .87, 0, 2.5, .13, .57);
+    make(counter, 'Counter edge', 'box', '#eab751', 0, .935, .275, 2.5, .045, .035);
     for (const sign of [-1, 1])
-        make(counter, 'Leg', 'box', '#71492f', .5 + sign * .95, -.51, 0, .13, .87, .4);
-    const furniture = cast('roost/bell');
-    const bell = group(root, 'Bell over rope', ...furniture.bell);
-    make(bell, 'Bell', 'cylinder', '#e0a239', 0, 0, 0, .31, .25, .31);
-    make(bell, 'Lip', 'cylinder', '#ffd876', 0, -.13, 0, .4, .06, .4);
-    make(bell, 'Clapper', 'sphere', '#75411f', 0, -.2, 0, .13, .15, .13);
-    const slate = group(root, 'Count board', ...furniture.board);
-    make(slate, 'Frame', 'box', '#88552e', 0, 0, 0, .94, .87, .07);
-    make(slate, 'Slate', 'box', '#24474a', 0, 0, .04, .85, .79, .03);
-    const marks = Array.from({length: 10}, (_, i) =>
-        make(slate, 'Stroke', 'box', '#fff1bd', -.28 + i % 5 * .14, .25 - Math.floor(i/5) * .24, .06, .029, .165, .012));
-    const numeral = group(slate, 'Three', 0, -.17, .062);
-    for (const y of [-.135, 0, .135]) make(numeral, 'Chalk', 'box', '#fff1bd', 0, y, 0, .17, .028, .01);
-    make(numeral, 'Chalk', 'box', '#fff1bd', .076, 0, 0, .028, .285, .01);
-    const oldSlate = root.findByName('slate') as Entity | null;
-    if (oldSlate) oldSlate.enabled = false;
+        make(counter, 'Leg', 'box', '#71492f', sign * .95, .435, 0, .13, .87, .4);
+    const countBell = stretchBell(root, yard, make, roost, cast('roost/bell'), boy, player);
     const chimney = root.findByName('chimney_top')!.getPosition();
+    const sails = root.findByName('windmill_sails')!, wheel = root.findByName('windmill_wheel');
+    let kick = -1;
     const crowd = pierCrowd(root, make);
-    let swing = 0, count = 0, reach = 0, touched = 0;
+    let reach = 0, touched = 0;
     function pat(n: number) {
         touched = n;
         reach = .75;
@@ -99,6 +110,8 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
     function show(visible: boolean, ashore: boolean) {
         root.enabled = grass.enabled = visible;
         yard.enabled = boy.enabled = pier.enabled = street.enabled = ashore;
+        distant.enabled = !ashore;
+        countBell.show(ashore);
     }
     show(false, false);
     function draw(scene: StageScene, beat: string, action: string, at: Point3, row: Record<string, Mark>,
@@ -110,6 +123,15 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         talk.lines = scene.lines;
         path.update(dt, at);
         town.update(dt, time, at, townContext, 'before-finds', line?.speaker ?? null);
+        // 18 Jerk and Shake. Use the game's broken-mill swing from
+        // parts/ferry/scene.ts. The child can still steer through it.
+        if (action === 'townMillKick' || action === 'beaMillKick' ||
+            action === 'maraHaul' || action === 'detourHaul') kick = age;
+        else if (kick >= 0) kick += dt;
+        const jolt = kick < 0 ? 0 : 13 * Math.sin(kick * 5.8) * Math.exp(-kick * .56);
+        const wobble = Math.sin(time * 2.3) * 1.6 + jolt;
+        sails.setLocalEulerAngles(0,0,-45 + wobble);
+        wheel?.setLocalEulerAngles(wobble * 1.25,0,0);
         roost.tick(dt);
         for (const duplicate of [local(yard, 'Rafi'), local(street, 'Rafi')]) if (duplicate) duplicate.enabled = false;
         for (const [key, who] of Object.entries(people)) {
@@ -126,6 +148,8 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
             if (body && mark) {
                 const lift = Math.sin(Math.PI * Math.min(1, age));
                 body.setLocalEulerAngles(speaking ? 3 * Math.sin(5 * seconds) : 0, 0, action.includes('Nod') ? 5 * lift : 0);
+                if (visit === 'walk' && key === 'rafi' && (beat === 'Jerk' || beat === 'Shake'))
+                    body.rotateLocal(0,0,jolt);
                 if (key === 'rafi' && action === 'rafiRun') {
                     const t = Math.min(1, age);
                     who.translate(3.3 * (1-t), .065 * Math.abs(Math.sin(4*Math.PI*t)), -2 * (1-t));
@@ -139,22 +163,7 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         face(dt, time, lid ?? people[line?.listener ?? 'rafi']?.getPosition(), id, seconds, 0);
         hand.setLocalEulerAngles(visit === 'orin' ? 25 * Math.sin(5 * age) : 0, 0, 0);
         if (action === 'beaPan') town.tipScale(12 * Math.cos(age * 4));
-        if (count !== total) {
-            // Restoring chalk marks is silent and never swings the bell.
-            if (total > count && visit === 'bell' && action === 'bellSwing') {
-                roost.bell(Math.min(10, total)); swing = 1;
-            }
-            count = total;
-        }
-        swing = Math.max(0, swing - dt);
-        bell.setLocalEulerAngles(0, 0, swing * 42 * Math.sin(swing * Math.PI * 3));
-        marks.forEach((m, i) => m.enabled = i < count);
-        numeral.enabled = visit === 'ask' || visit === 'bell' && ['Counted','Rest'].includes(beat);
-        if (visit === 'bell' && /^bell(Reach|Hold|Swing|Say)/.test(action)) {
-            const target = new Vec3(...scene.cast.rope);
-            target.y -= .25 * swing;
-            plantAndReach(boy, 'L', target, .14, Math.min(1, age * 3 + (action === 'bellReach' ? 0 : 1)));
-        }
+        countBell.draw(visit, beat, action, age, total);
     }
     return { root, walk, pose, show, draw, people, head, path, pat, atHome, chimney,
         destroy() { path.dispose(); town.dispose(); roost.destroy(); root.destroy(); } };

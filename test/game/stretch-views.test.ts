@@ -3,10 +3,38 @@ import blocks from '../../content/story/blocking.json';
 import { loadPlay } from '../../src/direction/play.ts';
 import { flight, hornDistance } from '../../src/parts/ferry/flight.ts';
 import { BERTH } from '../../engine-tests/greybox/src/ferry.mjs';
-import { horizon, lineShot, reminderView, type Block } from '../../src/game/stretch-views.ts';
+import { anchorView, horizon, lineShot, reminderView, type Block } from '../../src/game/stretch-views.ts';
 
 const stage = blocks as unknown as Record<string, Block>;
 const scenes = loadPlay();
+
+it('lays out all three 18 framings on the ground at the cut, with the original pitch and lens', () => {
+    const { showing, follow } = stage['town.walk'].shots;
+    for (const shot of [showing,follow.byBeat!.Jerk,follow.byBeat!.Shake]) {
+        const child: [number,number,number] = [4.889,.018,11.528];
+        const placed = anchorView(shot, child);
+        child[0] += 2;
+        for (const end of ['eye','aim'] as const) {
+            expect(placed[end][0]).toBeCloseTo(showing[end][0]-1.461);
+            expect(placed[end][1]).toBe(showing[end][1]);
+            expect(placed[end][2]).toBeCloseTo(showing[end][2]+2.528);
+        }
+        expect(placed.fov).toBe(showing.fov);
+        expect(anchorView(shot,[6.35,0,9])).toMatchObject({eye:shot.eye,aim:shot.aim});
+    }
+    expect(anchorView(follow,[1,2,3])).toBe(follow);
+});
+
+it('cuts to the belfry on Just in 19, returning to Orin at line end', () => {
+    const base = stage['town.orin'].shots.orinClock;
+    const line = scenes.get('town/orin')!.lines['3.07'];
+    const wide = base.byLine!['3.07'];
+    const shot = (s: number) => lineShot(base,base,'3.07',line,s);
+    expect(shot(1.759)).toBe(wide);
+    expect(shot(1.76)).toBe(wide.insert);
+    expect(shot(line.end - .001)).toBe(wide.insert);
+    expect(shot(line.end)).toBe(base);
+});
 
 it.each([
     ['approach', 'approachView', '1.40', 1.52],

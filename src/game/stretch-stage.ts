@@ -18,7 +18,8 @@ import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
 import { atHelm, markWalk, followMark, type Mark } from './stretch-walk.ts';
-import { horizon, lineShot, reminderView, type View, type Shot, type Block } from './stretch-views.ts';
+import { anchorView, horizon, lineShot, reminderView, type View, type Shot, type Block } from './stretch-views.ts';
+import { pointCue, pointingArm } from './stretch-point.ts';
 import { hornGrip, hornPullTime, hornReplyYaw } from './stretch-horn.ts';
 import { stretchDock } from './stretch-dock.ts';
 import { stretchIsland } from './stretch-island.ts';
@@ -42,6 +43,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     const pace = (scenes.get('ferry/greeting') as Greeting).paces.slow;
     const walk = await ferryWalk(shell, container);
     const childPath = markWalk('child'), galePath = markWalk('gale'), tasselPath = markWalk('tassel');
+    const rafiPath = markWalk('rafi'), arm = pointingArm();
     const reminder = reminderView();
     const actors = await createActors(shell, sky, walk.world);
     const { boy, gale, root, tassel, wheel } = actors;
@@ -87,6 +89,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     sky.show();
     let scene = scenes.get('pick/title') as StageScene;
     let block = blocks['pick.title'], shot: Shot, view = scene.view, from = view;
+    let composed = view;
     let base: Shot, manualLook = false, closing = 0, letGo = false, borrowed = 0;
     let lastGale: Point3 | undefined, lastTassel: Point3 | undefined;
     let stagedMarks = block.marks.Load;
@@ -103,6 +106,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (shot === next && !cut) return;
         from = view;
         shot = next;
+        composed = anchorView(next, last);
         follow = next.follow === 'child';
         blendLength = next.in;
         blendTime = cut ? blendLength : 0;
@@ -181,7 +185,22 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (!takingCord) childPath.cancel();
         manualLook = letGo = false;
         borrowed = 0;
-        if (!aboard || !shown) {
+        if (land) {
+            // The first shore scene starts at the ferry gate in world
+            // coordinates. The other visits start on their own marks.
+            const gate = tag === 'gap.Gate';
+            const approach = (who: 'rafi'|'gale'|'tassel', path: ReturnType<typeof markWalk>) => {
+                path.cancel();
+                const to = row[who];
+                if (!to || released) return;
+                const origin = gate ? scene.cast[who] : !fresh && old[who]?.position;
+                if (origin && (to.via || distance(origin,to.position) > .01 || origin[1] !== to.position[1]))
+                    path.go(origin,to);
+            };
+            approach('gale',galePath);
+            approach('rafi',rafiPath);
+            approach('tassel',tasselPath);
+        } else if (!aboard || !shown) {
             lastGale = lastTassel = undefined;
             galePath.cancel();
             tasselPath.cancel();
@@ -190,8 +209,18 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             if (!childPath.active && distance(last,row.child.position) > .02) {
                 childPath.join(last,block.marks.Go.child,block.marks.Ready.child);
             }
+        } else if (tag === 'gap.Gate' && !released) {
+            last = scene.cast.child;
+            yaw = Number(scene.cast.yaw);
+            walk.place(last, yaw);
+            childPath.go(last, row.child);
         } else if (returningToPath) {
             walk.place(last, previousYaw);
+        } else if (land && !fresh && !released && !wasSteering && !/^climb\.|^gap\.(Leap|Land)/.test(tag) &&
+            distance(old.child.position,row.child.position) > .08) {
+            // A player who already walked to the edge joins at the final
+            // step. Player-led jumps, climbing and sliding stay physical.
+            childPath.join(last,old.child,row.child);
         } else if (aboard && shown && !released && !fromTitle && scene.visit !== 'aboard' && scene.visit !== 'greeting') {
             // A live arrival has already walked part of this route. Keep
             // the real position and skip those earlier legs of the path.
@@ -199,7 +228,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
                 if (walked) childPath.join(last, old.child, row.child);
                 else childPath.go(last, row.child);
             }
-        } else if (!shown || fresh || !free && distance(last, row.child.position) > .08 && !released) {
+        } else if (!shown || fresh || !free && !block.shots.showing?.anchor &&
+            distance(last, row.child.position) > .08 && !released) {
             // A placement is the start of a shot. Never move a live jump,
             // climb, slide or return to a marker while the player is steering.
             if (!wasSteering || change || fromTitle || !shown || !aboard && fresh) {
@@ -208,7 +238,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
                 if (fresh) yaw = row.child.yaw;
             }
         }
-        if (!aboard && free && !released && !wasSteering && !fresh && !/^(gap\.(Leap|Land)|climb\.)/.test(tag)) {
+        if (fresh && shot.anchor) composed = anchorView(shot,last);
+        if (!aboard && free && !released && !wasSteering && !fresh && !childPath.active && !/^(gap\.(Leap|Land)|climb\.)/.test(tag)) {
             walk.place(row.child.position, row.child.yaw);
             last = row.child.position;
         }
@@ -253,6 +284,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         }
         const captain = galePath.step(dt) ?? marks.gale;
         const thread = tasselPath.step(dt) ?? marks.tassel;
+        const rafi = onLand && rafiPath.step(dt);
         last = at;
         wasSteering = input;
         previousYaw = w.yaw;
@@ -309,7 +341,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         }
         blendTime += dt;
         const k = blendLength ? smooth(blendTime / blendLength) : 1;
-        view = blend(from, follow ? rig : shot, k);
+        view = blend(from, follow ? rig : composed, k);
         const toWorld = (p: Point3) => onLand ? new Vec3(...p) : lens.world(p);
         camera.setPosition(toWorld(view.eye));
         // CONTRACT, cast. The ferry has moved since the blocking still.
@@ -321,7 +353,15 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             camera.lookAt(aim);
         } else camera.lookAt(toWorld(detail === 'approachCloud' ? scene.cast.approachCloud : view.aim));
         camera.camera!.fov = view.fov;
+        const t = thread;
+        const p: Point3 | undefined = !t ? undefined :
+            (free || input || shot.anchor || townHold) && !prompt.view && !tasselPath.active ?
+                [at[0] + t.position[0] - row.child.position[0], at[1] + (onLand ? t.position[1] - row.child.position[1] : 1.28),
+                 at[2] + t.position[2] - row.child.position[2]] : t.position;
+        const cue = run.playing ? pointCue(block.points,scene.lines[line]) : undefined;
         const pose = { ...w, frame: { ...frame, child: { ...child, facing: yaw } }, yaw, dt, time, grounded: child.grounded,
+            shorePoint: onLand && block.points && t && p ?
+                { position:p, yaw:t.yaw, target:cue?.with === 'tail' ? cue.target : undefined } : undefined,
             line, gust, pull, roughHorn:true, gate: tied.gate, hint: !!wantsHelp && run.help.canShowHint };
         actors.update(pose);
         boy.enabled = gale.enabled = !onLand;
@@ -341,14 +381,11 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             }
         }
         if (onLand) island!.pose(pose);
-        const t = thread;
         if (!onLand && captain) {
             lastGale = captain.position;
             gale.setLocalPosition(...lastGale);
         }
-        if (t && (onLand || gust > 1.4)) {
-            const p = (free || input) && !prompt.view && !tasselPath.active ? [at[0] + t.position[0] - row.child.position[0],
-                at[1] + 1.28, at[2] + t.position[2] - row.child.position[2]] as Point3 : t.position;
+        if (t && p && (onLand || gust > 1.4)) {
             lastTassel = p;
             tassel.setPosition(toWorld(p));
             if (onLand) tassel.setEulerAngles(0, t.yaw, 0);
@@ -383,9 +420,14 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             childFace(dt,time,gaze.getPosition(),line,seconds,0);
             galeFace(dt,time,look ? target.getPosition() : childHead.getPosition(),line,seconds,0);
         }
-        if (island?.root.enabled) island.draw(scene, beat, action, at, row, dt, time, age, line, seconds, count);
+        if (island?.root.enabled) {
+            const places = onLand ? { ...row, ...(rafi && { rafi }), ...(captain && { gale: captain }) } : row;
+            island.draw(scene, beat, action, at, places, dt, time, age, line, seconds, count);
+            if (onLand) arm(island.people.rafi, cue, dt, pace.gesture);
+        }
         const busy = !child.grounded || child.jumping || w.mode === 'mantle' || w.mode === 'climb';
-        const framed = k >= 1 && settledYaw && !childPath.active;
+        const framed = k >= 1 && settledYaw && !childPath.active &&
+            (!onLand || free || released || !galePath.active && !tasselPath.active && !rafiPath.active);
         if (framed) runTime += dt;
         else runTime = 0;
         const ready = framed && runTime >= (action === 'react' || action === 'turn' || action === 'point' ? pace.gesture : pace.lead);

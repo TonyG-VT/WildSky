@@ -11,6 +11,16 @@ import type { Shell } from '../../src/game/shell.ts';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
 import type { FerryFrame, FerryWalk } from '../../src/parts/ferry/walk.ts';
 import type { Sky } from '../../src/world/sky/sky.ts';
+import blocking from '../../content/story/blocking.json';
+import town from '../../content/story/beats/town.json';
+import { readGlb, rigOf } from '../../engine-tests/standins/tassel/node/glb.ts';
+import { TasselMotion } from '../../src/actors/tassel/core/motion.ts';
+import { dot, qmul, qrot, sub, unit, type V3 } from '../../src/actors/tassel/core/vec.ts';
+import type { Scene } from '../../src/direction/sheet.ts';
+import { proposedTakes, voiceOffset } from '../../src/direction/timing.ts';
+import { tailPointer } from '../../src/parts/ferry/actors-knot.ts';
+import { pointCue, pointingArm, type PointCue } from '../../src/game/stretch-point.ts';
+import { wordTime } from '../../src/game/stretch-views.ts';
 
 // Keep the game's pose hierarchy, transforms and deck physics without a GPU.
 vi.mock('../../src/game/morning/props.ts', () => {
@@ -50,6 +60,69 @@ const scene = greeting();
 const dt = 1 / 60;
 let ammo: unknown;
 beforeAll(async () => { ammo = await loadAmmo(); });
+
+const townWalk = town.visits.find(v => v.visit === 'walk') as unknown as Scene;
+const points = blocking['town.walk'].points as unknown as Record<string, PointCue>;
+
+it('18 Ask uses the recorded or proposed take and swings the actual tail once, tracking from the live mark', () => {
+    const rig = rigOf(readGlb('node_modules/.cache/morning/library/aw-tassel/tassel.glb'));
+    for (const scene of [townWalk, proposedTakes(townWalk)]) {
+        const line = scene.lines['3.01'];
+        const cue = pointCue(points, line)!;
+        expect(cue).toBe(points[scene === townWalk ? '3.01' : '3.01-b']);
+        expect(cue.with).toBe('tail');
+        const friend = new TasselMotion(rig, { seed:'ferry', turnRoot:true, float:{ bobM:.027 } });
+        const aim = tailPointer(friend, () => [0,0,0]);
+        const yaw = blocking['town.walk'].marks.Ask.tassel.yaw;
+        const trigger = vi.spyOn(friend, 'pointTail');
+        friend.update(0);
+        const first = wordTime(line,cue.from);
+        // One queued gesture, then the actual clip through the end of
+        // the line, including the longer proposed take.
+        const start = 1 - voiceOffset(line);
+        for (let i = 0; i*dt <= start + line.end; i++) {
+            const position: V3 = [6-i*.02, 1.32, 8+i*.03];
+            aim({ position, yaw, target:cue.target });
+            const { root, body } = friend.update(dt);
+            if (i*dt < start + first) continue;
+            const chain = friend.tailPoints();
+            const tip = unit(sub(chain.at(-1)!, chain.at(-2)!));
+            const worldTip = qrot(qmul(root.r,body.r),tip);
+            expect(dot(worldTip,unit(sub(cue.target,position)))).toBeGreaterThan(.99999);
+            expect(friend.rootTurn.yaw).toBeCloseTo(yaw*Math.PI/180);
+        }
+        expect(trigger).toHaveBeenCalledTimes(1);
+        aim({ position:friend.where, yaw });
+        friend.update(dt);
+        expect(friend.info!.tail.mode).toBe('release');
+    }
+});
+
+it('18 Tell has the near hand out before the first word, keeps aiming through a nod and releases both arms', () => {
+    const cue = pointCue(points, townWalk.lines['3.02'])!;
+    expect(cue.from).toBe("It's");
+    const rafi = new GraphNode('Rafi') as Entity;
+    rafi.setLocalScale(.88,.88,.88);
+    const body = group(rafi,'body');
+    const pairs = [-1,1].map(sign => ({
+        sleeve: group(body,'sleeve',sign*.244,.841,.058),
+        hand: group(body,'hand',sign*.241,.704,.154)
+    }));
+    const arm = pointingArm();
+    for (let i = 0; i < 180; i++) {
+        rafi.setPosition(5.95+i*.012,0,6.2);
+        rafi.setEulerAngles(0,3.69+i*.05,0);
+        body.setLocalEulerAngles(3*Math.sin(i*dt*5),0,0);
+        arm(rafi,cue,dt,1);
+        if (i < 59) continue;
+        const hand = pairs[0].hand.getPosition();
+        const ray = hand.clone().sub(pairs[0].sleeve.getPosition()).normalize();
+        expect(ray.dot(new Vec3(...cue.target).sub(hand).normalize())).toBeGreaterThan(.99999);
+        expect(pairs[1].hand.getLocalPosition().y).toBeCloseTo(.704);
+    }
+    arm(rafi,undefined,1,1);
+    for (const pair of pairs) expect(pair.hand.getLocalPosition().y).toBeCloseTo(.704);
+});
 
 type Lens = GraphNode & { camera?: { fov: number } };
 function visible(camera: Lens, p: Vec3, margin = 0) {

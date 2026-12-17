@@ -2,11 +2,13 @@ import type { Point3 } from '../core/child-pose.ts';
 import type { Line } from '../direction/sheet.ts';
 import { captionWords } from '../direction/timing.ts';
 import type { Mark } from './stretch-walk.ts';
+import type { PointCue } from './stretch-point.ts';
 
 export type View = { eye: Point3; aim: Point3; fov: number };
 export type Shot = View & {
     in: number; follow?: 'child'; byBeat?: Record<string, Shot>; byLine?: Record<string, Shot>;
     insert?: Shot & { word: string };
+    anchor?: { who: 'child'; mark: Point3 };
 };
 type HelpView = { shot: Shot; marks: Record<string, Mark> };
 export type Help = HelpView & {
@@ -15,7 +17,17 @@ export type Help = HelpView & {
 export type Block = {
     frame: 'world'|'ferry'; shots: Record<string, Shot>; marks: Record<string, Record<string, Mark>>;
     help?: Record<string, Help>;
+    points?: Record<string, PointCue>;
 };
+
+// b3-ashore FIELDS, 18. Resolve the ground offset once on the cut.
+// Ask and Tell share this view even if the child moves during the line.
+export function anchorView(shot: Shot, at: Point3): View {
+    if (!shot.anchor) return shot;
+    const [x,,z] = shot.anchor.mark;
+    const shift = (p: Point3): Point3 => [p[0] + (at[0]-x), p[1], p[2] + (at[2]-z)];
+    return { eye: shift(shot.eye), aim: shift(shot.aim), fov: shot.fov };
+}
 
 // FIELDS.md uses the word on the live caption, so a trimmed clip, pause
 // or a different reply cannot move the insert to the wrong syllable.

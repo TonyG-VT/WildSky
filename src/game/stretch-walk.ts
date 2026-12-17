@@ -23,7 +23,7 @@ function remaining(from: Point3, start: Point3, route: Point3[]) {
 
 // World's round 3 moves.json uses these rates in metres per game second.
 // Keep the sidecar points intact, including when walking back after help.
-export function markWalk(who: 'child' | 'gale' | 'tassel') {
+export function markWalk(who: 'child' | 'gale' | 'tassel' | 'rafi') {
     const speed = who === 'child' ? 1.2 : 1;
     let position: Point3, endYaw: number;
     let path: Point3[] = [];

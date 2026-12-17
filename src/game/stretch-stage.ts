@@ -83,7 +83,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     let scene = scenes.get('pick/title') as StageScene;
     let block = blocks['pick.title'], shot: Shot, view = scene.view, from = view;
     let row = block.marks.Load, beat = '', action = '', take = '', tag = '', follow = false;
-    let age = 0, blendTime = 0, yaw = row.child.yaw, heading = 0, hand = 0;
+    let age = 0, blendTime = 0, blendLength = 0, yaw = row.child.yaw, heading = 0, hand = 0;
     let released = false, free = false, onLand = false, wasSteering = false;
     let last = row.child.position, start = last;
     let runTime = -1, gust = -1, reveal = -1, fourth = -1, haven = -1, mill = -1, dock = -1, pull = -1;
@@ -93,7 +93,9 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (shot === next && !cut) return;
         from = view;
         shot = next;
-        blendTime = cut ? next.in : 0;
+        follow = next.follow === 'child';
+        blendLength = next.in;
+        blendTime = cut ? blendLength : 0;
     }
     function enter(next: Scene, entry: Entry, cameraName: string, animation: string) {
         const fresh = !beat || scene !== next;
@@ -107,7 +109,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         beat = entry.beat;
         tag = scene.visit + '.' + beat;
         row = block.marks[beat];
-        action = animation;
+        action = scene.visit === 'bell' && entry.kind === 'commit' && entry.cause === 'pullAgain' && !entry.line
+            ? 'bellSwing' : animation;
         take = entry.line ?? '';
         released = entry.kind === 'release';
         free = walks.has(tag) || released;
@@ -203,11 +206,19 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const aimAt = wantsHelp && block.shots.overDeck;
         if (aimAt) setShot(aimAt);
         else if (tag === 'horn.Go' && shot !== block.shots.follow) setShot(block.shots.follow);
-        blendTime += dt;
         const rig = { eye: w.eye, aim: w.aim, fov: frame.camera.fov };
-        follow = shot.follow === 'child' || input && scene.part !== 'pick' ||
+        const steering = shot.follow === 'child' || input && scene.part !== 'pick' ||
             tag === 'gap.Tell' && !run.playing;
-        const k = input || !shot.in ? 1 : smooth(blendTime / shot.in);
+        // A handoff during a moving shot starts from the picture the
+        // player saw last. The walker responds on the first input frame.
+        if (steering !== follow) {
+            from = view;
+            follow = steering;
+            blendTime = 0;
+            blendLength = block.shots.follow?.in ?? .59;
+        }
+        blendTime += dt;
+        const k = blendLength ? smooth(blendTime / blendLength) : 1;
         view = blend(from, follow ? rig : shot, k);
         const toWorld = (p: Point3) => onLand ? new Vec3(...p) : lens.world(p);
         camera.setPosition(toWorld(view.eye));

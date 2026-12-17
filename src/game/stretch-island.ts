@@ -129,7 +129,10 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         hand.setLocalEulerAngles(visit === 'orin' ? 25 * Math.sin(5 * age) : 0, 0, 0);
         if (action === 'beaPan') town.tipScale(12 * Math.cos(age * 4));
         if (count !== total) {
-            if (total > count && visit === 'bell') { roost.bell(Math.min(10, total)); swing = 1; }
+            // Restoring chalk marks is silent and never swings the bell.
+            if (total > count && visit === 'bell' && action === 'bellSwing') {
+                roost.bell(Math.min(10, total)); swing = 1;
+            }
             count = total;
         }
         swing = Math.max(0, swing - dt);

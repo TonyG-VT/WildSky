@@ -44,6 +44,8 @@ See `batch-1214c/BROWSER.md` lines 87–104, `batch-1214c/alone-03.log`, `batch-
 
 **End condition** — Remove this limit when 4b passes its runner reload-at-the-count test. The player must return to the count before Stop 2.
 
+The Game Director (17 Dec 2026, about 3:01 AM): “KNOWN-LIMITS with the base evidence, but the owner must not hit it at Stop 2. The roost is inside the first stretch. So 4b's rough stretch carries a reload-at-the-count test through the runner, and it must pass: the count comes back, not the intro.” And: “The entry ends when 4b passes that test, not later.”
+
 ### Bakery first caption (intermittent)
 
 `Part 5 (bakery-1 — Plum's bakery) in Chromium > enforces hunt lines 5.01, 5.02, strict roof priority 5.03 over 5.02, and roof-height guard` may pass. The only accepted failure is at `test/browser/part-bakery-1.browser.test.ts:240:24` when the caption is exactly empty and the assertion expects it to contain “My oven's stone cold!”.
@@ -51,6 +53,8 @@ See `batch-1214c/BROWSER.md` lines 87–104, `batch-1214c/alone-03.log`, `batch-
 See `main-1/isolated-22.log`, `main-1/bd652db8-bakery-22.log` and `main-1/7b673004-bakery-22.log`. It failed on both of those builds and passed on `1a7ad1a1` and in earlier batches.
 
 **End condition** — Plan B5's After Stop 3 bakery work. A single pass does not retire it.
+
+The Game Director (17 Dec 2026, about 3:01 AM): “KNOWN-LIMITS, marked intermittent, with your evidence. It counts as matching the base only when it fails at line 240 with an empty first caption. Any other failure in that file is new. It ends with B5's After-Stop-3 bakery row, since the bakery is outside the first stretch.”
 
 ### Sky colour stays required
 
@@ -71,6 +75,8 @@ The gate explicitly passes `--stage groundwork` to [used.mjs](../tools/direction
 Findings before their required stage print as `used: report: ...` and do not count. Plain `node tools/direction/used.mjs` and the release audit are strict. The marker implementation belongs to the inputs branch.
 
 **End condition** — Change the flag to `--stage rough` at 4b. Remove the flag from `gate.json` at Stop 2's sealed build. Update the gate invocation test with each change.
+
+The Game Director (17 Dec 2026, about 3:08 AM): “Gate now on every branch: the registry with the 16 defaults, and the standards manifest (my kept rule, with the continuity check on the kept list).” “The story parts gate from 4b on. 4b brings the 26 sheets into the repo, its runner plays them, and the beat map, caption map and runner record are part of its done-when.” And of the run.json markers: “At 4b's check, it also fails when any first-stretch part (pick, ferry, way-in, town, roost) is still marked. The marker list only shrinks.”
 
 ## Ignored world files
 

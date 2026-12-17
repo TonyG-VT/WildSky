@@ -12,7 +12,7 @@ import {
     readFileSync, realpathSync, rmSync, writeFileSync
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { isAbsolute, join, resolve, sep } from 'node:path';
 import { audit, manifest, proofDir, releaseRecords, text } from './used.mjs';
 
 function json(file) {
@@ -26,6 +26,8 @@ const data = x => text(x) || Number.isFinite(x) || typeof x === 'boolean'
 const reading = x => object(x) && data(x);
 const someRows = (rows, valid) => Array.isArray(rows) && rows.length > 0 && rows.every(valid);
 const variants = ['--stand', '--steer', '--stand-proposed', '--steer-proposed'];
+const proofFiles = new Set(['seal.json', 'evidence.json', 'moves.json', 'moves.pending',
+    'gate.json', 'approval.json', 'site.json', 'runner.json']);
 
 function need(condition, why) {
     if (!condition) throw Error(why);
@@ -50,14 +52,32 @@ function review(row, spec) {
     return { maker, checker, watcher, observation };
 }
 
-function defaultResult(row, definition, afterSeal, build) {
+// Match the literal command recorded by checks/default_checks.mjs. The run
+// may come from a separate checkout, so use its recorded game directory.
+function registeredCommand(template, game) {
+    if (game === undefined) return template;
+    need(text(game) && isAbsolute(game), 'invalid defaults game directory');
+    const quote = value => /^[A-Za-z0-9_./:=@%+-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'";
+    const root = quote(join(homedir(), 'Code/nerdy-games/library'));
+    const library = quote(process.env.NEW_GAME_LIBRARY_CMD || join(homedir(), '.local/bin/library'));
+    const args = {
+        library: library + ' --root ' + root,
+        library_root: root,
+        skills: quote(process.env.NEW_GAME_SKILLS_DIR || join(homedir(), '.claude/skills')),
+        game: quote(template.includes('{skills}/build-checks/') ? join(game, 'test') : game)
+    };
+    return template.replace(/\{(\w+)\}/g, (_, key) => args[key]);
+}
+
+function defaultResult(defaults, definition, afterSeal, build) {
+    const row = defaults?.byId.get(definition.id);
     need(row, 'did not run');
     need(['PASS', 'FAIL'].includes(row.state), 'skipped or incomplete default result');
     const pass = row.state === 'PASS';
     if (definition.kind === 'look') {
         const report = row.report;
         need(report && !row.runs, 'missing independent look report');
-        afterSeal(report.at);
+        need(afterSeal(report.at) <= defaults.at, 'look report newer than defaults.json');
         // default_checks uses NUL between path and digest. The seal uses a space.
         need(report.subject?.config?.build === build && report.subject.fingerprint === build,
             'look judged another build');
@@ -69,6 +89,8 @@ function defaultResult(row, definition, afterSeal, build) {
             && row.runs.length <= definition.run.length && (!pass || row.runs.length === definition.run.length)
             && row.runs.slice(0, -1).every(run => run.status === 0)
             && (row.runs.at(-1).status === 0) === pass, 'missing or inconsistent command results');
+        need(row.runs.every(({ cmd }, i) => !/[;&|`$<>\r\n]/.test(cmd)
+            && cmd === registeredCommand(definition.run[i], defaults.game)), 'unregistered command or shell chaining');
     }
     return { status: pass ? 'pass' : 'fail', result: row };
 }
@@ -160,6 +182,7 @@ async function collect(mode, runs) {
     function afterSeal(value) {
         const time = text(value) && Date.parse(value);
         need(time && time > start && time <= Date.now(), 'stale or invalid run time');
+        return time;
     }
     function fresh(file) {
         const time = plain(file).mtimeNs;
@@ -202,7 +225,7 @@ async function collect(mode, runs) {
     }
 
     const report = input('defaults.json', row => {
-        afterSeal(row.at);
+        const at = afterSeal(row.at);
         need(row.full === true && row.list?.version === registry.defaults && Array.isArray(row.results),
             'need default_checks.mjs --full --json results for the installed version');
         need(row.ok === row.results.every(r => ['PASS', 'SKIP'].includes(r?.state)),
@@ -212,7 +235,7 @@ async function collect(mode, runs) {
             need(defaults.has(result?.id) && !byId.has(result.id), 'unknown or repeated default check');
             byId.set(result.id, result);
         }
-        return byId;
+        return { byId, at, game: row.game };
     });
     const { fingerprint: defaultFingerprint } = await import(
         join(homedir(), '.claude/skills/build-checks/scripts/defaults/lib.mjs'));
@@ -234,7 +257,11 @@ async function collect(mode, runs) {
             if (spec.live !== 4) need(someRows(row.result.evidence, reading), 'missing measured live evidence');
             if ([3, 6, 8, 10].includes(spec.live)) {
                 const control = row.result.captureControl;
-                need(text(capture.gpuLoad) && control?.intervals > 0 && typeof control.settled === 'boolean',
+                need(text(capture.gpuLoad) && control?.visible === true
+                    && Number.isInteger(control.intervals) && control.intervals > 0
+                    && Number.isFinite(control.under17) && Number.isFinite(control.under20)
+                    && control.under17 >= 0 && control.under17 <= control.under20 && control.under20 <= 1
+                    && typeof control.settled === 'boolean',
                     'missing load or simultaneous empty-page measurement');
                 need(row.status === 'pass' || control.settled, 'unsettled under load');
             }
@@ -258,7 +285,7 @@ async function collect(mode, runs) {
                 result: { town, routes }
             };
         } else if (spec.live) outcome = live(spec);
-        else outcome = inspect(id, () => defaultResult(report?.get(id), defaults.get(id), afterSeal, build));
+        else outcome = inspect(id, () => defaultResult(report, defaults.get(id), afterSeal, build));
 
         if (spec.live === 4) motionReader = inspect('live-4 motion-reader results', () => {
             const results = outcome?.result.evidence;
@@ -276,7 +303,8 @@ async function collect(mode, runs) {
         return row;
     });
     input('observer/report.json', row => {
-        need(row.mismatchCount === 0, 'observer mismatches or missing mismatch count');
+        need(row.mismatchCount === 0 && Array.isArray(row.mismatches) && row.mismatches.length === 0,
+            'observer mismatches or missing mismatch data');
         need(observer && text(row.run) && row.run === observer.run && row.counts?.pairs === observer.pairs.length,
             'incomplete or unrelated observer pairs');
     });
@@ -284,6 +312,7 @@ async function collect(mode, runs) {
         const name = row.capture?.file;
         need(text(name) && /^[\w.-]+$/.test(name) && !['.', '..'].includes(name)
             && /^[a-f0-9]{64}$/.test(row.capture.sha256), 'missing capture basename or SHA-256');
+        need(!proofFiles.has(name.toLowerCase()), 'reserved proof file cannot be a capture');
         return row;
     }, 'freshPlay');
     if (freshPlay) {

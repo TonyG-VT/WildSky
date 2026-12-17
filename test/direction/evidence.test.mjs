@@ -43,7 +43,7 @@ async function setup() {
         'runner.json': structuredClone(hand.runner),
         'findings.json': { fingerprint, standardsVersion, findings: [] },
         'observer/observer-evidence.json': { ...structuredClone(hand.observer), run: runs },
-        'observer/report.json': { fingerprint, run: runs, counts: { pairs: 1 }, mismatchCount: 0 },
+        'observer/report.json': { fingerprint, run: runs, counts: { pairs: 1 }, mismatchCount: 0, mismatches: [] },
         'freshPlay.json': { freshPlay: structuredClone(hand.freshPlay) }
     };
     for (const spec of registry.checks) {
@@ -66,7 +66,7 @@ async function setup() {
             const result = { reading: { samples: live }, watcher: spec.watcher, evidence, capture };
             if ([3, 6, 8, 10].includes(live)) {
                 capture.gpuLoad = 'fixture load';
-                result.captureControl = { intervals: 2, settled: true };
+                result.captureControl = { visible: true, intervals: 2, under17: 1, under20: 1, settled: true };
             }
             files[join(variant ?? '', id + '.json')] = { id, fingerprint, version: spec.version, status: 'pass', result };
         }
@@ -353,7 +353,7 @@ test('negative control catches a stand-in that always writes, even if it exits 2
     assert.ok(existsSync(g.output));
 });
 
-// Blind check, round 1. Change only the named input, then compare the entire
+// Blind checks. Change only the named input, then compare the entire
 // game, proof, release records, target and run tree across the refused write.
 const future = '2099-01-01T00:00:00.000Z';
 const futureFile = path => utimesSync(path, new Date(future), new Date(future));
@@ -411,6 +411,30 @@ const faults = [
     }],
     ['F23 dock fingerprint mismatch', /dock on another fingerprint/, g => {
         g.files['live-10.json'].result.reading.dock = { fingerprint: other };
+    }],
+    ['F28 passing timed check with a hidden empty page', /live-10.json.*empty-page/, g => {
+        g.files['live-10.json'].result.captureControl = {
+            visible: false, intervals: 2, under17: null, under20: null, settled: false
+        };
+    }],
+    ['F29 look report newer than its defaults file', /where-to-go-next.*newer than defaults/, g => {
+        const defaults = g.files['defaults.json'];
+        const earlier = new Date(Date.parse(defaults.at) - 1).toISOString();
+        assert.ok(Date.parse(earlier) > Date.parse(g.seal.sealedAt));
+        defaults.at = earlier;
+        for (const r of defaults.results) if (r.report && r.id !== 'where-to-go-next') r.report.at = earlier;
+    }],
+    ['F30 zero mismatch count conceals a mismatch', /observer mismatches/, g => {
+        g.files['observer/report.json'].mismatches.push({ kind: 'missing', who: 'the boy', frames: 3 });
+    }],
+    ['F33 proof ledger as the capture with matching digest', /reserved proof file/, g => {
+        const file = 'moves.json';
+        const ledger = join(g.proof, file);
+        utimesSync(ledger, new Date(), new Date());
+        g.files['freshPlay.json'].freshPlay.capture = { file, sha256: digest(ledger) };
+    }],
+    ['F38 invented script commands reporting success', /library-copies.*registered command/, g => {
+        g.files['defaults.json'].results[0].runs = [{ cmd: 'true', status: 0 }, { cmd: 'true', status: 0 }];
     }]
 ];
 for (const [name, why, plant] of faults) test(name, async () => {

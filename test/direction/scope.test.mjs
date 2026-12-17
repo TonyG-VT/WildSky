@@ -64,7 +64,10 @@ function temporaryTake(g, mark) {
     const scene = content('story/beats/ferry.json').visits.find(visit => visit.visit === 'islands');
     g.sheet.lines[take] = Object.values(scene.lines).find(line => line.caption === take);
     g.put('content/story/beats/ferry.json', g.sheet);
-    g.put('content/voice/temporary/markers.json', { [take]: { ...content('voice/temporary/markers.json')[take], ...mark } });
+    // Keep the measured take, but let the case supply the mark. An empty
+    // case must stay unmarked even when the real take is marked for Stop 2.
+    const { standIn: _installed, ...takeData } = content('voice/temporary/markers.json')[take];
+    g.put('content/voice/temporary/markers.json', { [take]: { ...takeData, ...mark } });
     g.put('content/story/voice-onsets.json', { [take]: content('story/voice-onsets.json')[take] });
     const path = 'content/voice/temporary/' + take + '.ogg';
     cpSync(new URL('../../' + path, import.meta.url), join(g.proof, '../game', path));

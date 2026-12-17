@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 3:55 PM (to the Game Director's thread, answering its question "The boy's hair: pass it, or fix something?", after the before-and-after picture and the in-game film of the hair with the cowlick taken off and the crown kept full): "Pass it"
+  - Claude's note: this passes the boy's hair as round 1 of the fresh set that the owner's 1:46 PM words started made it (hair-c1, stage c1-hair). It is now the boy's hair: every later job on the boy builds from these files and doesn't change them without the owner's word. PASSED.md in the job's folder lists the files with their checksums.
+
 - About 3:49 PM (to the Game Director's thread, answering its question "Should the studio fix those 10 mistakes before you play: yes, fix them, or no, leave them?", about the first stretch's staging; they had been told they would play it about 8:30 PM): "Yes, fix them"
   - Claude's note: the 10 mistakes are the ten items round 3's two blind checks listed for the first stretch's blocking (wildsky/blocking), sent with a labelled picture each at 3:06 PM. So a fresh set starts, and its round 1 fixes all ten from round 3's result, with the Game Director's two calls of 3:15 PM (04 Explore's islands: the steeper-to-wider tilt in the live follow behind the boy, with no held framing; 22 Down: the cut to 23/1's shelf angle on "roost" if nobody shows there too early, otherwise the roost first seen in 23) and the Director's 3:37 PM addition to item 6 (Rafi's raised hand in view through her line at the windmill, and the sails big enough on all four routes). The Demo lead then re-imports the checked sheets.
 

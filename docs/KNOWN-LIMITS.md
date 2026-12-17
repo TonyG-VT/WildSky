@@ -21,7 +21,7 @@ The gate uses [the boundary baseline](../tools/game/engine-boundary-baseline.jso
 
 ## browser
 
-[The browser gate](../tools/game/browser-gate.mjs) runs the original suite. A match needs the full test name, one assertion failure and its exact first source location, including the column. Missing tests, skips, extra failures and errors outside a test block the gate. When a required failure passes, the gate asks for this list and the code to be updated. The roost reload and the bakery case are intermittent. Run `npm run test:browser` for the raw results.
+[The browser gate](../tools/game/browser-gate.mjs) runs the original suite. A match needs the full test name, one assertion failure and its exact first source location, including the column. Skips, extra failures and errors outside a test block the gate. A missing test blocks it only when it is one of the four cases listed below: the two direct town starts, the roost reload and the bakery's first caption. The gate does not notice when any other test is missing. When a required failure passes, the gate asks for this list and the code to be updated. The roost reload and the bakery case are intermittent. Run `npm run test:browser` for the raw results.
 
 Evidence paths below start at `~/ai-runs/aetherwild-demo/`. The joined base reports are in `phase2-2026-12-16/main-1/`. The decisions are in `phase2-2026-12-16/gate-rules-1/LEAD-NOTES.md` (17 December, 03:02). The later one on the roost reload is in `phase2-2026-12-16/mainnext-fixes-1/spec.md` (17 December, 07:11).
 

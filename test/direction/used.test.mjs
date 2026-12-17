@@ -150,6 +150,24 @@ test("a citation passes when every part of its time is on the quote's own line",
     assert.equal(result.code, 0, result.output);
 });
 
+test("a citation passes on the answer's own words at the time its entry opens with", () => {
+    for (const [words, time] of [
+        ['Pass it', '16 Dec, 6:46:09 PM'],
+        ['Yes, all five', '16 Dec, about 3:20 AM'],
+        ['Pass it as is', '16 Dec, about 1:20 PM'],
+        ['Why does it keep getting pushed back', '15 Dec/16 Dec, about 1:31 AM'],
+        ['Yes, download', '17 Dec, about 1:26 AM'],
+        // The owner quotes the question back here. Quotation marks inside an answer don't end it.
+        ['I\'m not sure what you mean by "fix the late press." Visually, it looks good', '16 Dec, about 11:11 PM']
+    ]) {
+        const g = game();
+        Object.assign(g.standard.citation, { words, time });
+        putStandards(g);
+        const result = g.used();
+        assert.equal(result.code, 0, result.output);
+    }
+});
+
 const marker = { row: 'fixture row', stop: 'fixture stop' };
 function addPart(g, id, mark) {
     g.runSheet.parts.push({ id, marker: mark });
@@ -344,6 +362,29 @@ const plants = [
     }],
     ["question on its own line cited as the owner's words", only('Stop 1 kept framing cites "the framing pass".*not in fixture-words\\.md'), g => {
         Object.assign(g.standard.citation, { words: 'the framing pass', time: '1 Jan, about 5:00 AM' });
+        putStandards(g);
+    }],
+    // The owner's "Pass it" came at 6:46:09 PM. 6:50 PM is when the film was sent, inside the entry's parentheses.
+    // On 16 Dec the owner said "Pass it" about three different pieces, so a date alone doesn't say which.
+    ...[
+        ["film's send time cited as the answer's time", 'Pass it', '16 Dec, 6:50 PM'],
+        ['cited date with no clock time', 'Pass it', '16 Dec'],
+        ['cited date with no clock time, from an entry that has none', 'The framing passes all day.', '1 Jan'],
+        ['cited clock time with no date', 'Pass it', '11:00:32 PM'],
+        ["question after the answer cited as the owner's words", 'Put all five in place', '16 Dec, about 3:20 AM'],
+        ["option label after the answer cited as the owner's words", 'Keep this hair. Work on the beard starts next.', '16 Dec, about 1:20 PM'],
+        ['question after an answer whose closing mark is missing', 'Shall the framing stay', '1 Jan, about 8:00 AM'],
+        ["quoted question before the answer cited as the owner's words", 'Shall the framing pass', '1 Jan, about 6:00 AM'],
+        ["dated quote under a Claude's note cited as the owner's words", 'The note says the framing passes.', '1 Jan, about 3:00 AM'],
+        ['cited quote found only in an indented heading', 'The indented heading passes.', '1 Jan, about 7:00 AM']
+    ].map(([name, words, time]) => [name,
+        only(`Stop 1 kept framing cites "${words}" \\(${time}\\), which is not in fixture-words\\.md`), g => {
+            Object.assign(g.standard.citation, { words, time });
+            putStandards(g);
+        }]),
+    ['cited words found only in a heading with spaces before it', only('Stop 1 kept framing cites "approving the plan" \\(15 Dec, about 12:46 AM\\), which is not in fixture-words\\.md'), g => {
+        g.put('fixture-words.md', ownerWords.replace('## 15 Dec', '  ## 15 Dec'));
+        Object.assign(g.standard.citation, { words: 'approving the plan', time: '15 Dec, about 12:46 AM' });
         putStandards(g);
     }],
     ['missing cited file', only('Stop 1 kept framing cites gone\\.md, which is missing.*'), g => {

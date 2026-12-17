@@ -8,26 +8,30 @@ import { join } from 'node:path';
 const text = value => typeof value === 'string' && value.trim().length > 0;
 const locate = path => path.startsWith('~/') ? join(homedir(), path.slice(2)) : path;
 
-// A part of a time counts only whole. "6 Dec" is not in "16 Dec", and "8 PM" is not in "1:58 PM". So no letter
-// or digit may touch the part, and neither may a colon with a digit on its other side.
-function whole(line, part) {
-    const plain = part.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
-    return new RegExp(`(?<![\\p{L}\\p{N}]|\\d:)${plain}(?![\\p{L}\\p{N}]|:\\d)`, 'u').test(line);
-}
+// An entry in the owner's log is one line: `- 16 Dec, about 1:58 PM (what was asked): "the answer" (a remark)`.
+// It opens with its own time: a date and a clock time. A heading is never an entry, however far it's indented.
+const TIME = String.raw`\d{1,2} \p{L}+(?:/\d{1,2} \p{L}+)?, (?:about )?\d{1,2}(?::\d\d){0,2} [AP]M`;
+// What was asked can hold quotation marks too, so the answer opens at the first `: "` outside parentheses.
+const ASKED = String.raw`(?:[^"()]|\((?:[^()]|\([^()]*\))*\))*?`;
+const ENTRY = new RegExp(`^\\s*- (${TIME})${ASKED}: "(.*)`, 'u');
+// The answer runs to its own closing mark. A mark after a space and before a word opens a quotation inside the
+// answer instead, as in: by "fix the late press."
+const ANSWER = /^(?:[^"]|(?<=[\s(])"(?=[\p{L}\p{N}])[^"]*")*/u;
 
-// Short words such as "Pass it" stand in many entries, so the time must match too: every part of it,
-// whole, on the words' own line. A heading never supplies a part, because its time belongs to many lines.
-// An AI's words never count: not a Claude's note or anything indented under it, and not the question
-// the owner answered, which often says "pass it" itself. In `time (question): "answer"` only the answer does.
+// Short words such as "Pass it" stand in many entries, even on one day, so the cited time must be exactly the
+// one the entry opens with. Any other time on the line, such as when a film was sent, never counts.
+// An AI's words never count: not what stands around the answer (a question, an option's label, a remark), and
+// not a Claude's note or anything indented under it.
 function quoted(log, words, time) {
     let note = Infinity;
     for (const line of log.split('\n')) {
         const indent = line.search(/\S/);
         if (indent < 0 || indent > note) continue;
         note = /^\W*Claude's note/.test(line) ? indent : Infinity;
-        if (line.startsWith('#') || note < Infinity || /^\W*Question:/.test(line)) continue;
-        const said = line.replace(/^.*\)(, \w+)?: "|^[^"]*: "/, '');
-        if (said.includes(words) && time.split(', ').every(part => whole(line, part))) return true;
+        const [, opening, rest] = line.match(ENTRY) ?? [];
+        if (opening !== time) continue;
+        const [answer] = rest.match(ANSWER);
+        if (rest[answer.length] === '"' && answer.includes(words)) return true;
     }
     return false;
 }

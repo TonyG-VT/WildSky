@@ -19,19 +19,19 @@
       "time": "Early morning",
       "cast": {
         "gale": [
-          29.55,
-          1.027,
-          10.65
+          35.95,
+          3.127,
+          8.85
         ],
         "child": [
-          30,
+          30.4,
           1.027,
-          12.3
+          10.05
         ],
         "tassel": [
-          29.647,
-          2.317,
-          11.659
+          31,
+          2.527,
+          9.85
         ],
         "gap": [
           20.02,
@@ -58,7 +58,7 @@
           12,
           -48
         ],
-        "yaw": -88
+        "yaw": 0
       },
       "actors": {
         "gale": {
@@ -105,14 +105,14 @@
         "destination": "Gale and the boy at the gate with the windmill far off, then the gap from the side, then behind the boy.",
         "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
         "eye": [
-          33.2,
-          2.8,
-          14.5
+          33.3,
+          3.1,
+          14
         ],
         "aim": [
-          29.91,
-          2.31,
-          12.28
+          29.7,
+          2.1,
+          11.8
         ],
         "fov": 55
       },
@@ -2864,9 +2864,9 @@
           12.35
         ],
         "tassel": [
-          5.35,
-          1.4,
-          13.5
+          5,
+          1.55,
+          12.9
         ],
         "windmill": [
           -86,
@@ -2930,14 +2930,14 @@
         "destination": "Both faces at the foot of the bank, then past Rafi to the town and the windmill on its hill, then behind the boy.",
         "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
         "eye": [
-          3.68,
-          1.35,
+          7.3,
+          2.5,
           15.4
         ],
         "aim": [
-          4.74,
-          0.85,
-          12.68
+          4.5,
+          0.45,
+          12.5
         ],
         "fov": 45
       },
@@ -5121,14 +5121,14 @@
           12.05
         ],
         "child": [
-          29.3,
+          30.2,
           1.03,
-          13
+          12.95
         ],
         "tassel": [
-          29.9,
-          2.3,
-          13.3
+          30.6,
+          2,
+          13.35
         ],
         "ferry": [
           32.5,
@@ -5136,16 +5136,16 @@
           8.85
         ],
         "balloon": [
-          39.5,
-          7.08,
+          38,
+          7.3,
           8.85
         ],
         "horn": [
           32,
-          2.257,
+          2.4,
           7.69
         ],
-        "yaw": 152.241
+        "yaw": -146.038
       },
       "actors": {
         "gale": {
@@ -5196,11 +5196,11 @@
           13.5
         ],
         "aim": [
-          30.706308479691593,
-          2.21830471454256,
-          12.121813220915005
+          30.7,
+          2.5,
+          12.1
         ],
-        "fov": 55
+        "fov": 58
       },
       "paces": {
         "slow": {

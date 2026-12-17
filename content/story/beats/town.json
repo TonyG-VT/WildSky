@@ -19,19 +19,19 @@
       "time": "Early morning",
       "cast": {
         "child": [
-          5.5,
+          6.35,
           0,
-          12.4
+          9
         ],
         "rafi": [
-          3.55,
+          6.6,
           0,
-          10.8
+          6.2
         ],
         "tassel": [
-          5.846,
+          6.696,
           1.29,
-          11.755
+          8.355
         ],
         "windmill": [
           -86,
@@ -111,16 +111,16 @@
         "destination": "Behind the boy on the path, with the windmill on its hill past the town.",
         "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
         "eye": [
-          4.35,
-          1.35,
-          17.2
+          9.25667700727179,
+          2.3,
+          11.161302564519254
         ],
         "aim": [
-          2.6398992833716552,
-          1.35,
-          12.501536896070458
+          5.624373319468634,
+          1.4183650964576748,
+          7.7252627045101185
         ],
-        "fov": 55
+        "fov": 62
       },
       "paces": {
         "slow": {
@@ -1357,16 +1357,16 @@
         "destination": "Orin and the boy under the clock, with the windmill on its hill past them.",
         "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
         "eye": [
-          -76.5,
-          1,
-          16.5
+          -75.5,
+          0.6,
+          21
         ],
         "aim": [
-          -78.21010071662835,
-          1.7027041735119572,
-          11.80153689607046
+          -77.37303296707957,
+          2.984877663490801,
+          16.364080727166062
         ],
-        "fov": 55
+        "fov": 74
       },
       "paces": {
         "slow": {
@@ -2036,26 +2036,26 @@
           3.5
         ],
         "child": [
-          -65,
+          -65.4,
           0,
           3.3
         ],
         "tassel": [
-          -65.55,
-          1.5,
-          3.55
+          -65.95,
+          1.45,
+          3.45
         ],
         "scale": [
-          -63.2,
-          0.94,
-          4.08
+          -64,
+          0,
+          3.6
         ],
         "windmill": [
           -86,
           12,
           -48
         ],
-        "yaw": 85.236
+        "yaw": 67.914
       },
       "actors": {
         "bea": {
@@ -2101,16 +2101,16 @@
         "destination": "Bea and the boy with the scale between them, and the windmill on its hill past the stall.",
         "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
         "eye": [
-          -63.6,
-          1.4,
-          9
+          -63.4,
+          4.2,
+          11.5
         ],
         "aim": [
-          -64.12264231633827,
-          1.793508534123092,
-          4.027390523158633
+          -64.09586550480033,
+          3.4972958264880427,
+          6.548659656292148
         ],
-        "fov": 55
+        "fov": 58
       },
       "paces": {
         "slow": {
@@ -3178,7 +3178,7 @@
         ],
         "child": [
           -95.5,
-          11.86,
+          11.895,
           -46.4
         ],
         "rafi": [
@@ -3187,9 +3187,9 @@
           -47.1
         ],
         "tassel": [
-          -95.032,
-          13.15,
-          -45.838
+          -95.23,
+          13.3,
+          -47.15
         ],
         "maraRope": [
           -93.4,
@@ -3275,7 +3275,7 @@
         ],
         "aim": [
           -100.00602976850416,
-          14.081634903542325,
+          13.947255006745639,
           -43.69185573394539
         ],
         "fov": 57
@@ -4515,13 +4515,13 @@
         ],
         "child": [
           -95.5,
-          11.86,
+          11.895,
           -46.4
         ],
         "tassel": [
-          -95.032,
-          13.15,
-          -45.838
+          -95.23,
+          13.3,
+          -47.15
         ],
         "maraRope": [
           -93.4,
@@ -4591,16 +4591,16 @@
         "destination": "Mara and the boy in one close picture with the town below them, then behind the boy looking down the hill.",
         "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
         "eye": [
-          -107,
-          20.5,
-          -51
+          -123.48,
+          23.08,
+          -52
         ],
         "aim": [
-          -102.432272711787,
-          18.778361933551672,
-          -48.966316784621
+          -118.77855936494791,
+          21.786912078220546,
+          -50.29810224893475
         ],
-        "fov": 50
+        "fov": 23
       },
       "paces": {
         "slow": {

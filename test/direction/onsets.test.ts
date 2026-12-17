@@ -25,7 +25,7 @@ it('offers the recorded alternatives in place without changing the normal takes,
             heard.push(take.caption);
         }
     }
-    expect(heard).toEqual(['1.15-b','1.19-b','1.20-b','1.21-b','1.23-b','1.25-b','1.26-b','1.34-b',
+    expect(heard).toEqual(['1.15-b','1.19-b','1.20-b','1.21-b','1.23-b','1.25-b','1.26-b','1.33-b','1.34-b',
         '1.41-b','2.09-b','2.11-b','3.01-b','3.03-b','3.06-b','4.02-b','4.07-b']);
 });
 
@@ -62,6 +62,6 @@ it('decodes every distinct shipped take and checks every visit and caption again
         expect(times[0].end, line.caption).toBeGreaterThan(speech);
         expect(times.every(t => t.start >= speech), line.caption).toBe(true);
     }
-    expect(silent).toEqual(['screen.title.name', 'screen.loading', '1.33-b']);
-    expect(Object.keys(decoded)).toHaveLength(163);
+    expect(silent).toEqual(['screen.title.name', 'screen.loading']);
+    expect(Object.keys(decoded)).toHaveLength(164);
 });

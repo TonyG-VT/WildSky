@@ -409,6 +409,11 @@
     "sample": 2641,
     "rate": 48000
   },
+  "1.33-b": {
+    "file": "temporary/1.33-b.ogg",
+    "sample": 3763,
+    "rate": 48000
+  },
   "1.34": {
     "file": "clips/tassel/1.34.ogg",
     "sample": 2910,

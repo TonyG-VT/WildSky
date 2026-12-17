@@ -11,8 +11,7 @@ export const temporary = (line: Line) => !!temporaryStarts[line.caption];
 
 // The Director's "Hear ... in place of ..." notes are an optional listen.
 // Use the entire alternate take, including its caption and word times. Keep
-// the script keys for choices and saves. Never swap the two Rafi branches
-// or use the unrecorded island count.
+// the script keys for choices and saves. Never swap the two Rafi branches.
 export function proposedTakes(scene: Scene): Scene {
     const lines = { ...scene.lines };
     for (const id of Object.keys(lines)) {

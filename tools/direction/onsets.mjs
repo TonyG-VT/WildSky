@@ -27,7 +27,7 @@ function decode(file) {
 }
 
 function recording(line, temporary) {
-    if (line.file.startsWith('no recording: read on screen only') || line.caption === '1.33-b') return null;
+    if (line.file.startsWith('no recording: read on screen only')) return null;
     if (line.file.startsWith('not recorded yet:')) {
         const marks = temporary[line.caption];
         if (!marks || marks.text !== line.text || marks.starts.length !== line.words.length)

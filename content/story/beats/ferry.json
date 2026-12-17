@@ -3,7 +3,7 @@
   "part": "ferry",
   "visit": "greeting",
   "variant": "restart",
-  "revision": 8,
+  "revision": 9,
   "source": "01/lab/scenes/greeting/content/story/beats/ferry.json",
   "preview": "pending",
   "role": "game-designer",
@@ -967,13 +967,13 @@
       "when": "While active, press Skip before last on Greet, Ask or Answer, or with no story line playing during a turn, open cards, framing or a reaction.",
       "source": "01/lab/scenes/greeting/studied.ts:92-103,165-179,298",
       "devices": {
-        "keyboard": "Escape",
+        "keyboard": "K",
         "pointer": "Click Skip.",
         "touch": "Tap Skip.",
         "controller": "No verified controller binding in this study."
       },
       "target": "skip",
-      "hitArea": "Visible Skip button or Escape. Escape also works when the cards are up.",
+      "hitArea": "Visible Skip button or K. K also works when the cards are up.",
       "wrong": false,
       "answer": {
         "firstFrame": "Cancel the unfinished take, close the cards and release the shot.",
@@ -1002,13 +1002,13 @@
       "when": "Skip on a live story clip at or after last, before its real end. Ignore repeated Skip.",
       "source": "01/lab/scenes/greeting/studied.ts:126-153,165-186,216-217",
       "devices": {
-        "keyboard": "Escape",
+        "keyboard": "K",
         "pointer": "Click Skip.",
         "touch": "Tap Skip.",
         "controller": "No verified controller binding in this study."
       },
       "target": "skip",
-      "hitArea": "Visible Skip button or Escape during the live tail.",
+      "hitArea": "Visible Skip button or K during the live tail.",
       "wrong": false,
       "answer": {
         "firstFrame": "Clear the card and release the shot. Keep the active clip running to its own end.",
@@ -1037,13 +1037,13 @@
       "when": "Skip on a live story clip at or after last, before its real end. Ignore repeated Skip.",
       "source": "01/lab/scenes/greeting/studied.ts:126-153,165-186,216-217",
       "devices": {
-        "keyboard": "Escape",
+        "keyboard": "K",
         "pointer": "Click Skip.",
         "touch": "Tap Skip.",
         "controller": "No verified controller binding in this study."
       },
       "target": "skip",
-      "hitArea": "Visible Skip button or Escape during the live tail.",
+      "hitArea": "Visible Skip button or K during the live tail.",
       "wrong": false,
       "answer": {
         "firstFrame": "Clear the card and release the shot. Keep the active clip running to its own end.",

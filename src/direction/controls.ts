@@ -62,6 +62,7 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
     }
 
     let near = true, enabled = false;
+    let skipKey: string | undefined;
     const buttons = new Map<string, HTMLButtonElement>();
     const ids = Object.keys(scene.pairs);
     function pick(id: string) {
@@ -83,7 +84,7 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
     }
     function keydown(e: KeyboardEvent) {
         if (!run.beat || e.altKey || e.ctrlKey || e.metaKey || clock.paused) return;
-        if (e.code === 'Escape' && !skip.hidden) {
+        if (skipKey && e.code === 'Key' + skipKey) {
             e.preventDefault();
             e.stopImmediatePropagation();
             if (!e.repeat) run.interrupt('skip');
@@ -111,7 +112,10 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
         enabled = action === 'choose';
         for (const button of buttons.values()) button.disabled = !enabled;
         replay.hidden = false;
-        skip.hidden = entry.kind === 'release' || !Object.values(scene.actions).some(a => a.event === 'skip' && a.at.includes(entry.beat));
+        const binding = entry.kind === 'release' ? undefined :
+            Object.values(scene.actions).find(a => a.event === 'skip' && a.at.includes(entry.beat));
+        skip.hidden = !binding;
+        skipKey = binding?.devices?.keyboard;
         back.hidden = !run.canReturn || !near;
     }
     return {

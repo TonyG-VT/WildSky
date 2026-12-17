@@ -65,7 +65,8 @@ export function game(move = 'copy') {
 
     const sheet = {
         format: 'wildsky/beats@1', part: 'ferry', visit: 'greeting',
-        beats: [{ id: 'Meet' }, { id: 'Greet' }], lines: { '1.01': { caption: '1.01' } }
+        first: 'Meet', beats: [{ id: 'Meet', incoming: [], next: 'Greet' }, { id: 'Greet', incoming: ['Meet'] }],
+        lines: { '1.01': { caption: '1.01' } }
     };
     const runSheet = { format: 'aetherwild/story-run/1', parts: [{ id: 'ferry' }] };
     const registry = {

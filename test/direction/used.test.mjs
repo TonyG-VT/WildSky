@@ -30,6 +30,20 @@ test('a grouped sheet can bind shared beats and map old rows to a played visit',
     assert.equal(result.code, 0, result.output);
 });
 
+test('used counts every first and next candidate and each action source once', () => {
+    const g = game();
+    g.sheet.first = ['Meet', 'Again'];
+    g.sheet.beats[0].next = ['Choose', 'Greet'];
+    g.sheet.beats.push({ id: 'Again', incoming: [] }, { id: 'Choose', incoming: ['Meet'] },
+        { id: 'Ask', incoming: ['Again', 'Choose'] });
+    g.sheet.actions = { ask: { at: ['Choose', 'Again'], outcome: { mode: 'advance', to: 'Ask' } } };
+    g.evidence.runner.sheets[0].bindings.push('Again', 'Choose', 'Ask');
+    g.put('content/story/beats/ferry.json', g.sheet);
+    g.save();
+    const result = g.used();
+    assert.equal(result.code, 0, result.output);
+});
+
 // Start from complete proof every time. No refusal can ride on an earlier plant.
 const plants = [
     ['uppercase sheet extension', /did not load content\/story\/beats\/town\.JSON/, g => {
@@ -102,6 +116,24 @@ const plants = [
     }],
     ['beat without code', /ferry\/greeting beat Choose has no binding/, g => {
         g.sheet.beats.push({ id: 'Choose' });
+        g.put('content/story/beats/ferry.json', g.sheet);
+    }],
+    ['bound and played beat named only by recovery', /ferry\/greeting beat Greet is not named/, g => {
+        g.sheet.beats[0].next = null;
+        g.sheet.beats[1].incoming = [];
+        g.sheet.beats[1].wait = 'framed';
+        g.sheet.actions = { reload: { at: ['Greet'], outcome: { mode: 'restore', routes: { Greet: 'Greet' } } } };
+        g.put('content/story/beats/ferry.json', g.sheet);
+    }],
+    ['list candidate missing its incoming beat', /beat Greet has inconsistent incoming/, g => {
+        g.sheet.beats[0].next = ['Greet'];
+        g.sheet.beats[1].incoming = [];
+        g.put('content/story/beats/ferry.json', g.sheet);
+    }],
+    ['beat named only by itself', /beat Greet is not named/, g => {
+        g.sheet.beats[0].next = null;
+        g.sheet.beats[1].next = 'Greet';
+        g.sheet.beats[1].incoming = ['Greet'];
         g.put('content/story/beats/ferry.json', g.sheet);
     }],
     ['binding without beat', /binding extra has no sheet beat/, g => g.evidence.runner.sheets[0].bindings.push('extra')],

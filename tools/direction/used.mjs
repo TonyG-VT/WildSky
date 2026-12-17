@@ -76,6 +76,31 @@ function byId(rows, where, problem, key = 'id') {
     return found;
 }
 
+// Check the sheet independently of the runner's binding and playback proof.
+// A recovery route or a beat's own wait cannot give it an ordinary predecessor.
+function checkIncoming(scene, beats, name, problem) {
+    const targets = value => text(value) ? [value] : list(value);
+    const first = new Set(targets(scene.first));
+    const incoming = new Map([...beats.keys()].map(id => [id, new Set()]));
+    for (const [from, beat] of beats) {
+        for (const to of targets(beat.next)) incoming.get(to)?.add(from);
+    }
+    for (const action of Object.values(scene.actions ?? {})) {
+        const sources = incoming.get(action?.outcome?.to);
+        for (const from of list(action?.at)) if (beats.has(from)) sources?.add(from);
+    }
+    for (const [id, beat] of beats) {
+        const sources = incoming.get(id);
+        if (!first.has(id) && ![...sources].some(from => from !== id)) {
+            problem(`${name} beat ${id} is not named by first, another beat's next or an action's to`);
+        }
+        if (!Array.isArray(beat.incoming) || beat.incoming.length !== sources.size ||
+            [...sources].some(from => !beat.incoming.includes(from))) {
+            problem(`${name} beat ${id} has inconsistent incoming, expected [${[...sources].join(', ')}]`);
+        }
+    }
+}
+
 // The old story-room rows have no part/visit keys. Only the continuity
 // decision can link them to new beats, including splits and retirements.
 function oldBeats(read, destinations, problem) {
@@ -163,6 +188,9 @@ function story(read, runner, problem) {
             loaded.delete(name);
             loadedParts.add(part);
             const bound = new Set(list(seen.bindings));
+            const rows = new Map(beats);
+            for (const [id, row] of shared) if (bound.has(id)) rows.set(id, row);
+            checkIncoming(scene, rows, name, problem);
             for (const id of beats.keys()) if (!bound.has(id)) problem(`${name} beat ${id} has no binding in code`);
             for (const id of bound) {
                 if (!beats.has(id) && !shared.has(id)) problem(`${name} binding ${id} has no sheet beat`);

@@ -32,7 +32,7 @@
         "role": {"$ref": "#/definitions/role"},
         "saveVersion": {"$ref": "#/definitions/version"},
         "readVersions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/definitions/version"}},
-        "first": {"$ref": "#/definitions/id"},
+        "first": {"$ref": "#/definitions/beatTarget"},
         "release": {"$ref": "#/definitions/commands"},
         "silence": {"const": "hold"},
         "wrong": {"const": "retry"},
@@ -114,7 +114,7 @@
           "type": "object", "additionalProperties": false,
           "required": ["destination", "save", "reset", "help", "recovery"],
           "properties": {
-            "destination": {"$ref": "#/definitions/id"},
+            "destination": {"$ref": "#/definitions/exitTarget"},
             "save": {"$ref": "#/definitions/facts"},
             "reset": {"$ref": "#/definitions/facts"},
             "help": {"$ref": "#/definitions/text"},
@@ -162,6 +162,29 @@
     },
     "ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/id"}},
     "refs": {"allOf": [{"$ref": "#/definitions/ids"}, {"type": "array", "minItems": 1}]},
+    "beatTarget": {"oneOf": [{"$ref": "#/definitions/id"}, {"$ref": "#/definitions/refs"}]},
+    "sceneId": {"allOf": [{"$ref": "#/definitions/id"}, {"not": {"const": "return"}}]},
+    "exitTarget": {
+      "oneOf": [
+        {"$ref": "#/definitions/id"},
+        {
+          "type": "array", "minItems": 1,
+          "items": {
+            "oneOf": [
+              {"$ref": "#/definitions/id"},
+              {"type": "string", "pattern": "^(?!return@saved$)[A-Za-z0-9][A-Za-z0-9._+-]*@saved$"},
+              {
+                "type": "object", "additionalProperties": false, "required": ["scene", "wait"],
+                "properties": {
+                  "scene": {"$ref": "#/definitions/sceneId"},
+                  "wait": {"$ref": "#/definitions/id"}
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
     "facts": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/text"}},
     "point": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
     "position": {
@@ -294,11 +317,11 @@
             "controlsBack": {"$ref": "#/definitions/id"}
           }
         },
-        "next": {"oneOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+        "next": {"oneOf": [{"$ref": "#/definitions/beatTarget"}, {"type": "null"}]},
         "until": {"$ref": "#/definitions/id"}
       },
       "oneOf": [
-        {"required": ["next"], "properties": {"next": {"type": "string"}}, "not": {"required": ["until"]}},
+        {"required": ["next"], "properties": {"next": {"type": ["string", "array"]}}, "not": {"required": ["until"]}},
         {"required": ["until"], "properties": {"next": {"type": "null"}}}
       ]
     },
@@ -358,6 +381,7 @@
         "mode": {"enum": ["stay", "advance", "suspend", "resume", "restore"]},
         "choice": {"$ref": "#/definitions/id"},
         "after": {"const": "line.ended"},
+        "destination": {"$ref": "#/definitions/sceneId"},
         "to": {"$ref": "#/definitions/id"},
         "routes": {
           "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/definitions/id"},
@@ -374,6 +398,9 @@
           "oneOf": [{"required": ["to"]}, {"required": ["routes"]}]
         }
       ],
+      "dependencies": {
+        "destination": {"properties": {"mode": {"const": "suspend"}}, "not": {"required": ["after"]}}
+      },
       "if": {"required": ["after"]},
       "then": {"properties": {"mode": {"enum": ["suspend", "stay"]}}}
     },

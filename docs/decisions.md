@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 7:49 PM (to the Game Director's thread, typed, with a picture of Activity Monitor): "I don't understand how you or other threads keep telling me we don't have enough compute to run and get through the queue of large tasks that we need to do. Most of the time, we're barely using half of what's available."
+  - Claude's note: the Director measured memory at 60 to 66 GB in use of 128, the CPU 64 to 88% busy over 10 seconds and the GPU 46 to 75%, so the waits came from the threads' own gates. The Director raised the lab's heavy-step line at 7:55 PM (6 steps start without the CPU check, then steps keep starting until the CPU is 95% busy), and the world thread raised its own gate the same way at 8:01 PM (aetherwild-world/heavy.zsh: CPUMAX 85 to 95, SHARED 3 to 6).
+
 - About 7:01 PM (to the Game Director's thread, typed while it was working): "Also we should start preparing the hair skill for the AI game studio based off what's been done with Orin. Because his is also looking good"
   - Claude's note: Studio's librarian builds the studio skill character-hair from Orin's hair and brows, which the owner passed. The world thread, which built them, writes the hand-over (~/ai-runs/studio/skills-in-progress/hair/HANDOVER.md): the build order, the scripts behind the passed results, the checks that proved them and each job's know-how. The beard's sideburn and jaw-edge lessons go in only as pitfalls until the owner passes that fix. Once the skill exists, the boy's hair job reads it. Skills hold tools, steps and checks only, never how a character looks.
 

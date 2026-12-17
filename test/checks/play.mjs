@@ -31,7 +31,7 @@ async function main() {
     try {
         const page=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1,hasTouch:spec.live===9});
         page.on('pageerror',err=>errors.push(err.message));
-        await page.addInitScript({content:'globalThis.__liveInspector=('+installInspector.toString()+')();'});
+        await page.addInitScript({content:'globalThis.__liveInspector=('+installInspector.toString()+')('+[4,5].includes(spec.live)+');'});
         // Test modules stay outside the site, served only inside this Playwright page.
         const modules=new Set([...registry.checks.filter(c=>c.live).map(c=>'checks/'+c.file),...registry.support]);
         await page.route(origin+'/__probe/**',r=>{
@@ -64,6 +64,7 @@ async function main() {
         },{method,arg});
         const run=check.play?await check.play({page,collect,ready,loadMs}):await collect();
         run.errors=[...errors,...run.errors];
+        run.liveCapture=true;
         run.fingerprint=identity.fingerprint;
         if (spec.live===10 && process.env.DOCK_TRACE)
             run.dock=JSON.parse(readFileSync(process.env.DOCK_TRACE,'utf8'));

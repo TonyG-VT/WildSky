@@ -1,5 +1,7 @@
 // Change these five limits only with new craft evidence recorded by the Director.
 export const settings=Object.freeze({
+    // for the Director, with its source — src/game/morning/foot-placement.ts:15–36.
+    supportAboveM:.45, supportBelowM:.60, supportLayers:6, supportUp:.5, supportStepM:.005,
     // for the Director, with its source — CAM-4, camera/READY.md:103,196.
     // The smallest studied sail area was 79 samples on a 320 x 180 grid.
     targetPixels1080:79 * (1920/320) * (1080/180),

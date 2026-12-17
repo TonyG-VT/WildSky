@@ -78,16 +78,55 @@ export function soles(root,names=['L_Foot','R_Foot']) {
     });
 }
 
-// Static geometry through the inspector. Index the same island meshes as
-// props.ts floorSteps, plus actual deck boxes and roost pads. Unlike a cast
-// from the sky, choose the support closest to the actor's expected sole
-// level (foot-placement.ts footFloor), including ground below zero.
-export function supportHeight(root) {
-    const surfaces=/^island\.(ground|rock|steps|pier-crowns)\.collision$|^island\.beds\.soil$|^Deck board$|^Landing$|^pad\.\d+$|^deck\.plank\.\d+$/;
+// Look through the same query world as movement-world.ts:174–221. This
+// includes tier-seated plant solids and roots, the lamp without tuft/moss,
+// the structural roof pack, all island collisions and moving fixtures.
+// Use separate scratch objects. Never touch the controller's last hit.
+export function collisionHeight(A,world) {
+    // engine-tests/movement/src/ammo-world.mjs:16–17,40–43,170–190
+    const from=new A.btVector3(0,0,0),to=new A.btVector3(0,0,0);
+    const hit=new A.ClosestRayResultCallback(from,to);
+    hit.set_m_flags(8);
+    hit.set_m_collisionFilterGroup(0xffff);
+    hit.set_m_collisionFilterMask(0xffff & ~32); // omit CAMERA_ONLY
+    return (x,z,y)=>{
+        // foot-placement.ts:15–36, including the rim test. Look below
+        // overhead faces before accepting them as the nearest support.
+        let top=y+settings.supportAboveM, nearest=null;
+        const bottom=y-settings.supportBelowM;
+        for(let i=0;i<settings.supportLayers && top>bottom;i++){
+            from.setValue(x,top,z);
+            to.setValue(x,bottom,z);
+            hit.set_m_rayFromWorld(from);
+            hit.set_m_rayToWorld(to);
+            hit.set_m_closestHitFraction(1);
+            hit.set_m_collisionObject(null);
+            world.rayTest(from,to,hit);
+            if (!hit.hasHit()) break;
+            const h=hit.get_m_hitPointWorld().y();
+            if (hit.get_m_hitNormalWorld().y()>=settings.supportUp) {
+                if (nearest===null || Math.abs(h-y)<Math.abs(nearest-y)) nearest=h;
+                if (h<=y) break;
+            }
+            top=h-settings.supportStepM;
+        }
+        return nearest;
+    };
+}
+
+const staged=/^pad\.\d+$|^deck\.plank\.\d+$|^Deck board$|^Landing$|roof/i;
+const surface=n=>n.enabled!==false && (staged.test(n.name) || n.name.endsWith('.collision') ||
+    ['island.beds.soil','AWST_Trunk','south-lane-path-lantern'].includes(n.name));
+
+// In a live world query the actual collision shapes. Also read the drawn
+// supports used for staging (e.g. the pads), which need not be colliders.
+export function supportHeight(root,cast, nodes=root.find(surface)) {
     const cells=new Map();
-    for (const node of root.find(n=>surfaces.test(n.name))) {
+    for (const node of nodes) {
+        if (cast && !staged.test(node.name)) continue;
         for (const mi of node.render?.meshInstances??[]) {
-            if (!mi.mesh) continue;
+            if (!mi.mesh || node.name==='south-lane-path-lantern' &&
+                /^AWD_(GrassTuft|Moss)/.test(mi.material?.name)) continue;
             const points=positions(mi.mesh), indices=[], m=mi.node.getWorldTransform().data;
             mi.mesh.getIndices(indices);
             if (!indices.length) for(let j=0;j<points.length/3;j++) indices.push(j);
@@ -113,21 +152,21 @@ export function supportHeight(root) {
         }
     }
     return (x,z,expected)=>{
-        let nearest=null;
+        let nearest=cast?.(x,z,expected)??null;
         for (const t of cells.get(Math.floor(x)+','+Math.floor(z))??[]) {
             const u=((x-t.x)*t.ez-(z-t.z)*t.ex)/t.det;
             const v=(t.dx*(z-t.z)-t.dz*(x-t.x))/t.det;
             if (u<0 || v<0 || u+v>1) continue;
             const y=t.y+u*t.dy+v*t.ey;
-            if (y<=expected+.45 && (nearest===null || Math.abs(y-expected)<Math.abs(nearest-expected))) nearest=y;
+            if (y<=expected+settings.supportAboveM && (nearest===null || Math.abs(y-expected)<Math.abs(nearest-expected))) nearest=y;
         }
         return nearest;
     };
 }
 
-export function motionReader(app,game) {
+export function motionReader(app,game,inspector) {
     const cache = new WeakMap();
-    let serial = 0, groundNode, roostNode, heightAt;
+    let serial = 0, geometry=[], world, heightAt, query;
     function bind(n) {
         const kind = n.name.startsWith('Skywright') ? 'boy' : gear.test(n.name) ? 'gearling' :
             n.name === 'tassel' ? 'tassel' : 'person';
@@ -159,7 +198,7 @@ export function motionReader(app,game) {
             const support = Number.isFinite(ground) ? position[1]-ground : null;
             const clip = anim?.baseLayer?.activeState;
             return {id,kind,standIn,position,at,clip,clipTime:anim?.baseLayer?.activeStateCurrentTime,
-                pose:pose.flatMap(local),ground:deck ? 'deck' : ground,boots,
+                pose:pose.flatMap(local),supportSource:query?'Ammo + staged meshes':'meshes',ground:deck ? 'deck' : ground,boots,
                 gapMm:kind==='boy' ? (gap.length ? Math.min(...gap) : null)
                     : kind==='gearling' && Number.isFinite(support) ? 1000*support : null,
                 wheels:hub,rotors:rotors.map(b=>quat(b.getLocalRotation())),up:xyz(chassis ? chassis.up : n.up),
@@ -170,13 +209,21 @@ export function motionReader(app,game) {
         };
     }
     return (nodes=cast(app.root)) => {
-        // Build once per scene, not on every postrender or for non-motion checks.
-        const ground=app.root.findByName('island.ground.collision');
-        const roost=app.root.findByName('Rafi.roost');
-        if (!heightAt || ground!==groundNode || roost!==roostNode) {
-            groundNode=ground;
-            roostNode=roost;
-            heightAt=supportHeight(app.root);
+        const ammo=inspector?.ammo;
+        const active=ammo && Object.values(ammo.getCache(ammo.btDiscreteDynamicsWorld)).at(-1);
+        if (inspector?.expectCollision && !active) throw Error('no reading: loaded Ammo collision world');
+        if (active!==world) {
+            world=active;
+            query=active && collisionHeight(ammo,world);
+            heightAt=null;
+        }
+        // Pads and planks can move or appear after the ground is loaded.
+        const surfaces=app.root.find(n=>surface(n) && (!query || staged.test(n.name)));
+        const signature=surfaces.flatMap(n=>(n.render?.meshInstances??[]).flatMap(mi=>
+            [mi.mesh,...mi.node.getWorldTransform().data]));
+        if (!heightAt || signature.length!==geometry.length || signature.some((v,i)=>v!==geometry[i])) {
+            geometry=signature;
+            heightAt=supportHeight(app.root,query,surfaces);
         }
         return nodes.map(n=>{
             if (!cache.has(n)) cache.set(n,bind(n));
@@ -245,7 +292,7 @@ export function motionReadings(frames=[]) {
         const first = track[0], last = track.at(-1), anchors = [], faults = {};
         const report = {id:first.id,kind:first.kind,frame:first.frame,ms:first.ms,samples:track.length,
             spanMs:last.ms-first.ms,joints:(first.pose?.length??0)/7,firstPosition:first.position,lastPosition:last.position,
-            clip:first.clip,clipAdvance:last.clipTime-first.clipTime,firstBoots:first.boots,faults};
+            supportSource:first.supportSource,firstGround:first.ground,clip:first.clip,clipAdvance:last.clipTime-first.clipTime,firstBoots:first.boots,faults};
         const flag = (key,value,f) => { faults[key] = peak(faults[key],value,f); };
         const missing = field => { (report.missing??=new Set()).add(field); };
         let still=first, unchanged=first, stationary=first;

@@ -2,7 +2,7 @@
 // before the town restores its temporary camera. No game patch or frame pump.
 import {cast, motionReader} from './motion/reader.mjs';
 
-export function installInspector() {
+export function installInspector(expectCollision=false) {
     const key=Symbol.for('playcanvas.inspector'), previous=globalThis[key];
     const apps=previous?.playcanvasApps ?? new Map();
     const listeners=new Set();
@@ -15,7 +15,23 @@ export function installInspector() {
         register(app,info){ apps.set(app,info); attach(app); previous?.register?.(app,info); },
         unregister(app){ apps.delete(app); previous?.unregister?.(app); }
     };
-    return {apps,listeners};
+    const inspector={apps,listeners,expectCollision};
+    // The loader reads window.Ammo in script.onload (movement-world.ts:22).
+    // Observe the original factory promise before that handler. No extra
+    // heap, game patch or call to a private server.
+    if (expectCollision) {
+        let observed;
+        document.addEventListener('load',e=>{
+            const factory=globalThis.Ammo;
+            if (e.target.tagName!=='SCRIPT' || typeof factory!=='function' || factory===observed) return;
+            observed=globalThis.Ammo=function(...args) {
+                const loading=factory.apply(this,args);
+                loading.then(module=>{ inspector.ammo=module; },()=>{});
+                return loading;
+            };
+        },true);
+    }
+    return inspector;
 }
 
 // The runner replaces its hook on scene changes. Keep history on attachment
@@ -138,7 +154,7 @@ export function observe(game,inspector) {
         try { resolve(read(drawContext(app,game,log,draw))); } catch(e) { reject(e); }
     }
     inspector.listeners.add(onDraw);
-    return {game,app,log,inspector,bodyReader:motionReader(app,game),
+    return {game,app,log,inspector,bodyReader:motionReader(app,game,inspector),
         draw:()=>draw,context:()=>drawContext(app,game,log,draw),
         async step(read,ms=1000/60) {
             if (pending) throw Error('Await the preceding draw');

@@ -263,7 +263,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (mill >= 0) mill += dt;
         if (dock >= 0) dock += dt;
         if (pull >= 0 && !childPath.active) pull = hornPullTime(pull + dt, action === 'pullCord' && beat.startsWith('Pull'));
-        const cruise = { time, gust, reveal, fourth, haven, mill, dock, ripple: gust };
+        const cruise = { time, gust, reveal, fourth, haven, mill, dock, ripple: gust, stagingCue: line };
         // hornDockAhead in the Director's wait list. Keep the bow at
         // least 60 m out for either Dock line, then close to the horn mark.
         if (visit === 'horn' && beat !== 'Dock') closing += dt;
@@ -274,7 +274,10 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const tied = berth.draw(visit === 'dock' ? beat : '', age, dock, onLand);
         progress = path.progress;
         const exploring = tag === 'job.Explore';
-        clouds.update(cruise as Ride, false, exploring || visit === 'early-horn');
+        // World B3, 04 overDeck and 08 loomView already show the islands.
+        // The child can look over the rail at any point before the count.
+        // On Sail the curtain stays apart until all four leave the shot.
+        clouds.update(cruise as Ride, visit === 'islands', !onLand && reveal < 0);
         const targetYaw = input || childPath.active ? w.yaw : prompt.reacting ? hornReplyYaw(at) :
             prompt.point === 'farIslands' ? row.child.yaw : prompt.view ? marks.child.yaw : free ? w.yaw : row.child.yaw;
         yaw = move(yaw, yaw + turn(targetYaw-yaw), pace.turnDegPerSec * dt);

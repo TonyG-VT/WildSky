@@ -97,6 +97,9 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
     const curtain = [puff(260, 150), puff(260, 150)];
     // The ferry clears the mill first, then the tree and finally the terraces.
     const fourthCloud = puff(83, 123);
+    // Fix 3's lookout is far.3. Keep all four at the thread anchors,
+    // including when a free look opens before the crossing starts.
+    const landmarks = ['far.1', 'far.4', 'far.2', 'far.3'].map(id => sky.root.findByName(id));
     let crossingAt: number | undefined;
     const sun = new Vec3();
     function update(ride: Ride, holdCount = false, openingLook = false) {
@@ -125,12 +128,16 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
             draw(106 - 95 * t, -2 + 6 * Math.sin(t * Math.PI), 0, Math.sin(t * Math.PI) * 0.87);
         });
         const apart = smoother(reveal / 1.7);
-        const cover = smooth((fourth - 3.8) / 1.8);
+        const cover = holdCount ? 0 : smooth((fourth - 3.8) / 1.8);
         const clear = haven >= 0 ? 1 : 0;
         curtain.forEach((draw, i) => draw(57 + 2 * i, 1, (i ? 1 : -1) * (30 + 130 * apart * (1 - cover) + 135 * clear),
             smooth((reveal + 0.01) / 0.25) * (1 - clear)));
         // As the ferry passes the bank its far edge stays over the lookout.
         if (ride.stagingCue === '1.30') crossingAt ??= time;
+        const crossing = crossingAt !== undefined || reveal >= 0;
+        landmarks.forEach((node, i) => {
+            if (node) node.enabled = i < 3 ? openingLook || crossing : fourth >= 0 || haven >= 0;
+        });
         const age = time - (crossingAt ?? time);
         const bankLeft = smooth(age / 3) * (1 - smooth((age - 3) / 9.5)) * (1 - smooth(reveal));
         const part = smoother(fourth / 1.1);
@@ -139,6 +146,7 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
     return {
         update,
         destroy() {
+            for (const node of landmarks) if (node) node.enabled = true;
             root.destroy();
             for (const m of materials) m.destroy();
             texture.destroy();

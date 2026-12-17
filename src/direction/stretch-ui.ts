@@ -141,7 +141,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const cast = Object.keys((scene as Scene & { actors:Record<string,unknown> }).actors)
             .filter(id => id in names).map(id => names[id as keyof typeof names]).join(', ');
         const details = [cast, 'head', 'motion', hasTemporarySound(scene) ? 'sound' : '', scene.part === 'roost' ? 'slate, bell' :
-            scene.visit === 'horn' ? 'props, pier crowd' : scene.visit === 'islands' ? 'fourth island' : scene.part === 'pick' ? '' : 'props', temp ? 'temporary voice' : ''].filter(Boolean);
+            scene.visit === 'horn' ? 'props, pier crowd' : scene.part === 'pick' ? '' : 'props', temp ? 'temporary voice' : ''].filter(Boolean);
         badge.textContent = 'stand-in · ' + details.join(' · ');
         if (asleep && scene.part !== 'pick') button(buttons,'soundOn','Sound on', () => shell.sound.wake());
         const help = scene.exit.help.startsWith('Help lines, in order:');

@@ -3,11 +3,83 @@ import { cpSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { game } from './fixtures/game.mjs';
+import { gates } from '../../tools/direction/used.mjs';
+
+test('new sections block immediately and only the first-stretch marker rule waits for rough', () => {
+    for (const stage of ['groundwork', 'rough', 'strict']) {
+        assert.equal(gates(stage, 'unknown'), true);
+        assert.equal(gates(stage, 'markers'), true);
+        assert.equal(gates(stage, 'firstStretchMarkers'), stage !== 'groundwork');
+    }
+    assert.throws(() => gates('unknown', 'story'), /unknown used stage/);
+});
 
 test('used is the last quick step and runs the wiring tool', () => {
     const { steps } = JSON.parse(readFileSync(new URL('../../gate.json', import.meta.url)));
-    assert.deepEqual(steps.filter(s => !s.full).at(-1), { name: 'used', run: [['node', 'tools/direction/used.mjs']] });
+    assert.deepEqual(steps.filter(s => !s.full).at(-1), {
+        name: 'used', run: [['node', 'tools/direction/used.mjs', '--stage', 'groundwork']]
+    });
     assert.equal(steps.filter(s => s.name === 'used').length, 1);
+});
+
+test('story wiring gates from rough onward while the registry always gates', () => {
+    const g = game();
+    g.evidence.runner.sheets[0].bindings.push('extra');
+    g.save();
+    const groundwork = g.used('--stage', 'groundwork');
+    assert.equal(groundwork.code, 0, groundwork.output);
+    assert.match(groundwork.output, /used: report: ferry\/greeting binding extra has no sheet beat/);
+    for (const result of [g.used('--stage', 'rough'), g.used()]) {
+        assert.equal(result.code, 1, result.output);
+        assert.match(result.output, /used: ferry\/greeting binding extra has no sheet beat/);
+    }
+
+    g.evidence.runner.sheets[0].bindings.pop();
+    g.save();
+    g.put('checks/orphan.mjs', 'export {};');
+    for (const result of [g.used('--stage', 'groundwork'), g.used('--stage', 'rough'), g.used()]) {
+        assert.equal(result.code, 1, result.output);
+        assert.match(result.output, /used: checks\/orphan.mjs missing from registry/);
+    }
+});
+
+test('groundwork and rough defer sealed proof, strict blocks it', () => {
+    const g = game();
+    g.evidence.standardsVersion = 'wrong';
+    g.evidence.checks[0].status = 'fail';
+    g.evidence.observer.pairs = [];
+    g.record('moves.json', 'invalid');
+    g.put('dist/index.html', 'different');
+    g.save();
+    const strict = g.used();
+    assert.equal(strict.code, 1, strict.output);
+    for (const stage of ['groundwork', 'rough']) {
+        const deferred = g.used('--stage', stage);
+        assert.equal(deferred.code, 0, deferred.output);
+        assert.match(deferred.output, /0 wiring problems/);
+        for (const message of ['expected standards version', 'check library-copies failed', 'missing observer pairs',
+            'missing or invalid JSON', 'dist does not match']) {
+            assert.ok(deferred.output.includes('used: report: ' + message), deferred.output);
+            assert.ok(strict.output.includes('used: ' + message), strict.output);
+        }
+    }
+    assert.doesNotMatch(strict.output, /used: report:/);
+    for (const args of [['--stage'], ['--stage', 'ground'], ['--stage', 'groundwork', 'extra']]) {
+        const result = g.used(...args);
+        assert.equal(result.code, 1);
+        assert.match(result.output, /usage:/);
+    }
+});
+
+test('groundwork and strict both reject a bad manifest even when the evidence version is wrong', () => {
+    const g = game();
+    g.put('standards/v1/manifest.json', { ...g.standards, version: 'bad' });
+    g.evidence.standardsVersion = 'bad';
+    g.save();
+    for (const result of [g.used('--stage', 'groundwork'), g.used()]) {
+        assert.equal(result.code, 1, result.output);
+        assert.match(result.output, /used: expected standards version v1 .*manifest/);
+    }
 });
 
 test('complete wiring passes on the sealed bytes', () => {

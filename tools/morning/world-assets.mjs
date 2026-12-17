@@ -1,5 +1,4 @@
 // Resolve the same locked files for a local visit and a self-contained build.
-import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
@@ -9,6 +8,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { displayFiles } from '../../engine-tests/greybox/src/world-pieces.mjs';
+import { verifyWorldFile, worldFileMessage } from '../game/check-world-files.mjs';
 import { browserModel } from './browser-model.mjs';
 const grey = fileURLToPath(new URL('../../engine-tests/greybox/', import.meta.url));
 const lock = JSON.parse(readFileSync(resolve(grey, 'library.lock.json')));
@@ -100,8 +100,7 @@ function lockedFile(id, entry) {
           : entry.from?.startsWith('studio:')
             ? resolve(registry, '..', entry.from.slice(7))
             : entry.from?.slice(4);
-    if (!file || createHash('sha256').update(readFileSync(file)).digest('hex') !== entry.sha256)
-        throw new Error('Restore the locked world file for ' + id);
+    verifyWorldFile(installed, file, entry.sha256);
     return file;
 }
 function grassData() {
@@ -134,15 +133,25 @@ export function morningAssets() {
             const paths = new Map();
             server.middlewares.use('/morning-assets', async (req, res, next) => {
                 const key = req.url?.split('?')[0].slice(1);
-                if (key === 'grass.json') {
-                    res.setHeader('Content-Type', 'application/json');
-                    res.end(grassData());
-                    return;
-                }
                 const asset = assets.get(key);
                 const tier = /^return-(high|low)\.bin$/.exec(key)?.[1];
-                if (!asset && !tier) return next();
+                function failed(error) {
+                    if (tier) routes.delete(tier);
+                    paths.delete(key);
+                    const message = worldFileMessage(error);
+                    if (!message || res.headersSent) return next(error);
+                    server.config.logger.error(message);
+                    res.statusCode = 500;
+                    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+                    res.end(message);
+                }
                 try {
+                    if (key === 'grass.json') {
+                        res.setHeader('Content-Type', 'application/json');
+                        res.end(grassData());
+                        return;
+                    }
+                    if (!asset && !tier) return next();
                     if (tier) {
                         res.setHeader('Content-Type', 'application/octet-stream');
                         res.end(await returnGrid(tier));
@@ -152,11 +161,9 @@ export function morningAssets() {
                     const mime = key.endsWith('.glb') ? 'model/gltf-binary'
                         : key.endsWith('.json') ? 'application/json' : 'application/octet-stream';
                     res.setHeader('Content-Type', mime);
-                    createReadStream(await paths.get(key)).on('error', next).pipe(res);
+                    createReadStream(await paths.get(key)).on('error', failed).pipe(res);
                 } catch (error) {
-                    if (tier) routes.delete(tier);
-                    paths.delete(key);
-                    next(error);
+                    failed(error);
                 }
             });
         },

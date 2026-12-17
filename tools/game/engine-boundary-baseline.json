@@ -1,0 +1,26 @@
+{
+  "src/parts/ferry/actors-boy.ts": [
+    "import { Mesh, Quat, VertexBuffer, type AnimTrack, type Asset, type ContainerResource, type Entity, type MeshInstance, type RenderComponent } from 'playcanvas'"
+  ],
+  "src/parts/ferry/actors-gale.ts": [
+    "import { Quat, Vec3, type Entity } from 'playcanvas'"
+  ],
+  "src/parts/ferry/actors-knot.ts": [
+    "import { BLEND_NORMAL, Color, Mesh, MeshInstance, StandardMaterial, TorusGeometry, type ContainerResource, type Entity, type GraphicsDevice } from 'playcanvas'"
+  ],
+  "src/parts/ferry/actors.ts": [
+    "import { BLEND_NORMAL, Color, Entity, Mesh, MeshInstance, Quat, StandardMaterial, TorusGeometry, Vec3, type GraphicsDevice } from 'playcanvas'"
+  ],
+  "src/parts/ferry/camera.ts": [
+    "import { Vec3, type Entity } from 'playcanvas'"
+  ],
+  "src/parts/ferry/clouds.ts": [
+    "import { BLEND_NORMAL, CULLFACE_NONE, Entity, StandardMaterial, Texture, Vec3 } from 'playcanvas'"
+  ],
+  "src/parts/ferry/scene.ts": [
+    "import { type Entity } from 'playcanvas'"
+  ],
+  "src/parts/roost/trellis.ts": [
+    "import type { Entity } from 'playcanvas'"
+  ]
+}

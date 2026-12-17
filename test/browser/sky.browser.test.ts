@@ -6,6 +6,7 @@
  */
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { displayToScene, sceneToDisplay } from '../../src/world/sky/look.ts';
 import { builtPage, game, type BuiltPage } from './built-page.ts';
 import { changedShare, meanGray, readPng, type Picture } from './png.ts';
 
@@ -13,6 +14,24 @@ let site: BuiltPage;
 let page: Page;
 const g = <T>(fn: string): Promise<T> => game<T>(page, fn);
 const W = 960, H = 540;
+
+// Approved threads set 3 (1a7ad1a1). sky.ts replaces the model's palette.ts
+// light with its own dawn and look.ts DAY_AIR. Pin all three gradient stops,
+// in the same order air.ts sends them to the graphics device.
+const stops = ['aw_airHorizon', 'aw_airUpper', 'aw_airZenith'];
+const dawnSky = ['#a6b7db', '#729fd9', '#6490cc'];
+const daySky = ['#97c8f8', '#81befd', '#5799ec'];
+const sceneColours = (colours: string[]) => colours.map(hex => displayToScene(hex).map(Math.fround));
+const drawnColours = () => page.evaluate(names => {
+    const { graphicsDevice } = (window as unknown as { __app: import('playcanvas').AppBase }).__app;
+    return names.map(name => Array.from((graphicsDevice.scope.resolve(name).getValue() as Float32Array).slice(0, 3)));
+}, stops);
+
+function upperBlue(colours: string[]): number {
+    // look.ts limits bright channels before conversion to scene light.
+    const [red, , blue] = sceneToDisplay(displayToScene(colours[1]!));
+    return (blue - red) * 255;
+}
 
 /** A picture of this moment: the clock stepped a little so it has drawn, then the screen. */
 async function picture(p: Page = page): Promise<Picture> {
@@ -61,15 +80,33 @@ describe('the sky in Chromium', () => {
     });
 
     it('the time of day: dawn and day look different, and day is a deeper blue overhead', async () => {
-        // the passed frames (src/world/sky/look.ts): dawn's sky overhead a pale blue (#91b3e0), day's a deep one
-        // (#599cee), so day is the bluer of the two overhead (blue less red: about 149 levels against 79)
         await g(`(g) => { g.sky.view.shot('roost'); g.sky.setTimeOfDay(0); }`);
         const dawn = await picture();
-        await g('(g) => g.sky.setTimeOfDay(1)');
-        const day = await picture();
-        const top = { x: 0, y: 0, w: W, h: Math.round(H / 4) };
-        expect(blueness(day, top)).toBeGreaterThan(blueness(dawn, top) + 20);
-        expect(changedShare(dawn, day)).toBeGreaterThan(0.3);
+        expect(await drawnColours()).toEqual(sceneColours(dawnSky));
+        // Negative control. Keep the game at day but replace its sky colours
+        // after the game's prerender handler, before the GPU draws each frame.
+        const plant = process.env['WILDSKY_PLANT_DAWN'] === '1' && await page.evaluateHandle(names => {
+            const app = (window as unknown as { __app: import('playcanvas').AppBase }).__app;
+            const ids = names.map(name => app.graphicsDevice.scope.resolve(name));
+            const saved = ids.map(id => new Float32Array(id.getValue()));
+            return app.on('prerender', () => ids.forEach((id, i) => id.setValue(saved[i]!)));
+        }, stops);
+        try {
+            await g('(g) => g.sky.setTimeOfDay(1)');
+            const day = await picture();
+            expect(await drawnColours(), 'day sky gradient').toEqual(sceneColours(daySky));
+            // The roost shot faces the horizon (view.ts, 50° field of view).
+            // Its top quarter crosses the upper stop, well below the zenith.
+            const top = { x: 0, y: 0, w: W, h: Math.round(H / 4) };
+            const contrast = upperBlue(daySky) - upperBlue(dawnSky);
+            expect(blueness(day, top) - blueness(dawn, top)).toBeGreaterThan(contrast);
+            expect(changedShare(dawn, day)).toBeGreaterThan(0.3);
+        } finally {
+            if (plant) {
+                await plant.evaluate(handle => { handle.off(); });
+                await plant.dispose();
+            }
+        }
     });
 
     it('the story\'s time of day: dawn and midday by name, the light gliding on the game clock, the story selecting blue hour', async () => {

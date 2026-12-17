@@ -1,0 +1,294 @@
+[
+  {
+    "path": "engine-tests/greybox/library/aw-bakery/aw-bakery-low.glb",
+    "sha256": "e0cd53a2e355f179d885e9cb2402449141ae1ae579b3661ea850873f19f35828",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-bakery/aw-bakery-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-bakery/aw-bakery.glb",
+    "sha256": "f6087dec1a66453d381ac4713ddb5ecb05a71572f07f4ca87827f67f5cd1da99",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-bakery/aw-bakery.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-barrel/barrel.glb",
+    "sha256": "fae7554cea10079fc356da119009132f8afda48943661d8e2d1bde7d646e2664",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-barrel/barrel.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-chalk-board/chalk-board.glb",
+    "sha256": "ee71e393e4688bcda3957f052be4b67f2a400ebfd6b8e62788b35b628533bbec",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-chalk-board/chalk-board.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-dock/dock.glb",
+    "sha256": "30fab4ae0548f01e638ef19ac8cded7b28219c6cb2e0f2ad0cb4f3b4f950fd75",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-dock/dock.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-bakery-v6/bakery-v33-collision.glb",
+    "sha256": "9c9d215bc158eeb32d7ba816ca0efeed5c99fb3dddd2ef81c3ff81c972203bc2",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-bakery-v6/bakery-v33-collision.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-bakery-v6/bakery-v33-low.glb",
+    "sha256": "8adb2e65c5619a8243db63220380a7ea6e09134a24c51b048be1199ddac80153",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/by-file/bakery-9bHqpk/aw-haven-bakery-v6/bakery-v33-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-bakery-v6/bakery-v33.glb",
+    "sha256": "b23abc7680f9656bf93219bed91ebbccb7c55491dc2c8eadbeb5eff8a83a2925",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/by-file/bakery-9bHqpk/aw-haven-bakery-v6/bakery-v33.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-clock-tower/clock-tower-v23-collision.glb",
+    "sha256": "3f8c6075908a705540e4a34c71e1c71d6f78b9c377985cb61eb1b83535934647",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-clock-tower/clock-tower-v23-collision.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-clock-tower/clock-tower-v23-high.glb",
+    "sha256": "b0f9bd46b68143b28439843c28f72564740c4b928a95f11b73348ede97a54d64",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-clock-tower/clock-tower-v23-high.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-clock-tower/clock-tower-v23-low.glb",
+    "sha256": "196aa6ee17b7a80449f57da34f3bf6fa8e239e4f443484e562110f217d74ba50",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-clock-tower/clock-tower-v23-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-ferry/ferry-high.glb",
+    "sha256": "b0d84a32a94caeaaa7b7fed9428e3076399fa247deb5c0187b75ca40f3d6b6af",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-ferry/ferry-high.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-ferry/ferry-low.glb",
+    "sha256": "ef1cc8623987044569a98fb653dda494489062a0847a5524f88682b1eb8d50b5",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-ferry/ferry-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-houses-v19/houses-v24-collision.glb",
+    "sha256": "f91ff8cd7b43753e96d1fdce5d7114df7d9547fd3d4fbeb072f712a69e213718",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-houses-v19/houses-v24-collision.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-houses-v19/houses-v24-low.glb",
+    "sha256": "3e9af5b7073c9e3321e92a75f3b33f7603aaa5e452ce51695a16b2940e76044b",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-houses-v19/houses-v24-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-houses-v19/houses-v24-placement.json",
+    "sha256": "86f380b54ec7c240b0b23326540301bba8863c888cf95a9aba1fc604ec2e3188",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-houses-v19/houses-v24-placement.json"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-houses-v19/houses-v24.glb",
+    "sha256": "f1bb5eb1e33434173c7436b2ff6b1175e23a52907e98ed210a007e9a1dd5119d",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-houses-v19/houses-v24.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-houses-v19/path-lamp-seats.json",
+    "sha256": "1bb7fd068b751cfd14667e5a0f83d3ac3f45f6e7e083c60df6c8b15c3cbf93db",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-houses-v19/path-lamp-seats.json"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-houses-v19/path-lamp-v37.bin",
+    "sha256": "786ad0e9479bf9ab2c72ea682c58f90900acb986033acdefd1067a8324517587",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-houses-v19/path-lamp-v37.bin"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-island-v25/grass-colours.json",
+    "sha256": "22cd83035b92a0e09cf8f47ba79a38cdb45db14d00228ac814b60d4181a4465e",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-island-v25/grass-colours.json"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-island-v25/island-v40-low.glb",
+    "sha256": "495d7d18084100c2ca25dc3a5aee9ed39ef5d69b824186da5996c9327eea13c0",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-island-v25/island-v40-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-island-v25/island-v40.glb",
+    "sha256": "ef1217cf4ebfab0f3c7fb8b3d9ea0a0bee8474380d02e791087166c256c8d77c",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-island-v25/island-v40.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-island-v25/porches-v19.json",
+    "sha256": "4b6dbd4d09ceda7897bcd6b7f839964cd896b80d9d5b2ae72a7d401956ca9d31",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-island-v25/porches-v19.json"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-map-room/map-room-game-v15.glb",
+    "sha256": "b6078c923f8ac62d1b8e671e7c2e80a65524f416a271c88415c76a5eed0133ce",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-map-room/map-room-game-v15.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-map-room/map-room-v15-collision.glb",
+    "sha256": "0d4e99657c6b2db6af3cecf890b8ea190391aae148e15b06996eeca40bdb57b8",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-map-room/map-room-v15-collision.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-map-room/map-room-v15-low.glb",
+    "sha256": "a378abad85e23f675a7266b20e6927effdc4eb4f839e8346187050eeda39ebb0",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-map-room/map-room-v15-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-plants/plants-game-v34.json",
+    "sha256": "2c46b6cb12636b72d77cc340d6fefce05096c75a9e2179a520cd52ca66c0e973",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-plants/plants-game-v34.json"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-plants/plants-game-web-low-v34.glb",
+    "sha256": "c11719049631517e9d151163e2f90c2dbe439a2be808b755a8ecf307af6033f8",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-plants/plants-game-web-low-v34.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-plants/plants-game-web-v34.glb",
+    "sha256": "ea18f1e412e81e4bf48ccff0e221b70b6f14bc3140fe6f25a6fada8d294b605e",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-plants/plants-game-web-v34.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-plants/plants-kit-web-v34.glb",
+    "sha256": "4a04a3b5b6466226be1072f1db49c8e093493dc8adc547bbdf714cf0cb75a821",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-plants/plants-kit-web-v34.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-plants/plants-scatter-game-v34.json",
+    "sha256": "d47d3770c7a10237d0f09545395f6a0c68264238a931be4524a0b9f890bc9461",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-plants/plants-scatter-game-v34.json"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-plants/plants-walking-v34.json",
+    "sha256": "63db3cca0ce9379d34a137d5436e4431417dc7c4d74b6599b532853bb4faf4d6",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-plants/plants-walking-v34.json"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-spring-tree/spring-tree-game-v4.glb",
+    "sha256": "e14818e67f74cc20baa99f397f525903d319d95220100c8b7d875e2bc4487044",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-spring-tree/spring-tree-game-v4.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-square-v16/square-v38-c18b-collision.glb",
+    "sha256": "86fe3ca51f7f6187ef4605c636f781625b2a0ce5535bc1044003d052c4396535",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-square-v16/square-v38-c18b-collision.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-square-v16/square-v38-low.glb",
+    "sha256": "c5dfccab60349bdcb3ac947874d1fd0f97a6c2b39f5847ce9485d9f6c9fa4fca",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-square-v16/square-v38-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-square-v16/square-v38-walk.json",
+    "sha256": "a3daa2a56a273aa4c741d4c019664691546e228438760a7f6f98dc6a57e9b85f",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-square-v16/square-v38-walk.json"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-square-v16/square-v38.glb",
+    "sha256": "0e3d98c2eae53d693368ee0a8bf47ea590428b86f35762f69a4faee7b93d7db5",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-square-v16/square-v38.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-water-v10/water-pieces-v10.json",
+    "sha256": "12ae5d6a86702203ebeb03522e4a47aed31715204b3fecfc308d566fd6242f5b",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-water-v10/water-pieces-v10.json"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-water-v10/water-v10-low.glb",
+    "sha256": "ab70cf029d856b9bea3490964cd9633f6fcf1c9baf6e260e9c90258417fb48ff",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-water-v10/water-v10-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-water-v10/water-v10.glb",
+    "sha256": "781d874a5f9346834ad1e3bbf5874465672eb2963d260754d8a0a57b7e29392e",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-water-v10/water-v10.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-way-in/way-in-high.glb",
+    "sha256": "d60039bdec74ca1bcf11b873ab01cf265c283103ef067068c105d5f2cfdd7a1d",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-way-in/way-in-high.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-way-in/way-in-low.glb",
+    "sha256": "c0164b60b3d235cbe2e88bfa04ff06c2cd74cce507cd615055172c62d9e50f97",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-way-in/way-in-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-way-in/way-in-v9r15-collision.glb",
+    "sha256": "a42e6e3d4215fbb2ba1c580066afbbbccc794b43f3fd2334dcdd70a211910a41",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-haven-way-in/way-in-v9r15-collision.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-windmill-v2/windmill-v32-low.glb",
+    "sha256": "21267d390ae6c02029bf3970c7b6092f2f361725c156a9dc13c9dbfffd027c6e",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-windmill-v2/windmill-v32-low.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-haven-windmill-v2/windmill-v32.glb",
+    "sha256": "219b8cb3708688bc9774d2d9f8d81761101386ae3fae79e4c5645462de64c1b7",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/slim/build/places/aw-haven-windmill-v2/windmill-v32.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-roost-frame/roost-frame.glb",
+    "sha256": "37d1bb181bd37b060f8b41be8cb1c4b593d17dec9dacc118553bb7cc78645d90",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-roost-frame/roost-frame.glb"
+  },
+  {
+    "path": "engine-tests/greybox/library/aw-trellis/trellis.glb",
+    "sha256": "20e485226eabf94ecc5599fddff777a47bb8d5751258fa32c735ef8784fcff09",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/sky-threads-medium/build/scratch/game/engine-tests/greybox/library/aw-trellis/trellis.glb"
+  },
+  {
+    "path": "art/3d/greybox/ground/aw-haven-island-v25/island-v40-low.glb",
+    "sha256": "553a45e5f07f5e15367b43143fa947b604b3a1609b5a20f7059e79b2d5037563",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/blocking-r1/build/game/art/3d/greybox/ground/aw-haven-island-v25/island-v40-low.glb"
+  },
+  {
+    "path": "art/3d/greybox/ground/aw-haven-island-v25/island-v40.glb",
+    "sha256": "628f21cf1689e705d905a6ab0b7ff6d2e6431f4dedbdf5f8fb51002f0ddf3d6c",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/blocking-r1/build/game/art/3d/greybox/ground/aw-haven-island-v25/island-v40.glb"
+  },
+  {
+    "path": "art/3d/greybox/ground/aw-haven-water-v10/water-v10-low.glb",
+    "sha256": "28859fe96932ac01074df95d36476af0bfc35848c2bc9d67fabb8886a9d38379",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/blocking-r1/build/game/art/3d/greybox/ground/aw-haven-water-v10/water-v10-low.glb"
+  },
+  {
+    "path": "art/3d/greybox/ground/aw-haven-water-v10/water-v10.glb",
+    "sha256": "2ca11e9c2600942cf40d39be95773a82b84645a84c03f560b803b67104e74f43",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/blocking-r1/build/game/art/3d/greybox/ground/aw-haven-water-v10/water-v10.glb"
+  },
+  {
+    "path": "art/3d/greybox/ground/aw-haven-way-in/way-in-high.glb",
+    "sha256": "a5db0197f71b9a3f145c9f64fe2bf776cdd85f2e62fc13fbe4b6d645e01c9515",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/blocking-r1/build/game/art/3d/greybox/ground/aw-haven-way-in/way-in-high.glb"
+  },
+  {
+    "path": "art/3d/greybox/ground/aw-haven-way-in/way-in-low.glb",
+    "sha256": "515b373c936ddf26d9d17531e0866e90319f6922bf2f3edc9917df3ea2d30761",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/blocking-r1/build/game/art/3d/greybox/ground/aw-haven-way-in/way-in-low.glb"
+  },
+  {
+    "path": "art/3d/greybox/water-v13/water-game-v13.glb",
+    "sha256": "d1f997b33d36c7ace303406d4d9bdf613ea5e412c0565485a4e8f1a5670a779b",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/water-v13i/build/for-the-lead/final11c/art/3d/greybox/water-v13/water-game-v13.glb"
+  },
+  {
+    "path": "art/3d/greybox/water-v13/water-game-lite-v13.glb",
+    "sha256": "2e9de88ca20697f09bf84092571a69333c009e1e213b27a0874e81d804fd70b6",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/water-v13i/build/for-the-lead/final11c/art/3d/greybox/water-v13/water-game-lite-v13.glb"
+  },
+  {
+    "path": "art/3d/greybox/water-v13/water-pieces-v13.json",
+    "sha256": "8bc3080b521e93916b3f4eac06ebe960eec00ddeae858b6e0912086b76dc87e1",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/water-v13i/build/for-the-lead/final11c/art/3d/greybox/water-v13/water-pieces-v13.json"
+  },
+  {
+    "path": "node_modules/.cache/morning/library/aw-skywright/skywright.glb",
+    "preferredPath": "engine-tests/greybox/library/aw-skywright/skywright.glb",
+    "sha256": "6ddb0045c3197c02e7d21bf02f3164eb4f2111c58260265ab247d1bee18cc591",
+    "source": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/skywright.glb"
+  },
+  {
+    "path": "node_modules/.cache/morning/library/aw-tassel/tassel.glb",
+    "preferredPath": "engine-tests/greybox/library/aw-tassel/tassel.glb",
+    "sha256": "1f916242114e36d0646052690858e6a8aec46dadbcc66b796c7d204eb3d67f72",
+    "source": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tassel.glb"
+  }
+]

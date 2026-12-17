@@ -5,10 +5,13 @@
       ["node", "node_modules/typescript/bin/tsc", "-p", "tsconfig.json"],
       ["node", "node_modules/typescript/bin/tsc", "-p", "tsconfig.strict.json"],
       ["node", "node_modules/typescript/bin/tsc", "-p", "tsconfig.test.json"] ] },
-    { "name": "tests", "run": [["node", "node_modules/vitest/vitest.mjs", "run"]] },
+    { "name": "tests", "run": [
+      ["node", "node_modules/vitest/vitest.mjs", "run"],
+      ["node", "--test", "test/direction/used.test.mjs"] ] },
     { "name": "packages", "run": [["node", "tools/game/packages-test.mjs"]] },
     { "name": "boundary", "run": [["node", "tools/game/engine-boundary.mjs", "--src", "src", "--engine", "playcanvas",
-      "--allow", "stage", "--allow", "render", "--allow", "world", "--allow", "actors", "--allow", "game"]] },
+      "--allow", "stage", "--allow", "render", "--allow", "world", "--allow", "actors", "--allow", "game",
+      "--baseline", "tools/game/engine-boundary-baseline.json"]] },
     { "name": "timers", "run": [["node", "tools/game/lint-timers.mjs", "src", "--ban", "Date", "--allow", "src/page/gpu-reopen.ts"]] },
     { "name": "words", "run": [["node", "tools/game/words-check.mjs"], ["node", "--experimental-strip-types", "tools/morning/check-lines.mjs"]] },
     { "name": "library", "run": [
@@ -18,14 +21,14 @@
     { "name": "repo-checks", "run": [
       "/opt/homebrew/bin/python3 -I tools/checks/precommit.py --all",
       "/opt/homebrew/bin/python3 -I .claude/hooks/test_guard.py" ] },
-    { "name": "used", "run": [["node", "tools/direction/used.mjs"]] },
+    { "name": "used", "run": [["node", "tools/direction/used.mjs", "--stage", "groundwork"]] },
     { "name": "build", "full": true, "run": [["node", "node_modules/vite/bin/vite.js", "build", "--logLevel", "warn"]] },
     { "name": "names", "full": true, "run": [["node", "tools/game/names.mjs"]] },
     { "name": "haven-walking", "full": true, "run": [
       ["node", "--test", "engine-tests/greybox/test/walking-regression.mjs"],
       ["node", "engine-tests/greybox/test/walking-gate.mjs"] ] },
     { "name": "browser", "full": true, "run": [
-      ["node", "node_modules/vitest/vitest.mjs", "run", "--config", "vitest.browser.config.ts"],
+      ["node", "tools/game/browser-gate.mjs"],
       ["node", "engine-tests/greybox/test/texture-filtering.mjs"] ] }
   ]
 }

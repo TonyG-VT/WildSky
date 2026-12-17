@@ -18,6 +18,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.strict.json && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
+    "check:world-files": "node tools/game/check-world-files.mjs",
     "gate": "node library/rh-gate/gate.mjs --config gate.json",
     "gate:quick": "node library/rh-gate/gate.mjs --config gate.json --quick",
     "check": "/opt/homebrew/bin/python3 -I tools/checks/precommit.py --all",

@@ -47,7 +47,7 @@ export function game(move = 'copy') {
             process.exitCode = await release(process.argv.slice(1), () => '${sourceCommit}');
         `, ...args);
     }
-    const used = () => run(usedTool);
+    const used = (...args) => run(usedTool, ...args);
     const before = join(base, 'original.json');
     function verify(file = before) {
         const result = run(manifest, 'verify', target, file);

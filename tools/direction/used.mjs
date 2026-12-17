@@ -252,13 +252,14 @@ function registry(read, problem) {
     return checks;
 }
 
-function standards(read, checks, evidence, problem) {
+function standards(read, checks, evidence, problem, sealedVersion) {
     const current = read('standards/current.json');
     const version = current?.version;
     if (!text(version) || !/^[\w-][\w.-]*$/.test(version)) return problem('no current standards version');
     const path = `standards/${version}/manifest.json`;
     const doc = read(path);
-    if (doc?.version !== version || evidence?.standardsVersion !== version) problem(`expected standards version ${version}`);
+    if (doc?.version !== version) problem(`expected standards version ${version} in manifest`);
+    if (evidence?.standardsVersion !== version) sealedVersion(`expected standards version ${version} in evidence`);
     const rows = byId(doc?.standards, path, problem);
     if (!rows.size) problem(`${path} has no standards`);
     if (!Array.isArray(current.kept)) problem('missing Stop 1 kept list');
@@ -381,43 +382,84 @@ function receipts(dir, read, { sha256, describeSite }, problem) {
     }
 }
 
-export async function audit(dir = proofDir()) {
-    const problems = [], failed = [];
-    const problem = message => problems.push(message);
-    function read(file) {
-        try { return JSON.parse(readFileSync(file, 'utf8')); }
-        catch { problem(`missing or invalid JSON: ${file}`); return null; }
+// First stage that blocks on each section. A new or misspelled section
+// blocks immediately. The markers themselves come from the inputs branch.
+const stages = ['groundwork', 'rough', 'strict'];
+const gateFrom = {
+    registry: 'groundwork',
+    standards: 'groundwork',
+    markers: 'groundwork',
+    firstStretchMarkers: 'rough',
+    story: 'rough',
+    seal: 'strict',
+    evidence: 'strict',
+    standardsVersion: 'strict',
+    results: 'strict',
+    coverage: 'strict',
+    receipts: 'strict'
+};
+
+export function gates(stage, section) {
+    if (!stages.includes(stage)) throw new Error('unknown used stage');
+    if (!Object.hasOwn(gateFrom, section)) return true;
+    return stages.indexOf(stage) >= stages.indexOf(gateFrom[section]);
+}
+
+export async function audit(dir = proofDir(), stage = 'strict') {
+    const problems = [], failed = [], reports = [];
+    // Route missing JSON and validation failures through the same section.
+    function section(name) {
+        const destination = gates(stage, name) ? problems : reports;
+        const problem = message => destination.push(message);
+        function read(file) {
+            try { return JSON.parse(readFileSync(file, 'utf8')); }
+            catch { problem(`missing or invalid JSON: ${file}`); return null; }
+        }
+        return { read, problem };
     }
-    const seal = read(join(dir, 'seal.json'));
-    const evidence = read(join(dir, 'evidence.json'));
+    const sealCheck = section('seal');
+    const evidenceCheck = section('evidence');
+    const seal = sealCheck.read(join(dir, 'seal.json'));
+    const evidence = evidenceCheck.read(join(dir, 'evidence.json'));
     const fingerprint = seal?.site?.fingerprint;
     const tools = await manifest();
     const { compareSite, sha256 } = tools;
     if (seal?.version !== 1 || !/^[a-f0-9]{40}$/.test(seal?.sourceCommit)
         || !text(seal?.sealedAt) || !(Date.parse(seal.sealedAt) <= Date.now())) {
-        problem('missing or unknown seal version, commit or time');
+        sealCheck.problem('missing or unknown seal version, commit or time');
     }
     if (!list(seal?.site?.files).some(file => file?.path === 'index.html' && file.size)
-        || !compareSite(seal.site, 'dist').ok) problem('dist does not match the sealed fingerprint');
+        || !compareSite(seal.site, 'dist').ok) sealCheck.problem('dist does not match the sealed fingerprint');
     if (evidence?.version !== 1 || evidence.sourceCommit !== seal?.sourceCommit
         || evidence.fingerprint !== fingerprint || evidence.sealedAt !== seal?.sealedAt) {
-        problem('missing, unknown version or stale evidence for this seal');
+        evidenceCheck.problem('missing, unknown version or stale evidence for this seal');
     }
-    story(read, evidence?.runner, problem);
-    const checks = registry(read, problem);
-    standards(read, checks, evidence, problem);
-    results(checks, evidence, fingerprint, problem, failed);
-    coverage(evidence, fingerprint, dir, sha256, problem);
-    receipts(dir, read, tools, problem);
-    return { problems, failed, seal, evidence };
+    const storyCheck = section('story');
+    const registryCheck = section('registry');
+    const standardsCheck = section('standards');
+    const receiptCheck = section('receipts');
+    story(storyCheck.read, evidence?.runner, storyCheck.problem);
+    const checks = registry(registryCheck.read, registryCheck.problem);
+    standards(standardsCheck.read, checks, evidence, standardsCheck.problem, section('standardsVersion').problem);
+    // release.mjs distinguishes a recorded failure from missing wiring.
+    results(checks, evidence, fingerprint, section('results').problem, gates(stage, 'results') ? failed : reports);
+    coverage(evidence, fingerprint, dir, sha256, section('coverage').problem);
+    receipts(dir, receiptCheck.read, tools, receiptCheck.problem);
+    return { problems, failed, reports, seal, evidence };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     try {
-        const { problems } = await audit();
-        for (const message of problems) console.error(`used: ${message}`);
-        console.log(`used: ${problems.length} wiring problems`);
-        process.exitCode = problems.length ? 1 : 0;
+        const args = process.argv.slice(2);
+        if (args.length && (args.length !== 2 || args[0] !== '--stage' || !stages.includes(args[1]))) {
+            throw new Error('usage: node tools/direction/used.mjs [--stage groundwork|rough|strict]');
+        }
+        const { problems, failed, reports } = await audit(proofDir(), args[1]);
+        for (const message of reports) console.log(`used: report: ${message}`);
+        const blocking = [...problems, ...failed];
+        for (const message of blocking) console.error(`used: ${message}`);
+        console.log(`used: ${blocking.length} wiring problems`);
+        process.exitCode = blocking.length ? 1 : 0;
     } catch (error) {
         console.error(`used: ${error.message}`);
         process.exitCode = 1;

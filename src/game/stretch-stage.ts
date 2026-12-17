@@ -88,7 +88,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     let last = row.child.position, start = last;
     let runTime = -1, gust = -1, reveal = -1, fourth = -1, haven = -1, mill = -1, dock = -1, pull = -1;
     let shown = false, holdingCord = false;
-    let previousYaw = yaw;
+    let previousYaw = yaw, leaning = false;
     function setShot(next: Shot, cut = false) {
         if (shot === next && !cut) return;
         from = view;
@@ -197,7 +197,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         root.setPosition(...path.position);
         root.setRotation(...path.rotation);
         progress = path.progress;
-        clouds.update(cruise as Ride);
+        const exploring = tag === 'job.Explore';
+        clouds.update(cruise as Ride, false, exploring || visit === 'early-horn');
         const line = run.helpLine ?? take;
         const targetYaw = free || input ? w.yaw : row.child.yaw;
         yaw = move(yaw, yaw + turn(targetYaw-yaw), pace.turnDegPerSec * dt);
@@ -229,6 +230,20 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             line, gust, pull, gate: path.gate, hint: !!wantsHelp && run.help.canShowHint };
         actors.update(pose);
         boy.enabled = gale.enabled = !onLand;
+        // Use the existing solid rail and the walker camera. Looking over
+        // the side never starts the count or takes control from the child.
+        const side = Math.sign(at[2]);
+        const overRail = exploring && child.grounded && Math.abs(at[1]) < .1 &&
+            Math.abs(at[2]) > Math.abs(scene.cast.rail[2]) - .42 && Math.cos(yaw * Math.PI / 180) * side > .65;
+        const touchRail = overRail && !leaning;
+        leaning = overRail;
+        if (overRail) {
+            const [, height, edge] = scene.cast.rail;
+            for (const hand of ['L','R'] as const) {
+                const x = at[0] + (hand === 'L' ? .15 : -.15) * side;
+                plantAndReach(boy,hand,toWorld([x,height,Math.abs(edge) * side]),.04);
+            }
+        }
         if (onLand) island!.pose(pose);
         const t = row.tassel;
         if (t && (onLand || gust > 1.4)) {
@@ -299,7 +314,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const perches = scene.part === 'roost' && (visit === 'arrive' || visit === 'bell') ? island!.atHome() : [];
         run.help.update({ jumping:busy, climbing:/climb|mantle/.test(w.mode), gliding:w.mode === 'glide', carrying:!!child.carried,
             placing:w.mode === 'place', cameraIdle:!input, targetVisible: visit !== 'horn' || !!projection, speechReady:framed });
-        return { w, at, near, input, busy, ready, inReach, horn, tag, free, age, follow, framed, view, perches,
+        return { w, at, near, input, busy, ready, inReach, horn, tag, free, age, follow, framed, view, perches, touchRail,
             reached: tag === 'dock.Near' ? dock >= 8.8 : tag === 'dock.Gate' ? path.gate >= 1 :
                 tag === 'gust.Hit' ? gust >= 1.2 : tag === 'gust.Knock' ? gust >= 2.84 :
                 tag === 'islands.Cloud' ? fourth >= 1.3 : tag === 'approach.Out' ? haven >= 2 :

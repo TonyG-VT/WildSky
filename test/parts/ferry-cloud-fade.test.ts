@@ -72,6 +72,16 @@ it('draws every mist puff at the opacity it was given, frame after frame', () =>
         // Not vacuous: the puffs really fade, and drawn ones were compared.
         expect(changed).toBeGreaterThan(10);
         expect(checked).toBeGreaterThan(10);
+        const visible = () => [1, 2, 3, 4].map(i => group.findByName('far.' + i)!.enabled);
+        bank.update(ride, false, true);
+        expect(visible()).toEqual([true, true, true, false]);
+        expect(ride.reveal).toBe(-1);
+        bank.update(ride);
+        expect(visible()).toEqual([false, false, false, false]);
+        ride.reveal = 4;
+        ride.fourth = 1.3;
+        bank.update(ride);
+        expect(visible()).toEqual([true, true, true, true]);
         bank.destroy();
     } finally {
         vi.restoreAllMocks();

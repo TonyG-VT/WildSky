@@ -108,7 +108,7 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
     });
     const fourthCloud = puff(132, 86);
     const sun = new Vec3();
-    function update(ride: Ride, holdCount = false) {
+    function update(ride: Ride, holdCount = false, openingLook = false) {
         const { time, gust, ripple, reveal, fourth } = ride;
         // Keep the bank moving with the ship while the count fades out.
         const haven = holdCount ? -1 : ride.haven;
@@ -148,11 +148,13 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
             // The last model has no buildings. Its entire silhouette hangs
             // below its origin, so lift the rim well clear of its wisp.
             const y = [29, 21, 32, 48][i] + Math.sin(i + time * 0.36);
-            node.enabled = count && enter > 0;
+            // The first three silhouettes are already on the horizon when
+            // the child explores. Only Tassel's later count parts the cloud.
+            node.enabled = (count && enter > 0) || (openingLook && i < 3);
             node.setLocalPosition(183 + (i === 1 ? 8 : 0), y, z);
             const size = aspect * (i === 2 ? 0.85 : 1);
             node.setLocalScale(size, size, size);
-            mist(170, y - [25, 26, 39, 46][i] * size, z, count ? 0.40 * enter : 0);
+            mist(170, y - [25, 26, 39, 46][i] * size, z, node.enabled ? 0.40 * enter : 0);
         });
         const part = smoother(fourth / 1.3);
         fourthCloud(131, 20, 82 * aspect + 92 * part, count ? 1 - part : 0);

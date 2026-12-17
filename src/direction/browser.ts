@@ -207,6 +207,10 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         const event = run.event;
         picture = stage.draw(dt/1000,position(),run,game.count);
         moving = picture.w.moving;
+        if (picture.touchRail && game.act('tryTheRail')) {
+            const cue = game.scene.actions.tryTheRail.answer?.sound;
+            if (cue) audio.cue(cue);
+        }
         if (picture.w.frame.child.grounded && picture.w.speed > .15) {
             foot += picture.w.speed * dt / 1000;
             if (foot >= .72) { audio.cue('steps'); foot %= .72; }

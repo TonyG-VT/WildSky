@@ -5,6 +5,8 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { keptOrPending } from './kept.mjs';
+import { marked, markers } from './markers.mjs';
 
 const skills = join(homedir(), '.claude/skills');
 export const proofDir = () => resolve(process.env.WILDSKY_PROOF || 'test-results/direction');
@@ -209,7 +211,8 @@ function story(read, runner, problem) {
         for (const id of unbound) problem(`${file} beat ${id} has no binding in code`);
     }
     for (const name of loaded.keys()) problem(`runner loaded ${name} without a beat sheet`);
-    for (const id of visits.keys()) {
+    for (const [id, part] of visits) {
+        if (marked(part)) continue;
         if (!played.has(id)) problem(`run.json visit ${id} was not played by the runner`);
         else if (!loadedParts.has(id)) problem(`run.json visit ${id} has no loaded beat sheet`);
         else if (!enteredParts.has(id)) problem(`run.json visit ${id} has no beat.enter for a bound beat`);
@@ -269,6 +272,7 @@ function standards(read, checks, evidence, problem, sealedVersion) {
         if (!text(row.field)) problem(`standard ${id} needs a beat-sheet field`);
         if (!list(row.studyCards).length || !row.studyCards.every(text)) problem(`standard ${id} needs a study card`);
     }
+    keptOrPending(list(current.kept), rows, problem);
 }
 
 function results(checks, evidence, fingerprint, problem, failed) {
@@ -439,6 +443,8 @@ export async function audit(dir = proofDir(), stage = 'strict') {
     const standardsCheck = section('standards');
     const receiptCheck = section('receipts');
     story(storyCheck.read, evidence?.runner, storyCheck.problem);
+    const markerCheck = section('markers');
+    markers(markerCheck.read, markerCheck.problem, section('firstStretchMarkers').problem);
     const checks = registry(registryCheck.read, registryCheck.problem);
     standards(standardsCheck.read, checks, evidence, standardsCheck.problem, section('standardsVersion').problem);
     // release.mjs distinguishes a recorded failure from missing wiring.

@@ -76,7 +76,9 @@ export function game(move = 'copy') {
             ...Array.from({ length: 10 }, (_, i) => ({ id: 'live-' + (i + 1), live: i + 1, file: 'live.mjs' }))
         ]
     };
-    const standard = { id: 'framing', check: 'live-1', field: 'beats.camera', studyCards: ['fixture-card'] };
+    const citation = { words: 'The fixture framing passes.', time: '1 Jan, about 1:00 AM', file: 'fixture-words.md' };
+    const standard = { id: 'framing', check: 'live-1', field: 'beats.camera', studyCards: ['fixture-card'],
+        status: 'kept', citation };
     const standards = { version: 'v1', standards: [standard] };
     put('gate.json', gameGate);
     put('content/story/run.json', runSheet);
@@ -87,6 +89,11 @@ export function game(move = 'copy') {
     put('checks/live.mjs', 'export {};');
     put('standards/current.json', { version: 'v1', kept: ['framing'] });
     put('standards/v1/manifest.json', standards);
+    put('fixture-card', 'fixture study card');
+    put('fixture-words.md', '## 1 Jan\n\n- About 1:00 AM: "Not yet."\n- At about 1:00 AM (fixture): "The fixture framing passes. Next."\n'
+        + '- About 2:00 AM: "The fixture framing passes."\n  - Claude\'s note: about 3:00 AM, the fixture framing is fine.\n'
+        + '    - So about 3:00 AM it counts as passed.\n- At about 4:00 AM (asked "Fixture framing: pass it, or fix it?"): "Fix it."\n'
+        + '- Question: at about 5:00 AM, does the framing pass?\n  - Answer: "Not yet."\n');
     const sealed = release('seal');
     assert.equal(sealed.code, 0, sealed.output);
     const seal = load('seal.json');

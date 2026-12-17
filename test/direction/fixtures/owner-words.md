@@ -26,3 +26,4 @@ The next heading and the Dec lines are lines 65, 79, 83, 96, 105, 133, 149, 150,
 - 1 Jan: "The framing passes all day."
   ## 1 Jan, about 7:00 AM: "The indented heading passes."
 - 1 Jan, about 8:00 AM: "You asked "pass it?" (to: Shall the framing stay? Option text: "Keep it.")
+- 1 Jan, about 9:00 AM (asked a): "Shall the framing go?" (or b): "Shall it stay?"): "Fix it."

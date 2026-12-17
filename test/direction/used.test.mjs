@@ -157,6 +157,8 @@ test("a citation passes on the answer's own words at the time its entry opens wi
         ['Pass it as is', '16 Dec, about 1:20 PM'],
         ['Why does it keep getting pushed back', '15 Dec/16 Dec, about 1:31 AM'],
         ['Yes, download', '17 Dec, about 1:26 AM'],
+        // What was asked holds a quotation of its own here.
+        ['Fix it.', '1 Jan, about 6:00 AM'],
         // The owner quotes the question back here. Quotation marks inside an answer don't end it.
         ['I\'m not sure what you mean by "fix the late press." Visually, it looks good', '16 Dec, about 11:11 PM']
     ]) {
@@ -375,6 +377,7 @@ const plants = [
         ["option label after the answer cited as the owner's words", 'Keep this hair. Work on the beard starts next.', '16 Dec, about 1:20 PM'],
         ['question after an answer whose closing mark is missing', 'Shall the framing stay', '1 Jan, about 8:00 AM'],
         ["quoted question before the answer cited as the owner's words", 'Shall the framing pass', '1 Jan, about 6:00 AM'],
+        ["quoted question after an unmatched bracket cited as the owner's words", 'Shall the framing go', '1 Jan, about 9:00 AM'],
         ["dated quote under a Claude's note cited as the owner's words", 'The note says the framing passes.', '1 Jan, about 3:00 AM'],
         ['cited quote found only in an indented heading', 'The indented heading passes.', '1 Jan, about 7:00 AM']
     ].map(([name, words, time]) => [name,

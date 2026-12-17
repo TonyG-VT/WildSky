@@ -335,6 +335,12 @@ fn awWaterFoamAt(p: vec3f, h: f32) -> f32 {
         return smoothstep(0.55, 0.85, h) * amount * near;
     }
     var foam = smoothstep(0.62, 0.9, h) * amount;
+    if (uniform.aw_waterFlowEdge.w > 0.048) {
+        // Catch only higher ripples of the stored tail current. Keep
+        // the grass margin calm on both tiers.
+        let openWater = smoothstep(0.32, 0.85, (vVertexColor.r - 0.5) * uniform.aw_waterFlowEdge.z);
+        foam += openWater * 0.092 * smoothstep(0.60, 0.82, h);
+    }
     return foam;
 }
 #endif
@@ -369,6 +375,16 @@ export const FLOW_EDGE_WGSL = /* wgsl */ `
 		let awUp = 1.0 - clamp(dot(output.color.rgb, awGrey) / max(2.0 * awEdge.w, 0.0001), 0.0, 1.0);
 		let awHue = uniform.aw_waterDeep / max(dot(uniform.aw_waterDeep, awGrey), 0.02);
 		output.color = vec4f(output.color.rgb + awHue * (awEdge.w * awUp * awUp), litArgs_opacity * awFade);
+        // The tail bends into a narrowing trough. Suppress sharp
+        // specular bands in the last 28 cm before the grass.
+        if (awEdge.w > 0.048) {
+            let edgeZone = 1.0 - smoothstep(0.13, 0.41, (vVertexColor.r - 0.5) * awEdge.z);
+            let exitZone = 1.0 - smoothstep(2.8, 4.7, length(vPositionW.xz - vec2f(-78.7, -46.7)));
+            let reflected = dot(output.color.rgb, awGrey);
+            let edgeSoft = edgeZone * exitZone;
+            output.color = vec4f(output.color.rgb * (1.0 - edgeSoft * 0.61 * smoothstep(0.08, 0.39, reflected)),
+                output.color.a * (1.0 - 0.53 * edgeSoft));
+        }
         // Keep sun glints in the open part of the low ford. Use the
         // existing bright crests and keep their location and timing.
         if (awEdge.w > 0.0 && uniform.aw_waterFlow.w < 1.5) {

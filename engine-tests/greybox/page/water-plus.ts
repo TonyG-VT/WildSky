@@ -177,6 +177,9 @@ fn awWhiteCalc(p: vec3f) -> vec4f {
     let fl = normalize(uniform.aw_waterFlow.xy + vec2f(1e-5, 0.0));
     let side = vec2f(-fl.y, fl.x);
     let churn = vVertexColor.b < 0.5;
+    // Four high shelves, including the merged low-tier foam. Exclude
+    // the mill race, the lower ledges and the fifth landing.
+    var highShelf: bool = p.y > 9.86 && p.y < 17.57 && p.z < -65.0 && p.x < -64.0;
     var v13w = vec4f(0.0);      // (v13) this place's own numbers (the side file's white_v13)
     var v13m = vec4f(0.0);
     var film = 0.0;      // (v13) the least white under the lace's holes here (v13m.y)
@@ -293,14 +296,15 @@ fn awWhiteCalc(p: vec3f) -> vec4f {
         // (v13, stage 03's note 2) v13m.w: the rim's band is at least this many pixels' reach wide (it was two; 0 = as it
         // was). Seen low across the water a 7 cm band is six pixels deep, and the gap closed over the middle half of it:
         // a three-pixel edge on each gap's far and near side
-        let lw = max(0.07, max(2.0, v13m.w) * fr) / Cb;
+        let edgePixels = select(max(2.0, v13m.w), 5.4, highShelf);
+        let lw = max(0.07, edgePixels * fr) / Cb;
         // (v13, stage 03's note 2) a gap is a round patch about one meeting point of three boils; where a fourth boil comes
         // as near as the third the meeting point jumps to another, so the patch was cut off along a straight line with a
         // one-pixel edge (the inspector's "polygonal holes"). v13m.z closes each gap toward that line, as it closes at its
         // round rim: shut at the line (and for up to 0.4 of its radius from it, wandering with the rim's noise), open again
         // a quarter of a boil or ten pixels further in, whichever is more (0 = as it was)
         let we = clamp(10.0 * fp / dy / Cb, 0.25, 0.5);
-        let cut = mix(1.0, smoothstep(0.0, we, wb.edge - 0.2 * rr + rag), v13m.z);
+        let cut = mix(1.0, smoothstep(0.0, we, wb.edge - 0.2 * rr + rag), select(v13m.z, 1.0, highShelf));
         let ch = max(smoothstep(-0.5 * lw, 0.5 * lw, length(wb.mid) + rag - rr), 1.0 - cut);
         let lm = smoothstep(0.012, 0.025, fr);
         let ln = mix(awWNoise(q / 0.04 + vec2f(5.3, 1.9)), 0.5, lm);
@@ -431,6 +435,32 @@ fn awWhiteCalc(p: vec3f) -> vec4f {
         cov *= smoothstep(0.067, 0.64, shore);
         cov *= smoothstep(0.39, 0.894, stone);
     }
+    if (highShelf) {
+        // Spread the transition through the existing red margin. At a
+        // grazing angle a pixel covers more water toward the far bank.
+        // Dissolve small bright islands before they reach the pool edge.
+        let fadeSpan = clamp(7.0 * fpe / 0.24, 0.62, 0.96);
+        let wet = clamp((vVertexColor.r - 0.018) / fadeSpan, 0.0, 1.0);
+        // Shape a single transition. Multiplying the two cell masks
+        // previously made the centre of the ramp too steep. Let a thin
+        // wash continue through the gaps as the foam disperses.
+        let shelfLace = clamp(0.86 * wet + 0.14 * R, 0.0, 1.0);
+        let edgeFoam = shelfLace * (0.28 + 0.72 * shelfLace);
+        let frothScale = mix(0.87, 1.0, smoothstep(0.27, 0.93, cov));
+        // Follow the pre-existing local current. Keep the red bank
+        // margin outside the moving foam calculation.
+        let foamLine = awWNoise(vec2f(q0.x * 1.74, q0.y * 8.9 + 0.48 * surge));
+        let jets = smoothstep(0.21, 0.78, 0.69 * foamLine + 0.31 * lit);
+        cov = edgeFoam * frothScale * (0.54 + 0.46 * jets);
+        m = mix(m, 0.54 + 0.43 * jets, wet * 0.65);
+        gap *= 0.60;
+        m = mix(0.67 + 0.14 * lit, m, smoothstep(0.06, 0.94, wet));
+    }
+    // The wheel's own mesh draws the foam where its water lands, so this older patch stays thin there.
+    if (churn && abs(p.y - 11.29) < 0.38 && abs(p.x + 80.925) < 1.75 && abs(p.z + 44.90) < 1.92) {
+        let poolDistance = length(vec2f(p.x + 80.925,max(abs(p.z + 44.90)-0.43,0.0)));
+        cov *= 1.0-0.94*(1.0-smoothstep(0.87,1.42,poolDistance));
+    }
     return vec4f(cov, m, gap, lit);
 }
 fn awWhiteAt(p: vec3f) -> vec4f {
@@ -500,6 +530,16 @@ fn getOpacity() {
     } else if (uniform.aw_waterWhite.x > 0.5) {
         let ww = awWhiteAt(p);
         dAlpha = ww.x * (1.0 - uniform.aw_waterWhite3.w * ww.z);      // (v8f7) aw_waterWhite3.w: the churn's open seams let that much of the water under them show (aerated gaps, not grey foam)
+        // Both tiers include mill foam. On low it shares a draw with
+        // other landings, so limit this to the wheel basin in world space.
+        let basinWeight = (1.0 - smoothstep(1.35, 3.35, length(p.xz - vec2f(-80.925, -44.67))))
+                          * (1.0 - smoothstep(0.22, 0.6, abs(p.y - 11.29)));
+        // The short high-tier foam trail is a separate draw. Its
+        // translucent edge must fade with the water beneath it.
+        let exitWeight = (1.0 - smoothstep(0.86, 2.60, length(p.xz - vec2f(-78.45, -46.55))))
+                         * (1.0 - smoothstep(0.24, 0.68, abs(p.y - 11.17)));
+        // Retain the dim outflow and bank, opening only the landing.
+        dAlpha *= 1.0 - max(0.894 * basinWeight, 0.71 * exitWeight);
         if (uniform.aw_waterWhite.x > 1.5) { dAlpha = 1.0; }      // (v8f7) the test picture is opaque
     } else {
         let depth = vVertexColor.g * 1.2;

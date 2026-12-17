@@ -58,9 +58,9 @@ displays('plants', plants);
 displays('river-stones', water);
 // Keep both packed tiers and their matching per-vertex flow data together.
 for (const [name, sha256] of Object.entries({
-    'water-game-v13.glb': 'b4b6ad7172909d0bb809e017d2492369b841ffc0e31f3364c1aa9b608949ef1c',
-    'water-game-lite-v13.glb': '51ac7c1b4a9df726379e88e859c2fb4c4fa948a3f2cd77c55414a6d374e87d95',
-    'water-pieces-v13.json': 'e159ceb62f9da72a98c955f983aab42e10acc5d3e7560073b17df7e6f2c657f6',
+    'water-game-v13.glb': 'd1f997b33d36c7ace303406d4d9bdf613ea5e412c0565485a4e8f1a5670a779b',
+    'water-game-lite-v13.glb': '2e9de88ca20697f09bf84092571a69333c009e1e213b27a0874e81d804fd70b6',
+    'water-pieces-v13.json': '8bc3080b521e93916b3f4eac06ebe960eec00ddeae858b6e0912086b76dc87e1',
 })) {
     assets.set(name, () => lockedFile('water-v13', { path: '../../art/3d/greybox/water-v13/' + name, sha256 }));
 }

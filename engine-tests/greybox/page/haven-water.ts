@@ -3,7 +3,7 @@
 // companion JSON and water-flow.ts are one set: v10's files hold something else in the vertex colour's alpha.
 // v12: every fall pours (water-pour.ts), from numbers stored at the fall's points and in the companion JSON's "pour".
 // The v12 GLBs, the v12 companion JSON, water-pour.ts, water-flow.ts and water-plus.ts are one set.
-// v13: the mill wheel's water turns with the wheel (water-wheel.ts), drops are thrown up where falling water lands
+// v13: mill spills follow the passing boards (water-wheel.ts), drops are thrown up where falling water lands
 // (water-spray.ts), every mist card rides a loop, and a white piece can carry its own numbers (white_v13).
 // The v13 GLBs, the v13 companion JSON, water-pour.ts, water-flow.ts, water-plus.ts, water-wheel.ts and water-spray.ts are one set.
 import { ADDRESS_CLAMP_TO_EDGE, BLEND_ADDITIVEALPHA, BLEND_NORMAL, CULLFACE_NONE, Entity,
@@ -16,7 +16,7 @@ import { Water, WATER_LOOK, type WaterLook, type WaterKind } from '../../../src/
 import { applyPlus, WHITE_LOOK_PLUS, type WhiteV13 } from './water-plus.ts';
 import { applyFlow, flowFrame, type FlowRing } from './water-flow.ts';
 import { applyPour, type PourOptions } from './water-pour.ts';
-import { bindWheelWater, evenWheelShade, type WheelData } from './water-wheel.ts';
+import { spillAngles, bindWheelWater, evenWheelShade, type WheelData } from './water-wheel.ts';
 import { bindSpray, type SprayDrops } from './water-spray.ts';
 
 type V3 = [number, number, number];
@@ -77,10 +77,46 @@ export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, s
         if (!node) throw new Error('Missing water node ' + w.node);
         // The morning assembles Haven off scene. The enabled getter includes
         // parent visibility and would skip every surface until attachment.
-        const visible = !w.hidden || (withWindmill && w.requires_pair === 'windmill-v2');
+        // On these four shelves the downstream overlay intersects the
+        // surface in a one-pixel line. Keep the animated landing foam
+        // and its wet outer edge as the single layer above each pool.
+        const shelfTrail = /^water[.]foam[.][0-3][.]trail$/.test(w.node);
+        const visible = w.node !== T.wheel?.ring && !shelfTrail && (!w.hidden || (withWindmill && w.requires_pair === 'windmill-v2'));
         node.enabled = visible;
         if (!visible) continue;
         const meshes = meshesOf(node);
+        if (w.node === 'water.mill.flume-pour' && meshes[0]) {
+            // One cross-section across the mouth, swept along a free jet.
+            // The clock runs along t (flight time), so the reflections stretch
+            // as the surface accelerates. Keep the same span right to the board.
+            const origin = node.getPosition();
+            const sheet = new Mesh(device);
+            const xyz: number[] = [], normals: number[] = [], uv: number[] = [], rgba: number[] = [], indices: number[] = [];
+            const rows = 20;
+            for (let i = 0; i <= rows; i++) {
+                const t = i / rows;
+                const fall = 0.462 * t * t;
+                const slope = 0.924 * t / 0.91, ny = 1 / Math.sqrt(1 + slope * slope);
+                const centre = -81.075 + 0.056 * t;
+                for (const u of [0, 1]) {
+                    xyz.push(centre + (1.31 + 0.078 * t) * (u - 0.5) - origin.x,
+                        19.015 - fall - origin.y, -47.275 + 0.91 * t - origin.z);
+                    normals.push(0, ny, slope * ny);
+                    uv.push(t, u);
+                    rgba.push(255, 255, 0, 255);
+                }
+                const a = 2 * i;
+                if (i < rows) indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+            }
+            sheet.setPositions(xyz);
+            sheet.setNormals(normals);
+            sheet.setUvs(0, uv);
+            sheet.setUvs(1, uv);
+            sheet.setColors32(rgba);
+            sheet.setIndices(indices);
+            sheet.update(PRIMITIVE_TRIANGLES);
+            meshes[0].mesh = sheet;
+        }
         const look = { ...WATER_LOOK[w.kind], ...w.look };
         const { material } = water.add(w.kind, meshes, () => ({
             x: w.flow[0], z: w.flow[1], centre: w.centre, rim: w.rim, drop: w.drop
@@ -90,26 +126,34 @@ export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, s
         for (const mesh of meshes) mesh.drawBucket = 127 - (w.layer ?? 0);
         if (w.kind === 'fall') {
             material.depthWrite = !w.pour?.spray;      // v12: the spray strips at the falls' feet write no depth (they would cut holes in what is drawn behind them)
+            if (w.node === 'water.mill.flume-pour') {
+                // Composite the clear jet over the wet first blade without
+                // cutting a hard depth edge into the passing water.
+                meshes[0]!.drawBucket = 124;
+                material.depthWrite = false;
+            }
             material.setParameter('aw_waterSheen',[0.6,0.78,0,0]);
         }
         if (w.sheen) material.setParameter('aw_waterSheen',[w.sheen[0]!,w.sheen[1]!,0,0]);
         // v12: every fall pours, with its own numbers from the companion JSON (this replaces v10's ribbons on the big fall).
         // applyPour updates the material.
-        if (w.kind === 'fall' && w.pour) applyPour(material, w.pour);
+        if (w.kind === 'fall' && w.pour) applyPour(device, material, w.pour, w.node === 'water.mill.flume-pour');
         else if (isWhite || curtain) applyPlus(material,w.kind,w.sheen,isWhite ? WHITE_LOOK_PLUS : undefined,
             [1,0.62,curtain ? 1 : 0,0], w.white_v13);
         // v11: streams, pools and still water move along their stored current. `ripple_life` must be passed on,
         // or the ledge pools streak; the last number is the piece's own water height. applyFlow updates the material.
         // v12: `ripple_streak` too (the flume's ripples, drawn out along its fast current so they do not flash).
-        else if (w.kind !== 'fall') applyFlow(material, w.kind, { rings: w.rings, centre: w.centre, life: w.ripple_life, streak: w.ripple_streak, edge: bankEdge },
+        else if (w.kind !== 'fall') applyFlow(material, w.kind, { rings: w.rings, centre: w.centre, life: w.ripple_life, streak: w.ripple_streak, edge: bankEdge && w.node.endsWith('.tail')
+                ? [0.085, 0.38, bankEdge[2]!, Math.max(0.052, bankEdge[3]!)] : bankEdge },
             meshes[0]?.aabb.center.y ?? 0);
         else material.update();
     }
 
     // v13: the mill wheel's water. Whoever owns the wheel turns its node (main.ts); water-wheel.ts reads the angle off the node,
     // so this must be bound while the wheel is at rest, and the frame function called after the wheel has been turned.
-    let wheelWater: (() => void) | null = null;
+    let wheelWater: (() => number) | null = null;
     const WD = T.wheel;
+    const impactSlots = WD ? spillAngles(WD).length + 2 : 0;
     if (withWindmill && WD && wheel) {
         evenWheelShade(wheel);      // the mill model's baked shade would travel round the rim with the wheel (a near-black smear)
         wheelWater = bindWheelWater(device, root, wheel, find(WD.ring), WD, (mi) => {
@@ -117,8 +161,8 @@ export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, s
                 WD.look ? { ...WATER_LOOK.fall, ...WD.look } as WaterLook : undefined);
             piece.material.setParameter('aw_waterSheen', [0.6, 0.78, 0, 0]);
             mi.drawBucket = 127 - (WD.layer ?? 0);
-            applyPour(piece.material, WD.pour as PourOptions);
-        });
+            applyPour(device, piece.material, WD.pour as PourOptions);
+        }, tier === 'low');
     }
 
     // Two-sided reeds and surface colours travel with the mesh.
@@ -270,10 +314,13 @@ export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, s
                 for (let j = 0; j < 3; j++) {
                     const v = vs[j]!;
                     const topFade = floor > -20 && floor < -5 && !own && fh === 1 ? smooth(0, 0.9, floor + 10 - (y + k * v)) : 1;
-                    const A = Math.round(255 * al[j]! * topFade), dk = Math.max(0, shade) * (1 - (v + 1) / 2), lf = Math.max(0, -shade);
+                    const A = Math.round(255 * al[j]! * topFade), dk = Math.max(0, shade) * (1 - (v + 1) / 2), lf = Math.max(0, -shade - (shade < -1 ? 1 : 0));
+                    // A lift below -1 flags the airborne edge layer. Give
+                    // this fine spray a little more skylight than direct sun.
+                    const air = shade < -1 ? 1 : 0;
                     // (job water v13b, stage 02b) every card's white is drawn at MIST_TOP of 255 and the material that much brighter, so it is
                     // as it was; a card whose shade is under nothing is lifted that far above it, toward a neutral white
-                    const R = Math.round(MIST_TOP * (1 - 0.34 * dk) + (255 - MIST_TOP) * lf), G = Math.round(MIST_TOP * (1 - 0.3 * dk) + (250 - MIST_TOP) * lf), B = Math.round(MIST_TOP * (1 - 0.22 * dk) + (243 - MIST_TOP) * lf);
+                    const R = Math.round(MIST_TOP * (1 - 0.34 * dk) + (255 - MIST_TOP) * lf - 34 * air), G = Math.round(MIST_TOP * (1 - 0.3 * dk) + (250 - MIST_TOP) * lf - 19 * air), B = Math.round(MIST_TOP * (1 - 0.22 * dk) + (243 - MIST_TOP) * lf + 30 * air);
                     for (let c = 0; c < 3; c++) {
                         const u = c - 1, vi = i * 9 + j * 3 + c, wu = u < 0 ? wl : w;      // (stage 02b) three columns: left edge, middle, right edge
                         pos[vi * 3] = x + rx * wu * u + ux * h * v;
@@ -330,9 +377,24 @@ export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, s
     // the band is too small to read past 40-60 m (30-45 on the iPad look); the plume carries the far view
     const sprayFade = T.spray_fade ?? (tier === 'low' ? { band: [30, 45] as [number, number], plume: [60, 90] as [number, number] } : { band: [40, 60] as [number, number], plume: [90, 140] as [number, number] });
     const SPRAY_PEAK = { thin: 0.3, faint: 0.3 * 0.6 };
-    const nCards = Math.max(1, mist.length + spray.length);
+    // Additional travelling spray shares the impact batch and its cool light.
+    const nFall = tier === 'low' ? 120 : 180;
+    const nCore = tier === 'low' ? 24 : 36;
+    const nLip = tier === 'low' ? 42 : 76, nFoot = tier === 'low' ? 44 : 68, nSplash = tier === 'low' ? 10 : 16;
+    // One froth ridge and a fan of drops for every fixed landing.
+    const nCards = Math.max(1, mist.length + spray.length + nLip + (tier === 'low' ? 92 : 152) + impactSlots * 9 + 24 + 2*nSplash + 4*(WD?.boards.length ?? 0));
     const mistCards = puffBatch('mist.batch', nCards, mistMat, 120);       // after all the water: the band lies over the falls' feet
     const cardBuf = new Float32Array(nCards * CARD), sortBuf = new Float32Array(nCards * CARD), dist = new Float32Array(nCards);
+    // The impact consists of unlit sky-white droplets. The scene's
+    // yellow cloud haze would tint them twice here. Keep this treatment
+    // local to the spray, with the same depth test and floor as the mist.
+    const impactMat = mistMat.clone();
+    impactMat.useFog = false;
+    impactMat.emissive.set(0.866, 0.952, 1.027);
+    impactMat.emissiveIntensity = 1.274;
+    impactMat.update();
+    const billows = puffBatch('mist.impact', nFoot + nCore + nFall, impactMat, 120);
+    const impactBuf = new Float32Array((nFoot + nCore + nFall) * CARD);
     const order = Array.from({ length: nCards }, (_, i) => i);
     const dayN = (() => { const c = DAY_AIR.sunColour; const m = Math.max(c[0], c[1], c[2]); return [c[0] / m, c[1] / m, c[2] / m]; })();
     const sunLight = (sky.sun as Entity).light;
@@ -344,7 +406,7 @@ export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, s
     return (s: number): void => {
         if (!root.enabled) return;
         flowFrame(device, cam.camera!.fov);     // v11: how much one pixel covers, so far ripples fade before they flicker
-        wheelWater?.();      // v13: the wheel's water follows the wheel's node (it does nothing while the angle is unchanged)
+        const wheelTurn = wheelWater?.() ?? 0;      // v13: read the current angle for contact foam
         // The tint can change while time and the camera are frozen (for example, a jump from midday to dawn).
         if (sunLight) {
             const c = sunLight.color, mx = Math.max(c.r, c.g, c.b, 1e-6);
@@ -386,10 +448,13 @@ export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, s
             let more = 1, fw = 1, lop = 1, shade = m.p.shade ?? 0, fl0 = -1e9, fl1 = 0;      // (job water v13b, stage 02b)
             // In the cloud bank the bottom corners crossed the cloud surface.
             // Fade on the same world-height interval on the two sides of that contact.
-            if (FLOOR && m.p.role === 'bank') { fl0 = -119; fl1 = 10; shade = -0.66; }
+            if (FLOOR && m.p.role === 'bank') {
+                fl0 = -150; fl1 = 5; shade = -0.54;
+                more = 0.55 * (1 - 0.98*smooth(51,145,Math.hypot(x-camPos.x,y-camPos.y,z-camPos.z))); cw *= 1.04;
+            }
             if (MF && m.p.role === 'brink') {
                 // Seen against sky the upper puff must disappear at the crest.
-                more = 0.16 * smooth(0.0, 0.85, MF.lip - y + r * 0.42);
+                more = 0.081 * smooth(0.0, 0.85, MF.lip - y + r * 0.42);
                 fl0 = MF.lip - 10; fl1 = 1;
             }
             if (MF && m.p.role === 'drop') {
@@ -445,7 +510,12 @@ export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, s
                 // Normal-strength droplets are thin (.25), with a 1.2
                 // envelope. Keep the diagnostic 3x setting independent.
                 more *= (0.20 + 0.80 * frontView) * (0.36 + 0.64 * smooth(51, 77, deep));
-                more = Math.min(1.78, more);
+                // Stagger the billows at the foot rather than stacking
+                // their bright centres on a common axis.
+                const spread = smooth(44, 108, deep);
+                const shift = spread * r * 0.40 * Math.sin(ph + 0.28 * s);
+                cx -= oz * shift; cz += ox * shift;
+                more = Math.min(1.78, more) * (1 - 0.57 * spread) * (1 - 0.999*smooth(19,54,deep)*smooth(50,145,Math.hypot(x-camPos.x,y-camPos.y,z-camPos.z)));
                 more *= smooth(0, 2.5, deep - r * Math.max(0.6, m.p.squash));
             }
             const dd = Math.hypot(cx - camPos.x, y - camPos.y, cz - camPos.z);
@@ -473,6 +543,278 @@ export function bindHavenWater(stage: Pick<StartedStage, 'device' | 'camera'>, s
             const a = env * peak * sprayGain * (1 - smooth(far[0], far[1], dd)) * smooth(Math.max(r, 2), Math.max(3 * r, 4), dd);
             cardBuf.set([x, y, z, r, r * (p.squash ?? 1), a, p.phase * 6.283 + s * (plume ? 0.1 : 0.22) * (p.phase > 0.5 ? 1 : -1), Math.floor(p.phase * 7) & 3, 0, p.floor ?? -1e9, p.fade ?? (plume ? 0.6 : (p.squash ? 0.12 : 0.3)), 0, 0, 0, 0, 0, 0, 0], n * CARD);
             n++;
+        }
+        // One shared batch for the edge mist, flying water at the
+        // brink and the short-lived splashes on the active boards.
+        // Project each jet's velocity onto the camera plane. Its narrow
+        // axis stays perpendicular to the trajectory, even from the side.
+        const right = cam.right, up = cam.up;
+        const spindrift = (x: number, y: number, z: number, vx: number, vy: number, vz: number,
+                           width: number, alpha: number, i: number): void => {
+            const dx = vx * right.x + vy * right.y + vz * right.z;
+            const dy = vx * up.x + vy * up.y + vz * up.z;
+            const speed = Math.hypot(dx, dy), len = Math.max(speed, 0.001);
+            const co = dy / len, sn = dx / len;
+            const off = n++ * CARD;
+            cardBuf.set([x, y, z, width, width * Math.min(3.6, 1.32 + speed * 0.57),
+                alpha, i * 1.7, i & 3, -0.95, -1e9, 0,
+                co * right.x - sn * up.x, co * right.y - sn * up.y, co * right.z - sn * up.z,
+                sn * right.x + co * up.x, sn * right.y + co * up.y, sn * right.z + co * up.z, 1], off);
+        };
+        if (MF) {
+            const [ox, oz] = MF.out, [x0, z0] = MF.c0;
+            const distLip = Math.hypot(camPos.x - x0, camPos.y - MF.lip, camPos.z - z0);
+            // Water peeling from the outside edges of the crest. A
+            // periodic emitter uses absolute game time, including rewind.
+            for (let i = 0; i < nLip; i++) {
+                const seed = hash2(i, 7), sign = (i & 1) ? 1 : -1;
+                const age = (s / (0.56 + 0.39 * seed) + hash2(i, 21)) % 1;
+                const dt = age * (0.56 + 0.39 * seed);
+                const vy = 0.11 + 0.74 * hash2(i, 8);
+                const vw = sign * (0.22 + 0.57 * hash2(i, 12));
+                const vf = 1.66 + 1.29 * hash2(i, 20);
+                const h = sign * (0.71 + 1.11 * hash2(i, 3)) + vw * dt;
+                const q = 0.43 + vf * dt;
+                const env = smooth(0, 0.13, age) * (1 - smooth(0.54, 1, age));
+                const w = (0.044 + 0.105 * seed) * (0.76 + 0.69 * smooth(30, 150, distLip));
+                spindrift(x0 + ox * q - oz * h, MF.lip - 0.32 + vy * dt - 3.8 * dt * dt, z0 + oz * q + ox * h,
+                    ox * vf - oz * vw, vy - 7.6 * dt, oz * vf + ox * vw, w, env * 0.62, i);
+            }
+            // The landing is the measured cloud plane. Spread mist to
+            // both sides with a rising, drifting, non-synchronous envelope.
+            const front = MF.front[MF.front.length - 1]!;
+            // At a distance many transparent lobes project to the same
+            // pixel. Retire the broad overlaps before they merge into a disc.
+            const farMist = smooth(51,145,Math.hypot(camPos.x-x0,camPos.y+148,camPos.z-z0));
+            for (let i = 0; i < nFoot; i++) {
+                const seed = hash2(i, 43), sign = (i & 1) ? 1 : -1;
+                // Integrate the expanding diameter, in metres per second.
+                // This keeps the centre moving one local width each second
+                // even as the mist spreads. Wrap with zero opacity and slope.
+                // Spread the lower third across the cloud contact. These
+                // low rolls cross the waterline behind the existing arcs.
+                const ground = i % 3 === 0;
+                const high = !ground && i % 6 >= 4;
+                const life = 1.94 + 0.90 * seed;
+                const age = (s / life + hash2(i, 4)) % 1;
+                const start = 3.14 + 1.53 * seed;
+                const gain = (high ? 4.7 : 5.3) * age;
+                const stretch = high ? 0.90 : 1.15;
+                const drift = 2 * stretch * life * age * (start + 0.5 * gain);
+                const h = ground ? sign * (-6.2 + 0.84 * drift + 3.2 * seed)
+                    : sign * (hash2(i, 9) * 7.0 - 5.5 + 0.74 * drift);
+                const q = ground ? front + 0.55 + 1.29 * (start + gain) : front + 1.8 + 2.5 * hash2(i, 22) + age * 2.3;
+                const lift = high ? 28 + 17 * hash2(i, 5) : 7 + 13 * hash2(i, 5);
+                const y = ground ? -148.18 + 0.67 * seed + 0.28 * age : -149.4 + 2.8 * seed + lift * (1.45 * age - 0.45 * age * age);
+                const r = start + gain;
+                const near = smooth(0.8*r, 3.3*r, Math.hypot(camPos.x-x0, camPos.z-z0, camPos.y-y));
+                const density = (tier === 'low' ? 0.99 : 0.84) * (high ? 0.78 : 1);
+                // Keep lateral travel. Shade the outer wisps as they
+                // drift into the cloud, leaving grey intervals between ropes.
+                const a = near * density * (1 - farMist * (ground ? 0.975 : 0.997)) * (ground ? 1.14 : 0.67) * smooth(0,0.24,age) * (1 - smooth(0.51,1,age));
+                // Shallow eddies run along the cloud top. A vertical
+                // card here would be cut across by the opaque sea.
+                if (ground) {
+                    // The film lying flat on the cloud carries less
+                    // projected thickness looking down than at grazing angles.
+                    const height = Math.max(camPos.y - y, 0);
+                    const tilt = height / Math.max(1, Math.hypot(camPos.x - x0, camPos.z - z0, height));
+                    const thin = smooth(0.285, 0.52, tilt);
+                    const width = 1.93 - thin * (0.95 - 0.64 * seed);
+                    const baseQ = q + thin * (front + 1.8 + 3.5 * seed - q);
+                    const baseY = y + thin * (2.6 * seed + 2.7 * age);
+                    impactBuf.set([x0 + ox*baseQ - oz*h, baseY, z0 + oz*baseQ + ox*h, r*width, r*(1.27 - 0.30*thin), a*(1 - 0.88*thin),
+                        i + 0.31*s*sign, i&3, -0.71, -1e9, 0, -oz,0,ox,ox,-0.14,oz,1], i*CARD);
+                    continue;
+                }
+                impactBuf.set([x0 + ox*q - oz*h, y, z0 + oz*q + ox*h, r*stretch, r*(high ? 1.83 : 1.19), a*(0.32+0.68*smooth(0.0,7.0,Math.abs(h))),
+                    i + 0.44*s*sign, i & 3, -0.32-0.21*seed, -150, 3.1, 0,0,0,0,0,0,1], i * CARD);
+            }
+            // Dense spray at the interface. Fast, rising inner lobes
+            // overlap the outward plumes, with new water at the centre.
+            // Place them ahead of the sheet to avoid a clipped back half.
+            for (let i = 0; i < nCore; ++i) {
+                const seed = hash2(i, 101), sign = i % 2 ? 1 : -1;
+                const life = 1.38 + 0.77 * seed;
+                const age = (s / life + hash2(i, 102)) % 1;
+                const radius = (2.75 + 2.06 * hash2(i, 103)) * (1 + 0.86 * age);
+                const h = (hash2(i,104) - 0.5) * 16 + sign * age * (2.7 + 4.2 * seed);
+                // The lowest fragments carry forward into the shallow eddies.
+                const lowRoll = 1 - smooth(0.04, 0.35, hash2(i,105));
+                const q = front + 1.2 + 1.5 * age + lowRoll * (1.6 + age * 4.6);
+                // Seed the upper third in the breaking sheet so the
+                // transition is already white before it enters the cloud.
+                const base = -151.3 + 27.3 * hash2(i,105);
+                const y = base + age * (17.4 + 13.5 * hash2(i,106));
+                const density = (tier === 'low' ? 0.96 : 0.82) * smooth(0,0.22,age) * (1-smooth(0.54,1,age));
+                const near = smooth(radius, 3.0*radius, Math.hypot(camPos.x-x0,camPos.z-z0,camPos.y-y));
+                impactBuf.set([x0 + ox*q - oz*h, y, z0 + oz*q + ox*h, radius*(1.0 + lowRoll*1.13), radius*(1.43+0.75*seed + 0.46*lowRoll),
+                    (0.60 - 0.595*farMist)*density*near*(0.15 + 0.85*smooth(2.3, 8.9, Math.abs(h))), seed*6.28+0.32*s*sign, i&3, -0.58-0.26*seed, -150, 3.1, -oz,0,ox,0,1,0,1], (nFoot+i)*CARD);
+            }
+            // Entrain air along the lower sheet, well above the rising
+            // impact spray. Distribute staggered releases across its face.
+            // Each ribbon widens as it falls and drifts away from the centre.
+            // The same front samples that place the veil keep it behind the
+            // spray. Tangent axes prevent the sheet cutting a camera-facing quad.
+            for (let i = 0; i < nFall; ++i) {
+                const seed = hash2(i, 171), side = i % 2 ? 1 : -1;
+                const life = 1.52 + 0.72 * seed;
+                const age = (s / life + hash2(i, 172)) % 1;
+                const dt = life * age;
+                const start = 40 + 93 * (Math.floor(i / 2) + hash2(i, 173)) / (nFall / 2);
+                const depth = start + dt * (8.4 + 3.9 * hash2(i, 174));
+                const fan = smooth(42, 138, depth);
+                const at = Math.min(MF.front.length - 1.001, depth / MF.step);
+                const j = Math.floor(at);
+                const q = MF.front[j]! + (MF.front[j+1]! - MF.front[j]!) * (at - j) + 0.83 + 2.1 * age;
+                const u = hash2(i, 175);
+                // A scattered fringe of thinner mist softens the transition
+                // to the cloud field. No common radius or end height.
+                const fringe = smooth(0.54, 0.95, u) * smooth(40, 80, depth);
+                const r = (3.86 + 2.32 * seed + 2.82 * fan + 4.7 * fringe) * (0.84 + 0.53 * age);
+                const h = side * ((u - 0.29) * (12.8 + 8.3 * fan + 6.5 * fringe) + dt * (1.53 + fan * (1.8 + 2.7 * u)));
+                const curl = smooth(112, 142, depth) * smooth(0.44, 0.86, u);
+                const spreadX = (h + side * curl * age * (4 + 8 * seed)) * (1 - 0.52*farMist);
+                const x = x0 + ox*q - oz*spreadX, z = z0 + oz*q + ox*spreadX;
+                const y = MF.lip - depth + curl * (2.1 + 4.9 * seed);
+                const near = smooth(4.5*r, 7.3*r, Math.hypot(camPos.x-x,camPos.y-y,camPos.z-z));
+                const alive = smooth(0,0.18,age) * (1 - smooth(0.62,1,age));
+                // Break up the common leading edge. Different columns
+                // begin scattering at different depths and lose their
+                // streaks gradually as they spread out into the spray.
+                const onset = 23 + 12 * hash2(i, 179);
+                const fade = smooth(onset, onset + 35 + 7 * seed, depth);
+                // Keep the centre legible through the spray. The outer
+                // half breaks away first. The core meets it at impact.
+                const outside = smooth(3.0, 13.0, Math.abs(h));
+                const landing = smooth(109, 144, depth + 10 * seed);
+                const density = (1 - 0.999*farMist) * fade * (tier === 'low' ? 0.67 : 0.47) *
+                    (0.13 + 0.87 * Math.max(0.42*landing, outside * 0.90));
+                const lean = side * (0.074 + 0.30 * fan + 0.19 * fringe) * (0.71 + 0.57 * u);
+                impactBuf.set([x,y,z,r*(0.40 + 0.33*u + 0.33*landing + 0.68*curl),r*(2.98 - 1.42*fan - 0.6*curl), near*alive*density*(1 - 0.30 * fan * seed)*(1 - 0.55 * fringe),
+                    seed*6.28 + side*0.41*s, i&3, -0.38 - 0.25*seed, -150, 4,
+                    -oz,0,ox,oz*lean,1,-ox*lean,1], (nFoot+nCore+i)*CARD);
+            }
+            billows.write(impactBuf, nFoot + nCore + nFall);
+            // Release spray from the two wetted edges. The flight starts
+            // on the same unequal banks of the fan used by the bake.
+            // Wide vapour catches up with the thinner falling threads.
+            const lowMist = tier === 'low';
+            // Along the fall, face the sheet. The sheet writes depth even
+            // where nearly clear, so a camera-facing quad can slice into
+            // its front. Spin the fine strands in this tangent plane.
+            const eyeDot = ((camPos.x - x0) * ox + (camPos.z - z0) * oz - 8.9) /
+                Math.max(1, Math.hypot(camPos.x - x0 - 8.9 * ox, camPos.z - z0 - 8.9 * oz));
+            const show = smooth(-0.07, 0.33, eyeDot);
+            const count = lowMist ? 92 : 152;
+            for (let i = 0; i < count; i++) {
+                const sign = i % 2 ? 1 : -1;
+                const vapor = i % 4 < 2;
+                const u = (Math.floor(i / 4) + hash2(i, 72)) / (count / 4);
+                const seed = hash2(i, 73);
+                const start = vapor ? 9 + 121 * u : 3 + 104 * u;
+                const life = (vapor ? 2.9 : 1.55) * (0.94 + 0.34 * seed);
+                const age = (s / life + hash2(i, 74)) % 1;
+                const dt = age * life;
+                const down = (vapor ? 4.2 : 12.8) + 3.2 * hash2(i, 75);
+                const deep = start + dt * down;
+                const spread = smooth(7, 86, deep);
+                const fan = 1 + 0.49 * smooth(4, 62, deep);
+                const half = (3.4 + 3.19 * (1 - Math.exp(-((deep / 9.3) ** 2.84))) +
+                    0.58 * (1 - Math.exp(-deep / 60))) * fan;
+                const reach = sign < 0 ? 1 + 0.05 * Math.sin(deep / 7 + 1) + 0.03 * Math.sin(deep / 2.7 + 2)
+                    : 1 + 0.05 * Math.sin(deep / 8.3 + 4) + 0.03 * Math.sin(deep / 3.1 + 0.5);
+                const wind = (0.67 + 0.98 * hash2(i, 76)) * (0.49 + spread);
+                const h = sign * (half * reach * (0.79 + 0.12 * seed) + wind * dt);
+                const at = Math.min(MF.front.length - 1.001, deep / MF.step);
+                const j = Math.floor(at);
+                const q = MF.front[j]! + (MF.front[j+1]! - MF.front[j]!) * (at - j) + 0.40 + 0.69 * age + (1 - spread) * 0.72;
+                const x = x0 + ox * q - oz * h, z = z0 + oz * q + ox * h;
+                const y = MF.lip - deep;
+                const r = (vapor ? 1.8 + 4.6 * age : 0.73 + 1.23 * age) * (0.77 + seed * 0.52) * (0.73 + 0.55 * spread);
+                const near = smooth(1.6 * r, 4 * r, Math.hypot(x - camPos.x, y - camPos.y, z - camPos.z));
+                const amount = show * near * smooth(0, 0.30, age) * (1 - smooth(0.54, 1, age))
+                    * (1 - smooth(122, 145, deep)) * (lowMist ? 1.33 : 1);
+                if (vapor) {
+                    cardBuf.set([x, y, z, r, r * (1.45 + 0.65 * seed), amount * (0.24 + 0.26 * spread) * (1 - 0.999*farMist*(0.85+0.15*spread)),
+                        6.2 * seed + s * 0.21 * sign, i & 3, -1.58, -150, 8, -oz, 0, ox, 0, 1, 0, 1], n++ * CARD);
+                } else {
+                    const length = Math.hypot(wind, down);
+                    const co = down / length, sn = sign * wind / length;
+                    cardBuf.set([x, y, z, r, r * (2.9 + 0.7 * seed), amount * (0.37 + 0.20 * seed) * (1 - 0.996*farMist*smooth(11,37,deep)),
+                        i * 1.7, i & 3, -1.78, -1e9, 0, -oz * co, sn, ox * co,
+                        oz * sn, co, -ox * sn, 1], n++ * CARD);
+                }
+            }
+        }
+        if (WD && wheelWater) {
+            const [cx, cy, cz] = WD.pivot;
+            const close = 1 - smooth(26, 64, Math.hypot(cx - camPos.x, cy - camPos.y, cz - camPos.z));
+            // Where the last fall lands: a low mist breathing over the race, and torn streaks thrown up out of it.
+            // The foam itself lies in the wheel's own mesh. Down the race is (0.59, 0, -0.807).
+            if (close > 0) for (let k = 0; k < 9; ++k) {
+                const seed = hash2(k, 221), beat = (s/(2.9+1.3*seed)+hash2(k,223)) % 1;
+                const wide = 0.41+0.26*seed, along = -0.58+0.215*k+0.15*(hash2(k,225)-0.5)+0.18*beat;
+                const over = Math.max(-0.78+0.62*hash2(k,226), -0.90-0.728*(along-wide));
+                cardBuf.set([cx+0.20+0.59*along+0.81*over, WD.foot+0.15+0.26*beat, cz+3.05-0.807*along+0.59*over,
+                    wide, 0.29+0.21*beat, close*smooth(0,0.34,beat)*(1-smooth(0.55,1,beat))*(0.38+0.13*seed)*(1-0.24*smooth(0.42,1.45,along)),
+                    0.5*(seed-0.5)+0.2*beat, k&3, -0.6, WD.foot+0.01, 0.22, 0.59, 0, -0.807, 0, 1, 0, 1], n++ * CARD);
+            }
+            if (close > 0) for (let k = 0; k < 20; ++k) {
+                const seed = hash2(k, 241), life = 0.34+0.26*seed, beat = s/life+hash2(k,243);
+                const age = beat % 1, dt = age*life, go = Math.floor(beat) % 97;
+                const along = -0.40+1.00*hash2(k,245+go), up0 = 4.9*life*(0.85+0.6*hash2(k,346+go)), out = 0.35+1.1*along;
+                const over = -0.55+0.50*hash2(k,145+go);
+                const vx = 0.59*out+0.9*(hash2(k,447+go)-0.5), vz = -0.807*out+0.9*(hash2(k,548+go)-0.5);
+                spindrift(cx+0.20+0.59*along+0.81*over+vx*dt, WD.foot+0.08+up0*dt-4.9*dt*dt, cz+3.05-0.807*along+0.59*over+vz*dt,
+                    vx, up0-9.8*dt, vz, 0.012+0.017*(1-seed), close*0.85*smooth(0,0.12,age)*(1-smooth(0.35,0.85,9.8*dt/up0)), k+241);
+            }
+            if (close > 0) for (let k = 2*nSplash; k < 3*nSplash; ++k) {
+                const seed = hash2(k, 221), life = 0.24 + 0.35 * seed;
+                const age = (s / life + hash2(k, 223)) % 1, dt = age*life;
+                const a = hash2(k, 225) * 6.2832, vx = 0.39 + Math.cos(a)*0.86, vz = -0.34 + Math.sin(a)*0.83;
+                const vy = 4.9*life, x = cx + 0.17 + (hash2(k,226)-0.5)*0.87;
+                spindrift(x+vx*dt,WD.foot+0.046+vy*dt-4.9*dt*dt,cz+3.04+vz*dt,
+                    vx,vy-9.8*dt,vz,0.012+0.014*(1-seed),
+                    close*0.28*smooth(0,0.11,age)*(1-smooth(0.55,1,age)),k+179);
+            }
+            // Trailing droplets separate from the two outside edges
+            // of the final fall, striking the white water at different times.
+            if (close > 0) for (let k = 0; k < nSplash; ++k) {
+                const seed = hash2(k, 232), sign = k%2 ? 1 : -1;
+                const start = cy - 1.29 - seed*0.52;
+                const vy = -0.91 - seed*0.67;
+                const life = (vy + Math.sqrt(vy*vy + 19.6*(start-WD.foot)))/9.8;
+                const age = (s/life + hash2(k,234))%1, dt = age*life;
+                const vx = sign*0.68*hash2(k,235), vz = -0.43 - 0.33*seed;
+                spindrift(cx+0.10+sign*0.58+vx*dt,start+vy*dt-4.9*dt*dt,
+                    cz+3.28-sign*0.16+vz*dt,vx,vy-9.8*dt,vz,0.013+0.013*seed,
+                    close*0.26*smooth(0,0.18,age)*(1-smooth(0.85,1,age)),k+318);
+            }
+            // Carry the small impact plume at the receiving paddle.
+            // A stationary row of plumes would cross the air between pours.
+            if (close > 0) for (let b = 0; b < WD.boards.length; b++) {
+                const turn = (WD.boards[b]! + wheelTurn) % 360;
+                if (turn < 8 || turn >= 107) continue;
+                const theta = turn * Math.PI / 180;
+                const wet = close * smooth(10,35,turn) * (1-smooth(94,107,turn));
+                const previous = WD.boards[(b+WD.boards.length-1)%WD.boards.length]!;
+                const angle = (turn-(WD.boards[b]!-previous+360)%360)*Math.PI/180;
+                const sn = Math.sin(angle), cs = Math.cos(angle), nextSin = Math.sin(theta);
+                const r = WD.board ?? WD.lip;
+                const reach = 0.465*(1-smooth(32,81,angle*180/Math.PI))+0.115*sn;
+                const waterZ = cz + Math.min((r+0.123)*sn+reach*cs,(r+0.131)*nextSin)
+                    + 0.192*smooth(82,101,angle*180/Math.PI) + Math.max(0,nextSin-sn)*r*0.3224;
+                const waterY = cy+r*Math.cos(theta)+0.079*nextSin;
+                // A few torn drops leave each landing. The froth itself is part of the wheel mesh.
+                for (let k = 6; k < 10; k++) {
+                    const i = b * nSplash + k, seed = hash2(i, 15), rate = 2.3 + 1.2 * seed;
+                    const beat = s * rate + hash2(i, 2), age = beat % 1, dt = age / rate, go = Math.floor(beat) % 97;
+                    const vx = (hash2(i, 101 + go) - 0.5) * 0.9, vz = 0.19 + 0.45 * hash2(i, 228 + go), vy = 0.55 + 0.75 * seed;
+                    spindrift(cx + 1.5 * (hash2(i, 317 + go) - 0.5) + vx*dt, waterY + 0.05 + vy*dt - 4.5*dt*dt, waterZ + 0.03 + vz*dt,
+                        vx, vy - 9*dt, vz, 0.008 + 0.010*seed, 0.42 * wet * smooth(0,0.16,age) * (1 - smooth(0.5,1,age)) * smooth(0.3,1.0,Math.hypot(vx,vy-9*dt,vz)), i);
+                }
+            }
         }
         for (let i = 0; i < n; i++) { const dx = cardBuf[i * CARD]! - camPos.x, dy = cardBuf[i * CARD + 1]! - camPos.y, dz = cardBuf[i * CARD + 2]! - camPos.z; dist[i] = dx * dx + dy * dy + dz * dz; }
         order.length = n; for (let i = 0; i < n; i++) order[i] = i;

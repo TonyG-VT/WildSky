@@ -37,3 +37,23 @@ test('R3 #17 · footFloor searches 0.45 m above the sole, never selects a ceilin
     const h=reader.supportHeight(scene([mesh('island.ramp.collision',-.25),mesh('bakery_roof',.46)]));
     assert.equal(h(-.2,-.2,0),-.25);
 });
+
+test('R3 #1 · the actual bakery roof under both waiting spots excludes the hull margin',async()=>{
+    const {readFileSync}=await import('node:fs');
+    const {loadAmmo}=await import('../../engine-tests/movement/src/load-ammo-node.mjs');
+    const {GreyWorld,buildColliders,trellisOf}=await import('../../engine-tests/greybox/src/world.mjs');
+    const {structureCollision}=await import('../../engine-tests/greybox/src/world-collision.mjs');
+    const read=file=>readFileSync(new URL('../../'+file,import.meta.url));
+    const {collision}=JSON.parse(read('engine-tests/greybox/data/built-pieces.json'));
+    const parts=structureCollision(collision,read('art/3d/greybox/haven-collision.bin')).filter(p=>p.place==='bakery');
+    const A=await loadAmmo(),world=new GreyWorld(A);
+    buildColliders(world,parts,{trellis:trellisOf()});
+    const active=Object.values(A.getCache(A.btDiscreteDynamicsWorld)).at(-1);
+    assert.equal(world.world,active);
+    const height=reader.collisionHeight(A,active);
+    // src/parts/roost/trail.ts:5–6
+    for (const [x,y,z] of [[-21.535,3.611,-1.75],[-21.335,3.611,-3.4]]) {
+        const top=height(x,z,y);
+        assert.ok(Math.abs(top-y)<1e-6,'roof surface '+top);
+    }
+});

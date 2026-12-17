@@ -104,9 +104,17 @@ export function collisionHeight(A,world) {
             world.rayTest(from,to,hit);
             if (!hit.hasHit()) break;
             const h=hit.get_m_hitPointWorld().y();
-            if (hit.get_m_hitNormalWorld().y()>=settings.supportUp) {
-                if (nearest===null || Math.abs(h-y)<Math.abs(nearest-y)) nearest=h;
-                if (h<=y) break;
+            const up=hit.get_m_hitNormalWorld().y();
+            if (up>=settings.supportUp) {
+                // AmmoWorld.hull expands the authored points outward along
+                // the normal (ammo-world.mjs:58–63). At fixed X,Z the
+                // vertical offset is margin / normal.y. Boxes already
+                // include their margin in their requested dimensions.
+                const shape=hit.get_m_collisionObject?.()?.getCollisionShape();
+                const hull=shape && A.getCache(A.btConvexHullShape)[A.getPointer(shape)];
+                const surface=h-(hull?hull.getMargin()/up:0);
+                if (nearest===null || Math.abs(surface-y)<Math.abs(nearest-y)) nearest=surface;
+                if (surface<=y) break;
             }
             top=h-settings.supportStepM;
         }

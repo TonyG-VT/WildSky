@@ -8,6 +8,7 @@ import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
 import type { Entry, Runner } from './runner.ts';
 import type { Scene } from './sheet.ts';
+import { captionWords } from './timing.ts';
 import '../parts/ferry/lines-ui.css';
 import './ferry.css';
 
@@ -101,10 +102,10 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
     function caption(action: string, entry: Entry) {
         panel.hidden = action !== 'replies';
         if (action !== 'line' || !entry.line) return draw(null, -1);
-        const { caption, speaker, text, words, captionStarts, duration } = scene.lines[entry.line];
-        const tokens = captionTokens(text).map((word, i) => ({
-            ...word, start: captionStarts?.[i] ?? words[i][1], end: words[i][2]
-        }));
+        const line = scene.lines[entry.line];
+        const { caption, speaker, text, duration } = line;
+        const times = captionWords(line);
+        const tokens = captionTokens(text).map((word, i) => ({ ...word, ...times[i] }));
         draw({ line: caption, speaker, level: 'early', kind: 'text', timing: 'voice', values: {}, duration,
             screens: [{ tokens, frames: [], start: 0, end: duration }] }, -1);
     }

@@ -112,9 +112,17 @@ it('shows only Replay from the first restored frame through the skipped answer�
 it('leaves the held greeting unlit after the voice ends, until the offer is ready', async () => {
     const { clock, audio, ui, run } = await mount(greeting(), false);
     const source = card.mock.calls.at(-1)![0];
+    // The original greeting starts playback at 35 ms. The decoded
+    // “Morning” first clears -40 dB at sample 4308 of the 48 kHz take.
+    ui.update(audio.position(), true);
+    expect(source.state().token).toBe(-1);
+    clock.advance(54.74);
+    ui.update(audio.position(), true);
+    expect(source.state().token).toBe(-1);
+    clock.advance(.02);
     ui.update(audio.position(), true);
     expect(source.state().token).toBe(0);
-    clock.advance(2400);
+    clock.advance(2400 - 54.76);
     ui.update(audio.position(), true);
     expect(source.state().token).toBe(4);
     clock.advance(230);

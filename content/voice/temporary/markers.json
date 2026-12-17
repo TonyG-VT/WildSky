@@ -1,0 +1,405 @@
+{
+  "ui.new-confirm-n": {
+    "voice": "Daniel",
+    "rate": 0.413,
+    "text": "Start again from the beginning? Your saved game will be gone.",
+    "starts": [
+      0.07,
+      0.69235,
+      1.21219,
+      1.53209,
+      1.65205,
+      2.85967,
+      3.15485,
+      3.77066,
+      4.2905,
+      4.47444,
+      4.71436
+    ]
+  },
+  "1.13-b": {
+    "voice": "Samantha",
+    "rate": 0.46,
+    "text": "Oh! The threads. They're all in a tangle!",
+    "starts": [
+      0.07,
+      0.70775,
+      0.84689,
+      1.73974,
+      1.98324,
+      2.22674,
+      2.3427,
+      2.42387
+    ]
+  },
+  "1.15-b": {
+    "voice": "Samantha",
+    "rate": 0.46,
+    "text": "Oh, hello! Did I land on your head?",
+    "starts": [
+      0.07,
+      0.72722,
+      1.59355,
+      1.79669,
+      1.97593,
+      2.28661,
+      2.48975,
+      2.6212
+    ]
+  },
+  "1.19-b": {
+    "voice": "Samantha",
+    "rate": 0.413,
+    "text": "Sorry! I was asleep up there, and the wind shook me out.",
+    "starts": [
+      0.07,
+      1.01926,
+      1.20595,
+      1.46266,
+      2.03159,
+      2.26748,
+      2.98841,
+      3.14799,
+      3.26594,
+      3.6059,
+      3.98056,
+      4.19564
+    ]
+  },
+  "1.20-b": {
+    "voice": "Samantha",
+    "rate": 0.413,
+    "text": "I don't know! I was asleep up there, and the wind shook me out.",
+    "starts": [
+      0.07,
+      0.30527,
+      0.70457,
+      1.56971,
+      1.76869,
+      2.04228,
+      2.64861,
+      2.90002,
+      3.66836,
+      3.83843,
+      3.96414,
+      4.32646,
+      4.72576,
+      4.95498
+    ]
+  },
+  "1.21-b": {
+    "voice": "Samantha",
+    "rate": 0.413,
+    "text": "Am I? Ooh, I am! I was asleep up there, and the wind shook me out.",
+    "starts": [
+      0.07,
+      0.29241,
+      1.02434,
+      1.73471,
+      1.8567,
+      2.73095,
+      2.91331,
+      3.16407,
+      3.71979,
+      3.95021,
+      4.65442,
+      4.81029,
+      4.9255,
+      5.25758,
+      5.62355,
+      5.83364
+    ]
+  },
+  "1.21-n": {
+    "voice": "Moira",
+    "rate": 0.413,
+    "text": "Bring your friend up here! Let me have a look.",
+    "starts": [
+      0.07,
+      0.48795,
+      0.75276,
+      1.2971,
+      1.53249,
+      2.41519,
+      2.81174,
+      3.03978,
+      3.28988,
+      3.3855
+    ]
+  },
+  "1.23-b": {
+    "voice": "Moira",
+    "rate": 0.46,
+    "text": "Up there? Oh, look at that. See all those threads?",
+    "starts": [
+      0.07,
+      0.29909,
+      0.90454,
+      1.47181,
+      1.72272,
+      1.87545,
+      2.51908,
+      2.8409,
+      3.05908,
+      3.35362
+    ]
+  },
+  "1.25-b": {
+    "voice": "Moira",
+    "rate": 0.413,
+    "text": "And look, it's all in a tangle. That's why the wind's gone wild.",
+    "starts": [
+      0.07,
+      0.28796,
+      1.02457,
+      1.24374,
+      1.5094,
+      1.65551,
+      1.73521,
+      2.43921,
+      3.14925,
+      3.4614,
+      3.58759,
+      4.01929,
+      4.47091
+    ]
+  },
+  "1.26-b": {
+    "voice": "Moira",
+    "rate": 0.413,
+    "text": "And you're a little bit of it that came loose. Wide awake, too.",
+    "starts": [
+      0.07,
+      0.29146,
+      0.50065,
+      0.56813,
+      1.00001,
+      1.30367,
+      1.45887,
+      1.61408,
+      2.04595,
+      2.46433,
+      3.27945,
+      3.74524,
+      4.64212
+    ]
+  },
+  "1.34-b": {
+    "voice": "Samantha",
+    "rate": 0.46,
+    "text": "Ooh, there's one more. Four!",
+    "starts": [
+      0.07,
+      0.55195,
+      0.79064,
+      0.98342,
+      1.49291
+    ]
+  },
+  "1.41-b": {
+    "voice": "Moira",
+    "rate": 0.413,
+    "text": "There's the dock! Give the horn a pull, so they know we're coming.",
+    "starts": [
+      0.07,
+      0.55395,
+      0.67695,
+      1.49699,
+      1.82438,
+      1.96105,
+      2.39157,
+      2.47357,
+      3.23148,
+      3.6005,
+      3.85334,
+      4.17453,
+      4.52987
+    ]
+  },
+  "2.09-b": {
+    "voice": "Karen",
+    "rate": 0.46,
+    "text": "Did you see them? My Gearlings! The wind blew them all away.",
+    "starts": [
+      0.07,
+      0.37961,
+      0.48678,
+      0.78448,
+      1.43347,
+      1.6359,
+      2.74335,
+      2.87434,
+      3.18395,
+      3.48165,
+      3.67218,
+      3.87461
+    ]
+  },
+  "2.11-b": {
+    "voice": "Karen",
+    "rate": 0.46,
+    "text": "Ha! No, I'm Rafi. Gearlings are my little machines.",
+    "starts": [
+      0.07,
+      0.62715,
+      1.15176,
+      1.29003,
+      1.84718,
+      2.34332,
+      2.38399,
+      2.51412,
+      2.74186
+    ]
+  },
+  "3.01-b": {
+    "voice": "Samantha",
+    "rate": 0.413,
+    "text": "Look, up on the hill. Is that windmill waving at us?",
+    "starts": [
+      0.07,
+      0.87974,
+      1.09926,
+      1.31212,
+      1.43851,
+      2.12368,
+      2.34924,
+      2.60867,
+      3.19406,
+      3.68631,
+      3.826
+    ]
+  },
+  "3.03-b": {
+    "voice": "Tessa",
+    "rate": 0.46,
+    "text": "Is that my Skywright? Hello, I'm Mara! I can't come down. If I let go, this whole thing shakes loose!",
+    "starts": [
+      0.07,
+      0.2339,
+      0.44955,
+      0.68246,
+      1.57959,
+      2.21793,
+      2.40771,
+      3.03743,
+      3.17545,
+      3.44286,
+      3.67577,
+      4.24079,
+      4.40469,
+      4.57721,
+      4.836,
+      5.34064,
+      5.56492,
+      5.81508,
+      6.09112,
+      6.4793
+    ]
+  },
+  "3.06-b": {
+    "voice": "Tessa",
+    "rate": 0.53,
+    "text": "Hello, Skywright! I'm Mara. Rafi's Gearlings blew away. Go on, help her first! She's down at her roost. I'm not going anywhere.",
+    "starts": [
+      0.07,
+      0.62025,
+      1.40183,
+      1.5803,
+      2.12482,
+      2.55518,
+      3.01449,
+      3.22934,
+      3.77082,
+      3.93448,
+      4.26483,
+      4.52412,
+      4.63525,
+      5.23532,
+      5.5027,
+      5.73976,
+      5.84348,
+      5.93238,
+      6.51764,
+      6.69612,
+      6.91096,
+      7.15543
+    ]
+  },
+  "4.02-b": {
+    "voice": "Samantha",
+    "rate": 0.53,
+    "text": "Listen. Something's growling.",
+    "starts": [
+      0.07,
+      0.47559,
+      0.7952
+    ]
+  },
+  "4.03-b": {
+    "voice": "Karen",
+    "rate": 0.46,
+    "text": "Ha! That's snoring. This one slept right through the whole thing.",
+    "starts": [
+      0.07,
+      0.79857,
+      1.10702,
+      1.92068,
+      2.19722,
+      2.42058,
+      2.81411,
+      3.0162,
+      3.30337,
+      3.3991,
+      3.63309
+    ]
+  },
+  "4.04-n": {
+    "voice": "Karen",
+    "rate": 0.46,
+    "text": "Ten Gearlings live here. There's a perch for every one.",
+    "starts": [
+      0.07,
+      0.36794,
+      1.04402,
+      1.25029,
+      1.88627,
+      2.17275,
+      2.21858,
+      2.65403,
+      2.88321,
+      3.21553
+    ]
+  },
+  "4.07-b": {
+    "voice": "Karen",
+    "rate": 0.413,
+    "text": "Ring the bell once for each one. I'll write it down.",
+    "starts": [
+      0.07,
+      0.4219,
+      0.50184,
+      0.83496,
+      1.20139,
+      1.44124,
+      1.81433,
+      2.56718,
+      2.93967,
+      3.25946,
+      3.4127
+    ]
+  },
+  "4.18-n": {
+    "voice": "Karen",
+    "rate": 0.46,
+    "text": "Listen. Hear that? That's one of them!",
+    "starts": [
+      0.07,
+      0.77987,
+      1.0327,
+      1.62589,
+      1.92734,
+      2.10238,
+      2.20934
+    ]
+  }
+}

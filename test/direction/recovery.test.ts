@@ -76,12 +76,13 @@ it('saves the successor before a late offer or framing, and restores a committed
 });
 
 it.each(['1.01','1.02'])('keeps the heard tail of %s, latches an early back and waits for live completion', id => {
-    const { run, clock, voices } = play();
+    const { run, clock, voices, audio } = play();
     if (id === '1.02') {
         clock.advance(2700);
         run.signal(run.event, 'player.acted', id);
     }
-    const from = Math.max(0, scene.lines[id].start - .045);
+    const from = audio.position();
+    expect(from).toBeCloseTo(id === '1.02' ? .0933125 : .035, 7);
     clock.advance((scene.lines[id].last - from) * 1000 + 1);
     expect(run.interrupt('skip')).toBe(true);
     expect(voices.get(id)?.stop).not.toHaveBeenCalled();
@@ -108,7 +109,9 @@ function answer(reply: string, audible = true) {
 it.each(Object.entries(scene.pairs))('saves Return immediately on Skip inside %s’s answer %s and consumes just the fresh gate', (reply, id) => {
     const { run, clock, voices, saves, audio } = answer(reply);
     const line = scene.lines[id];
-    clock.advance((line.last - Math.max(0, line.start - .045)) * 1000 + 1);
+    const offset = id === '1.06' ? .04166666666667 : Math.max(0, line.start - .045);
+    expect(audio.position()).toBeCloseTo(offset, 7);
+    clock.advance((line.last - offset) * 1000 + 1);
     expect(audio.position()).toBeLessThan(line.end);
     const live = run.event;
     expect(run.interrupt('skip')).toBe(true);

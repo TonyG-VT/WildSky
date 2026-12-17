@@ -5,6 +5,8 @@ import { ferryEffects } from '../parts/ferry/effects.ts';
 import { storyVoices } from '../ui/story-voices.ts';
 import type { Entry } from './runner.ts';
 import type { Scene } from './sheet.ts';
+import { voiceOffset } from './timing.ts';
+export { captionWords, temporary } from './timing.ts';
 
 type End = (event: string, type: 'line.ended') => void;
 
@@ -25,7 +27,7 @@ export function speech(clock: GameClock, scene: Scene, voices: Map<string, LineV
             if (!entry.line) return;
             const line = scene.lines[entry.line];
             const take = voices.get(entry.line)!;
-            offset = Math.max(0, line.start - 0.045);
+            offset = voiceOffset(line);
             clip = clock.clip({
                 duration: (line.end - offset) * 1000,
                 play: (ms, rate) => take.play(ms + offset * 1000, rate),

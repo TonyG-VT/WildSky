@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { defineConfig } from 'vite';
+import { writeOnsets } from './tools/direction/onsets.mjs';
 import { basisWorker } from './tools/morning/basis-static.mjs';
 import { morningAssets } from './tools/morning/world-assets.mjs';
 import { screenOverrides, wordsFor, type WordId } from './src/core/words.ts';
@@ -24,6 +25,8 @@ const build = { copy: process.env['AW_COPY'] ?? 'working copy', commit: commit()
 export default defineConfig({
     base: './',
     plugins: [morningAssets(), basisWorker(), {
+        name: 'voice-onsets', apply: 'build', buildStart: writeOnsets
+    }, {
         name: 'authored-loading-words',
         transformIndexHtml(html, { filename }) {
             const file = join(dirname(filename), 'content/lines/screen.json');

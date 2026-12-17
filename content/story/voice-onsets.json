@@ -1,0 +1,817 @@
+{
+  "ui.start.01": {
+    "file": "clips/voice/0.03.ogg",
+    "sample": 3504,
+    "rate": 48000
+  },
+  "ui.continue.01": {
+    "file": "clips/voice/0.05.ogg",
+    "sample": 4228,
+    "rate": 48000
+  },
+  "ui.new-game.01": {
+    "file": "clips/voice/0.04.ogg",
+    "sample": 4393,
+    "rate": 48000
+  },
+  "ui.settings.01": {
+    "file": "clips/voice/0.06.ogg",
+    "sample": 1022,
+    "rate": 48000
+  },
+  "ui.sound-on.01": {
+    "file": "screen/clips/voice/ui.sound-on.01.ogg",
+    "sample": 4145,
+    "rate": 48000
+  },
+  "ui.new-confirm-n": {
+    "file": "temporary/ui.new-confirm-n.ogg",
+    "sample": 3998,
+    "rate": 48000
+  },
+  "ui.start-over.01": {
+    "file": "clips/voice/ui.start-over.01.ogg",
+    "sample": 3896,
+    "rate": 48000
+  },
+  "ui.cancel.01": {
+    "file": "clips/voice/ui.cancel.01.ogg",
+    "sample": 1383,
+    "rate": 48000
+  },
+  "ui.sound.01": {
+    "file": "screen/clips/voice/ui.sound.01.ogg",
+    "sample": 5752,
+    "rate": 48000
+  },
+  "ui.music.01": {
+    "file": "screen/clips/voice/ui.music.01.ogg",
+    "sample": 3000,
+    "rate": 48000
+  },
+  "ui.voices.01": {
+    "file": "screen/clips/voice/ui.voices.01.ogg",
+    "sample": 1519,
+    "rate": 48000
+  },
+  "ui.sounds.01": {
+    "file": "screen/clips/voice/ui.sounds.01.ogg",
+    "sample": 3844,
+    "rate": 48000
+  },
+  "ui.read-aloud.01": {
+    "file": "screen/clips/voice/ui.read-aloud.01.ogg",
+    "sample": 2513,
+    "rate": 48000
+  },
+  "ui.captions.01": {
+    "file": "screen/clips/voice/ui.captions.01.ogg",
+    "sample": 1638,
+    "rate": 48000
+  },
+  "ui.captions-big.01": {
+    "file": "screen/clips/voice/ui.captions-big.01.ogg",
+    "sample": 2645,
+    "rate": 48000
+  },
+  "ui.full-screen.01": {
+    "file": "screen/clips/voice/ui.full-screen.01.ogg",
+    "sample": 7755,
+    "rate": 48000
+  },
+  "ui.grown-ups.01": {
+    "file": "screen/clips/voice/ui.grown-ups.01.ogg",
+    "sample": 5056,
+    "rate": 48000
+  },
+  "ui.end.title": {
+    "file": "screen/clips/voice/ui.end.title.ogg",
+    "sample": 1578,
+    "rate": 48000
+  },
+  "0.09": {
+    "file": "clips/voice/0.09.ogg",
+    "sample": 1348,
+    "rate": 48000
+  },
+  "0.11": {
+    "file": "clips/voice/0.11.ogg",
+    "sample": 3570,
+    "rate": 48000
+  },
+  "0.10": {
+    "file": "clips/voice/0.10.ogg",
+    "sample": 2855,
+    "rate": 48000
+  },
+  "1.01": {
+    "file": "clips/gale/1.01.ogg",
+    "sample": 4308,
+    "rate": 48000
+  },
+  "1.02": {
+    "file": "clips/child/1.02.ogg",
+    "sample": 5055,
+    "rate": 48000
+  },
+  "1.03": {
+    "file": "clips/child/1.03.ogg",
+    "sample": 4531,
+    "rate": 48000
+  },
+  "1.04": {
+    "file": "clips/child/1.04.ogg",
+    "sample": 1765,
+    "rate": 48000
+  },
+  "1.05": {
+    "file": "clips/gale/1.05.ogg",
+    "sample": 9037,
+    "rate": 48000
+  },
+  "1.06": {
+    "file": "clips/gale/1.06.ogg",
+    "sample": 2576,
+    "rate": 48000
+  },
+  "1.07": {
+    "file": "clips/gale/1.07.ogg",
+    "sample": 1132,
+    "rate": 48000
+  },
+  "1.08": {
+    "file": "clips/gale/1.08.ogg",
+    "sample": 1324,
+    "rate": 48000
+  },
+  "1.09": {
+    "file": "clips/gale/1.09.ogg",
+    "sample": 826,
+    "rate": 48000
+  },
+  "1.11": {
+    "file": "clips/gale/1.11.ogg",
+    "sample": 1637,
+    "rate": 48000
+  },
+  "1.10a": {
+    "file": "clips/gale/1.10a.ogg",
+    "sample": 3116,
+    "rate": 48000
+  },
+  "1.10b": {
+    "file": "clips/gale/1.10b.ogg",
+    "sample": 1976,
+    "rate": 48000
+  },
+  "1.10c": {
+    "file": "clips/gale/1.10c.ogg",
+    "sample": 1577,
+    "rate": 48000
+  },
+  "1.12": {
+    "file": "clips/gale/1.12.ogg",
+    "sample": 2815,
+    "rate": 48000
+  },
+  "1.13": {
+    "file": "clips/tassel/1.13.ogg",
+    "sample": 3275,
+    "rate": 48000
+  },
+  "1.13-b": {
+    "file": "temporary/1.13-b.ogg",
+    "sample": 3633,
+    "rate": 48000
+  },
+  "1.14": {
+    "file": "clips/gale/1.14.ogg",
+    "sample": 5367,
+    "rate": 48000
+  },
+  "1.15": {
+    "file": "clips/tassel/1.15.ogg",
+    "sample": 5675,
+    "rate": 48000
+  },
+  "1.15-b": {
+    "file": "temporary/1.15-b.ogg",
+    "sample": 3626,
+    "rate": 48000
+  },
+  "1.16": {
+    "file": "clips/child/1.16.ogg",
+    "sample": 3294,
+    "rate": 48000
+  },
+  "1.17": {
+    "file": "clips/child/1.17.ogg",
+    "sample": 1095,
+    "rate": 48000
+  },
+  "1.18": {
+    "file": "clips/child/1.18.ogg",
+    "sample": 3425,
+    "rate": 48000
+  },
+  "1.19": {
+    "file": "clips/tassel/1.19.ogg",
+    "sample": 1254,
+    "rate": 48000
+  },
+  "1.19-b": {
+    "file": "temporary/1.19-b.ogg",
+    "sample": 3969,
+    "rate": 48000
+  },
+  "1.20": {
+    "file": "clips/tassel/1.20.ogg",
+    "sample": 4154,
+    "rate": 48000
+  },
+  "1.20-b": {
+    "file": "temporary/1.20-b.ogg",
+    "sample": 3739,
+    "rate": 48000
+  },
+  "1.21": {
+    "file": "clips/tassel/1.21.ogg",
+    "sample": 2340,
+    "rate": 48000
+  },
+  "1.21-b": {
+    "file": "temporary/1.21-b.ogg",
+    "sample": 3669,
+    "rate": 48000
+  },
+  "1.21-n": {
+    "file": "temporary/1.21-n.ogg",
+    "sample": 3761,
+    "rate": 48000
+  },
+  "1.23": {
+    "file": "clips/gale/1.23.ogg",
+    "sample": 5857,
+    "rate": 48000
+  },
+  "1.23-b": {
+    "file": "temporary/1.23-b.ogg",
+    "sample": 3791,
+    "rate": 48000
+  },
+  "1.24": {
+    "file": "clips/gale/1.24.ogg",
+    "sample": 8142,
+    "rate": 48000
+  },
+  "1.25": {
+    "file": "clips/gale/1.25.ogg",
+    "sample": 2054,
+    "rate": 48000
+  },
+  "1.25-b": {
+    "file": "temporary/1.25-b.ogg",
+    "sample": 3585,
+    "rate": 48000
+  },
+  "1.26": {
+    "file": "clips/gale/1.26.ogg",
+    "sample": 9297,
+    "rate": 48000
+  },
+  "1.26-b": {
+    "file": "temporary/1.26-b.ogg",
+    "sample": 3627,
+    "rate": 48000
+  },
+  "1.27": {
+    "file": "clips/tassel/1.27.ogg",
+    "sample": 1858,
+    "rate": 48000
+  },
+  "ui.name.sam": {
+    "file": "screen/clips/voice/ui.name.sam.ogg",
+    "sample": 2040,
+    "rate": 48000
+  },
+  "ui.name.max": {
+    "file": "screen/clips/voice/ui.name.max.ogg",
+    "sample": 2981,
+    "rate": 48000
+  },
+  "ui.name.juno": {
+    "file": "screen/clips/voice/ui.name.juno.ogg",
+    "sample": 1836,
+    "rate": 48000
+  },
+  "ui.name.nico": {
+    "file": "screen/clips/voice/ui.name.nico.ogg",
+    "sample": 2515,
+    "rate": 48000
+  },
+  "ui.name.ash": {
+    "file": "screen/clips/voice/ui.name.ash.ogg",
+    "sample": 1281,
+    "rate": 48000
+  },
+  "ui.name.quinn": {
+    "file": "screen/clips/voice/ui.name.quinn.ogg",
+    "sample": 4217,
+    "rate": 48000
+  },
+  "ui.name.yuki": {
+    "file": "screen/clips/voice/ui.name.yuki.ogg",
+    "sample": 1579,
+    "rate": 48000
+  },
+  "ui.name.charlie": {
+    "file": "screen/clips/voice/ui.name.charlie.ogg",
+    "sample": 3677,
+    "rate": 48000
+  },
+  "ui.name.ivy": {
+    "file": "screen/clips/voice/ui.name.ivy.ogg",
+    "sample": 5617,
+    "rate": 48000
+  },
+  "1.28.sam": {
+    "file": "clips/tassel/1.28.sam.ogg",
+    "sample": 2032,
+    "rate": 48000
+  },
+  "1.28.max": {
+    "file": "clips/tassel/1.28.max.ogg",
+    "sample": 2333,
+    "rate": 48000
+  },
+  "1.28.juno": {
+    "file": "clips/tassel/1.28.juno.ogg",
+    "sample": 1458,
+    "rate": 48000
+  },
+  "1.28.nico": {
+    "file": "clips/tassel/1.28.nico.ogg",
+    "sample": 2042,
+    "rate": 48000
+  },
+  "1.28.ash": {
+    "file": "clips/tassel/1.28.ash.ogg",
+    "sample": 1900,
+    "rate": 48000
+  },
+  "1.28.quinn": {
+    "file": "clips/tassel/1.28.quinn.ogg",
+    "sample": 1760,
+    "rate": 48000
+  },
+  "1.28.yuki": {
+    "file": "clips/tassel/1.28.yuki.ogg",
+    "sample": 1899,
+    "rate": 48000
+  },
+  "1.28.charlie": {
+    "file": "clips/tassel/1.28.charlie.ogg",
+    "sample": 2183,
+    "rate": 48000
+  },
+  "1.28.ivy": {
+    "file": "clips/tassel/1.28.ivy.ogg",
+    "sample": 8686,
+    "rate": 48000
+  },
+  "1.29": {
+    "file": "clips/gale/1.29.ogg",
+    "sample": 10442,
+    "rate": 48000
+  },
+  "1.30": {
+    "file": "clips/tassel/1.30.ogg",
+    "sample": 3242,
+    "rate": 48000
+  },
+  "1.31": {
+    "file": "clips/tassel/1.31.ogg",
+    "sample": 1963,
+    "rate": 48000
+  },
+  "1.32": {
+    "file": "clips/tassel/1.32.ogg",
+    "sample": 2640,
+    "rate": 48000
+  },
+  "1.32a": {
+    "file": "clips/voice/1.32a.ogg",
+    "sample": 3987,
+    "rate": 48000
+  },
+  "1.33": {
+    "file": "clips/tassel/1.33.ogg",
+    "sample": 2641,
+    "rate": 48000
+  },
+  "1.34": {
+    "file": "clips/tassel/1.34.ogg",
+    "sample": 2910,
+    "rate": 48000
+  },
+  "1.34-b": {
+    "file": "temporary/1.34-b.ogg",
+    "sample": 3622,
+    "rate": 48000
+  },
+  "1.35": {
+    "file": "clips/tassel/1.35.ogg",
+    "sample": 4883,
+    "rate": 48000
+  },
+  "1.36": {
+    "file": "clips/gale/1.36.ogg",
+    "sample": 9217,
+    "rate": 48000
+  },
+  "1.37": {
+    "file": "clips/gale/1.37.ogg",
+    "sample": 4523,
+    "rate": 48000
+  },
+  "1.37a": {
+    "file": "clips/gale/1.37a.ogg",
+    "sample": 4572,
+    "rate": 48000
+  },
+  "1.38": {
+    "file": "clips/gale/1.38.ogg",
+    "sample": 1879,
+    "rate": 48000
+  },
+  "1.39": {
+    "file": "clips/gale/1.39.ogg",
+    "sample": 2254,
+    "rate": 48000
+  },
+  "1.40": {
+    "file": "clips/gale/1.40.ogg",
+    "sample": 4940,
+    "rate": 48000
+  },
+  "1.41": {
+    "file": "clips/gale/1.41.ogg",
+    "sample": 1617,
+    "rate": 48000
+  },
+  "1.41-b": {
+    "file": "temporary/1.41-b.ogg",
+    "sample": 3848,
+    "rate": 48000
+  },
+  "1.42": {
+    "file": "clips/gale/1.42.ogg",
+    "sample": 2082,
+    "rate": 48000
+  },
+  "1.43": {
+    "file": "clips/gale/1.43.ogg",
+    "sample": 1196,
+    "rate": 48000
+  },
+  "2.01": {
+    "file": "clips/gale/2.01.ogg",
+    "sample": 1489,
+    "rate": 48000
+  },
+  "2.02": {
+    "file": "clips/gale/2.02.ogg",
+    "sample": 8637,
+    "rate": 48000
+  },
+  "2.03": {
+    "file": "clips/tassel/2.03.ogg",
+    "sample": 1811,
+    "rate": 48000
+  },
+  "2.04": {
+    "file": "clips/gale/2.04.ogg",
+    "sample": 2536,
+    "rate": 48000
+  },
+  "2.05a": {
+    "file": "clips/tassel/2.05a.ogg",
+    "sample": 7634,
+    "rate": 48000
+  },
+  "2.05b": {
+    "file": "clips/tassel/2.05b.ogg",
+    "sample": 13658,
+    "rate": 48000
+  },
+  "2.05c": {
+    "file": "clips/tassel/2.05c.ogg",
+    "sample": 1856,
+    "rate": 48000
+  },
+  "2.05d": {
+    "file": "clips/tassel/2.05d.ogg",
+    "sample": 2921,
+    "rate": 48000
+  },
+  "2.05e": {
+    "file": "clips/tassel/2.05e.ogg",
+    "sample": 13195,
+    "rate": 48000
+  },
+  "2.05f": {
+    "file": "clips/tassel/2.05f.ogg",
+    "sample": 1449,
+    "rate": 48000
+  },
+  "2.05g": {
+    "file": "clips/tassel/2.05g.ogg",
+    "sample": 2099,
+    "rate": 48000
+  },
+  "2.05h": {
+    "file": "clips/tassel/2.05h.ogg",
+    "sample": 1991,
+    "rate": 48000
+  },
+  "2.09": {
+    "file": "clips/rafi/2.09.ogg",
+    "sample": 3027,
+    "rate": 48000
+  },
+  "2.09-b": {
+    "file": "temporary/2.09-b.ogg",
+    "sample": 5799,
+    "rate": 48000
+  },
+  "2.10": {
+    "file": "clips/tassel/2.10.ogg",
+    "sample": 4933,
+    "rate": 48000
+  },
+  "2.11": {
+    "file": "clips/rafi/2.11.ogg",
+    "sample": 8757,
+    "rate": 48000
+  },
+  "2.11-b": {
+    "file": "temporary/2.11-b.ogg",
+    "sample": 5514,
+    "rate": 48000
+  },
+  "2.12": {
+    "file": "clips/rafi/2.12.ogg",
+    "sample": 2047,
+    "rate": 48000
+  },
+  "2.13": {
+    "file": "clips/rafi/2.13.ogg",
+    "sample": 2586,
+    "rate": 48000
+  },
+  "2.14": {
+    "file": "clips/child/2.14.ogg",
+    "sample": 2404,
+    "rate": 48000
+  },
+  "2.15": {
+    "file": "clips/child/2.15.ogg",
+    "sample": 7252,
+    "rate": 48000
+  },
+  "2.16": {
+    "file": "clips/child/2.16.ogg",
+    "sample": 4306,
+    "rate": 48000
+  },
+  "2.17": {
+    "file": "clips/rafi/2.17.ogg",
+    "sample": 1930,
+    "rate": 48000
+  },
+  "2.18": {
+    "file": "clips/rafi/2.18.ogg",
+    "sample": 2693,
+    "rate": 48000
+  },
+  "2.19": {
+    "file": "clips/rafi/2.19.ogg",
+    "sample": 1037,
+    "rate": 48000
+  },
+  "2.20": {
+    "file": "clips/rafi/2.20.ogg",
+    "sample": 2490,
+    "rate": 48000
+  },
+  "2.06": {
+    "file": "clips/gale/2.06.ogg",
+    "sample": 9028,
+    "rate": 48000
+  },
+  "2.07": {
+    "file": "clips/gale/2.07.ogg",
+    "sample": 2367,
+    "rate": 48000
+  },
+  "2.08": {
+    "file": "clips/gale/2.08.ogg",
+    "sample": 1401,
+    "rate": 48000
+  },
+  "3.01": {
+    "file": "clips/tassel/3.01.ogg",
+    "sample": 6265,
+    "rate": 48000
+  },
+  "3.01-b": {
+    "file": "temporary/3.01-b.ogg",
+    "sample": 3775,
+    "rate": 48000
+  },
+  "3.02": {
+    "file": "clips/rafi/3.02.ogg",
+    "sample": 2756,
+    "rate": 48000
+  },
+  "3.07": {
+    "file": "clips/orin/3.07.ogg",
+    "sample": 3208,
+    "rate": 48000
+  },
+  "3.10a": {
+    "file": "clips/bea/3.10a.ogg",
+    "sample": 2073,
+    "rate": 48000
+  },
+  "3.10.boy": {
+    "file": "clips/child/3.10.boy.ogg",
+    "sample": 2621,
+    "rate": 48000
+  },
+  "3.10b": {
+    "file": "clips/bea/3.10b.ogg",
+    "sample": 3491,
+    "rate": 48000
+  },
+  "3.03": {
+    "file": "clips/mara/3.03.ogg",
+    "sample": 2410,
+    "rate": 48000
+  },
+  "3.03-b": {
+    "file": "temporary/3.03-b.ogg",
+    "sample": 3596,
+    "rate": 48000
+  },
+  "3.04": {
+    "file": "clips/rafi/3.04.ogg",
+    "sample": 2385,
+    "rate": 48000
+  },
+  "3.05": {
+    "file": "clips/mara/3.05.ogg",
+    "sample": 1582,
+    "rate": 48000
+  },
+  "3.06": {
+    "file": "clips/mara/3.06.ogg",
+    "sample": 1464,
+    "rate": 48000
+  },
+  "3.06-b": {
+    "file": "temporary/3.06-b.ogg",
+    "sample": 4284,
+    "rate": 48000
+  },
+  "4.02": {
+    "file": "clips/tassel/4.02.ogg",
+    "sample": 2672,
+    "rate": 48000
+  },
+  "4.02-b": {
+    "file": "temporary/4.02-b.ogg",
+    "sample": 3591,
+    "rate": 48000
+  },
+  "4.03": {
+    "file": "clips/rafi/4.03.ogg",
+    "sample": 2361,
+    "rate": 48000
+  },
+  "4.03-b": {
+    "file": "temporary/4.03-b.ogg",
+    "sample": 5513,
+    "rate": 48000
+  },
+  "4.04-n": {
+    "file": "temporary/4.04-n.ogg",
+    "sample": 3661,
+    "rate": 48000
+  },
+  "4.04": {
+    "file": "clips/rafi/4.04.ogg",
+    "sample": 8143,
+    "rate": 48000
+  },
+  "4.01": {
+    "file": "clips/rafi/4.01.ogg",
+    "sample": 1879,
+    "rate": 48000
+  },
+  "4.05": {
+    "file": "clips/rafi/4.05.ogg",
+    "sample": 4492,
+    "rate": 48000
+  },
+  "4.07": {
+    "file": "clips/rafi/4.07.ogg",
+    "sample": 1637,
+    "rate": 48000
+  },
+  "4.07-b": {
+    "file": "temporary/4.07-b.ogg",
+    "sample": 3871,
+    "rate": 48000
+  },
+  "4.06.n1": {
+    "file": "clips/child/4.06.n1.ogg",
+    "sample": 1700,
+    "rate": 48000
+  },
+  "4.06.n2": {
+    "file": "clips/child/4.06.n2.ogg",
+    "sample": 3126,
+    "rate": 48000
+  },
+  "4.06.n3": {
+    "file": "clips/child/4.06.n3.ogg",
+    "sample": 10468,
+    "rate": 48000
+  },
+  "4.10": {
+    "file": "clips/rafi/4.10.ogg",
+    "sample": 7446,
+    "rate": 48000
+  },
+  "4.11": {
+    "file": "clips/rafi/4.11.ogg",
+    "sample": 3207,
+    "rate": 48000
+  },
+  "roost.plus0": {
+    "file": "clips/rafi/roost.plus0.ogg",
+    "sample": 6186,
+    "rate": 48000
+  },
+  "4.T01": {
+    "file": "clips/tassel/4.T01.ogg",
+    "sample": 1853,
+    "rate": 48000
+  },
+  "4.T03": {
+    "file": "clips/tassel/4.T03.ogg",
+    "sample": 3462,
+    "rate": 48000
+  },
+  "4.12": {
+    "file": "clips/rafi/4.12.ogg",
+    "sample": 9451,
+    "rate": 48000
+  },
+  "4.13": {
+    "file": "clips/child/4.13.ogg",
+    "sample": 4529,
+    "rate": 48000
+  },
+  "4.14": {
+    "file": "clips/child/4.14.ogg",
+    "sample": 4028,
+    "rate": 48000
+  },
+  "4.15": {
+    "file": "clips/child/4.15.ogg",
+    "sample": 6243,
+    "rate": 48000
+  },
+  "4.16": {
+    "file": "clips/rafi/4.16.ogg",
+    "sample": 4722,
+    "rate": 48000
+  },
+  "4.17": {
+    "file": "clips/rafi/4.17.ogg",
+    "sample": 4592,
+    "rate": 48000
+  },
+  "4.18": {
+    "file": "clips/rafi/4.18.ogg",
+    "sample": 4592,
+    "rate": 48000
+  },
+  "4.18-n": {
+    "file": "temporary/4.18-n.ogg",
+    "sample": 3831,
+    "rate": 48000
+  }
+}

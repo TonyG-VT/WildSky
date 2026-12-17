@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 11:10 PM (to the Game Director's thread, typed while it was working, answering its question "The dock jump: fix the late-press pop at the edge, or pass it?", about dock-jump.mp4, the best of round 3): "I'm not sure what you mean by "fix the late press." Visually, it looks good, but if you notice there's an error in it, you can fix it."
+  - Claude's note: the jump looks good to the owner. The question's words weren't plain enough for them to follow. The Director recorded their words in the ledger (wildsky/jump, a fresh set of rounds), and the Studio thread is fixing only the fault the question named (a pop when the jump is pressed late, at the dock's edge) and keeping the jump as it looks.
+
 - About 11:07 PM (to the Game Director's thread, answering its question "The mill water: fix the two bucket ends, or pass it?", after the round 3 film falls-round3-bucket-spills.mp4): "Pass it"
   - Claude's note: the mill water's bucket lines (stage 05c) pass as round 3 made them. The two small leftovers its check found, the left ends of buckets 3 and 4 poking a little past the board, stay as they are: no fix was asked. The Director's ledger has wildsky/falls as passed.
 

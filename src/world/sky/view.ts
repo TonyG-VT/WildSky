@@ -10,8 +10,8 @@
 import { BLEND_PREMULTIPLIED, CULLFACE_NONE, Entity, Mesh, MeshInstance, PRIMITIVE_TRIANGLES, SEMANTIC_POSITION, SEMANTIC_TEXCOORD0, StandardMaterial, Vec3, type Material } from 'playcanvas';
 import type { GameClock } from '../../../library/rh-game-clock/index.ts';
 import { islandMesh } from '../../core/sky/islands.ts';
-import { FALL, FERRY_ROUTE, HAVEN } from '../../core/sky/layout.ts';
-import { clamp01, lerp, smoother, type V3 } from '../../core/sky/vec.ts';
+import { FALL, farIslands, FERRY_ROUTE, HAVEN, threadSpecs } from '../../core/sky/layout.ts';
+import { clamp01, lerp, lerp3, smoother, type V3 } from '../../core/sky/vec.ts';
 import type { ShellStage } from '../../game/shell.ts';
 import { FALL_STANDIN } from './shaders.ts';
 import { shaderMaterial } from './parts.ts';
@@ -64,6 +64,10 @@ function along(share: number): V3 {
     return [lerp(a.p[0], b.p[0], f), lerp(a.p[1], b.p[1], f), lerp(a.p[2], b.p[2], f)];
 }
 
+// The four built islands moved south of Haven. Keep the west-rim inspection
+// shot aimed at the span between the farm and mill as their ties move.
+const millToFarm = threadSpecs(farIslands('high')).find(thread => thread.id === 'far4.far2')!;
+
 /** The named still shots: where the camera stands and what it looks at. */
 export const SHOTS: Readonly<Record<string, { readonly at: V3; readonly look: V3; readonly fov: number }>> = {
     // the whole fall's room: from out in the air off the north rim, the island, the fall and the clouds below
@@ -71,7 +75,7 @@ export const SHOTS: Readonly<Record<string, { readonly at: V3; readonly look: V3
     // just out past the north rim beside where the water goes over, looking down the fall to where it meets the clouds
     'north-rim': { at: [-6, 3, -98], look: FALL.sea, fov: 55 },
     // from the west rim: threads to the far islands, taut and slack
-    threads: { at: [-118, 3, -10], look: [-260, 40, -520], fov: 50 },
+    threads: { at: [-118, 3, -10], look: lerp3(millToFarm.from, millToFarm.to, .5), fov: 50 },
     // from the dock, the far islands to the north-east through cloud
     'far-islands': { at: [33, 3, 9], look: [700, -40, -500], fov: 45 },
     // what Rafi's roost sees, roughly: south, out over the rim to the horizon (the roost faces +Z)

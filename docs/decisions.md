@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 9:57 PM (to the Aetherwild demo lead's thread, typed while it was working): "Pause everything and save all the work so we don't lose anything. We need to switch to a new account."
+  - Claude's note: at 9:58 PM the demo lead turned on the studio's PAUSE switch (~/ai-runs/studio/PAUSE). Every guarded job ends its session at its next safe point (its next PROGRESS.md update, or 20 minutes), its starter is held, and it carries on from PROGRESS.md when the switch is removed at the owner's word. The world lead paused what the switch doesn't cover: its hourly check and its watchers, and the blocking job's server once that job's session has ended. Two stage checks were already running at the pause (the boy's hair and the islands); they finish and write their findings, so no finished work is lost.
+
 - About 9:46 PM (to the Game Director's thread, typed while it was working, after its 9:12 PM words that the mill water's bucket lines had used their 3 rounds and were ready, with the white bars now shorter, sitting right on the buckets and blending into the falling water): "The watermill looks better, but I need to see a video of it to give you a real opinion."
   - Claude's note: the mill water (stage 05c) has used its 3 rounds. Round 3's check (Fable, 8:38 PM) found it better than round 2, with the left ends of buckets 3 and 4 still poking a little past the board. At 9:48 PM the Director sent round 3's film, falls-round3-bucket-spills.mp4 (8 seconds, full HD, 60 frames a second), and said it is silent: the stage's film has no sound track. The owner's opinion comes after they watch it.
 

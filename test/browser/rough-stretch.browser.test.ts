@@ -18,6 +18,10 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         expect(await game(page, 'g => g.errors')).toEqual([]);
         await page.locator('.aw-start-go').click();
         await beat(page,'Dawn');
+        // The title must not switch off the ferry's daylight driver.
+        expect(await game(page,'g => g.sky.time()')).toMatchObject({
+            followingDocking: true, position: 0, target: 'midday'
+        });
         await page.keyboard.press('Escape');
         expect(await game(page,'g => g.paused()')).toBe(true);
         await page.keyboard.press('Escape');
@@ -40,6 +44,7 @@ it('plays from Start, commits one reply on one press and comes back to the live 
             JSON.stringify(stretchReach('roost.bell/Ready1')) + '}})');
         await page.reload();
         await beat(page,'Ready1');
+        expect(await game(page,'g => g.sky.state().timeOfDay')).toBe(1);
         await page.locator('[data-action="pull"]').click();
         await beat(page,'Ready2');
         await game(page,'g => g.save.settled()');

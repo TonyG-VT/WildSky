@@ -142,7 +142,9 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             if (land || scene.visit === 'dock' && beat !== 'Near' && dock < 0) dock = 11;
             if (scene.part === 'pick') {
                 gust = reveal = fourth = haven = mill = dock = pull = -1;
-                sky.setTime('dawn');
+                // setTime would detach the sky from the crossing. Rewind
+                // the route itself so the light still reaches day at dock.
+                time = progress = 0;
             }
         }
         if (tag === 'gust.Hit') gust = 0;

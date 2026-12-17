@@ -207,15 +207,25 @@ export function pointsFor(spec: ThreadSpec, shape: ThreadShape = THREAD_SHAPE): 
     return tangled ? 220 : 96;
 }
 
-/** The length of a polyline (points as x, y, z after each other). */
-export function polylineLength(pts: Float32Array, count: number): number {
+/** Reusable lengths for sampling many beads on the same polyline. Segment i ends at vertex i. */
+export interface ThreadLengths {
+    total: number;
+    readonly segments: Float64Array;
+}
+
+/** The length of a polyline (points as x, y, z after each other). Optionally retain its segment lengths. */
+export function polylineLength(pts: Float32Array, count: number, cache?: ThreadLengths): number {
+    if (cache && cache.segments.length < count) throw new Error('thread: segment buffer is too short');
     let total = 0;
     for (let i = 1; i < count; i++) {
         const dx = pts[i * 3]! - pts[(i - 1) * 3]!;
         const dy = pts[i * 3 + 1]! - pts[(i - 1) * 3 + 1]!;
         const dz = pts[i * 3 + 2]! - pts[(i - 1) * 3 + 2]!;
-        total += Math.hypot(dx, dy, dz);
+        const segment = Math.hypot(dx, dy, dz);
+        if (cache) cache.segments[i] = segment;
+        total += segment;
     }
+    if (cache) cache.total = total;
     return total;
 }
 
@@ -265,13 +275,13 @@ export function beadsOn(spec: ThreadSpec, timeSec: number, options: BeadOptions 
 }
 
 /** The point at `u` (0 to 1) along a polyline of `count` points, by length, written into `out`. */
-export function pointAlong(pts: Float32Array, count: number, u: number, out: [number, number, number]): [number, number, number] {
-    const total = polylineLength(pts, count);
+export function pointAlong(pts: Float32Array, count: number, u: number, out: [number, number, number], cache?: ThreadLengths): [number, number, number] {
+    const total = cache?.total ?? polylineLength(pts, count);
     let want = clamp01(u) * total;
     for (let i = 1; i < count; i++) {
         const ax = pts[(i - 1) * 3]!, ay = pts[(i - 1) * 3 + 1]!, az = pts[(i - 1) * 3 + 2]!;
         const bx = pts[i * 3]!, by = pts[i * 3 + 1]!, bz = pts[i * 3 + 2]!;
-        const seg = Math.hypot(bx - ax, by - ay, bz - az);
+        const seg = cache ? cache.segments[i]! : Math.hypot(bx - ax, by - ay, bz - az);
         if (want <= seg || i === count - 1) {
             const f = seg > 0 ? clamp01(want / seg) : 0;
             out[0] = ax + (bx - ax) * f;

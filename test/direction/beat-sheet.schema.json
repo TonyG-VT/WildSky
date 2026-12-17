@@ -1,0 +1,403 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WildSky scene beat sheet, version 1",
+  "oneOf": [
+    {"$ref": "#/definitions/scene"},
+    {
+      "type": "object", "additionalProperties": false, "required": ["part", "visits"],
+      "properties": {
+        "part": {"$ref": "#/definitions/id"},
+        "visits": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/scene"}}
+      }
+    }
+  ],
+  "definitions": {
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format", "part", "visit", "variant", "revision", "source", "preview", "role",
+        "saveVersion", "readVersions", "first", "place", "time", "cast", "actors", "absent",
+        "view", "purpose", "lines", "pairs", "sounds", "beats", "actions", "exit", "proof",
+        "release", "silence", "wrong"
+      ],
+      "properties": {
+        "format": {"const": "wildsky/beats@1"},
+        "part": {"$ref": "#/definitions/id"},
+        "visit": {"$ref": "#/definitions/id"},
+        "variant": {"$ref": "#/definitions/id"},
+        "revision": {"$ref": "#/definitions/version"},
+        "source": {"$ref": "#/definitions/source"},
+        "preview": {"enum": ["pending", "keep", "change", "hold"]},
+        "role": {"$ref": "#/definitions/role"},
+        "saveVersion": {"$ref": "#/definitions/version"},
+        "readVersions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/definitions/version"}},
+        "first": {"$ref": "#/definitions/id"},
+        "release": {"$ref": "#/definitions/commands"},
+        "silence": {"const": "hold"},
+        "wrong": {"const": "retry"},
+        "place": {"$ref": "#/definitions/text"},
+        "time": {"$ref": "#/definitions/text"},
+        "actors": {
+          "type": "object", "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/actor"}
+        },
+        "absent": {"$ref": "#/definitions/ids"},
+        "cast": {
+          "type": "object", "propertyNames": {"$ref": "#/definitions/id"},
+          "properties": {"yaw": {"type": "number"}},
+          "additionalProperties": {"$ref": "#/definitions/point"}
+        },
+        "view": {
+          "type": "object", "additionalProperties": false,
+          "required": ["caption", "controls", "destination"],
+          "properties": {
+            "caption": {"const": "fixed bottom"},
+            "eye": {"$ref": "#/definitions/point"},
+            "aim": {"$ref": "#/definitions/point"},
+            "fov": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180},
+            "destination": {"$ref": "#/definitions/text"},
+            "controls": {"$ref": "#/definitions/text"}
+          },
+          "dependencies": {"eye": ["aim","fov"], "aim": ["eye","fov"], "fov": ["eye","aim"]}
+        },
+        "paces": {
+          "type": "object", "required": ["middle"], "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false, "required": ["turnDegPerSec","lead","gesture"],
+            "properties": {
+              "turnDegPerSec": {"type": "number", "exclusiveMinimum": 0},
+              "lead": {"$ref": "#/definitions/seconds"},
+              "gesture": {"$ref": "#/definitions/seconds"}
+            }
+          }
+        },
+        "purpose": {
+          "type": "object", "additionalProperties": false,
+          "required": ["goal", "knows", "done", "left", "hidden"],
+          "properties": {
+            "goal": {"$ref": "#/definitions/text"},
+            "knows": {"$ref": "#/definitions/facts"},
+            "done": {"$ref": "#/definitions/facts"},
+            "left": {"$ref": "#/definitions/facts"},
+            "hidden": {"$ref": "#/definitions/facts"}
+          }
+        },
+        "lines": {
+          "type": "object", "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/line"}
+        },
+        "pairs": {
+          "type": "object", "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/id"}
+        },
+        "callback": {
+          "type": "object", "additionalProperties": false,
+          "required": ["moment", "line", "requires", "source"],
+          "properties": {
+            "moment": {"$ref": "#/definitions/id"},
+            "line": {"$ref": "#/definitions/id"},
+            "requires": {"$ref": "#/definitions/id"},
+            "source": {"$ref": "#/definitions/source"}
+          }
+        },
+        "sounds": {
+          "type": "object", "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/sound"}
+        },
+        "beats": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/beat"}},
+        "actions": {
+          "type": "object", "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/action"}
+        },
+        "exit": {
+          "type": "object", "additionalProperties": false,
+          "required": ["destination", "save", "reset", "help", "recovery"],
+          "properties": {
+            "destination": {"$ref": "#/definitions/id"},
+            "save": {"$ref": "#/definitions/facts"},
+            "reset": {"$ref": "#/definitions/facts"},
+            "help": {"$ref": "#/definitions/text"},
+            "recovery": {"$ref": "#/definitions/refs"}
+          }
+        },
+        "proof": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/observation"}},
+        "proposals": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["field", "source", "basis"],
+            "properties": {
+              "field": {"type": "string", "pattern": "^/.+"},
+              "source": {"const": "new, for the owner to judge"},
+              "basis": {"$ref": "#/definitions/text"}
+            }
+          }
+        }
+      }
+    },
+    "commands": {
+      "type": "object", "additionalProperties": false,
+      "required": ["camera","animation","sound","caption","input"],
+      "properties": {
+        "camera": {"$ref": "#/definitions/id"},
+        "animation": {"$ref": "#/definitions/id"},
+        "sound": {"$ref": "#/definitions/id"},
+        "caption": {"enum": ["clear","line","replies"]},
+        "input": {"$ref": "#/definitions/id"}
+      }
+    },
+    "text": {"type": "string", "pattern": "\\S"},
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"},
+    "version": {"type": "integer", "minimum": 1},
+    "seconds": {"type": "number", "minimum": 0},
+    "source": {
+      "type": "string",
+      "pattern": "^(new, for the owner to judge|([a-f0-9]{8,40}:|01/lab/|PLAN-APPROVED[.]md#|owner:|plan:)\\S.*)$"
+    },
+    "role": {
+      "enum": ["game-designer", "writer", "stage-director", "3d-artist", "lighting-and-materials",
+        "animator", "audio", "engineer", "learning-designer", "math-checker", "continuity-checker",
+        "accessibility-and-child-safety", "playtester", "librarian"]
+    },
+    "ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/id"}},
+    "refs": {"allOf": [{"$ref": "#/definitions/ids"}, {"type": "array", "minItems": 1}]},
+    "facts": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/text"}},
+    "point": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "position": {
+      "oneOf": [
+        {"$ref": "#/definitions/id"},
+        {"$ref": "#/definitions/point"}
+      ]
+    },
+    "actor": {
+      "type": "object", "additionalProperties": false,
+      "required": ["position", "facing", "knows", "present", "visible", "listening", "working"],
+      "properties": {
+        "position": {"$ref": "#/definitions/position"},
+        "facing": {"$ref": "#/definitions/text"},
+        "knows": {"$ref": "#/definitions/facts"},
+        "present": {"type": "boolean"},
+        "visible": {"type": "boolean"},
+        "listening": {"type": "boolean"},
+        "working": {"type": "boolean"}
+      }
+    },
+    "word": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": [{"$ref": "#/definitions/text"}, {"$ref": "#/definitions/seconds"}, {"$ref": "#/definitions/seconds"}]
+    },
+    "line": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source", "sourceKind", "speaker", "listener", "text", "file", "caption", "subject", "priority",
+        "heard", "wait", "reaction", "interruption", "replay", "duration", "words", "start", "last", "end"],
+      "properties": {
+        "source": {"$ref": "#/definitions/source"},
+        "sourceKind": {"enum": ["owner", "plan", "game", "lab", "new, for the owner to judge"]},
+        "proposal": {
+          "type": "object", "additionalProperties": false, "required": ["source", "basis"],
+          "properties": {
+            "source": {"const": "new, for the owner to judge"},
+            "basis": {"$ref": "#/definitions/text"}
+          }
+        },
+        "preview": {"$ref": "#/definitions/text"},
+        "speaker": {"$ref": "#/definitions/id"},
+        "listener": {"$ref": "#/definitions/id"},
+        "text": {"$ref": "#/definitions/text"},
+        "file": {"$ref": "#/definitions/text"},
+        "caption": {"$ref": "#/definitions/id"},
+        "subject": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/id"}]},
+        "priority": {"const": "voice"},
+        "heard": {"$ref": "#/definitions/text"},
+        "wait": {"$ref": "#/definitions/id"},
+        "reaction": {"$ref": "#/definitions/text"},
+        "interruption": {"enum": ["restart", "carry", "cancel"]},
+        "replay": {"$ref": "#/definitions/text"},
+        "duration": {"type": "number", "exclusiveMinimum": 0},
+        "start": {"$ref": "#/definitions/seconds"},
+        "last": {"$ref": "#/definitions/seconds"},
+        "end": {"$ref": "#/definitions/seconds"},
+        "words": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/word"}},
+        "captionSource": {"$ref": "#/definitions/text"},
+        "captionStarts": {
+          "type": "object", "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
+          "additionalProperties": {"$ref": "#/definitions/seconds"}
+        }
+      },
+      "dependencies": {"captionStarts": ["captionSource"], "captionSource": ["captionStarts"]},
+      "oneOf": [
+        {"properties": {"sourceKind": {"const": "owner"}, "source": {"pattern": "^owner:"}}},
+        {"properties": {"sourceKind": {"const": "plan"}, "source": {"pattern": "^(plan:|PLAN-APPROVED[.]md#)"}}},
+        {"properties": {"sourceKind": {"const": "game"}, "source": {"pattern": "^[a-f0-9]{8,40}:"}}},
+        {"properties": {"sourceKind": {"const": "lab"}, "source": {"pattern": "^01/lab/"}}},
+        {
+          "required": ["proposal"],
+          "properties": {
+            "sourceKind": {"const": "new, for the owner to judge"},
+            "source": {"const": "new, for the owner to judge"}
+          }
+        }
+      ],
+      "if": {"required": ["proposal"]},
+      "then": {"properties": {"sourceKind": {"const": "new, for the owner to judge"}}}
+    },
+    "sound": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source", "origin", "cue", "heard", "priority"],
+      "properties": {
+        "source": {"$ref": "#/definitions/source"},
+        "origin": {"$ref": "#/definitions/id"},
+        "cue": {"$ref": "#/definitions/id"},
+        "heard": {"$ref": "#/definitions/text"},
+        "priority": {"enum": ["foreground", "feedback", "music", "bed"]}
+      }
+    },
+    "beat": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "incoming", "source", "wait", "trigger", "resume", "camera", "animation", "sound", "caption", "input", "view"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "incoming": {"$ref": "#/definitions/ids"},
+        "trigger": {"enum": ["player.acted", "actor.arrived", "line.ended", "sound.ended"]},
+        "resume": {"$ref": "#/definitions/id"},
+        "resumeFromNextOn": {"enum": ["line.ended", "commit"]},
+        "reentry": {
+          "type": "object", "additionalProperties": false, "required": ["trigger", "wait", "source"],
+          "properties": {
+            "trigger": {"enum": ["player.acted", "actor.arrived"]},
+            "wait": {"$ref": "#/definitions/id"},
+            "source": {"$ref": "#/definitions/source"}
+          }
+        },
+        "nextWithChoice": {"$ref": "#/definitions/id"},
+        "source": {"$ref": "#/definitions/source"},
+        "wait": {"$ref": "#/definitions/id"},
+        "camera": {"$ref": "#/definitions/id"},
+        "animation": {"$ref": "#/definitions/id"},
+        "sound": {"$ref": "#/definitions/id"},
+        "caption": {"enum": ["clear", "line", "replies"]},
+        "input": {"$ref": "#/definitions/id"},
+        "lesson": {"$ref": "#/definitions/id"},
+        "actors": {
+          "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/actor"}
+        },
+        "view": {
+          "type": "object", "additionalProperties": false,
+          "required": ["first", "before", "during", "viewBack", "controlsBack"],
+          "properties": {
+            "first": {"$ref": "#/definitions/text"},
+            "before": {"$ref": "#/definitions/ids"},
+            "during": {"$ref": "#/definitions/ids"},
+            "viewBack": {"$ref": "#/definitions/id"},
+            "controlsBack": {"$ref": "#/definitions/id"}
+          }
+        },
+        "next": {"oneOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+        "until": {"$ref": "#/definitions/id"}
+      },
+      "oneOf": [
+        {"required": ["next"], "properties": {"next": {"type": "string"}}, "not": {"required": ["until"]}},
+        {"required": ["until"], "properties": {"next": {"type": "null"}}}
+      ]
+    },
+    "action": {
+      "type": "object", "additionalProperties": false,
+      "required": ["at", "source", "event", "devices", "target", "hitArea", "wrong", "answer", "outcome"],
+      "properties": {
+        "at": {"$ref": "#/definitions/refs"},
+        "source": {"$ref": "#/definitions/source"},
+        "event": {"$ref": "#/definitions/id"},
+        "when": {"$ref": "#/definitions/text"},
+        "devices": {
+          "type": "object", "additionalProperties": false,
+          "required": ["keyboard", "pointer", "touch", "controller"],
+          "properties": {
+            "keyboard": {"$ref": "#/definitions/text"},
+            "pointer": {"$ref": "#/definitions/text"},
+            "touch": {"$ref": "#/definitions/text"},
+            "controller": {"$ref": "#/definitions/text"}
+          }
+        },
+        "target": {"$ref": "#/definitions/id"},
+        "hitArea": {"$ref": "#/definitions/text"},
+        "wrong": {"type": "boolean"},
+        "answer": {"$ref": "#/definitions/answer"},
+        "outcome": {"$ref": "#/definitions/outcome"}
+      },
+      "if": {"properties": {"outcome": {"required": ["after"], "properties": {"mode": {"const": "stay"}}}}},
+      "then": {"properties": {"event": {"const": "skip"}}}
+    },
+    "answer": {
+      "type": "object", "additionalProperties": false,
+      "required": ["firstFrame", "body", "contact", "sound", "visible", "reaction", "before", "after", "control"],
+      "properties": {
+        "firstFrame": {"$ref": "#/definitions/text"},
+        "body": {"$ref": "#/definitions/text"},
+        "contact": {"$ref": "#/definitions/text"},
+        "sound": {"oneOf": [{"$ref": "#/definitions/id"}, {"type": "null"}]},
+        "visible": {"$ref": "#/definitions/text"},
+        "reaction": {"$ref": "#/definitions/text"},
+        "before": {"$ref": "#/definitions/text"},
+        "after": {"$ref": "#/definitions/text"},
+        "control": {
+          "type": "object", "additionalProperties": false,
+          "required": ["event", "frames"],
+          "properties": {
+            "event": {"$ref": "#/definitions/id"},
+            "frames": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    },
+    "outcome": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {"enum": ["stay", "advance", "suspend", "resume", "restore"]},
+        "choice": {"$ref": "#/definitions/id"},
+        "after": {"const": "line.ended"},
+        "to": {"$ref": "#/definitions/id"},
+        "routes": {
+          "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/id"}
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {"mode": {"enum": ["stay", "suspend", "resume"]}},
+          "not": {"anyOf": [{"required": ["to"]}, {"required": ["routes"]}, {"required": ["choice"]}]}
+        },
+        {
+          "properties": {"mode": {"enum": ["advance", "restore"]}},
+          "oneOf": [{"required": ["to"]}, {"required": ["routes"]}]
+        }
+      ],
+      "if": {"required": ["after"]},
+      "then": {"properties": {"mode": {"enum": ["suspend", "stay"]}}}
+    },
+    "observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["check", "at", "expect", "limit", "source", "failure"],
+      "properties": {
+        "check": {"type": ["integer", "null"], "minimum": 1, "maximum": 10},
+        "at": {"$ref": "#/definitions/refs"},
+        "expect": {"$ref": "#/definitions/text"},
+        "limit": {
+          "type": "object", "additionalProperties": false,
+          "required": ["op", "value", "unit"],
+          "properties": {
+            "op": {"enum": ["=", "<", "<=", ">", ">="]},
+            "value": {"type": "number"},
+            "unit": {"$ref": "#/definitions/text"}
+          }
+        },
+        "source": {"$ref": "#/definitions/source"},
+        "failure": {"$ref": "#/definitions/id"}
+      },
+      "if": {"properties": {"check": {"type": "null"}}},
+      "then": {"properties": {"source": {"const": "new, for the owner to judge"}}}
+    }
+  }
+}

@@ -1,0 +1,117 @@
+import type { GameClock } from '../../library/rh-game-clock/index.ts';
+
+// docs/slice/contract.yaml, tassel. The contract test checks the values and order.
+export const timings = {
+    first_cue_after_s: 8, unprompted_line_gap_s: 30,
+    stuck_no_progress_s: { below_independent: 20, independent_and_above: 40 },
+    stuck_mismatches: 2, help_request_gap_s: 4, declined_offer_quiet_s: 90
+};
+export const ladder = ['world', 'attention', 'strategy', 'scaffold', 'steps', 'together'] as const;
+export interface Activity {
+    jumping?: boolean;
+    gliding?: boolean;
+    climbing?: boolean;
+    carrying?: boolean;
+    placing?: boolean;
+    counting?: boolean;
+    exploring?: boolean;
+}
+export interface Cue {
+    cause: 'idle' | 'request' | 'stuck' | 'mismatches';
+    level: typeof ladder[number];
+    line: string | null;
+}
+
+// The stage supplies facts on the same tick as movement, before considering
+// a reminder. An offer is a separate, silent event. It never takes a rung.
+export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) => void, stop: () => void) {
+    let active = false, independent = false, offered = false, accepted = false;
+    let askedLine = false;
+    let level = 0, misses = 0, changed = 0, due = Infinity;
+    let quietUntil = 0, nextLine = 0, nextTap = 0;
+    let activity: Activity = {};
+    function blocked(asked = false) {
+        const a = activity;
+        return clock.paused || !active || clock.now < quietUntil || a.jumping || a.gliding ||
+            a.climbing || a.carrying || a.placing || a.counting || (!asked && a.exploring);
+    }
+    function act() {
+        active = offered = askedLine = false;
+        due = Infinity;
+        stop();
+    }
+    function progress() {
+        if (!active || clock.paused) return;
+        changed = clock.now;
+        misses = 0;
+        offered = accepted = askedLine = false;
+        due = changed + timings.first_cue_after_s * 1000;
+        stop();
+    }
+    function ask(atLeastIndependent = false) {
+        active = true;
+        independent = atLeastIndependent;
+        level = 0;
+        progress();
+    }
+    function cue(asked: boolean) {
+        if (level >= ladder.length) return false;
+        const line = lines[level] ?? null;
+        if (!asked && line && clock.now < nextLine) return false;
+        if (line) askedLine = asked;
+        if (!asked && line) nextLine = clock.now + timings.unprompted_line_gap_s * 1000;
+        due = clock.now + timings.unprompted_line_gap_s * 1000;
+        send({ cause: asked ? 'request' : 'idle', level: ladder[level++], line });
+        return true;
+    }
+    function offer() {
+        const threshold = timings.stuck_no_progress_s[independent ? 'independent_and_above' : 'below_independent'];
+        const mismatched = misses >= timings.stuck_mismatches;
+        if (offered || accepted || blocked() || (!mismatched && clock.now - changed < threshold * 1000)) return;
+        offered = true;
+        send({ cause: mismatched ? 'mismatches' : 'stuck', level: 'attention', line: null });
+    }
+    function reset() {
+        act();
+        nextLine = nextTap = quietUntil = 0;
+        activity = {};
+    }
+    const off = clock.on('rewound', reset);
+    return {
+        ask, act, progress, reset,
+        get available() { return !blocked(true) && level < ladder.length; },
+        get offering() { return offered && !blocked(); },
+        update(facts: Activity) {
+            activity = facts;
+            if (clock.paused || !active) return;
+            if (blocked()) {
+                // Exploration suppresses automatic speech only. The child
+                // can still listen to a line they asked for while exploring.
+                if (!askedLine || blocked(true)) stop();
+                return;
+            }
+            if (clock.now >= due) cue(false);
+            offer();
+        },
+        mismatch() {
+            if (!active || clock.paused) return;
+            misses++;
+            offer();
+        },
+        request() {
+            if (blocked(true) || clock.now < nextTap || !cue(true)) return false;
+            accepted = true;
+            offered = false;
+            nextTap = clock.now + timings.help_request_gap_s * 1000;
+            return true;
+        },
+        decline() {
+            if (!offered || clock.paused) return false;
+            quietUntil = clock.now + timings.declined_offer_quiet_s * 1000;
+            offered = false;
+            stop();
+            return true;
+        },
+        destroy() { off(); act(); }
+    };
+}

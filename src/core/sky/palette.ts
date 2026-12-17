@@ -127,13 +127,13 @@ export interface ThreadGlow {
     readonly coreMetres: number;
 }
 
-/** Placeholder: a pale near-white for taut threads and beads, a dim grey for slack ones. */
+/** Light in the Skyloom. The travelling beads are warmer than the light they carry. */
 export const THREAD_GLOW: ThreadGlow = {
-    tautCore: [2.6, 2.45, 2.2],
-    tautHalo: [0.12, 0.115, 0.1],
+    tautCore: [2.98, 3.04, 2.96],
+    tautHalo: [0.16, 0.27, 0.61],
     slackCore: [0.16, 0.16, 0.17],
     slackHalo: [0.0, 0.0, 0.0],
-    bead: [5.5, 5.2, 4.7],
+    bead: [6.4, 3.95, 0.85],
     corePx: 1.3,
     haloPx: 6,
     beadPx: 7,

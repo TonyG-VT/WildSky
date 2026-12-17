@@ -1,4 +1,4 @@
-import { SHADERLANGUAGE_WGSL, StandardMaterial, Color, type Entity, type EventHandle, type Material, type MeshInstance, type RenderComponent } from 'playcanvas';
+import { SHADERLANGUAGE_WGSL, StandardMaterial, Color, Entity, type EventHandle, type Material, MeshInstance, type RenderComponent } from 'playcanvas';
 import { glassBounds } from './fixture-geometry.ts';
 import { houseEmitter, PracticalLights } from './practicals.ts';
 import type { DayMaterialLight } from './look.ts';
@@ -43,7 +43,7 @@ export class DaylitMaterials {
     private leafSun = 0;
     private windowGlow = 0;
 
-    constructor(private readonly leafShader: string) {}
+    constructor(private readonly leafShader: string, private readonly tether?: Material) {}
 
     addModel(model: Entity): void {
         for (const render of model.findComponents('render') as RenderComponent[]) {
@@ -56,6 +56,19 @@ export class DaylitMaterials {
     private register(entity: Entity, instance: MeshInstance): void {
         const m = instance.material;
         if (!(m instanceof StandardMaterial)) return;
+        // Spring tree v4 carries its knot, tether and seven stationary beads in a single primitive.
+        if (m.name === 'AWST_GoldenThread' && this.tether) {
+            if (!instance.mesh) return;
+            instance.material = this.tether;
+            // A single soft fringe on the same mesh. The child follows the tie and goes away with it.
+            const fringe = new Entity('aw-tether-glow');
+            fringe.addComponent('render', { layers: entity.render!.layers, castShadows: false, receiveShadows: false });
+            const glow = new MeshInstance(instance.mesh, this.tether, fringe);
+            glow.setParameter('aw_fringe', 1);
+            fringe.render!.meshInstances = [glow];
+            entity.addChild(fringe);
+            return;
+        }
         let owner = this.registered.get(entity);
         if (owner?.materials.has(m)) return;
         if (m.name === 'AWB_glass' && !this.lamps.has(m)) {

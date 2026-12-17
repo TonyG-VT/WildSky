@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { cpSync, readFileSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { game } from './fixtures/game.mjs';
+
+test('used is the last quick step and runs the wiring tool', () => {
+    const { steps } = JSON.parse(readFileSync(new URL('../../gate.json', import.meta.url)));
+    assert.deepEqual(steps.filter(s => !s.full).at(-1), { name: 'used', run: [['node', 'tools/direction/used.mjs']] });
+    assert.equal(steps.filter(s => s.name === 'used').length, 1);
+});
+
+test('complete wiring passes on the sealed bytes', () => {
+    const result = game().used();
+    assert.equal(result.code, 0, result.output);
+    assert.match(result.output, /0 wiring problems/);
+});
+
+test('a grouped sheet can bind shared beats and map old rows to a played visit', () => {
+    const g = game();
+    g.put('content/story/beats/ferry.json', {
+        part: 'ferry', beats: [g.sheet.beats[0]], lines: g.sheet.lines,
+        visits: [{ ...g.sheet, beats: [g.sheet.beats[1]], lines: {} }]
+    });
+    g.put('content/story/beats.json', { format: 'story-room/beats@1', beats: [{ id: 'ferry.wake' }] });
+    g.put('content/story/beat-map.json', [
+        { id: 'ferry.wake', disposition: 'kept', targets: ['ferry/greeting/Meet'], decision: 'fixture' }
+    ]);
+    const result = g.used();
+    assert.equal(result.code, 0, result.output);
+});
+
+// Start from complete proof every time. No refusal can ride on an earlier plant.
+const plants = [
+    ['uppercase sheet extension', /did not load content\/story\/beats\/town\.JSON/, g => {
+        g.put('content/story/beats/town.JSON', { ...g.sheet, part: 'town' });
+    }],
+    ['uppercase check extension', /checks\/orphan\.MJS missing from registry/, g => g.put('checks/orphan.MJS', 'export {};')],
+    ...['town.ｊｓｏｎ', 'town.js\u043en', 't\u043ewn.json', 'town.json\n', 'town.txt', 'town'].map(file =>
+        ['unexpected sheet name ' + JSON.stringify(file), /unexpected entry.*beats\/t/,
+            g => g.put('content/story/beats/' + file, { ...g.sheet, part: 'town' })]),
+    ...['extra.ｍｊｓ', 'extra.mj\u0455', 'extra\u007f.mjs', 'extra.js', 'extra.json', 'extra'].map(file =>
+        ['unexpected check name ' + JSON.stringify(file), /unexpected entry.*checks\/extra/,
+            g => g.put('checks/' + file, 'export {};')]),
+    ['symlinked sheet', /symlink.*beats\/town\.json/, g => {
+        g.put('town.json', { ...g.sheet, part: 'town' });
+        symlinkSync('../../../town.json', join(g.proof, '../game/content/story/beats/town.json'));
+    }],
+    ['symlinked check', /symlink.*checks\/orphan\.mjs/, g => {
+        symlinkSync('live.mjs', join(g.proof, '../game/checks/orphan.mjs'));
+    }],
+    ['beat and caption inside another visit', /ferry\.json.*nested visits/, g => {
+        const hidden = { visit: 'secret', beats: [{ id: 'Hidden' }], lines: { secret: { caption: 'secret-line' } } };
+        g.put('content/story/beats/ferry.json', { part: 'ferry', visits: [{ ...g.sheet, visits: [hidden] }] });
+    }],
+    ['visits below an unrelated array in a single visit', /ferry\.json.*nested visits/, g => {
+        g.sheet.beats[0].extra = [{ data: { visits: [{ beats: [{ id: 'Hidden' }] }] } }];
+        g.put('content/story/beats/ferry.json', g.sheet);
+    }],
+    ['unbound beat beside visits', /beat Hidden has no binding/, g => {
+        g.put('content/story/beats/ferry.json', { part: 'ferry', visits: [g.sheet], beats: [{ id: 'Hidden' }] });
+    }],
+    ['unmapped caption beside visits', /caption secret-line has no recording ID/, g => {
+        g.put('content/story/beats/ferry.json', {
+            part: 'ferry', visits: [g.sheet], lines: { secret: { caption: 'secret-line' } }
+        });
+    }],
+    ['played part with no sheet', /run\.json visit town has no loaded beat sheet/, g => {
+        g.runSheet.parts.push({ id: 'town' });
+        g.put('content/story/run.json', g.runSheet);
+        g.evidence.runner.visits.push('town');
+    }],
+    ['played part with only preview events', /run\.json visit ferry has no beat\.enter/, g => {
+        for (const event of g.evidence.runner.events) event.kind = 'beat.preview';
+    }],
+    ['old beat with no mapping', /content\/story\/beats\.json.*ferry\.wake.*mapping/, g => {
+        g.put('content/story/beats.json', { format: 'story-room/beats@1', beats: [{ id: 'ferry.wake' }] });
+    }],
+    ['old beat mapped to a missing destination', /ferry\.wake.*ferry\/greeting\/Hidden/, g => {
+        g.put('content/story/beats.json', { format: 'story-room/beats@1', beats: [{ id: 'ferry.wake' }] });
+        g.put('content/story/beat-map.json', [
+            { id: 'ferry.wake', disposition: 'replaced', targets: ['ferry/greeting/Hidden'], decision: 'fixture' }
+        ]);
+    }],
+    ['site with no ledger row', /hand-copy.*missing from moves\.json/, g => {
+        g.put('../hand-copy/index.html', 'copied by hand');
+    }],
+    ['linked site in the release area', /unexpected symlink.*hand-link/, g => {
+        symlinkSync(g.target, join(g.proof, '../hand-link'));
+    }],
+    ['nested copy of the sealed site', /nested\/copy.*missing from moves\.json/, g => {
+        cpSync(join(g.proof, '../game/dist'), join(g.proof, '../nested/copy'), { recursive: true });
+    }],
+    ['approved target copied by hand', /target.*missing from moves\.json/, g => {
+        cpSync(join(g.proof, '../game/dist'), g.target, { recursive: true });
+    }],
+    ['sheet left unloaded', /did not load content\/story\/beats\/town.json/, g => {
+        g.put('content/story/beats/town.json', { ...g.sheet, part: 'town' });
+    }],
+    ['second visit left unloaded', /ferry.json visit other/, g => {
+        g.put('content/story/beats/ferry.json', { part: 'ferry', visits: [g.sheet, { ...g.sheet, visit: 'other' }] });
+    }],
+    ['beat without code', /ferry\/greeting beat Choose has no binding/, g => {
+        g.sheet.beats.push({ id: 'Choose' });
+        g.put('content/story/beats/ferry.json', g.sheet);
+    }],
+    ['binding without beat', /binding extra has no sheet beat/, g => g.evidence.runner.sheets[0].bindings.push('extra')],
+    ['fired without beat', /fired extra but no sheet/, g => {
+        g.evidence.runner.events.push({ ...g.evidence.runner.events[0], beat: 'extra' });
+    }],
+    ['unregistered file', /checks\/nested\/orphan.mjs missing from registry/, g => g.put('checks/nested/orphan.mjs', 'export {};')],
+    ['registered check missing run', /check live-10 did not run/, g => g.evidence.checks.pop()],
+    ['check ran on different site', /library-copies ran on another fingerprint/, g => g.evidence.checks[0].fingerprint = '0'.repeat(64)],
+    ['check returned nothing', /library-copies returned nothing/, g => g.evidence.checks[0].result = {}],
+    ['standard without check', /framing needs a registered check/, g => {
+        delete g.standard.check;
+        g.put('standards/v1/manifest.json', g.standards);
+    }],
+    ['standard without sheet field', /framing needs a beat-sheet field/, g => {
+        delete g.standard.field;
+        g.put('standards/v1/manifest.json', g.standards);
+    }],
+    ['standard without study card', /framing needs a study card/, g => {
+        g.standard.studyCards = [];
+        g.put('standards/v1/manifest.json', g.standards);
+    }],
+    ['kept standard dropped', /Stop 1 kept missing-standard missing/, g => {
+        g.put('standards/current.json', { version: 'v1', kept: ['framing', 'missing-standard'] });
+    }],
+    ['default look check omitted', /default check captions-cover-look missing from registry/, g => {
+        const keep = row => row.id !== 'captions-cover-look';
+        g.registry.checks = g.registry.checks.filter(keep);
+        g.put('checks/registry.json', g.registry);
+        g.evidence.checks = g.evidence.checks.filter(keep);
+    }],
+    ['line missing from map even if not spoken', /caption 1\.02 has no recording ID/, g => {
+        g.sheet.lines['1.02'] = { caption: '1.02' };
+        g.put('content/story/beats/ferry.json', g.sheet);
+    }],
+    ['caption ID differs from line ID', /caption different has no recording ID/, g => {
+        g.sheet.lines['1.01'].caption = 'different';
+        g.put('content/story/beats/ferry.json', g.sheet);
+    }],
+    ['played caption missing from map', /caption extra has no recording ID/, g => g.evidence.runner.captions.push('extra')],
+    ['visit never played', /run.json visit town was not played/, g => {
+        g.runSheet.parts.push({ id: 'town' });
+        g.put('content/story/run.json', g.runSheet);
+    }],
+    ['no motion reading', /missing motion-reader results/, g => g.evidence.motionReader.results = []],
+    ['no observer pairs', /missing observer pairs/, g => g.evidence.observer.pairs = []],
+    ['no fresh-play capture', /missing fresh-play capture/, g => delete g.evidence.freshPlay.capture],
+    ['missing move history entry', /receipt lost.json missing from moves.json/, g => g.record('receipts/lost.json', {})],
+    ['copy without release receipt', /move lost-copy missing a matching release receipt/, g => {
+        g.record('moves.json', [{ id: 'lost-copy', target: g.target, move: 'copy',
+            fingerprint: g.seal.site.fingerprint, sourceCommit: g.seal.sourceCommit }]);
+    }]
+];
+
+for (const [name, message, plant] of plants) {
+    test('used refuses ' + name, t => {
+        const g = game();
+        plant(g);
+        g.save();
+        const result = g.used();
+        t.diagnostic(`${g.proof} | exit ${result.code} ${result.output.trim()}`);
+        assert.equal(result.code, 1, result.output);
+        assert.match(result.output, message);
+    });
+}

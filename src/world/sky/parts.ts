@@ -12,8 +12,8 @@ import type { FarIsland } from '../../core/sky/islands.ts';
 import { islandMesh, wispOpacity, wispsFor, type Wisp } from '../../core/sky/islands.ts';
 import { fallUniforms, seaCentre, tilePlaces } from '../../core/sky/cloud-sea.ts';
 import { THREAD_GLOW, type ThreadGlow } from '../../core/sky/palette.ts';
-import { beadsOn, pointAlong, THREAD_SHAPE, threadPoints, type ThreadShape, type ThreadSpec } from '../../core/sky/threads.ts';
-import { cards, cloudSea, dome, GLOW_LINE, type ShaderPair } from './shaders.ts';
+import { BEADS, beadsOn, pointAlong, polylineLength, THREAD_SHAPE, threadPoints, type ThreadShape, type ThreadSpec } from '../../core/sky/threads.ts';
+import { cards, cloudSea, dome, GLOW_LINE, TREE_TETHER, type ShaderPair } from './shaders.ts';
 
 /** One frame of the sky with its light and air (src/world/sky/look.ts) in place of the sky model's placeholder. */
 export type AirFrame = SkyFrame & { readonly light: AirLight };
@@ -249,12 +249,12 @@ class CardMesh {
         this.mesh.update(PRIMITIVE_TRIANGLES);
     }
 
-    /** Card `i`: its middle, its size in metres, how much it shows, its own pattern. */
-    set(i: number, x: number, y: number, z: number, size: number, show: number, seed: number): void {
+    /** Card `i`: its middle, its size in metres, how much it shows, pattern and optional projected bead spacing in metres. */
+    set(i: number, x: number, y: number, z: number, size: number, show: number, seed: number, spacing = 0): void {
         for (let k = 0; k < 4; k++) {
             const v = i * 4 + k;
             this.pos[v * 3] = x; this.pos[v * 3 + 1] = y; this.pos[v * 3 + 2] = z;
-            this.nrm[v * 3] = seed; this.nrm[v * 3 + 1] = 0; this.nrm[v * 3 + 2] = 1;
+            this.nrm[v * 3] = seed; this.nrm[v * 3 + 1] = spacing; this.nrm[v * 3 + 2] = 1;
             this.uv1[v * 2] = size; this.uv1[v * 2 + 1] = show;
         }
     }
@@ -398,25 +398,29 @@ export class Threads {
     readonly materials: ShaderMaterial[] = [];
     /** How threads hang and sway (the drop-in for a lesson's thread shape: learn-urban-part10's sag). */
     shape: ThreadShape = THREAD_SHAPE;
-    /** How threads glow (the drop-in for the approved look; placeholder until then). */
+    /** Colour and dimensions shared by both rendering paths. */
     look: ThreadGlow = THREAD_GLOW;
+    readonly tether: ShaderMaterial;
     private readonly line: ShaderMaterial;
     private readonly beadMaterial: ShaderMaterial;
     private readonly mesh: Mesh;
     private readonly pos: Float32Array;
     private readonly nrm: Float32Array;
     private readonly uv: Float32Array;
+    private readonly flow: Float32Array;
+    private readonly lengths = { total: 0, segments: new Float64Array(THREAD_POINTS) };
     private readonly scratch = new Float32Array(THREAD_POINTS * 3);
     private readonly beads: CardMesh;
     private readonly beadCounts: number[];
     private readonly ids: string[];
 
-    constructor(device: GraphicsDevice, specs: readonly ThreadSpec[], layer: number, parent: Entity) {
+    constructor(device: GraphicsDevice, specs: readonly ThreadSpec[], layer: number, parent: Entity, low = false) {
         this.ids = specs.map((s) => s.id);
         const n = specs.length * THREAD_POINTS;
         this.pos = new Float32Array(n * 2 * 3);
         this.nrm = new Float32Array(n * 2 * 3);
         this.uv = new Float32Array(n * 2 * 2);
+        this.flow = new Float32Array(n * 2 * 4);
         const idx: number[] = [];
         for (let t = 0; t < specs.length; t++) {
             for (let i = 0; i < THREAD_POINTS - 1; i++) {
@@ -428,10 +432,13 @@ export class Threads {
         this.mesh.setPositions(this.pos);
         this.mesh.setNormals(this.nrm);
         this.mesh.setUvs(0, this.uv);
+        this.mesh.setUvs(1, this.flow, 4);
         this.mesh.setIndices(new Uint32Array(idx));
         this.mesh.update(PRIMITIVE_TRIANGLES);
-        this.line = shaderMaterial('aw-sky-threads', GLOW_LINE, { vertex_position: SEMANTIC_POSITION, vertex_normal: SEMANTIC_NORMAL, vertex_texCoord0: SEMANTIC_TEXCOORD0 });
+        this.line = shaderMaterial('aw-sky-threads', GLOW_LINE, CARD_ATTRIBUTES);
         this.line.blendType = BLEND_PREMULTIPLIED;
+        // The two output curves spread bright light differently, especially over dawn clouds.
+        this.line.setParameter('aw_low', low ? 1 : 0);
         this.line.depthWrite = false;
         this.line.cull = CULLFACE_NONE;
         this.line.update();
@@ -448,28 +455,63 @@ export class Threads {
         const beadMade = meshEntity('aw-sky-beads', this.beads.mesh, this.beadMaterial, layer, parent);
         beadMade.mi.cull = false;
         beadMade.mi.drawOrder = 40;
-        this.materials.push(this.line, this.beadMaterial);
+        this.tether = shaderMaterial('aw-sky-tether', TREE_TETHER, { vertex_position: SEMANTIC_POSITION, vertex_normal: SEMANTIC_NORMAL });
+        this.tether.setParameter('aw_fringe', 0);
+        this.tether.blendType = BLEND_PREMULTIPLIED;
+        this.tether.depthWrite = false;
+        this.tether.update();
+        this.materials.push(this.line, this.beadMaterial, this.tether);
     }
 
-    update(f: SkyFrame): void {
+    update(f: SkyFrame, eye?: { x: number; y: number; z: number }): void {
         const d = f.light;
         const air = [d.haze[0], d.haze[1], d.haze[2], d.hazeDensity];
         const look = this.look;
-        this.line.setParameter('aw_core', [...look.tautCore]);
-        this.line.setParameter('aw_halo', [...look.tautHalo]);
+        const breath = (f.timeSec / 3.6) % 1;
+        const wavePhase = (f.timeSec / 2.2) % 1;
+        // Thinner dawn air transmits more light. Fade the compensation out as we dock.
+        const dawn = 1 - Math.min(1, Math.max(0, d.t));
+        this.line.setParameter('aw_dawn', dawn);
+        this.beadMaterial.setParameter('aw_dawn', dawn);
+        for (const m of [this.line, this.tether]) {
+            m.setParameter('aw_core', [...look.tautCore]);
+            m.setParameter('aw_halo', [...look.tautHalo]);
+        }
+        this.tether.setParameter('aw_colour', [...look.bead]);
+        this.tether.setParameter('aw_breath', breath);
         this.line.setParameter('aw_dark', display(look.slackCore));
-        this.line.setParameter('aw_air', air);
-        this.line.setParameter('aw_line', [look.corePx, look.haloPx, look.coreMetres, 0]);
+        // The nominal gap in metres lets the shader estimate projected crowding before widening a glow.
+        this.line.setParameter('aw_line', [look.corePx, look.haloPx, look.coreMetres, BEADS.spacing]);
         this.beadMaterial.setParameter('aw_colour', [...look.bead]);
         this.beadMaterial.setParameter('aw_shade', [0, 0, 0]);
         this.beadMaterial.setParameter('aw_air', air);
-        this.beadMaterial.setParameter('aw_card', [look.beadPx, 0, 1, 0]);
+        this.beadMaterial.setParameter('aw_card', [look.beadPx, breath, 54, 0]);
         const out: [number, number, number] = [0, 0, 0];
         let bead = 0;
         f.threads.forEach(({ spec, light }, t) => {
             if (spec.id !== this.ids[t]) throw new Error(`threads: the drawing's thread ${t} is ${this.ids[t]}, the frame's is ${spec.id}`);
             const p = threadPoints(spec, f.timeSec, THREAD_POINTS, this.scratch, this.shape);
+            // The mill draws its own finite delivery. Without a sky camera, keep the pulse
+            // on its line but never cast a wake from the hidden repeating bead mesh.
+            const beads = eye ? beadsOn(spec, f.timeSec) : [];
+            // Measure the actual swaying line once for all beads and their wakes. A continuous phase
+            // interpolates through the joints. Wrap it only after interpolation, in the fragment.
+            const total = Math.max(1e-6, polylineLength(p, THREAD_POINTS, this.lengths));
+            const first = (beads[0]?.u ?? 0) * beads.length;
+            let distance = 0;
             for (let i = 0; i < THREAD_POINTS; i++) {
+                distance += this.lengths.segments[i]!;
+                const fraction = distance / total;
+                const turns = fraction * this.beadCounts[t]!;
+                const toTie = Math.min(fraction, 1 - fraction);
+                const wake = turns - first;
+                const waves = Math.min(5.2, Math.max(2.2, this.beadCounts[t]! * 0.30));
+                const pulse = fraction * waves + t * 0.37 - wavePhase;
+                // Repeating the phase must not cast light past a tie when an orb wraps to the other end.
+                const offset = Math.round(wake);
+                const center = first + offset;
+                const strength = center >= 0 && center < beads.length
+                    ? beads[(offset + beads.length) % beads.length]!.light : 0;
                 const i0 = Math.max(0, i - 1);
                 const i1 = Math.min(THREAD_POINTS - 1, i + 1);
                 const tx = p[i1 * 3]! - p[i0 * 3]!;
@@ -481,14 +523,32 @@ export class Threads {
                     this.nrm[v * 3] = tx; this.nrm[v * 3 + 1] = ty; this.nrm[v * 3 + 2] = tz;
                     this.uv[v * 2] = s === 0 ? -1 : 1;
                     this.uv[v * 2 + 1] = light;
+                    this.flow[v * 4] = wake;
+                    this.flow[v * 4 + 1] = pulse;
+                    this.flow[v * 4 + 2] = strength;
+                    this.flow[v * 4 + 3] = toTie;
                 }
             }
-            const beads = beadsOn(spec, f.timeSec);
+            if (!eye) return;
             for (let b = 0; b < this.beadCounts[t]!; b++) {
                 const one = beads[b];
                 if (one && one.light > 0) {
-                    pointAlong(p, THREAD_POINTS, one.u, out);
-                    this.beads.set(bead, out[0], out[1], out[2], 0.6, one.light, 0);
+                    pointAlong(p, THREAD_POINTS, one.u, out, this.lengths);
+                    // Seen end-on, nearby beads overlap. Limit only the added glow to their apparent separation.
+                    // Use the local tangent on the lit span and project one spacing across the sight line.
+                    const at = one.u * (THREAD_POINTS - 1);
+                    const j = Math.min(THREAD_POINTS - 2, Math.floor(at));
+                    const f0 = at - j;
+                    const a = Math.max(0, j - 1) * 3, b = j * 3;
+                    const c = b + 3, e = Math.min(THREAD_POINTS - 1, j + 2) * 3;
+                    const dx = (p[c]! - p[a]!) * (1 - f0) + (p[e]! - p[b]!) * f0;
+                    const dy = (p[c + 1]! - p[a + 1]!) * (1 - f0) + (p[e + 1]! - p[b + 1]!) * f0;
+                    const dz = (p[c + 2]! - p[a + 2]!) * (1 - f0) + (p[e + 2]! - p[b + 2]!) * f0;
+                    const x = out[0] - eye.x, y = out[1] - eye.y, z = out[2] - eye.z;
+                    const dot = dx * x + dy * y + dz * z;
+                    const norm = (dx * dx + dy * dy + dz * dz) * (x * x + y * y + z * z);
+                    const spacing = total / beads.length * Math.sqrt(Math.max(0, 1 - dot * dot / Math.max(1e-12, norm)));
+                    this.beads.set(bead, out[0], out[1], out[2], 0.6, one.light, one.u * 5 + t * 0.37, spacing);
                 } else {
                     this.beads.set(bead, p[0]!, p[1]!, p[2]!, 0.6, 0, 0);
                 }
@@ -498,7 +558,8 @@ export class Threads {
         this.mesh.setPositions(this.pos);
         this.mesh.setNormals(this.nrm);
         this.mesh.setUvs(0, this.uv);
+        this.mesh.setUvs(1, this.flow, 4);
         this.mesh.update(PRIMITIVE_TRIANGLES, false);
-        this.beads.upload();
+        if (eye) this.beads.upload();
     }
 }

@@ -1,0 +1,675 @@
+{
+  "format": "wildsky/beats@1",
+  "part": "ferry",
+  "visit": "horn",
+  "variant": "restart",
+  "revision": 1,
+  "source": "PLAN-APPROVED.md#B5 item 3",
+  "preview": "pending",
+  "role": "game-designer",
+  "saveVersion": 1,
+  "readVersions": [
+    1
+  ],
+  "first": "Dock",
+  "place": "Open deck, by the horn cord",
+  "time": "Dawn",
+  "cast": {
+    "gale": [
+      -3.45,
+      2.1,
+      0
+    ],
+    "horn": [
+      0.504,
+      1.23,
+      1.16
+    ],
+    "wheel": [
+      -2.805,
+      2.69,
+      0
+    ],
+    "tassel": [
+      1.05,
+      1.6,
+      0.35
+    ]
+  },
+  "actors": {
+    "gale": {
+      "position": "gale",
+      "facing": "The dock, then down at the boy by the cord. One hand stays on the wheel.",
+      "knows": [
+        "The people on shore listen for the horn"
+      ],
+      "present": true,
+      "visible": true,
+      "listening": true,
+      "working": true
+    },
+    "child": {
+      "position": "hornStand",
+      "facing": "Gale, then the brass end of the cord, then the shore.",
+      "knows": [
+        "The dock is in sight and Gale wants the horn pulled"
+      ],
+      "present": true,
+      "visible": true,
+      "listening": true,
+      "working": false
+    },
+    "tassel": {
+      "position": "tassel",
+      "facing": "The cord, then the boy, then the people waving.",
+      "knows": [
+        "It is staying with him"
+      ],
+      "present": true,
+      "visible": true,
+      "listening": true,
+      "working": false
+    }
+  },
+  "absent": [
+    "rafi",
+    "mara"
+  ],
+  "view": {
+    "caption": "fixed bottom",
+    "destination": "The boy at the horn cord, Gale above him at the wheel, and the dock ahead past the bow.",
+    "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named."
+  },
+  "purpose": {
+    "goal": "Pull the horn so the dock knows they are coming.",
+    "knows": [
+      "The dock is in sight"
+    ],
+    "done": [
+      "Been round Haven"
+    ],
+    "left": [
+      "Dock"
+    ],
+    "hidden": [
+      "Somebody on the shore will answer."
+    ]
+  },
+  "silence": "hold",
+  "wrong": "retry",
+  "release": {
+    "camera": "follow",
+    "animation": "settle",
+    "sound": "quiet",
+    "caption": "clear",
+    "input": "steer"
+  },
+  "lines": {
+    "1.41": {
+      "speaker": "gale",
+      "listener": "child",
+      "text": "Go on, give the horn a pull! Then the dock knows we're coming.",
+      "file": "clips/gale/1.41.ogg",
+      "duration": 4.48,
+      "start": 0,
+      "last": 4.24,
+      "end": 4.48,
+      "words": [
+        [
+          "Go",
+          0,
+          0.24
+        ],
+        [
+          "on,",
+          0.32,
+          0.88
+        ],
+        [
+          "give",
+          0.96,
+          1.12
+        ],
+        [
+          "the",
+          1.16,
+          1.2
+        ],
+        [
+          "horn",
+          1.28,
+          1.52
+        ],
+        [
+          "a",
+          1.56,
+          1.6
+        ],
+        [
+          "pull!",
+          1.68,
+          2.16
+        ],
+        [
+          "Then",
+          2.56,
+          2.72
+        ],
+        [
+          "the",
+          2.8,
+          2.84
+        ],
+        [
+          "dock",
+          2.88,
+          3.2
+        ],
+        [
+          "knows",
+          3.28,
+          3.52
+        ],
+        [
+          "we're",
+          3.56,
+          3.76
+        ],
+        [
+          "coming.",
+          4,
+          4.48
+        ]
+      ],
+      "source": "bd652db8:src/parts/ferry/lines-data.json#1.41.everyLevel.text",
+      "preview": "Existing take, pending the owner.",
+      "subject": "horn",
+      "priority": "voice",
+      "reaction": "The boy looks past the bow to the dock, then along the deck to the cord.",
+      "interruption": "carry",
+      "replay": "The take finishes while the player moves. It never plays twice.",
+      "sourceKind": "game",
+      "caption": "1.41",
+      "heard": "Raised to carry over the whole deck, up to 9 m, with everything else lowered under her.",
+      "wait": "hornDockAhead"
+    },
+    "1.42": {
+      "speaker": "gale",
+      "listener": "child",
+      "text": "The horn! On the brass post. Give it a big pull.",
+      "file": "clips/gale/1.42.ogg",
+      "duration": 4.48,
+      "start": 0,
+      "last": 4.24,
+      "end": 4.48,
+      "words": [
+        [
+          "The",
+          0,
+          0.24
+        ],
+        [
+          "horn!",
+          0.52,
+          1
+        ],
+        [
+          "On",
+          1.2,
+          1.36
+        ],
+        [
+          "the",
+          1.44,
+          1.48
+        ],
+        [
+          "brass",
+          1.52,
+          1.92
+        ],
+        [
+          "post.",
+          2,
+          2.56
+        ],
+        [
+          "Give",
+          2.96,
+          3.04
+        ],
+        [
+          "it",
+          3.12,
+          3.2
+        ],
+        [
+          "a",
+          3.24,
+          3.28
+        ],
+        [
+          "big",
+          3.44,
+          3.68
+        ],
+        [
+          "pull.",
+          3.84,
+          4.48
+        ]
+      ],
+      "source": "bd652db8:src/parts/ferry/lines-data.json#1.42.everyLevel.text",
+      "preview": "Existing take, pending the owner.",
+      "subject": "horn",
+      "priority": "voice",
+      "reaction": "The boy looks from her to the brass post.",
+      "interruption": "restart",
+      "replay": "Start this turn again from its first word once everyone is settled. Never replay it after it was heard.",
+      "sourceKind": "game",
+      "caption": "1.42",
+      "heard": "Raised to carry over the whole deck, up to 9 m, with everything else lowered under her.",
+      "wait": "helpDue"
+    }
+  },
+  "pairs": {},
+  "sounds": {
+    "deck": {
+      "source": "01/lab/scenes/greeting/parts/sound.ts",
+      "origin": "ferry",
+      "cue": "ferry-rigging-loop",
+      "heard": "Rigging and wood under the voices.",
+      "priority": "bed"
+    },
+    "steps": {
+      "source": "01/lab/scenes/greeting/acting.ts:108",
+      "origin": "child",
+      "cue": "steps.wood.walk",
+      "heard": "Wood at each step he takes.",
+      "priority": "feedback"
+    },
+    "sleeve": {
+      "source": "new, for the owner to judge",
+      "origin": "child",
+      "cue": "cloth-brush",
+      "heard": "A soft brush of cloth as his hand finds nothing.",
+      "priority": "feedback"
+    },
+    "cord": {
+      "source": "bd652db8:content/sound/pools.json#horn-pull",
+      "origin": "horn",
+      "cue": "horn-pull",
+      "heard": "The cord creaking as his hand takes it. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+      "priority": "feedback"
+    },
+    "horn": {
+      "source": "bd652db8:content/sound/pools.json#horn-toot",
+      "origin": "horn",
+      "cue": "horn-toot",
+      "heard": "The ferry’s own horn, loud and close. One blow for one pull. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+      "priority": "foreground"
+    },
+    "hello": {
+      "source": "new, for the owner to judge",
+      "origin": "hornPeople",
+      "cue": "shore-hello",
+      "heard": "A few people shouting hello from a long way off, with no words you can make out. Placed in 3D at its source, louder on the side it comes from (plan:01/standards.md#P18).",
+      "priority": "foreground"
+    }
+  },
+  "beats": [
+    {
+      "id": "Dock",
+      "wait": "hornDockAhead",
+      "camera": "overDeck",
+      "animation": "point",
+      "sound": "1.41",
+      "caption": "line",
+      "input": "steer",
+      "next": "Go",
+      "source": "PLAN-APPROVED.md#B5 item 3",
+      "incoming": [],
+      "trigger": "actor.arrived",
+      "resume": "Dock",
+      "resumeFromNextOn": "line.ended",
+      "view": {
+        "first": "The dock, small but clear past the bow, with Gale’s hand on it. The horn cord hangs halfway along the deck.",
+        "before": [
+          "gale",
+          "child",
+          "hornDock",
+          "horn"
+        ],
+        "during": [
+          "gale",
+          "child",
+          "hornDock",
+          "horn"
+        ],
+        "viewBack": "steering",
+        "controlsBack": "steer"
+      },
+      "reentry": {
+        "trigger": "actor.arrived",
+        "wait": "backAndSettled",
+        "source": "new, for the owner to judge"
+      }
+    },
+    {
+      "id": "Go",
+      "wait": "wheelAgain",
+      "camera": "follow",
+      "animation": "walk",
+      "sound": "deck",
+      "caption": "clear",
+      "input": "steer",
+      "next": "Ready",
+      "source": "PLAN-APPROVED.md#B5 item 3",
+      "incoming": [
+        "Dock"
+      ],
+      "trigger": "actor.arrived",
+      "resume": "Go",
+      "view": {
+        "first": "The boy from behind. The brass end of the cord catches the light.",
+        "before": [
+          "child",
+          "horn",
+          "hornDock"
+        ],
+        "during": [
+          "child",
+          "horn",
+          "hornDock"
+        ],
+        "viewBack": "steering",
+        "controlsBack": "steer"
+      },
+      "reentry": {
+        "trigger": "actor.arrived",
+        "wait": "backAndSettled",
+        "source": "new, for the owner to judge"
+      }
+    },
+    {
+      "id": "Ready",
+      "wait": "hornReach",
+      "camera": "follow",
+      "animation": "idle",
+      "sound": "deck",
+      "caption": "clear",
+      "input": "steer",
+      "next": null,
+      "source": "PLAN-APPROVED.md#B5 item 3",
+      "incoming": [
+        "Go"
+      ],
+      "trigger": "actor.arrived",
+      "resume": "Ready",
+      "view": {
+        "first": "The cord hangs within his reach, and Tassel looks from it to him.",
+        "before": [
+          "horn",
+          "child",
+          "tassel"
+        ],
+        "during": [
+          "horn",
+          "child",
+          "tassel"
+        ],
+        "viewBack": "steering",
+        "controlsBack": "steer"
+      },
+      "reentry": {
+        "trigger": "actor.arrived",
+        "wait": "hornBack",
+        "source": "new, for the owner to judge"
+      },
+      "until": "cordPress"
+    }
+  ],
+  "actions": {
+    "goWhileSheAsks": {
+      "at": [
+        "Dock"
+      ],
+      "event": "steer",
+      "source": "PLAN-APPROVED.md#B5 item 3",
+      "devices": {
+        "keyboard": "WASD or arrows",
+        "pointer": "Drag to look while moving.",
+        "touch": "Move stick and drag to look.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "child",
+      "hitArea": "Any walk, run, jump or look input.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Give the camera back and follow the boy. The voice and its card go on.",
+        "body": "He moves where the player steers.",
+        "contact": "Each boot strikes what it lands on.",
+        "sound": "steps",
+        "visible": "The live view behind the boy.",
+        "reaction": "Tassel flies ahead of him to the cord.",
+        "before": "This beat is running.",
+        "after": "1.41 plays on while he walks, because it is asking him to go. It never plays twice.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "stay"
+      }
+    },
+    "walkOver": {
+      "at": [
+        "Go"
+      ],
+      "event": "steer",
+      "source": "PLAN-APPROVED.md#B5 item 3",
+      "devices": {
+        "keyboard": "WASD or arrows",
+        "pointer": "Drag to look while moving.",
+        "touch": "Move stick and drag to look.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "child",
+      "hitArea": "Any walk, run, jump or look input.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "The boy goes where he is steered on that frame.",
+        "body": "He moves where the player steers.",
+        "contact": "Each boot strikes what it lands on.",
+        "sound": "steps",
+        "visible": "The live view behind the boy.",
+        "reaction": "Tassel waits by the cord and looks at him.",
+        "before": "This beat is running.",
+        "after": "The ferry holds off the dock until the horn is pulled.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "stay"
+      }
+    },
+    "wait": {
+      "at": [
+        "Dock",
+        "Go",
+        "Ready"
+      ],
+      "event": "silence",
+      "source": "PLAN-APPROVED.md#B5 item 3",
+      "devices": {
+        "keyboard": "No input",
+        "pointer": "No input",
+        "touch": "No input",
+        "controller": "No input"
+      },
+      "target": "child",
+      "hitArea": "No input.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Nothing is chosen or skipped.",
+        "body": "He stands and shifts his weight with the ground under him.",
+        "contact": "Both boots stay planted.",
+        "sound": null,
+        "visible": "Everything the player can use stays in view.",
+        "reaction": "Gale keeps steering. Tassel looks from him to the cord.",
+        "before": "Nothing pressed.",
+        "after": "Still waiting. No beat moves on by itself.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "stay"
+      }
+    },
+    "nothingThere": {
+      "at": [
+        "Dock",
+        "Go",
+        "Ready"
+      ],
+      "event": "use",
+      "source": "PLAN-APPROVED.md#B5 item 3",
+      "devices": {
+        "keyboard": "E",
+        "pointer": "Click it.",
+        "touch": "Tap it.",
+        "controller": "No verified controller binding in this study."
+      },
+      "target": "child",
+      "hitArea": "Use while turned away from the cord, or out of its reach.",
+      "wrong": true,
+      "answer": {
+        "firstFrame": "His hand starts out and finds nothing.",
+        "body": "He half reaches, then lets the hand drop.",
+        "contact": "Nothing is touched.",
+        "sound": "sleeve",
+        "visible": "Nothing else changes.",
+        "reaction": "Nobody scolds him. Everyone carries on.",
+        "before": "Nothing to use here yet.",
+        "after": "No progress, no choice and no cost. Try again at once.",
+        "control": {
+          "event": "steer",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "stay"
+      }
+    },
+    "reload": {
+      "at": [
+        "Dock",
+        "Go",
+        "Ready"
+      ],
+      "event": "reload",
+      "source": "new, for the owner to judge",
+      "devices": {
+        "keyboard": "Refresh page",
+        "pointer": "Reload page",
+        "touch": "Reload page",
+        "controller": "Host reload"
+      },
+      "target": "page",
+      "hitArea": "Host page reload.",
+      "wrong": false,
+      "answer": {
+        "firstFrame": "Read the saved beat on a fresh clock.",
+        "body": "Put the boy back where he was saved, standing.",
+        "contact": "No world contact.",
+        "sound": null,
+        "visible": "The same place, with everything already done still done.",
+        "reaction": "Everyone stands where this turn starts.",
+        "before": "The saved beat, choices and heard lines.",
+        "after": "Open only the saved beat’s own resume point, through its reentry. Old line ends and unfinished previews are thrown away.",
+        "control": {
+          "event": "restored",
+          "frames": 0
+        }
+      },
+      "outcome": {
+        "mode": "restore",
+        "routes": {
+          "Dock": "Dock",
+          "Go": "Go",
+          "Ready": "Ready"
+        }
+      }
+    }
+  },
+  "exit": {
+    "destination": "Pull",
+    "save": [],
+    "reset": [],
+    "help": "Help lines, in order: 1.42. The world goes first: the brass end catches the light, and Tassel flies to the cord and looks back at him. Then Gale looks at the cord and back at him. Then 1.42. The ferry holds off the dock until he pulls the horn.",
+    "recovery": [
+      "goWhileSheAsks",
+      "walkOver",
+      "nothingThere",
+      "reload"
+    ]
+  },
+  "proof": [
+    {
+      "check": 1,
+      "at": [
+        "Dock"
+      ],
+      "expect": "The dock is in the picture, still well ahead, before Gale speaks of it.",
+      "limit": {
+        "op": ">=",
+        "value": 60,
+        "unit": "m from the dock"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 1",
+      "failure": "ferry.horn.dock-ahead"
+    },
+    {
+      "check": 7,
+      "at": [
+        "Go",
+        "Ready"
+      ],
+      "expect": "The ferry never comes in to the dock before the horn is pulled.",
+      "limit": {
+        "op": "=",
+        "value": 0,
+        "unit": "early dockings"
+      },
+      "source": "PLAN-APPROVED.md#B4 check 7",
+      "failure": "ferry.horn.no-dock"
+    }
+  ],
+  "proposals": [
+    {
+      "field": "/cast/tassel",
+      "source": "new, for the owner to judge",
+      "basis": "Where Tassel hovers by the horn cord is new."
+    },
+    {
+      "field": "/beats/0/wait",
+      "source": "new, for the owner to judge",
+      "basis": "How far off the dock is when Gale asks, 60 m or more, is new. The owner’s fault was the line playing with the ferry already there."
+    },
+    {
+      "field": "/beats/1/wait",
+      "source": "new, for the owner to judge",
+      "basis": "If he doesn’t pull the horn, the ferry holds off the dock and waits. That is new."
+    },
+    {
+      "field": "/actions/reload",
+      "source": "new, for the owner to judge",
+      "basis": "Which beat a reload opens and what opens it are proposals (contract round 3, \"What opens a beat on reload\"). The base game has no such rule."
+    }
+  ]
+}

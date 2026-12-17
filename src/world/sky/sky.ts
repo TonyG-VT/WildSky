@@ -166,12 +166,27 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
             options.onError?.(err instanceof Error ? err.message : String(err));
         }
     }
-    const threads = new Threads(device, model.frame(clock.now).threads.map((t) => t.spec), layer.id, root);
+    const threads = new Threads(device, model.frame(clock.now).threads.map((t) => t.spec), layer.id, root, options.tier === 'low');
 
     let shown = false;
     let farClipBefore = camera.farClip;
-    // the day's looks: dawn and midday (look.ts), and the three evening records (times.ts)
-    let records: DayRecords = { ...DAY_RECORDS, dawn: DAWN_AIR, midday: DAY_AIR };
+    // The horizon also tints distant surfaces. Keep one dawn for the dome, reflections,
+    // cloud sea and islands, easing back to the original midday as the ferry docks.
+    const dawn: AirRecord = {
+        ...DAWN_AIR,
+        zenith: '#6490cc', upper: '#729fd9', horizon: '#a6b7db', below: '#b3acc0',
+        horizonSun: '#e9a77d', belt: '#dbacba', beltStrength: 0.68,
+        // Keep peach around the low sun without washing out the diagonal above it.
+        sunGlow: [0.55, 0.26, 0.12], sunGlowPower: 36,
+        sunHalo: [0.15, 0.08, 0.04], sunHaloPower: 4.6,
+        hazeStart: 72, hazeFade: 130, hazeDensity: 0.00106, hazeFloor: 0.00008,
+        hazeSun: '#eca883', hazeSunStrength: 0.28,
+        cloudLit: '#f0c3ac', cloudShade: '#8e88a7', cloudDeep: '#6b6b8e', cloudRim: '#ffdaa9',
+        skyCloudLit: '#efc4b7', skyCloudShade: '#a18fae', wisp: '#cbb6c1',
+        // Give shaded wood and clothing the light of the cloud sea. Keep camera glow modest.
+        bounce: [0.48, 0.40, 0.41], envIntensity: 0.81, bloom: 0.0195
+    };
+    let records: DayRecords = { ...DAY_RECORDS, dawn, midday: DAY_AIR };
     // the time of day: a position on the day line the story sets (times.ts), except while the ferry's docking drives
     // it (dawn turning to day as the ferry ties up: the model's own rule, src/core/sky/daylight.ts)
     const story = new StoryTime(Math.max(0, Math.min(1, options.timeOfDay ?? 1)), { proposed: options.proposedTimes === true });
@@ -181,7 +196,7 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
     let lastMs: number | null = null;
     let current: AirLight = airOnDay(positionAt(clock.now), records);
     const sunLight = ShaderChunks.get(device, SHADERLANGUAGE_WGSL).get('lightFunctionLightPS') ?? '';
-    const daylitMaterials = new DaylitMaterials(leafSunShader(sunLight));
+    const daylitMaterials = new DaylitMaterials(leafSunShader(sunLight), threads.tether);
     const island = { x: model.haven.at[0], z: model.haven.at[2], radius: model.haven.across / 2 };
     const draw = (): void => {
         if (!shown) return;
@@ -199,7 +214,7 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
         dome.update(f);
         sea.update(f, eye.x, eye.z);
         islands.update(f);
-        threads.update(f);
+        threads.update(f, eye);
     };
     // after every part of the game has moved the camera for this frame, before it is drawn
     app.on('prerender', draw);
@@ -301,6 +316,7 @@ export async function createSky(stage: ShellStage, clock: GameClock, options: Sk
             app.off('prerender', draw);
             stopRestore();
             daylitMaterials.destroy();
+            threads.tether.destroy();
             root.destroy();
             tone?.destroy();
             light.destroy();

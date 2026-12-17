@@ -53,7 +53,7 @@ export class IslandWalk {
         this.respawned = false;
     }
 
-    place(position, yaw, preserveLook = false) {
+    place(position, yaw, preserveLook = false, guided = false) {
         const ch = this.child;
         ch.place(position, yaw);
         ch.leftAt = ch.pressedAt = -1e9;
@@ -73,7 +73,7 @@ export class IslandWalk {
         this.jumping = false;
         this.drawSpring = null;
         this.flightHeights = null;
-        this.placement = { preserveLook };
+        this.placement = { preserveLook, guided };
     }
 
     supportedAround(radius, [x, y, z] = this.child.pos) {
@@ -343,12 +343,15 @@ export class IslandWalk {
             fallSpeed: ch.mode === 'air' && !this.jumping ? Math.max(0, -this.velocity[1]) : 0,
             moving: Math.hypot(ch.vel[0], ch.vel[2]) > 0.15, turning: Math.abs(this.turnRate) > 0.5,
             frame: ch.frame, framePose: ch.frame.pose };
+        // On a guided walk the live step has already advanced the camera.
+        // A second solve at dt=0 would discard its turn limits at every mark.
+        const liveView = this.placement?.guided && dt === 0 ? this.camera.pose : null;
         if (this.placement) {
-            this.camera.reset(target, this.placement.preserveLook);
+            if (!liveView) this.camera.reset(target, this.placement.preserveLook);
             this.placement = null;
         }
-        this.touchCamera.follow(dt, this.camera, target, sample, this.drive.touch);
-        const camera = this.camera.update(dt, target, sample);
+        if (!liveView) this.touchCamera.follow(dt, this.camera, target, sample, this.drive.touch);
+        const camera = liveView ?? this.camera.update(dt, target, sample);
         return {
             child: {position: ch.pos.slice(), velocity: this.velocity, facing,
                 grounded: ch.grounded, onStairs, grade,

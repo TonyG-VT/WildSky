@@ -27,7 +27,7 @@ export class IslandWalk {
     readonly safe: { position: Point3; yaw: number } | null;
     /** True only on the step that put the child back after a long fall. */
     respawned: boolean;
-    place(position: Point3, yaw: number): void;
+    place(position: Point3, yaw: number, preserveLook?: boolean, guided?: boolean): void;
     step(dt: number, sample: ReturnType<ReturnType<typeof walkInput>['read']>, carried: ChildPose['carried']): WalkFrame;
     sight(frame: WalkFrame, aspect: number): { cameraDepth: number; visibleShare: number; headBlocked: boolean };
 }

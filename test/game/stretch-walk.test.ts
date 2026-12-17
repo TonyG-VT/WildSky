@@ -106,6 +106,22 @@ it('finishes the last leg to the knob when Pull is pressed before the turn', () 
     expect(path.active).toBe(false);
 });
 
+it('uses the live follow view once per guided step and still resets it on an actual arrival', async () => {
+    const { walk } = deckWalk(await loadAmmo());
+    const idle = { walk: 0, turn: 0, run: false, jump: false, held: false, lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
+    const from = approach.Out.child as Mark;
+    walk.place(from.position, from.yaw);
+    const live = walk.step(1/60, idle);
+    const [x, y, z] = from.position;
+    walk.place([x - walkRate/60, y, z], from.yaw + 174/60, false, true);
+    const staged = walk.step(0, idle);
+    expect(staged.drawn[0]).toBeCloseTo(x - walkRate/60);
+    expect(staged.camera).toEqual(live.camera);
+    const arrival = approach.Falls.child as Mark;
+    walk.place(arrival.position, arrival.yaw);
+    expect(walk.step(0, idle).camera.pos).not.toEqual(live.camera.pos);
+});
+
 it('drives the deck gait, then hands the same frame to real input and never resumes', async () => {
     const { walk } = deckWalk(await loadAmmo());
     const idle = { walk: 0, turn: 0, run: false, jump: false, held: false, lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
@@ -116,7 +132,7 @@ it('drives the deck gait, then hands the same frame to real input and never resu
         place(at: Point3, yaw: number, keepInput?: boolean) {
             expect(keepInput).toBe(true);
             placements++;
-            walk.place(at, yaw);
+            walk.place(at, yaw, false, keepInput);
         },
         step(dt: number) {
             const frame = walk.step(dt, sample);

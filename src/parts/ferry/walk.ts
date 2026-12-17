@@ -120,7 +120,7 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
             input.reset();
             remainder = 0;
         }
-        walk.place(position, yaw);
+        walk.place(position, yaw, false, keepInput);
         frame = walk.step(0, keepInput ? neutral : input.read());
     }
 

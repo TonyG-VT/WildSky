@@ -221,9 +221,11 @@ export function mountDawn(screen: HTMLElement): void {
 // Leave the initial HTML status and its pulse intact even if the module cannot load.
 const loading = typeof document === 'undefined' ? null : document.getElementById('aw-loading');
 if (loading) {
-    // A restored ferry excerpt goes straight to the deck. Keep its first
-    // HTML card in place instead of switching to the title illustration.
+    // A reload goes straight to the saved beat. Keep the first loading
+    // card in place so the title doesn't jump sideways before play resumes.
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    const reloadDeck = import.meta.env.DEV && navigation?.type === 'reload' && readParams(location.search).place === 'direction.ferry';
-    if (!reloadDeck) mountDawn(loading);
+    const params = readParams(location.search);
+    const stretch = !params.visits && !params.standins && !params.place && (!params.part || params.part === 'pick');
+    const excerpt = import.meta.env.DEV && params.place === 'direction.ferry';
+    if (navigation?.type !== 'reload' || !(stretch || excerpt)) mountDawn(loading);
 }

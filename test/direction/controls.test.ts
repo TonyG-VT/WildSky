@@ -16,13 +16,19 @@ vi.mock('../../src/captions/card.ts', () => ({ mountCaptionCard: card }));
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([
-    ['direction.ferry', 'reload', false],
-    ['direction.ferry', 'navigate', true],
-    ['ferry', 'reload', true]
-] as const)('keeps the first loading layout only for a deck reload (%s, %s)', async (place, type, illustrated) => {
+    ['?fresh=1&place=direction.ferry', 'reload', false],
+    ['?fresh=1&place=direction.ferry', 'navigate', true],
+    ['?fresh=1&place=ferry', 'reload', true],
+    ['', 'reload', false],
+    ['?lines=proposed', 'reload', false],
+    ['?part=pick', 'reload', false],
+    ['', 'navigate', true],
+    ['?standins=1', 'reload', true],
+    ['?part=town', 'reload', true]
+] as const)('keeps the initial loading layout on a stretch reload (%s, %s)', async (search, type, illustrated) => {
     vi.resetModules();
     const loading = { prepend:vi.fn() };
-    vi.stubGlobal('location', { search:'?fresh=1&place=' + place });
+    vi.stubGlobal('location', { search });
     vi.stubGlobal('document', {
         getElementById: (id:string) => id === 'aw-loading' ? loading : null,
         createElement: () => ({ style:{}, setAttribute() {}, append() {} })

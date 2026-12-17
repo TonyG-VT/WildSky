@@ -6,6 +6,11 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 2:48 PM (to the Game Director's thread, answering its question "The boy's mouth: narrow it to his drawing's width, or leave it as it is?"): "Narrow it"
+  - Claude's note: the Director had measured his drawing and the model at the same pupil-to-pupil spacing: the drawing's resting mouth is about 0.68 of that spacing and the model's 0.87, about 28% wider, as wide as it has been since Fix 3. So the boy's mouth (wildsky/boy-mouth) starts a fresh set: every mouth shape narrowed to the drawing's width from round 1's result, keeping round 1's fuller round shapes, the lips' thickness, the forward profile and the timing, shown to the owner talking at play distance and in a close shot as well as in pictures.
+- About 2:44 PM (to the Game Director's thread, with three pictures: the wide-open mouth D at 45 degrees and in profile, the resting mouth in Fix 3 and now, and his whole face from the front in Fix 3 and now, after round 1 of the round shapes): "This is much better. I think what we were correcting before, we've gotten to a good point. I'm not sure if this is something that needs to be fixed or not, because I'm looking at close-up still images, so I don't know what it looks like talking, at a distance, or overall. But the lips seem to come out too far in terms of left to right. It looks a little overly large for his face. / Let me know your honest thoughts and opinions. You don't have to agree with me."
+  - Claude's note: "much better" is about round 1 of the round shapes E and F (mouth-round1, recorded better at 2:37 PM). The next message settled the width.
+
 - About 1:53 PM (to the Game Director's thread, answering its question whether to pass the four islands or fix their close-up details, after count.png and the ride film ride.mp4 of Fix 3, the islands on the way to Highwind Haven): "Pass them"
   - Claude's note: the four islands (wildsky/landmark-islands) are passed at Fix 3 (/Users/tony.guillaro/ai-runs/aetherwild-world/landmark-islands-f3/build/stages/f3-islands), the version the game and the library use from now on. The close-up details its last check listed stay as they are: the sawn root tops, the boxy stones, the loose leaves, the small see-through hole and the flat cuts.
 

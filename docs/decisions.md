@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 8:41 PM (to the Game Director's thread, answering its question "Rafi's eyelids: fix the two faults and her lashes in a fresh round, or pass them?", sent with face.png and colour-L.png from her round 3): "Fix them"
+  - Claude's note: Rafi's eyelids, round 3 (Fable's check at 7:29 PM: closer to her drawing than round 2, not clean: the lid edge juts like an awning when her head turns 45 degrees, a knob shows at 90 degrees, and her lashes are a solid ribbon with flat tabs, not hairs). The owner's answer starts a fresh set of rounds. Round 1 starts from round 3 as a clean base and fixes only the three things named: the 45-degree awning, the 90-degree knob, and her lashes the way the owner set for Mara at 6:51 and 6:53 PM (a thin tapered band with little hairs on top). The check's three "before the end" points (a hollow on the nose side, pockets at the outer corner, an abrupt crease) are noted as known, not part of this round.
+
 - About 8:34 PM (to the Game Director's thread, answering its question "The camera: fix the stairs drop, or pass it as it is?"): "Fix the stairs drop"
   - Claude's note: this starts a fresh set of rounds for the camera, and its round 1 fixes only the stairs drop.
 

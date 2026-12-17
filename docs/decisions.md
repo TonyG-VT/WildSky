@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-16
 
+- About 10:52 PM (to the Game Director's thread, after the studio's pause for the switch to a new Claude account): "Resume"
+  - Claude's note: the studio's PAUSE file was already gone, so every guarded job carried on from its PROGRESS.md; the world's boy mouth round 2, Gale's face round 2, Rafi's eyelid fix and the scene plan picked up at about 10:52 to 10:53 PM. The app and the leads now run on Claude slot 4. The world lead put its heavy line back to 4 places, restarted its hourly check and watchers, recorded the two checks that came back during the pause (the boy's hair round 1 and the islands round 2, both better), looked at the pictures, and started the next rounds: the boy's brows, Mara's lash and Orin's beard round 3 (the last, fixing only what each round 2 check named), the boy's hair round 2 and the islands round 3 (the last).
+
 - About 9:57 PM (to the Aetherwild demo lead's thread, typed while it was working): "Pause everything and save all the work so we don't lose anything. We need to switch to a new account."
   - Claude's note: at 9:58 PM the demo lead turned on the studio's PAUSE switch (~/ai-runs/studio/PAUSE). Every guarded job ends its session at its next safe point (its next PROGRESS.md update, or 20 minutes), its starter is held, and it carries on from PROGRESS.md when the switch is removed at the owner's word. The world lead paused what the switch doesn't cover: its hourly check and its watchers, and the blocking job's server once that job's session has ended. Two stage checks were already running at the pause (the boy's hair and the islands); they finish and write their findings, so no finished work is lost.
 

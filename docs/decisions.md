@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-17
 
+- About 1:53 PM (to the Game Director's thread, answering its question whether to pass the four islands or fix their close-up details, after count.png and the ride film ride.mp4 of Fix 3, the islands on the way to Highwind Haven): "Pass them"
+  - Claude's note: the four islands (wildsky/landmark-islands) are passed at Fix 3 (/Users/tony.guillaro/ai-runs/aetherwild-world/landmark-islands-f3/build/stages/f3-islands), the version the game and the library use from now on. The close-up details its last check listed stay as they are: the sawn root tops, the boxy stones, the loose leaves, the small see-through hole and the flat cuts.
+
 - About 1:48 PM (to the Game Director's thread, typed after the full-size picture of the boy's mouth before and after (round 3 beside Fix 3: rest, E, F and D from the front, at 45 degrees and in profile) and Fix 3's talk film "My bed kept moving.", the last of the fresh set): "Fix the round shapes. That video didn't look too bad, though."
   - Claude's note: the boy's mouth (wildsky/boy-mouth) gets a fresh set of up to 3 rounds, started from Fix 3 as it stands. Only the round shapes change, E and F (the "oo"), which at 45 degrees still read a little like a ring: they should read as full lips pushed forward into a soft round from every angle, keeping Fix 3's lip volume, with no creases and no caving at the sides. The rest, D and every other shape stay exactly as Fix 3 has them, and the line in motion must look at least as good as the film the owner liked. The proof for the owner: the same before-after picture, Fix 3 beside the new version, and the talk film, Fix 3 and new, measured on the exact file.
 

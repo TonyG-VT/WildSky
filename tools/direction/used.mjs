@@ -155,9 +155,40 @@ function oldBeats(read, destinations, parts, scenes, problem, pending) {
     }
 }
 
+// The checked map contains only the bank's recordings. At rough the measured
+// temporary take is a second source of recording IDs, never a bank entry.
+function recordings(read, spoken, captions, stage, problem) {
+    const map = read('content/story/caption-recordings.json');
+    if (!object(map)) return problem('caption-to-recording map is missing or invalid');
+    let temporary, measured;
+    function hasTemporary(id, lines) {
+        if (stage !== 'rough' || !/^[\w.-]+$/.test(id) || !lines?.length
+            || !lines.every(line => line?.file === 'not recorded yet: ' + id)) return false;
+        temporary ??= read('content/voice/temporary/markers.json') ?? {};
+        measured ??= read('content/story/voice-onsets.json') ?? {};
+        const take = temporary[id], onset = measured[id];
+        if (!text(take?.voice) || !text(take.text) || !Array.isArray(take.starts) || !take.starts.length
+            || !take.starts.every(Number.isFinite) || onset?.file !== 'temporary/' + id + '.ogg'
+            || !Number.isInteger(onset.sample) || onset.sample < 0 || onset.rate !== 48000
+            || !lines.every(line => take.text === line.text && take.starts.length === list(line.words).length
+                && onset.sample / onset.rate < line.end)) return false;
+        const path = join('content/voice', onset.file);
+        if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+        const bytes = readFileSync(path);
+        return bytes.indexOf('OggS') === 0 && bytes.includes('OpusHead');
+    }
+    for (const id of new Set([...spoken, ...captions.keys()])) {
+        const lines = captions.get(id);
+        if (text(id) && Object.hasOwn(map, id) && text(map[id])) continue;
+        if (['screen.title.name', 'screen.loading'].includes(id) && !spoken.has(id)
+            && lines?.every(line => line?.file === 'no recording: read on screen only (' + id + ')')) continue;
+        if (!hasTemporary(id, lines)) problem(`caption ${id} has no recording ID`);
+    }
+}
+
 // Compare observations from the running game with independent inputs. The runner
 // records keys from its code's binding table, never a second list made from the sheet.
-function story(read, runner, problem, pending) {
+function story(read, runner, problem, pending, stage) {
     const key = row => row?.part + '/' + row?.visit;
     const loaded = byId(list(runner?.sheets).map(row => ({ ...row, key: key(row) })), 'runner sheets', problem, 'key');
     // Use the runner's actual event names. Ignore previews, releases and signals.
@@ -170,10 +201,14 @@ function story(read, runner, problem, pending) {
         fired.get(name).add(event.beat);
     }
     if (!Array.isArray(runner?.captions)) problem('missing runner caption IDs');
-    const captions = new Set(list(runner?.captions));
+    const captions = new Map();
     function lines(table, name) {
         if (!object(table)) return problem(`${name} missing lines table`);
-        for (const [id, line] of Object.entries(table)) captions.add(line?.caption ?? id);
+        for (const [id, line] of Object.entries(table)) {
+            const caption = line?.caption ?? id;
+            if (!captions.has(caption)) captions.set(caption, []);
+            captions.get(caption).push(line);
+        }
     }
     const played = new Set(list(runner?.visits));
     const loadedParts = new Set(), enteredParts = new Set(), destinations = new Set();
@@ -246,11 +281,7 @@ function story(read, runner, problem, pending) {
     }
     oldBeats(read, destinations, visits, written, problem, pending);
 
-    const map = read('content/story/caption-recordings.json');
-    if (!object(map)) problem('caption-to-recording map is missing or invalid');
-    else for (const id of captions) {
-        if (!text(id) || !Object.hasOwn(map, id) || !text(map[id])) problem(`caption ${id} has no recording ID`);
-    }
+    recordings(read, new Set(list(runner?.captions)), captions, stage, problem);
 }
 
 function registry(read, problem) {
@@ -474,7 +505,7 @@ export async function audit(dir = proofDir(), stage = 'strict') {
     // always read their own fingerprinted runner, even after a rough gate.
     const walk = join(dir, 'runner.json');
     const runner = stage === 'rough' ? storyCheck.read(walk) : evidence?.runner;
-    story(storyCheck.read, runner, storyCheck.problem, section('pending').problem);
+    story(storyCheck.read, runner, storyCheck.problem, section('pending').problem, stage);
     const markerCheck = section('markers');
     markers(markerCheck.read, markerCheck.problem, section('firstStretchMarkers').problem);
     const checks = registry(registryCheck.read, registryCheck.problem);

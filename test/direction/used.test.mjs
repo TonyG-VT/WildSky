@@ -38,6 +38,50 @@ test('rough checks its own runner walk, and strict uses only the sealed one', ()
     assert.equal(strict.code, 0, strict.output);
 });
 
+test('rough needs the actual measured temporary take with the right words, strict still needs a bank ID', () => {
+    const g = game();
+    const data = path => JSON.parse(readFileSync(new URL('../../content/' + path, import.meta.url)));
+    const id = '1.33-b';
+    const scene = data('story/beats/ferry.json').visits.find(v => v.visit === 'islands');
+    g.sheet.lines[id] = Object.values(scene.lines).find(line => line.caption === id);
+    g.put('content/story/beats/ferry.json', g.sheet);
+    const markers = data('voice/temporary/markers.json')[id];
+    const onset = data('story/voice-onsets.json')[id];
+    g.put('content/voice/temporary/markers.json', { [id]: markers });
+    g.put('content/story/voice-onsets.json', { [id]: onset });
+    g.evidence.runner.captions.push(id);
+    g.save();
+    const rough = () => g.used('--stage', 'rough');
+    const missing = /caption 1\.33-b has no recording ID/;
+    assert.match(rough().output, missing);
+    const path = 'content/voice/temporary/1.33-b.ogg';
+    cpSync(new URL('../../' + path, import.meta.url), join(g.proof, '../game', path));
+    const checked = rough();
+    assert.equal(checked.code, 0, checked.output);
+    assert.match(g.used().output, missing);
+    g.put('content/story/voice-onsets.json', { [id]: { ...onset, sample: -1 } });
+    assert.match(rough().output, missing);
+    g.put('content/story/voice-onsets.json', { [id]: onset });
+    g.put('content/voice/temporary/markers.json', { [id]: { ...markers, text: markers.text.slice(1) } });
+    assert.match(rough().output, missing);
+});
+
+test('read-only labels need their sheet declaration and cannot appear as spoken captions', () => {
+    const g = game();
+    const caption = 'screen.loading';
+    g.sheet.lines[caption] = { caption, file: 'no recording: read on screen only (screen.loading)' };
+    g.put('content/story/beats/ferry.json', g.sheet);
+    assert.equal(g.used('--stage', 'rough').code, 0);
+    g.evidence.runner.captions.push(caption);
+    g.save();
+    assert.match(g.used('--stage', 'rough').output, /caption screen\.loading has no recording ID/);
+    g.evidence.runner.captions.pop();
+    g.save();
+    delete g.sheet.lines[caption].file;
+    g.put('content/story/beats/ferry.json', g.sheet);
+    assert.match(g.used('--stage', 'rough').output, /caption screen\.loading has no recording ID/);
+});
+
 test('story wiring gates from rough onward while the registry always gates', () => {
     const g = game();
     g.evidence.runner.sheets[0].bindings.push('extra');

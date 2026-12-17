@@ -292,5 +292,10 @@
     "preferredPath": "engine-tests/greybox/library/aw-tassel/tassel.glb",
     "sha256": "1f916242114e36d0646052690858e6a8aec46dadbcc66b796c7d204eb3d67f72",
     "source": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tassel.glb"
+  },
+  {
+    "path": "art/3d/m1/world/islands.glb",
+    "sha256": "e8ca03879925de9b15ba0edcb6224948aca33d2f13aa6385454cc84c2f115086",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/landmark-islands-f3/build/stages/f3-islands/islands.glb"
   }
 ]

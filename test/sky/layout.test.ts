@@ -8,10 +8,16 @@ import {
 import { nearestToColumn, pointsFor, threadPoints } from '../../src/core/sky/threads.ts';
 
 describe('the far islands', () => {
-    it('the built four stand where the library\'s far-islands file puts them (aw-world-far-islands@1.0.0)', () => {
-        expect(BUILT_FAR_ISLANDS.map((i) => [i.id, ...i.at])).toEqual([
-            ['far.1', -200, 25, -440], ['far.2', 420, -30, -850], ['far.3', -380, 120, -1950], ['far.4', 760, -105, -280]
+    it('places and scales all four landmarks exactly as passed in Fix 3', () => {
+        // f3-islands/islands.patch (owner pass 17 December, decisions 02ff1e86).
+        expect(BUILT_FAR_ISLANDS.map((i) => [i.id, i.kind, ...i.at, i.across, i.depth, i.yaw, i.scale])).toEqual([
+            ['far.1', 'table', -243, 172, 616, 132, 97.7, 156, 2.64],
+            ['far.2', 'table', -176, 26, 160, 136.4, 97.9, 133, 2.2],
+            ['far.3', 'spire', -755, 155, 153, 86.8, 149, 95, 3.1],
+            ['far.4', 'table', 27, 39, 352, 70, 63.6, 163, 2]
         ]);
+        for (const tier of ['high', 'low'] as const)
+            expect(farIslands(tier).slice(0, 4)).toEqual(BUILT_FAR_ISLANDS);
         for (const i of BUILT_FAR_ISLANDS) expect(i.source).toEqual({ kind: 'built', node: i.id });
     });
 
@@ -29,7 +35,13 @@ describe('the far islands', () => {
         const col = fallColumn();
         for (const i of all) {
             expect(Math.hypot(i.at[0] - col.x, i.at[2] - col.z)).toBeGreaterThan(col.radius + i.across / 2);
-            expect(Math.hypot(i.at[0] - HAVEN.at[0], i.at[2] - HAVEN.at[2])).toBeGreaterThan(HAVEN.across * 2);
+            const distance = Math.hypot(i.at[0] - HAVEN.at[0], i.at[2] - HAVEN.at[2]);
+            // Only the passed farm is inside the 300 m circle. Hold its exact
+            // centre distance and the open sky between its rim and Haven's.
+            if (i.id === 'far.2') {
+                expect(distance).toBeCloseTo(211.4006178657007, 9);
+                expect(distance - (i.across + HAVEN.across) / 2).toBeCloseTo(68.2006178657007, 9);
+            } else expect(distance).toBeGreaterThan(HAVEN.across * 2);
             for (const j of all) {
                 if (j === i) continue;
                 expect(Math.hypot(i.at[0] - j.at[0], i.at[1] - j.at[1], i.at[2] - j.at[2])).toBeGreaterThan((i.across + j.across) / 2 + 20);
@@ -93,7 +105,7 @@ describe('the threads between the islands', () => {
 
     it('each is tied at the rim of its islands, on the side facing the other unless that is by the fall', () => {
         const col = fallColumn();
-        let moved = 0;
+        const moved: string[] = [];
         for (const s of specs) {
             const plan = THREAD_PLAN.find((p) => p.id === s.id)!;
             const a = plan.from === 'haven' ? HAVEN : islands.find((i) => i.id === plan.from)!;
@@ -106,12 +118,29 @@ describe('the threads between the islands', () => {
                 expect(Math.hypot(end[0] - col.x, end[2] - col.z)).toBeGreaterThanOrEqual(col.radius + 8);
                 const facing = rimPoint(island, bearingTo(island.at, other.at));
                 if (Math.hypot(facing[0] - col.x, facing[2] - col.z) >= col.radius + 8) expect(end).toEqual(facing);
-                else moved++;
+                else {
+                    expect(island).toBe(HAVEN);
+                    moved.push(s.id);
+                }
             }
         }
-        // the stand-in layout puts two of Haven's ties by the fall, and both are moved round the rim
-        expect(moved).toBe(2);
+        // Fix 3 puts far.1 south of Haven. Exactly one tie now needs moving.
+        expect(moved).toEqual(['haven.isle4']);
         expect(tiePoint(HAVEN, 0, [])).toEqual(rimPoint(HAVEN, 0));
+    });
+
+    it('still diverts both ties when far.1 is at its old library anchor', () => {
+        const col = fallColumn();
+        const original = islands.map(i => i.id === 'far.1' ? { ...i, at: [-200, 25, -440] as const } : i);
+        const ties = threadSpecs(original);
+        const moved = THREAD_PLAN.filter(p => p.from === 'haven').filter(p => {
+            const island = original.find(i => i.id === p.to)!;
+            const facing = rimPoint(HAVEN, bearingTo(HAVEN.at, island.at));
+            const end = ties.find(s => s.id === p.id)!.from;
+            expect(Math.hypot(end[0] - col.x, end[2] - col.z)).toBeGreaterThanOrEqual(col.radius + 8);
+            return facing.some((v, i) => v !== end[i]);
+        });
+        expect(moved.map(p => p.id)).toEqual(['haven.far1', 'haven.isle4']);
     });
 
     it('none runs through an island on its way, nor sags into the clouds, even fully slack', () => {

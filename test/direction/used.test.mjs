@@ -3,8 +3,17 @@ import { cpSync, readFileSync, symlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
-import { game } from './fixtures/game.mjs';
+import { game as fixture } from './fixtures/game.mjs';
 import { gates } from '../../tools/direction/used.mjs';
+
+// The kept check wants the whole time on the quote's own line. So every game here gets a words file laid out
+// like the owner's real log (fixtures/owner-words.md), with the date and clock time on each quote line.
+const ownerWords = readFileSync(new URL('./fixtures/owner-words.md', import.meta.url), 'utf8');
+function game() {
+    const g = fixture();
+    g.put('fixture-words.md', ownerWords);
+    return g;
+}
 
 test('new sections block immediately and only the first-stretch marker rule waits for rough', () => {
     for (const stage of ['groundwork', 'rough', 'strict']) {
@@ -128,6 +137,14 @@ test('a citation can name a file under the home folder', () => {
     const g = game();
     // From home to the fixture's own file, wherever the temporary folder is.
     g.standard.citation.file = '~/' + relative(homedir(), join(g.proof, '../game/fixture-words.md'));
+    putStandards(g);
+    const result = g.used();
+    assert.equal(result.code, 0, result.output);
+});
+
+test("a citation passes when every part of its time is on the quote's own line", () => {
+    const g = game();
+    Object.assign(g.standard.citation, { words: 'Yes, in that case, the bell scene passes.', time: '16 Dec, about 1:58 PM' });
     putStandards(g);
     const result = g.used();
     assert.equal(result.code, 0, result.output);
@@ -294,6 +311,15 @@ const plants = [
     }],
     ['cited words said at another time', only('Stop 1 kept framing cites .* \\(2 Jan, about 1:00 AM\\), which is not in fixture-words\\.md'), g => {
         g.standard.citation.time = '2 Jan, about 1:00 AM';
+        putStandards(g);
+    }],
+    // "16 Dec" is on the words' line. "about 12:46 AM" is only in the heading above it.
+    ['cited time split between a heading and the quote line', only('Stop 1 kept framing cites "Yes, in that case, the bell scene passes\\." \\(16 Dec, about 12:46 AM\\), which is not in fixture-words\\.md'), g => {
+        Object.assign(g.standard.citation, { words: 'Yes, in that case, the bell scene passes.', time: '16 Dec, about 12:46 AM' });
+        putStandards(g);
+    }],
+    ['cited words found only in a heading', only('Stop 1 kept framing cites "approving the plan" \\(15 Dec, about 12:46 AM\\), which is not in fixture-words\\.md'), g => {
+        Object.assign(g.standard.citation, { words: 'approving the plan', time: '15 Dec, about 12:46 AM' });
         putStandards(g);
     }],
     ["Claude's note cited as the owner's words", only('Stop 1 kept framing cites "the fixture framing is fine".*not in fixture-words\\.md'), g => {

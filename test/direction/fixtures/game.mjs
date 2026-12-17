@@ -90,10 +90,10 @@ export function game(move = 'copy') {
     put('standards/current.json', { version: 'v1', kept: ['framing'] });
     put('standards/v1/manifest.json', standards);
     put('fixture-card', 'fixture study card');
-    put('fixture-words.md', '## 1 Jan\n\n- About 1:00 AM: "Not yet."\n- At about 1:00 AM (fixture): "The fixture framing passes. Next."\n'
-        + '- About 2:00 AM: "The fixture framing passes."\n  - Claude\'s note: about 3:00 AM, the fixture framing is fine.\n'
-        + '    - So about 3:00 AM it counts as passed.\n- At about 4:00 AM (asked "Fixture framing: pass it, or fix it?"): "Fix it."\n'
-        + '- Question: at about 5:00 AM, does the framing pass?\n  - Answer: "Not yet."\n');
+    put('fixture-words.md', '- 1 Jan, about 1:00 AM: "Not yet."\n- 1 Jan, about 1:00 AM (fixture): "The fixture framing passes. Next."\n'
+        + '- 1 Jan, about 2:00 AM: "The fixture framing passes."\n  - Claude\'s note: 1 Jan, about 3:00 AM, the fixture framing is fine.\n'
+        + '    - So on 1 Jan, about 3:00 AM it counts as passed.\n- 1 Jan, about 4:00 AM (asked "Fixture framing: pass it, or fix it?"): "Fix it."\n'
+        + '- Question: 1 Jan, about 5:00 AM, does the framing pass?\n  - Answer: "Not yet."\n');
     const sealed = release('seal');
     assert.equal(sealed.code, 0, sealed.output);
     const seal = load('seal.json');

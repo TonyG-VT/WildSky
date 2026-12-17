@@ -13,7 +13,7 @@ export const limits = [
     {
         file: 'test/browser/story-run.browser.test.ts',
         name: 'the story run in Chromium > plays from the title through all 18 parts in order (including Quit + reload + Keep playing, mill-1, bea-1, and both cards) and returns to the title',
-        line: 154, column: 66, message: "expected 'intro' to be 'count' // Object.is equality"
+        line: 154, column: 66, message: "expected 'intro' to be 'count' // Object.is equality", intermittent: true
     },
     {
         file: 'test/browser/part-bakery-1.browser.test.ts',

@@ -21,9 +21,9 @@ The gate uses [the boundary baseline](../tools/game/engine-boundary-baseline.jso
 
 ## browser
 
-[The browser gate](../tools/game/browser-gate.mjs) runs the original suite. A match needs the full test name, one assertion failure and its exact first source location, including the column. Missing tests, skips, extra failures and errors outside a test block the gate. When a required failure passes, the gate asks for this list and the code to be updated. The bakery case is intermittent. Run `npm run test:browser` for the raw results.
+[The browser gate](../tools/game/browser-gate.mjs) runs the original suite. A match needs the full test name, one assertion failure and its exact first source location, including the column. Missing tests, skips, extra failures and errors outside a test block the gate. When a required failure passes, the gate asks for this list and the code to be updated. The roost reload and the bakery case are intermittent. Run `npm run test:browser` for the raw results.
 
-Evidence paths below start at `~/ai-runs/aetherwild-demo/`. The joined base reports are in `phase2-2026-12-16/main-1/`. The decisions are in `phase2-2026-12-16/gate-rules-1/LEAD-NOTES.md` (17 December, 03:02).
+Evidence paths below start at `~/ai-runs/aetherwild-demo/`. The joined base reports are in `phase2-2026-12-16/main-1/`. The decisions are in `phase2-2026-12-16/gate-rules-1/LEAD-NOTES.md` (17 December, 03:02). The later one on the roost reload is in `phase2-2026-12-16/mainnext-fixes-1/spec.md` (17 December, 07:11).
 
 ### Direct town starts
 
@@ -36,15 +36,17 @@ See `batch-1214c/BROWSER.md` lines 31–84, `batch-1214c/alone-01.log` and `alon
 
 **End condition** — Plan B5, After Stop 2, requires fixing “both direct town caption failures independently of full Start”. If the runner drives the town captions in the rough stretch, test that start separately too.
 
-### Roost reload
+### Roost reload (intermittent)
 
-`the story run in Chromium > plays from the title through all 18 parts in order (including Quit + reload + Keep playing, mill-1, bea-1, and both cards) and returns to the title` fails at `test/browser/story-run.browser.test.ts:154:66`. The roost phase after reload is `intro` when the assertion expects `count`. The run stops there, so it cannot prove the rest of the trip.
+`the story run in Chromium > plays from the title through all 18 parts in order (including Quit + reload + Keep playing, mill-1, bea-1, and both cards) and returns to the title` may pass. The only accepted failure is at `test/browser/story-run.browser.test.ts:154:66` when the roost phase after reload is `intro` and the assertion expects `count`. A run that fails stops there, so it cannot prove the rest of the trip.
 
-See `batch-1214c/BROWSER.md` lines 87–104, `batch-1214c/alone-03.log`, `batch-1214d/NOTES.md` line 3 and `main-1/gate-browser-22.log` lines 95–107.
+See `batch-1214c/BROWSER.md` lines 87–104, `batch-1214c/alone-03.log`, `batch-1214d/NOTES.md` line 3 and `main-1/gate-browser-22.log` lines 95–107. It failed on `bd652db8`, `7b673004` and `b1d049df` (`phase2-2026-12-16/gate-rules-1/gate-browser-restart.log` line 84). It passed on `e7b24ab1`, in the full gate of 6:09 AM, 17 December (`phase2-2026-12-16/main-next-gate/gate.log` line 1913), and in three runs of 14 December (`batch-1214b/browser.log` line 11, `batch-1214c/early/browser.log` line 30 and `batch-1214d/browser.log` line 36).
 
-**End condition** — Remove this limit when 4b passes its runner reload-at-the-count test. The player must return to the count before Stop 2.
+**End condition** — Remove this limit when 4b passes its runner reload-at-the-count test. The player must return to the count before Stop 2. A single pass does not retire it.
 
 The Game Director (17 Dec 2026, about 3:01 AM): “KNOWN-LIMITS with the base evidence, but the owner must not hit it at Stop 2. The roost is inside the first stretch. So 4b's rough stretch carries a reload-at-the-count test through the runner, and it must pass: the count comes back, not the intro.” And: “The entry ends when 4b passes that test, not later.”
+
+The Game Director (17 Dec 2026, about 7:11 AM): “Roost reload: yes, intermittent, exactly like the bakery. The only accepted failure is the known one, story-run.browser.test.ts:154:66 with phase intro. A pass is allowed, and any other failure fails. The end condition stays 4b's runner reload-at-the-count test.”
 
 ### Bakery first caption (intermittent)
 

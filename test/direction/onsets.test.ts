@@ -1,12 +1,33 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { captionTokens } from '../../library/rh-captions/plan.ts';
-import { captionWords, onset, recording, temporary, voiceOffset } from '../../src/direction/timing.ts';
+import { captionWords, onset, proposedTakes, recording, temporary, voiceOffset } from '../../src/direction/timing.ts';
+import { readParams } from '../../src/core/params.ts';
 import type { Scene } from '../../src/direction/sheet.ts';
 import { firstAudible, measureLines } from '../../tools/direction/onsets.mjs';
 
 const scenes: Scene[] = ['pick', 'ferry', 'way-in', 'town', 'roost'].flatMap(part =>
     JSON.parse(readFileSync('content/story/beats/' + part + '.json', 'utf8')).visits);
+
+it('offers the recorded alternatives in place without changing the normal takes, branches or saved keys', () => {
+    expect(readParams('').proposedLines).toBeUndefined();
+    expect(readParams('?lines=proposed').proposedLines).toBe(true);
+    const heard = [];
+    for (const scene of scenes) {
+        const preview = proposedTakes(scene);
+        expect(preview.beats).toBe(scene.beats);
+        expect(preview.pairs).toBe(scene.pairs);
+        for (const [key, take] of Object.entries(preview.lines)) {
+            expect(scene.lines[key].caption).toBe(key);
+            if (take === scene.lines[key]) continue;
+            expect(take).toBe(scene.lines[key + '-b']);
+            expect(recording(take)).toBeDefined();
+            heard.push(take.caption);
+        }
+    }
+    expect(heard).toEqual(['1.15-b','1.19-b','1.20-b','1.21-b','1.23-b','1.25-b','1.26-b','1.34-b',
+        '1.41-b','2.09-b','2.11-b','3.01-b','3.03-b','3.06-b','4.02-b','4.07-b']);
+});
 
 it('catches a word lit at clip start through 150 ms of sub-threshold audio', () => {
     const samples = new Float32Array(48000).fill(.0099);

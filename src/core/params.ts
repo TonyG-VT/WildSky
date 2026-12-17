@@ -12,6 +12,7 @@
 //   ?part=<id>        jump straight to this story-run part, past the title
 //   ?visits=1         test the standalone lesson chooser and its own saved places
 //   ?standins=1       test copy: add stand-in screens for unbuilt parts and run all parts in order
+//   ?lines=proposed   hear the first stretch's proposed takes in place
 //   ?tier=high|low    the quality tier to use (the tier lane reads it)
 //   ?graphics=webgl2  inspect Haven with static turf. Normal runs still require WebGPU.
 
@@ -28,6 +29,7 @@ export interface Params {
     readonly part: string | null;
     readonly visits: boolean;
     readonly standins: boolean;
+    readonly proposedLines?: true;
     readonly tier: TierId;
     readonly graphics: 'webgpu' | 'webgl2';
 }
@@ -69,6 +71,7 @@ export function readParams(search: string): Params {
         part: part !== null && PLACE_ID.test(part) ? part : null,
         visits: q.get('visits') === '1',
         standins: q.get('standins') === '1',
+        ...(q.get('lines') === 'proposed' ? { proposedLines: true } : {}),
         graphics: q.get('graphics') === 'webgl2' ? 'webgl2' : 'webgpu',
         tier: tier === 'low' ? 'low' : 'high'
     };

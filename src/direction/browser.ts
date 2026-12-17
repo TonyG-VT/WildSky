@@ -9,7 +9,7 @@ import { loadPlay, play, type Play } from './play.ts';
 import type { Entry, Stage } from './runner.ts';
 import type { StretchSave } from './stretch.ts';
 import { stretchUI } from './stretch-ui.ts';
-import { temporary } from './timing.ts';
+import { proposedTakes, temporary } from './timing.ts';
 
 // Observe the walker after collisions and before deciding which sheet
 // condition it satisfies. A missed step must never finish the crossing.
@@ -101,6 +101,9 @@ function observe(game: Play, f: StageFrame) {
 
 export async function mountStretch(shell: Shell, sky: Sky) {
     const scenes = loadPlay();
+    if (shell.params.proposedLines) {
+        for (const [id, scene] of scenes) scenes.set(id, proposedTakes(scene));
+    }
     const { clock, save, places } = shell;
     const root = el('div', 'ferry-ui direction-ferry rough-stretch');
     document.body.append(root);
@@ -140,7 +143,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             } else return audio.play(sound, entry);
         },
         caption(_, entry) {
-            line = entry.line ?? '';
+            line = entry.line ? sceneOf(entry).lines[entry.line].caption : '';
             if (!queued) ui.caption(sceneOf(entry), entry);
             else ui.caption(sceneOf(entry), { ...entry, line:null });
         },

@@ -88,6 +88,7 @@ export function cloudBreak(shell: Shell, sky: Sky, ship: Entity) {
             node.setLocalPosition(x, y, z);
             material.opacity = opacity;
             material.emissiveIntensity = light;
+            material.update();
         };
     }
     const bank = Array.from({ length: 10 }, (_, i) => puff(50 + (i % 3) * 12, 18 + (i % 4) * 2));

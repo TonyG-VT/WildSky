@@ -4318,7 +4318,10 @@
         }
       },
       "exit": {
-        "destination": "roost.arrive",
+        "destination": [
+          "roost.arrive@saved",
+          "roost.arrive"
+        ],
         "save": [
           "3.03, 3.04 and 3.05, once heard",
           "He has met Mara"

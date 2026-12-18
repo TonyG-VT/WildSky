@@ -1137,7 +1137,7 @@
             "contact": "Each boot strikes what it lands on.",
             "sound": "steps",
             "visible": "The live view behind the boy.",
-            "reaction": "Rafi stays by her perches and watches him go.",
+            "reaction": "Rafi leads the way to the windmill and looks back.",
             "before": "He has not met Mara yet.",
             "after": "Windmill waits here while he is away. Mara’s own scene opens when he gets to her. Turn opens when he is back.",
             "control": {
@@ -1147,7 +1147,7 @@
           },
           "outcome": {
             "mode": "suspend",
-            "destination": "town.detour"
+            "destination": "town.mara"
           }
         },
         "skipPointing": {

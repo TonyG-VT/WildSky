@@ -33,7 +33,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     });
     let story = create();
     const route = stretchArrivals();
-    let done = false, takeRope = false, toRoost = false;
+    let done = false, takeRope = false;
     let earlyJump = '';
     let feedback: { id: string; end: End; retry: boolean } | undefined;
     const scene = () => scenes.get(story.current.replace('.', '/'))!;
@@ -77,7 +77,6 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         return true;
     }
     function enterYard() {
-        toRoost = false;
         return story.visit(story.checkpoint().facts.metRafi ? 'roost.arrive' : 'roost.alone');
     }
     function mill() {
@@ -87,7 +86,6 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         // before this fact was carried across the yard threshold.
         if (is('roost.arrive')) story.update({ rafiWithHim:true, metRafi:true });
         feedback = undefined;
-        toRoost = false;
         return story.visit('town.mara');
     }
     function act(name: string) {
@@ -120,10 +118,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         if (name === 'walkOff') return run.interrupt('away') && story.revisit('ferry.job');
         if (name === 'stopByBea') return story.revisit('town.bea');
         if (name === 'stopByOrin') return story.revisit('town.orin');
-        if (name === 'goToTheRoost') {
-            if (run.playing) { toRoost = true; return true; }
-            return enterYard();
-        }
+        if (name === 'goToTheRoost') return enterYard();
         if (is('roost.bell')) {
             if (name === 'takeRopeEarly') { takeRope = true; return true; }
             if (name === 'pullAgain' && count() < 10) {
@@ -164,9 +159,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             feedback = undefined;
             return run.finishFeedback(event, retry);
         }
-        if (!run.signal(event, kind)) return false;
-        if (toRoost && !run.playing) return enterYard();
-        return true;
+        return run.signal(event, kind);
     }
     function arrived(event: string) {
         if (clock.paused || done || feedback) return false;
@@ -183,7 +176,12 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             done = run.settle(event, row.until);
             return done;
         }
-        if (is('roost.arrive') && row.id === 'Windmill') return false;
+        if (is('roost.arrive') && row.id === 'Windmill' && !story.checkpoint().facts.metMara) {
+            // Finished the board before meeting Mara. Walk with Rafi now.
+            // Keep the board checkpoint so coming home goes straight to Turn.
+            story.update({ metRafi:true, rafiWithHim:true });
+            return story.revisit('town.walk');
+        }
         const gate = run.upcoming;
         if (gate?.trigger !== 'actor.arrived') return false;
         const advanced = run.signal(event, gate.trigger, gate.wait);
@@ -205,7 +203,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         get jumpingEarly() { return earlyJump !== '' && earlyJump === story.run.event; },
         get needsInput() {
             return !done && !feedback && !story.run.pending && (story.run.canReturn ||
-                story.run.upcoming?.trigger === 'player.acted' || (is('roost.arrive') && story.run.beat === 'Windmill'));
+                story.run.upcoming?.trigger === 'player.acted');
         },
         dock() {
             if (done || feedback || clock.paused || !story.current || is('way-in.gale-again') ||
@@ -213,7 +211,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             return story.visit('way-in.gale-again');
         },
         leaveRafi() {
-            return is('way-in.rafi') && story.run.held === 'away' && story.visit('town.detour');
+            return is('way-in.rafi') && mill();
         },
         checkpoint: () => story.checkpoint(),
         destroy() { story.destroy(); }
@@ -247,7 +245,8 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
     }
     if (run.held) return;
     if (has('dock') && inZone('dock') && !run.playing && !busy && game.dock()) return;
-    if (scene.visit === 'walk' && has('door') && !run.playing && act('goToTheRoost')) return;
+    if (scene.visit === 'walk' && has('door') && !run.playing &&
+        !game.checkpoint().scenes['roost.arrive'] && act('goToTheRoost')) return;
     switch (tag) {
         case 'aboard.Dawn': if (input) { act('moveEarly'); return; } break;
         case 'aboard.Stand': if (w.moving || w.jump) act('firstStep'); return;
@@ -283,7 +282,6 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
             else if (inZone('orin') && !game.checkpoint().scenes['town.orin']) act('stopByOrin');
             return;
         case 'mara.Down': case 'detour.Down': if (!has('roost')) return; break;
-        case 'arrive.Windmill': return;
         case 'alone.Come': if (!has('perches')) return; break;
         case 'ask.Go': if (!w.moving) return; break;
     }

@@ -97,3 +97,36 @@ it('does not take the horn on a walk to the bow or suspend a reply when the play
     expect(g.act('help')).toBe(true);
     reach('bell.Rest');
 });
+
+it('leaves the board with Rafi, meets Mara together and returns to the count without another introduction', () => {
+    const a = trip();
+    a.reach('walk.Street');
+    a.frame('door');
+    a.reach('arrive.Windmill');
+    const b = trip(a.g.checkpoint());
+    b.frame('door');
+    b.frame('door');
+    expect(b.tag()).toBe('walk.Street');
+    b.frame('mill');
+    expect(b.tag()).toBe('mara.Kick');
+    b.reach('mara.Down');
+    b.frame('roost');
+    b.reach('bell.Rest');
+    expect(b.lines).toContain('3.03');
+    expect(b.lines).not.toContain('3.06');
+    expect(b.lines).not.toContain('4.04');
+    expect(b.lines).toContain('4.07');
+});
+
+it('Skip and walking away cannot suspend Rafi or stop the next question after reload', () => {
+    const a = trip();
+    a.reach('rafi.Upset');
+    expect(a.g.act('walkAway')).toBe(true);
+    expect(a.g.run.held).toBeNull();
+    expect(a.g.act('skipTalk')).toBe(true);
+    const b = trip(a.g.checkpoint());
+    b.reach('rafi.Choose');
+    expect(b.g.act('howMany')).toBe(true);
+    b.reach('bell.Rest');
+    expect(b.lines).toContain('4.07');
+});

@@ -110,6 +110,44 @@ function refusal(g, message, tool) {
     return result.log;
 }
 
+function failLibraryCopies(g) {
+    const defaults = g.files['defaults.json'];
+    const row = defaults.results.find(result => result.id === 'library-copies');
+    row.state = 'FAIL';
+    row.runs = [{ cmd: row.runs[0].cmd, status: 1 }];
+    defaults.ok = false;
+    g.files['findings.json'].findings.push({
+        id: 'library-copies', severity: 'must fix', status: 'resolved', resolution: 'the short list is the one this build ships'
+    });
+}
+
+test('a graded waived fail can be written, and a fail with no waiver that counts cannot', async () => {
+    const waived = await setup();
+    failLibraryCopies(waived);
+    waived.record('waivers.json', [{
+        check: 'library-copies', fails: 'the copy list is short', why: 'this build may ship the short list',
+        by: 'Game Director', at: '18 Dec, about 5:15 AM', fingerprint: waived.seal.site.fingerprint
+    }]);
+    waived.supply();
+    const wrote = waived.run('write');
+    assert.equal(wrote.code, 0, wrote.log);
+    assert.equal(waived.load('evidence.json').checks.find(row => row.id === 'library-copies').status, 'fail');
+
+    const bare = await setup();
+    failLibraryCopies(bare);
+    bare.supply();
+    refusal(bare, /strict audit: check library-copies failed/);
+
+    const otherBuild = await setup();
+    failLibraryCopies(otherBuild);
+    otherBuild.record('waivers.json', [{
+        check: 'library-copies', fails: 'the copy list is short', why: 'this build may ship the short list',
+        by: 'Game Director', at: '18 Dec, about 5:15 AM', fingerprint: 'a'.repeat(64)
+    }]);
+    otherBuild.supply();
+    refusal(otherBuild, /strict audit: check library-copies failed/);
+});
+
 test('list is read-only, write once, then strict copy installs only the sealed site', async t => {
     const g = await setup();
     g.supply();

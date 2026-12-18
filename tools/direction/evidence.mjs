@@ -27,7 +27,7 @@ const reading = x => object(x) && data(x);
 const someRows = (rows, valid) => Array.isArray(rows) && rows.length > 0 && rows.every(valid);
 const variants = ['--stand', '--steer', '--stand-proposed', '--steer-proposed'];
 const proofFiles = new Set(['seal.json', 'evidence.json', 'moves.json', 'moves.pending',
-    'gate.json', 'approval.json', 'site.json', 'runner.json']);
+    'gate.json', 'approval.json', 'site.json', 'runner.json', 'waivers.json']);
 
 function need(condition, why) {
     if (!condition) throw Error(why);
@@ -152,7 +152,7 @@ async function preflight(proof, body, capture) {
         mkdirSync(records, { mode: 0o700 });
         try {
             for (const name of ['seal.json', capture]) copyFileSync(join(proof, name), join(scratch, name));
-            for (const name of ['moves.json', 'moves.pending', 'receipts']) copy(join(proof, name), join(scratch, name));
+            for (const name of ['moves.json', 'moves.pending', 'receipts', 'waivers.json']) copy(join(proof, name), join(scratch, name));
             copy(releaseRecords(proof), records);
             writeFileSync(join(scratch, 'evidence.json'), body, { flag: 'wx', mode: 0o600 });
             // Match used.mjs --stage strict, including recorded check failures.

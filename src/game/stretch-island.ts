@@ -72,6 +72,25 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         bea: local(street, 'Bea') ?? actor(root, make, 'Bea', '#bb7641', 1.06).root,
         orin: actor(root, make, 'Orin', '#725680', 1.18).root
     };
+    // The same capsule the morning visit gives a person. Without it the boy walks through them.
+    const castBodies = Object.values(people).map(person => {
+        const stature = person.getLocalScale().y || 1;
+        const height = 1.52 * stature;
+        const radius = 0.34 * stature;
+        const id = world.add(world.capsuleShape(radius, height), {
+            tag: 'person', kinematic: true, info: { part: person.name },
+        });
+        world.setEnabled(id, false);
+        return { person, id, height };
+    });
+    function syncCast() {
+        for (const { person, id, height } of castBodies) {
+            const p = person.getPosition();
+            world.setEnabled(id, person.enabled);
+            if (!person.enabled) continue;
+            world.setPose(id, [p.x, p.y + height / 2, p.z], [0, 0, 0, 1]);
+        }
+    }
     const mouths = new Map<Entity, Entity>();
     for (const who of Object.values(people)) {
         const body = local(who, 'body') ?? who;
@@ -128,6 +147,7 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         const { visit } = scene;
         crowd(visit === 'horn', beat, time, age);
         if (scene.part === 'ferry') {
+            for (const body of castBodies) world.setEnabled(body.id, false);
             noteMovers([]);
             return;
         }
@@ -186,6 +206,7 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
                 footDown: footDown(feet), feet,
             });
         }
+        syncCast();
         noteMovers(movers);
         reach = Math.max(0, reach - dt);
         const lid = reach ? new Vec3(...roost.point(touched)) : undefined;

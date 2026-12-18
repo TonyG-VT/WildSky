@@ -43,6 +43,54 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     let foot = 0;
     let queued: { sound:string; entry:Entry } | undefined;
     const events = eventLog();
+    function control() {
+        if (!active || !game?.current || game.current === 'pick.title') return 'menu';
+        if (clock.paused) return 'paused';
+        return 'player';
+    }
+    // Observe dispatch without cancelling an event or adding a second
+    // binding. Keep no typed text, coordinates, or references to old buttons.
+    type Receipt = { id:number; ms:number; kind:'key'|'click'|'tap'; code:string; action:string|null;
+        taken:boolean; reason:string|null; event:string };
+    const history: Receipt[] = [];
+    let sequence = 0;
+    let last: { input: Event; receipt: Receipt } | undefined;
+    function result() {
+        if (!last) return;
+        const {input,receipt} = last;
+        // Walking, view and shell bindings consume the browser event.
+        // E can be consumed by the walker with no target selected.
+        if (!receipt.taken && receipt.reason === 'no binding' && input.defaultPrevented) {
+            if (receipt.code === 'KeyE' && root.querySelector('.morning-action:not([hidden])') === null)
+                receipt.reason = 'no target';
+            else { receipt.taken = true; receipt.reason = null; }
+        }
+        if (!input.eventPhase) last = undefined;
+    }
+    function listen(input: KeyboardEvent | MouseEvent) {
+        if (!active || !game || !(input.target instanceof Element) ||
+            input.target.closest('input,textarea,[contenteditable]')) return;
+        result();
+        const key = input instanceof KeyboardEvent;
+        const button = key ? null : input.target.closest('button');
+        const code = key ? input.code : button?.dataset.action || button?.classList[0] || button?.tagName || input.target.tagName;
+        const touch = !key && input instanceof PointerEvent && input.pointerType === 'touch';
+        const action = button?.dataset.action ?? null;
+        const taken = !!button && !button.disabled && (!clock.paused || !root.contains(button));
+        const reason = taken ? null : key && input.repeat && !/^(Key[WASD]|Arrow|Shift)/.test(code) ?
+            'repeat' : clock.paused && code !== 'Escape' ? 'paused' : key ? 'no binding' : 'no active control';
+        const receipt: Receipt = { id:++sequence, ms:clock.now, kind:key?'key':touch?'tap':'click',
+            code, action, taken, reason, event:game.run.event };
+        history.push(receipt);
+        if (history.length > 256) history.shift();
+        last = {input,receipt};
+    }
+    function reported(action:string,taken:boolean) {
+        if (last?.input.eventPhase)
+            Object.assign(last.receipt,{action,taken,reason:taken ? null : 'action unavailable'});
+    }
+    window.addEventListener('keydown',listen,{capture:true,passive:true});
+    window.addEventListener('click',listen,{capture:true,passive:true});
     const ui = stretchUI(shell, root, () => game, (name, perch) => {
         if (name === 'patOne' && perch) stage.pat(perch);
         if (name === 'handUpEarly') stage.grip();
@@ -94,7 +142,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         ui.clear();
         game = play(scenes, clock, channels, {
             resume:read(), position, speaking: () => !queued, observe: events.publish, draw:() => draw, audible: () => !shell.sound.off(),
-            save:store
+            save:store, reported
         });
         if (!clock.paused) game.start();
         document.body.classList.add('rough-title');
@@ -133,6 +181,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     });
     shell.stage.frames.onFrame(() => { draw++; });
     clock.on('tick', ({ dt }) => {
+        result();
         if (!active || clock.paused) return;
         if (!game.current && !game.start()) return;
         const { run } = game;
@@ -177,6 +226,8 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     // from each visit, including the first entry after a saved return.
     shell.hook('captions', () => active ? ui.captions() : shell.captions.state());
     shell.hook('direction', {
+        control, inputs: () => { result(); return history.map(r => ({...r})); },
+        zones: () => game.route.state(),
         saveState, reminder: () => structuredClone(game.reminder),
         state: () => ({ current:game.current, beat:game.run.beat, event:game.run.event, held:game.run.held,
             choice:game.run.choice, position:position(), line, ms:clock.now, count:game.count, done:game.done,

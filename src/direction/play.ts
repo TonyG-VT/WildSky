@@ -22,7 +22,8 @@ export function loadPlay(files?: Record<string, unknown>) {
 }
 
 type End = 'line.ended' | 'sound.ended';
-type Options = NonNullable<Parameters<typeof firstStretch>[4]> & { resume?: StretchSave; speaking?: () => boolean };
+type Options = NonNullable<Parameters<typeof firstStretch>[4]> & { resume?: StretchSave; speaking?: () => boolean;
+    reported?: (action: string, accepted: boolean) => void };
 
 export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage, options: Options = {}) {
     const create = () => firstStretch(scenes, catalog, clock, stage, {
@@ -225,7 +226,12 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         return advanced;
     }
     return {
-        start, act, arrived, ended, route, mill, guide,
+        start, arrived, ended, route, mill, guide,
+        act(name: string) {
+            const taken = act(name);
+            options.reported?.(name,taken);
+            return taken;
+        },
         get reminder() { return !done && guidedEvent === story.run.event ? reminder : null; },
         get current() { return story.current; },
         get scene() { return scene(); },

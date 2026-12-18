@@ -34,9 +34,14 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         await page.keyboard.press('Escape');
         expect(await game(page,'g => g.paused()')).toBe(true);
         await page.keyboard.press('Escape');
-        await page.locator('.rough-stretch button').filter({hasText:'Skip'}).waitFor();
-        await page.keyboard.press('k');
+        // Dawn is a view with no speech. Skip must be absent.
         await beat(page,'Stand');
+        expect(await page.locator('.rough-stretch button').filter({hasText:'Skip'}).count()).toBe(0);
+        expect(await game(page,'g => g.direction.control()')).toBe('player');
+        await page.keyboard.press('k');
+        expect(await game(page,'g => g.direction.inputs().at(-1)')).toMatchObject({
+            code:'KeyK',taken:false,reason:'no binding'
+        });
         await page.keyboard.down('w');
         await beat(page,'Step');
         await page.keyboard.up('w');
@@ -46,6 +51,10 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         expect(await game(page,spoken)).not.toContain('1.02');
         await page.keyboard.press('1');
         await beat(page,'Explore');
+        expect(await game(page,'g => g.direction.inputs().findLast(r => r.code === "Digit1")')).toMatchObject({
+            action:'thereYet',taken:true,reason:null
+        });
+        expect(await game(page,'g => g.direction.zones().live')).toContain('bow');
         expect(await game(page,spoken)).toEqual(expect.arrayContaining(['1.02','1.05']));
         expect((await game<string[]>(page,spoken)).filter(x => /^1\.0[2-7]$/.test(x))).toEqual(['1.02','1.05']);
         await game(page,'g => g.save.settled()');
@@ -61,6 +70,8 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         await page.reload();
         await beat(page,'Ready2');
         expect(await game(page,'g => g.direction.state().count')).toBe(1);
+        expect(await game(page,'g => g.direction.saveState()')).toMatchObject({current:'roost.bell',resume:'Ready2'});
+        expect(await page.getByText('Getting the ferry ready').count()).toBe(0);
         expect(await game(page,spoken)).toEqual([]);
         await page.locator('[data-action="pull"]').click();
         await beat(page,'Ready3');

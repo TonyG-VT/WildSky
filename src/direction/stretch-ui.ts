@@ -93,13 +93,29 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
             duration:line.duration, screens:[{tokens,frames:[],start:0,end:line.duration}] }, -1);
     }
     const keys = new Map<string, string>();
-    let nearest = 0;
+    let nearest = 0, holdingHorn = '';
+    // Use the answer written on the current sheet. Contact can sound
+    // under a line without cutting off the speaker or advancing a beat.
+    const touches = ['patOne','handUpEarly','takeRopeEarly','tooFar','pressTooSoon','pressAgainTooSoon',
+        'nothingThere','busyHands','useInTheWind','useInTheAir'];
     function pressAction(id: string, perch = nearest) {
-        if (current().act(id) && (id === 'patOne' || id === 'handUpEarly')) contact(id, perch);
+        const game = current();
+        if (!game.act(id)) return;
+        if (id === 'handUpEarly') holdingHorn = game.run.event;
+        if (touches.includes(id)) contact(id, perch);
     }
     let signature = '', command = '';
     function keydown(e: KeyboardEvent) {
         if (e.metaKey || e.ctrlKey || e.altKey || shell.clock.paused || !root.isConnected || root.hidden) return;
+        if (e.target instanceof HTMLElement && e.target.matches('input,textarea,select,[contenteditable]')) return;
+        // Tab can leave focus on the corner button. Enter still opens
+        // the menu. Route Space through the walker's existing Jump button.
+        if (e.code === 'Space' && current().current !== 'pick.title' &&
+            e.target instanceof HTMLElement && e.target.matches('.aw-menu-button')) {
+            e.preventDefault();
+            if (!e.repeat) root.querySelector<HTMLButtonElement>('.ferry-walk .morning-jump')?.click();
+            return;
+        }
         const id = keys.get(e.code.replace('Numpad','Digit'));
         if (!id) return; // The shell owns Escape.
         e.preventDefault();
@@ -166,8 +182,8 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const asleep = !shell.params.bot && shell.settings.current().sound && !shell.sound.running();
         const canPull = !['bell.Rope','bell.Ask'].includes(frame.tag) || frame.inReach((scene as Scene & { cast:Record<string,[number,number,number]> }).cast.rope,1.45);
         const key = [run.event, available.join(), canAsk, run.help.offering,
-            frame.near, frame.horn, !!nearest, canPull, asleep, command].join('/');
-        if (signature === key) return follow();
+            frame.near, frame.horn, holdingHorn === run.event, !!nearest, canPull, asleep, command].join('/');
+        if (signature === key) return follow(scene.visit);
         signature = key;
         keys.clear();
         choices.dataset.kind = scene.visit === 'name' ? 'name' : 'reply';
@@ -195,8 +211,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
             } else if (a.event === 'back' && frame.near) {
                 button(buttons,name,scene.visit === 'greeting' ? 'Return to Gale' : 'Return',press);
             } else if (a.event === 'use' && /^[A-Z]$/.test(keyboard)) {
-                if (name === 'patOne' && nearest && !keys.has('Key'+keyboard)) keys.set('Key'+keyboard,name);
-                if (name === 'handUpEarly' && !frame.horn) continue;
+                if (name === 'handUpEarly' && (!frame.horn || holdingHorn === run.event)) continue;
                 const labels: Record<string,string> = { handUpEarly:'Horn', takeRope:'Rope', takeRopeEarly:'Rope', pull:'Pull', pullAgain:'Pull',
                     done:'Chalk', doneTooFew:'Chalk', doneTooMany:'Chalk' };
                 if (!labels[name] || keys.has('Key'+keyboard) || !canPull && name.startsWith('takeRope')) continue;
@@ -204,8 +219,16 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
                 button(tasks,name,labels[name],press,keyboard);
             }
         }
+        // A perch never takes E away from a reachable rope. A press
+        // with no target still has the sheet's own sleeve or grip sound.
+        if (!keys.has('KeyE')) {
+            const fallback = touches.find(id => available.includes(id) && id !== 'handUpEarly' && id !== 'takeRopeEarly' &&
+                (id !== 'patOne' || nearest) && (id !== 'tooFar' || !canPull));
+            if (fallback) keys.set('KeyE',fallback);
+        }
+        if (!keys.has('KeyC') && available.includes('pressTooSoon')) keys.set('KeyC','pressTooSoon');
         choices.hidden = !choices.childElementCount;
-        follow();
+        follow(scene.visit);
 
     }
     function captions() {
@@ -219,7 +242,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
     }
     return { caption, captions, input, update, confirmation, clear() {
         pats.forEach(p => p.hidden = true);
-        guide.reset();
+        guide.reset(); holdingHorn = '';
         keys.clear(); signature = ''; choices.hidden = hints.hidden = true;
         buttons.replaceChildren(); tasks.replaceChildren(); draw(null,-1);
     }, destroy() {

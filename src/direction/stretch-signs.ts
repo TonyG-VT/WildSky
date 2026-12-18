@@ -18,11 +18,16 @@ export function signPosition(x: number, y: number, w: number, width: number, hei
     return { left:cx + Math.max(-mx, Math.min(mx, px + offset)), top:cy + py, angle:null };
 }
 
+// Both instruments share the action names pull and pullAgain.
+export function signProp(visit: string, action: string) {
+    if (action.startsWith('done')) return 'Count strokes';
+    return visit === 'bell' ? 'rope' : 'horn.pull';
+}
+
 export function propSigns({app, camera, device}: ShellStage, tasks: HTMLElement) {
     const matrix = new Mat4(), view = new Mat4();
     const props = new Map<string,GraphNode>();
-    function prop(id: string) {
-        const key = id.startsWith('takeRope') ? 'rope' : id.startsWith('done') ? 'Count strokes' : 'horn.pull';
+    function prop(key: string) {
         const cached = props.get(key);
         if (cached?.parent) return cached;
         const node = key === 'rope' ? app.root.findByName('The roost lesson')?.children.find(n => n.name === key)
@@ -30,13 +35,13 @@ export function propSigns({app, camera, device}: ShellStage, tasks: HTMLElement)
         if (node) props.set(key, node);
         return node;
     }
-    return function follow() {
+    return function follow(visit: string) {
         if (!tasks.childElementCount) return;
         const rect = device.canvas.getBoundingClientRect();
         // worldToScreen still holds the last rendered view during update.
         const m = matrix.mul2(camera.camera!.projectionMatrix, view.copy(camera.getWorldTransform()).invert()).data;
         for (const button of tasks.querySelectorAll('button')) {
-            const node = prop(button.dataset.action!);
+            const node = prop(signProp(visit,button.dataset.action!));
             if (!node) continue;
             const {x,y,z} = node.getPosition();
             const p = signPosition(m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13],
@@ -45,6 +50,12 @@ export function propSigns({app, camera, device}: ShellStage, tasks: HTMLElement)
             button.style.top = Math.round(rect.top + p.top) + 'px';
             button.toggleAttribute('data-edge',p.angle !== null);
             if (p.angle !== null) button.style.setProperty('--bearing',p.angle+'rad');
+            else {
+                // The knob itself is also a click target, beside the sign.
+                const w = m[3]*x+m[7]*y+m[11]*z+m[15];
+                const px = (1+(m[0]*x+m[4]*y+m[8]*z+m[12])/w)*rect.width/2;
+                button.style.setProperty('--grip', Math.round(px - p.left)+'px');
+            }
         }
     };
 }

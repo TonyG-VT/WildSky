@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { signPosition } from '../../src/direction/stretch-signs.ts';
+import { signPosition, signProp } from '../../src/direction/stretch-signs.ts';
 
 const project = (x: number,y: number,w=1) => signPosition(x,y,w,1920,1080,160,80);
 
@@ -18,4 +18,14 @@ it('stays on the nearest edge when turning past the grip, including behind the c
         expect(project(2,1,depth).top).toBeCloseTo(295.875);
     }
     expect(project(0,0,-1)).toEqual({left:960,top:1028,angle:Math.PI/2});
+});
+
+it('uses the local instrument for every contact including shared Pull and Pull again', () => {
+    for (const id of ['pull','pullAgain']) {
+        expect(signProp('horn',id)).toBe('horn.pull');
+        expect(signProp('early-horn',id)).toBe('horn.pull');
+        expect(signProp('bell',id)).toBe('rope');
+    }
+    for (const id of ['takeRope','takeRopeEarly']) expect(signProp('bell',id)).toBe('rope');
+    for (const id of ['done','doneTooFew','doneTooMany']) expect(signProp('bell',id)).toBe('Count strokes');
 });

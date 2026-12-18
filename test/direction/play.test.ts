@@ -284,3 +284,44 @@ it('Skip never replaces a missing line and walking gates still wait for the play
     expect(a.game.act('skipNothing')).toBe(false);
     expect(a.game.run.beat).toBe('Ready');
 });
+
+it('answers an early rope press only once and leaves the current voice alone', () => {
+    const a = session();
+    a.reach('roost.bell/Ask');
+    const line = a.game.run.playing;
+    expect(line).toBeTruthy();
+    expect(a.game.act('takeRopeEarly')).toBe(true);
+    expect(a.game.actions).not.toContain('takeRopeEarly');
+    expect(a.game.act('takeRopeEarly')).toBe(false);
+    expect(a.game.run.playing).toBe(line);
+    expect(a.end()).toBe(true);
+    if (a.game.run.beat === 'Ask') expect(a.arrived()).toBe(true);
+    expect(a.game.run.beat).toBe('Hold');
+});
+
+// Use a fresh copy of the same question for every card, including optional
+// visits. No answer should be a dead button or accept a second press.
+for (const scene of scenes.values()) {
+    for (const [name, action] of Object.entries(scene.actions)) {
+        const { choice } = action.outcome;
+        if (action.event !== 'commit' || !choice) continue;
+        const { part, visit, revision, variant } = scene;
+        const current = part + '.' + visit;
+        it(current+' offers and accepts '+name+' once', () => {
+            const save = session().game.checkpoint();
+            save.current = current;
+            save.scenes[current] = { part, visit, revision, variant, version:scene.saveVersion, epoch:1,
+                resume:action.at[0], heard:[], choice:null };
+            const a = session(save);
+            expect(a.arrived()).toBe(true);
+            a.reach(current + '/' + action.at[0]);
+            expect(a.game.actions).toContain(name);
+            const before = a.game.run.event;
+            expect(a.game.act(name)).toBe(true);
+            expect(a.game.run.event).not.toBe(before);
+            expect(a.game.run.choice).toBe(choice);
+            expect(a.game.act(name)).toBe(false);
+            expect(a.save()?.scenes[current].choice).toBe(choice);
+        });
+    }
+}

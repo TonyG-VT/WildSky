@@ -32,30 +32,44 @@ it('lays out all three 18 framings on the ground at the cut, with the original p
     expect(anchorView(follow,[1,2,3])).toBe(follow);
 });
 
-it('cuts to the belfry on Just in 19, returning to Orin at line end', () => {
-    const base = stage['town.orin'].shots.orinClock;
-    const line = scenes.get('town/orin')!.lines['3.07'];
-    const wide = base.byLine!['3.07'];
-    const shot = (s: number) => lineShot(base,base,'3.07',line,s);
-    expect(shot(1.759)).toBe(wide);
-    expect(shot(1.76)).toBe(wide.insert);
-    expect(shot(line.end - .001)).toBe(wide.insert);
-    expect(shot(line.end)).toBe(base);
-});
-
+// X1 changes the cue words. Pin the actual word and each side of the cut,
+// including the alternate take whose recorded timing differs from the sheet.
 it.each([
-    ['approach', 'approachView', '1.40', 1.52],
-    ['approach', 'approachView', '1.38', 1.04],
-    ['horn', 'hornShoreView', '1.43', 1.28]
-] as const)('frames %s %s line %s and cuts only at the named word', (visit,name,id,at) => {
-    const base = stage['ferry.' + visit].shots[name];
+    ['ferry.approach', 'approachView', '1.40', 'today', 4.8],
+    ['ferry.approach', 'approachView', '1.38', 'cloud', 2],
+    ['ferry.horn', 'hornShoreView', '1.43', 'town', 2.8],
+    ['town.orin', 'orinClock', '3.07', 'There', .88],
+    ['town.detour', 'detourTwo', '3.06', 'roost', 5.04],
+    ['town.detour', 'detourTwo', '3.06-b', 'roost', 5.93238]
+] as const)('frames %s %s line %s and cuts only at %s', (visit,name,take,word,at) => {
+    const base = stage[visit].shots[name];
     const beat = base.byBeat?.Proud ?? base;
-    const line = scenes.get('ferry/' + visit)!.lines[id];
+    const id = take.replace(/-b$/, '');
+    const line = scenes.get(visit.replace('.', '/'))!.lines[take];
     const shot = base.byLine![id];
+    expect(shot.insert?.word).toBe(word);
     expect(lineShot(base,beat,id,line,at - .001)).toBe(shot);
     expect(lineShot(base,beat,id,line,at)).toBe(shot.insert);
     expect(lineShot(base,beat,id,line,line.end - .001)).toBe(shot.insert);
     expect(lineShot(base,beat,id,line,line.end)).toBe(beat);
+});
+
+it.each([
+    ['ferry.approach', 'approachView', '1.40', 'with', 1.52],
+    ['ferry.approach', 'approachView', '1.38', 'Right', 1.04],
+    ['ferry.horn', 'hornShoreView', '1.43', "They'll", 1.28],
+    ['town.orin', 'orinClock', '3.07', 'Just', 1.76]
+] as const)('still plays the round 3 cue in %s %s line %s at %s', (visit,name,id,word,at) => {
+    const base = structuredClone(stage[visit].shots[name]);
+    const wide = base.byLine![id];
+    wide.insert!.word = word;
+    const beat = base.byBeat?.Proud ?? base;
+    const line = scenes.get(visit.replace('.', '/'))!.lines[id];
+    const shot = (s: number) => lineShot(base,beat,id,line,s);
+    expect(shot(at - .001)).toBe(wide);
+    expect(shot(at)).toBe(wide.insert);
+    expect(shot(line.end - .001)).toBe(wide.insert);
+    expect(shot(line.end)).toBe(beat);
 });
 
 it.each(['1.38','1.40'])('does not flash the start of %s between its insert and Dock', id => {

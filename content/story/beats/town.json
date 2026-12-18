@@ -111,16 +111,16 @@
         "destination": "Behind the boy on the path, with the windmill on its hill past the town.",
         "controls": "Steering stays live. One caption card sits at the bottom, clear of faces, hands and whatever is being named.",
         "eye": [
-          9.25667700727179,
+          9.383,
           2.3,
-          11.161302564519254
+          13.352
         ],
         "aim": [
-          5.624373319468634,
-          1.4183650964576748,
-          7.7252627045101185
+          6.03089928013713,
+          1.5972958264880426,
+          9.642091542383447
         ],
-        "fov": 62
+        "fov": 52
       },
       "paces": {
         "slow": {
@@ -1311,7 +1311,17 @@
           0,
           8
         ],
-        "yaw": -124.509
+        "yaw": -124.509,
+        "clockHammer": [
+          -82.97,
+          23.11,
+          8.66
+        ],
+        "clockBell": [
+          -83.8,
+          23.9,
+          8.75
+        ]
       },
       "actors": {
         "orin": {

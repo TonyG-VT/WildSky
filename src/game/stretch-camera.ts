@@ -376,6 +376,7 @@ export function followCamera() {
             1200*Math.max(0,minArm-p.distance) + 48*Math.max(0,comfortable-p.distance) +
             Math.abs(turn(p.yaw-goal.yaw)) + .65*Math.abs(turn(p.yaw-old.yaw)) +
             1.2*Math.abs(p.pitch-goal.pitch) + .4*Math.abs(p.pitch-old.pitch) + 150*crowd(p);
+        const cut = best.distance < goal.distance;
         if (best.distance < comfortable || crowd(best)) {
             const consider = (p: typeof best) => { if (cost(p) < cost(best)) best = p; };
             consider(probe(old.yaw,old.pitch));
@@ -386,7 +387,24 @@ export function followCamera() {
         }
         const yawStep = Math.min(8,180*dt), tiltStep = Math.min(4,95*dt);
         const yaw = old.yaw+clamp(turn(best.yaw-old.yaw),-yawStep,yawStep);
-        const pitch = old.pitch+clamp(best.pitch-old.pitch,-tiltStep,tiltStep);
+        let pitch = old.pitch+clamp(best.pitch-old.pitch,-tiltStep,tiltStep);
+        // On the way down a stair the steps behind him rise into the arm
+        // a little every picture. A whole tilt step and then a wait made
+        // the eye jolt up and sink with him by turns. When the arm has to
+        // tilt up past a cut on its own bearing, and nobody asked for a
+        // higher view, tilt only as far as the full arm is clear again.
+        if (prior && cut && goal.pitch <= old.pitch && pitch > old.pitch && Math.abs(turn(yaw-old.yaw)) < .001) {
+            const clear = (p: number) => probe(yaw,p).distance >= goal.distance;
+            if (!clear(old.pitch) && clear(pitch)) {
+                let low = old.pitch, high = pitch;
+                for (let i=0; i<7; i++) {
+                    const mid = (low+high)/2;
+                    if (clear(mid)) high = mid;
+                    else low = mid;
+                }
+                pitch = high;
+            }
+        }
         let next = prior ? probe(yaw,pitch) : best;
         if (next.distance < minArm) {
             // At a corner the short arc can be closed. Test both shoulders

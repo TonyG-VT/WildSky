@@ -279,8 +279,12 @@ export function sightOrbit(ordinary: Orbit, feet: Point3, subject: Subject, weig
     const flat = Math.hypot(to[0],to[2]);
     if (weight <= 0 || flat < .3) return ordinary;
     const gap = turn(bearing(to)-ordinary.yaw), side = Math.sign(gap) || 1;
-    // Someone talking stands off his shoulder, so his head never covers theirs.
-    const most = subject.person ? 34 : .5*wide(ordinary.fov), least = subject.person ? 16 : 0;
+    // Someone talking stands off his shoulder, so his head never covers
+    // theirs. Close beside him that takes a wider turn: their middle
+    // stays at least .45 m to the side of his, as seen from the lens.
+    const clear = subject.person ? Math.asin(Math.min(1,.45/flat))/rad : 0;
+    const least = subject.person ? Math.max(16,clear) : 0;
+    const most = subject.person ? Math.max(34,least) : .5*wide(ordinary.fov);
     const rest = clamp(Math.abs(gap),least,most);
     const yaw = ordinary.yaw+gap-side*rest;
     // Top to bottom, the boy's chest and the subject must both fit.

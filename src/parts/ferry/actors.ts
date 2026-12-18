@@ -10,6 +10,7 @@ import { containerFor, group, loadModel, shapes } from '../../game/morning/props
 import type { Shell } from '../../game/shell.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import { createBoy } from './actors-boy.ts';
+import { helmWheel } from '../../direction/standins.ts';
 import { createGale } from './actors-gale.ts';
 import { createKnot } from './actors-knot.ts';
 
@@ -151,7 +152,7 @@ export async function createActors(shell: Shell, sky: Sky, world: MorningWorld) 
             for (const { node, tag } of hulls) node.enabled = (tag === 'gate-open') === (gate >= 1);
             spin = (spin + dt * 215 * (1 - gate)) % 360;
             rotors.forEach((rotor, i) => rotor.setLocalEulerAngles(i ? spin : -spin, 0, 0));
-            const angle = 0.109 * Math.sin(time * 0.86) * (1 - gate);
+            const angle = helmWheel(time) * (1 - gate);
             wheel.setLocalEulerAngles(angle * 180 / Math.PI, 0, 0);
             captain(frame, angle);
             if (poseChild) pose(frame);

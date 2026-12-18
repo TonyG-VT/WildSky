@@ -52,8 +52,8 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
     const smooth = make(head, 'Plain head', 'sphere', '#db986d', 0, 0, 0, 0.31 / scale, 0.34 / scale, 0.30 / scale);
     smooth.setPosition(0, 1.096, 0);
     smooth.setRotation(Quat.IDENTITY);
-    const collar = make(head, 'Scarf fold', 'sphere', '#cc632d', 0, 0, 0, 0.272 / scale, 0.106 / scale, 0.252 / scale);
-    collar.setPosition(0, 0.978, -0.012);
+    const collar = make(head, 'Scarf fold', 'sphere', '#cc632d', 0, 0, 0, 0.22 / scale, 0.086 / scale, 0.19 / scale);
+    collar.setPosition(0, 0.968, -0.028);
     collar.setRotation(Quat.IDENTITY);
 
     // Same gait, support windows, jump cycle and stair clips as the island walk.

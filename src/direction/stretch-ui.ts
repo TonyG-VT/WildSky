@@ -8,7 +8,8 @@ import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
-import { captionSubject, frameShare, lineSight, namedRadius, pairFrame, type Point } from '../game/stretch-signals.ts';
+import { captionSubject, lineSight, namedRadius, type Point } from '../game/stretch-signals.ts';
+import { askSight } from '../game/stretch-camera.ts';
 import { namedPlace } from '../game/stretch-landmarks.ts';
 import { captionWords } from './timing.ts';
 import { propSigns } from './stretch-signs.ts';
@@ -177,9 +178,6 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         return target;
     });
     function publishSight(frame: StageFrame) {
-        const hooks = (globalThis as unknown as { __game?: { direction?: { sight?: () => unknown } } }).__game;
-        const direction = hooks?.direction;
-        if (!direction) return;
         const game = current();
         const scene = game.scene as typeof game.scene & { cast?: Record<string, Point> };
         const named = captionSubject(game.run.playing, state.plan?.line ?? null, scene.lines);
@@ -200,36 +198,14 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         }
         const camEntity = shell.stage.camera;
         const cam = camEntity.camera;
-        // The stage keeps the picture on the boy. A line that names a place
-        // still has to show that place. Open the picture until both fit.
-        // Reading sight afterwards does not move anything.
-        if (cam && where && subject && !PEOPLE.has(subject)) {
-            const eyeNow = camEntity.getPosition();
-            const fwdNow = camEntity.forward;
-            const eye: Point = [eyeNow.x, eyeNow.y, eyeNow.z];
-            const lookNow = {
-                eye,
-                aim: [eye[0] + fwdNow.x, eye[1] + fwdNow.y, eye[2] + fwdNow.z] as Point,
-                fov: cam.fov,
-            };
-            const radius = namedRadius(subject);
-            if (frameShare(lookNow, where, radius) < 0.5) {
-                const feet = frame.at;
-                let boy: Point = [feet[0], feet[1] + 1.15, feet[2]];
-                if (scene.part === 'ferry' && ship) {
-                    const scratch = ship.getPosition().clone();
-                    scratch.set(boy[0], boy[1], boy[2]);
-                    const world = ship.getWorldTransform().transformPoint(scratch);
-                    boy = [world.x, world.y, world.z];
-                }
-                const framed = pairFrame(eye, boy, where, cam.fov, 0.45, radius);
-                const next = { eye: framed.eye, aim: framed.aim, fov: cam.fov };
-                if (frameShare(next, where, radius) >= 0.5 && frameShare(next, boy, 0.45) >= 0.5) {
-                    camEntity.setPosition(framed.eye[0], framed.eye[1], framed.eye[2]);
-                    camEntity.lookAt(framed.aim[0], framed.aim[1], framed.aim[2]);
-                }
-            }
-        }
+        // A line that names a place may ask to see it. Only the stage
+        // places the lens: it reads this on its next draw and decides.
+        // Nothing here moves the picture, and reading sight never did.
+        askSight(camEntity, where && subject && !PEOPLE.has(subject) ?
+            { name: subject, at: where, radius: namedRadius(subject) } : null);
+        const hooks = (globalThis as unknown as { __game?: { direction?: { sight?: () => unknown } } }).__game;
+        const direction = hooks?.direction;
+        if (!direction) return;
         const eye = camEntity.getPosition();
         const fwd = camEntity.forward;
         const look = cam ? {

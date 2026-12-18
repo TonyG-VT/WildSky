@@ -325,7 +325,6 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         root.setPosition(...path.position);
         root.setRotation(...path.rotation);
         const shipAt: V3 = [path.position[0], path.position[1], path.position[2]];
-        const worldMark = namedPlace(prompt.point ?? scene.lines[line]?.subject, shipAt);
         const ahead = cloudOnCourse(shipAt);
         const havenFlat = Math.hypot(shipAt[0] + 45.735, shipAt[2] + 6.497);
         const cloudFlat = Math.hypot(ahead[0] + 45.735, ahead[2] + 6.497);
@@ -430,12 +429,9 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             const local = root.getWorldTransform().clone().invert().transformPoint(aim);
             destination = { ...destination, aim:[local.x,local.y,local.z] };
         }
-        // A landmark line looks at the place in the world, for the whole line,
-        // while this picture is the game's. A player who has the camera keeps it.
-        if (!onLand && !follow && worldMark && detail !== 'approachBakery') {
-            const local = root.getWorldTransform().clone().invert().transformPoint(new Vec3(worldMark[0], worldMark[1], worldMark[2]));
-            destination = { ...destination, aim:[local.x, local.y, local.z] };
-        }
+        // A line that names a far place keeps the sheet's own shot: the
+        // speaker pointing beside the boy. Re-aiming at the place in the
+        // world left both of them out of the picture.
         const desired = arc(from,destination,at,k);
         const safe = title ? desired : clearView(space,at,desired,rig,follow);
         view = cut ? safe : steady(view,safe,dt);

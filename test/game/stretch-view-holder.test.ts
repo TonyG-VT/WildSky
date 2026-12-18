@@ -93,3 +93,17 @@ it('notices the old caption-card code if it comes back', () => {
     expect('shell.stage.camera .lookAt (0,0,0)'.match(places)).toHaveLength(1);
     expect('const look = { eye, aim }; lensState.shot; camera.getPosition()'.match(places)).toBeNull();
 });
+
+// "And that's Mara's windmill, up top": the stage used to turn the
+// sheet's shot toward the mill in the world, which left Gale and the
+// boy out of the picture. A shot the sheet composes is what shows.
+it('never re-aims a sheet shot at a place a line names', () => {
+    const text = readFileSync(join(root,'src/game/stretch-stage.ts'),'utf8');
+    const from = text.indexOf('let destination: View');
+    const to = text.indexOf('const desired = arc(',from);
+    expect(from).toBeGreaterThan(0);
+    expect(to).toBeGreaterThan(from);
+    const choosing = text.slice(from,to);
+    expect(choosing).not.toMatch(/namedPlace|worldMark|cloudOnCourse|windAhead/);
+    expect(choosing.match(/destination = /g) ?? []).toHaveLength(1);
+});

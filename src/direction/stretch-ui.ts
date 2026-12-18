@@ -9,6 +9,7 @@ import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
 import { hasTemporarySound } from './audio.ts';
 import { captionWords, temporary } from './timing.ts';
+import { wayOn } from './way-on.ts';
 import type { Play } from './play.ts';
 import type { Entry } from './runner.ts';
 import type { Scene } from './sheet.ts';
@@ -122,6 +123,21 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         if (plan) draw(plan, at > 0 ? plan.screens[0].tokens.findIndex(t =>
             t.start !== null && t.end !== null && at >= t.start && at < t.end) : -1);
         const available = game.actions;
+        // Speech and pointing are independent. A return from a save may
+        // have heard every line and still need the way to the next place.
+        const arrived = scene.part !== 'pick' && (scene.part !== 'ferry' ||
+            ['tassel','loom','name','islands','approach','horn','dock'].includes(scene.visit));
+        const next = !arrived || game.done || run.pending || command === 'choose' ? null :
+            wayOn(game.checkpoint(), run.beat, { held:run.held, playing:run.playing, at:frame.at });
+        run.help.aim(next, game.reminder, (id, asked) => {
+            if (command === 'choose' || run.pending || run.playing || run.held) return false;
+            const heard = run.checkpoint().heard;
+            if (scene.visit === 'gap' && !(asked && run.beat === 'Ready' && heard.includes('2.02'))) return false;
+            return !heard.includes(id) && !(scene.visit === 'bell' && run.beat === 'Decide');
+        });
+        const canAsk = !!next && !frame.busy && run.help.available;
+        if (run.help.guidance) buttons.dataset.guiding = run.help.guidance.who;
+        else delete buttons.dataset.guiding;
         let closest = Infinity;
         nearest = 0;
         for (const [i, target] of pats.entries()) {
@@ -135,7 +151,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         }
         const asleep = !shell.params.bot && shell.settings.current().sound && !shell.sound.running();
         const canPull = !['bell.Rope','bell.Ask'].includes(frame.tag) || frame.inReach((scene as Scene & { cast:Record<string,[number,number,number]> }).cast.rope,1.45);
-        const key = [run.event, available.join(), run.help.available, run.help.offering,
+        const key = [run.event, available.join(), canAsk, run.help.offering,
             frame.near, frame.horn, !!nearest, canPull, temp, asleep, command].join('/');
         if (signature === key) return;
         signature = key;
@@ -148,9 +164,8 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
             scene.visit === 'horn' ? 'props, pier crowd' : scene.part === 'pick' ? 'labels' : 'props', temp ? 'temporary voice' : ''].filter(Boolean);
         badge.textContent = 'stand-in · ' + details.join(' · ');
         if (asleep && scene.part !== 'pick') button(buttons,'soundOn','Sound on', () => shell.sound.wake());
-        const help = scene.exit.help.startsWith('Help lines, in order:');
-        if (help && run.help.available) button(buttons,'help',actions.help,() => run.help.request());
-        if (run.help.offering) button(buttons,'decline','×',() => run.help.decline()).ariaLabel = 'Decline help';
+        if (canAsk) button(buttons,'help',actions.help,() => run.help.request());
+        if (canAsk && run.help.offering) button(buttons,'decline','×',() => run.help.decline()).ariaLabel = 'Decline help';
         let skip = false;
         for (const name of available) {
             const a = scene.actions[name];
@@ -179,15 +194,6 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
                 keys.set('Key'+keyboard,name);
                 button(tasks,name,labels[name],press,keyboard);
             }
-        }
-        // The lit control is the subject of 1.32a. It becomes actionable
-        // when the same help system offers the next cue.
-        if (scene.visit === 'name' && ['Light','Read','Free'].includes(run.beat!)) {
-            const label = scene.lines['1.32a'].text;
-            const ask = button(buttons, 'help', label, () => run.help.request());
-            ask.className = 'rough-ask';
-            ask.disabled = !run.help.available;
-            ask.dataset.read = String(run.beat === 'Read');
         }
         if (frame.tag === 'aboard.Stand') {
             const touch = matchMedia('(any-pointer: coarse)').matches;

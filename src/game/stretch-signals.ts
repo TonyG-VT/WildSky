@@ -35,7 +35,8 @@ export function namedRadius(name: string): number {
     return NAMED_RADIUS[name] ?? 0.8;
 }
 
-type Poly = readonly (readonly [number, number])[];
+// The grey box ships plain arrays. A 2-long tuple is tighter than those files are.
+type Poly = readonly (readonly number[])[];
 
 function closest(poly: Poly, x: number, z: number, y: number, name: string): WalkEdge {
     let best = Infinity;

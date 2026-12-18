@@ -49,9 +49,19 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
     const tasks = el('div','rough-actions');
     const follow = propSigns(shell.stage, tasks);
     const hints = el('div','rough-guide');
-    const guide = controlGuide(matchMedia('(pointer: coarse)').matches);
-    const pointer = (e: PointerEvent) => guide.select(e.pointerType);
-    const keyboard = () => guide.select('keyboard');
+    let touch = matchMedia('(pointer: coarse)').matches;
+    const guide = controlGuide(touch);
+    function selectDevice(device: string) {
+        guide.select(device);
+        const onGlass = device === 'touch' || device === 'pen';
+        if (onGlass === touch) return;
+        touch = onGlass;
+        // Change only the hints. Replacing a focused or pressed button
+        // halfway through a tap can lose its click.
+        for (const hint of root.querySelectorAll<HTMLElement>('button .reply-key')) hint.hidden = touch;
+    }
+    const pointer = (e: PointerEvent) => selectDevice(e.pointerType);
+    const keyboard = () => selectDevice('keyboard');
     window.addEventListener('pointerdown',pointer,true);
     window.addEventListener('keydown',keyboard,true);
     const menuGuide = el('p','rough-menu-guide');
@@ -140,16 +150,18 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
     }
     let signature = '', command = '';
     function keydown(e: KeyboardEvent) {
-        if (e.metaKey || e.ctrlKey || e.altKey || shell.clock.paused || !root.isConnected || root.hidden) return;
+        if (e.metaKey || e.ctrlKey || e.altKey || !root.isConnected || root.hidden) return;
         if (e.target instanceof HTMLElement && e.target.matches('input,textarea,select,[contenteditable]')) return;
-        // Tab can leave focus on the corner button. Enter still opens
-        // the menu. Route Space through the walker's existing Jump button.
-        if (e.code === 'Space' && current().current !== 'pick.title' &&
-            e.target instanceof HTMLElement && e.target.matches('.aw-menu-button')) {
+        // Space must not activate the focused button on keyup. In play it
+        // means the same jump as on the canvas. Enter keeps its native click.
+        if (e.code === 'Space' && e.target instanceof HTMLButtonElement) {
             e.preventDefault();
-            if (!e.repeat) root.querySelector<HTMLButtonElement>('.ferry-walk .morning-jump')?.click();
+            e.stopImmediatePropagation();
+            if (!e.repeat && !shell.clock.paused && current().current !== 'pick.title' && !e.target.closest('dialog[open]'))
+                root.querySelector<HTMLButtonElement>('.ferry-walk .morning-jump')?.click();
             return;
         }
+        if (shell.clock.paused) return;
         const id = keys.get(e.code.replace('Numpad','Digit'));
         if (!id) return; // The shell owns Escape.
         e.preventDefault();
@@ -161,7 +173,11 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const b = el('button', parent === choices ? 'ferry-card' : '');
         b.type = 'button';
         b.dataset.action = name;
-        if (key) b.append(el('kbd','reply-key',key));
+        if (key) {
+            const hint = el('kbd','reply-key',key);
+            hint.hidden = touch;
+            b.append(hint);
+        }
         b.append(el('span','',label));
         b.onclick = () => { b.blur(); if (!shell.clock.paused) act(); };
         parent.append(b);

@@ -400,3 +400,144 @@ it('offers K only during the reminder and skips just that take, leaving the bow 
     expect(game.ended(call.id)).toBe(false);
     expect(game.run).toMatchObject({ event, beat:'Explore', held:null, playing:null });
 });
+
+it.each(['ferry.job/Explore','ferry.islands/Walk'])('calls a moving player at %s after 8 s, 20 s after the end and then every 30 s', where => {
+    const { game, clock, commands, reach } = session();
+    reach(where);
+    const tick = (ms: number) => {
+        clock.advance(ms);
+        game.run.help.update({ exploring:true, jumping:true, cameraIdle:false, speechReady:false });
+    };
+    const calls = () => commands.filter(c => c.line === '1.11');
+    for (let i = 0; i < 9; i++) {
+        tick((!i ? 8000 : i === 1 ? 20000 : 30000 - 4560) - 1);
+        expect(calls()).toHaveLength(i);
+        tick(1);
+        expect(calls()).toHaveLength(i + 1);
+        const call = calls()[i];
+        if (!i) {
+            // An end event may arrive late. Do not guess it from a duration.
+            tick(35000);
+            expect(calls()).toHaveLength(1);
+        } else if (i === 1) {
+            clock.pause();
+            tick(90000);
+            clock.resume();
+        }
+        tick(4560);
+        expect(commands.at(-1)).toBe(call);
+        expect(game.ended(call.id)).toBe(true);
+    }
+});
+
+it.each([
+    ['ferry.job/Explore', 4.48, 1.8, 'ferry.gust/Sight'],
+    ['ferry.islands/Walk', 4.48, -1.8, 'ferry.islands/Rail'],
+    ['ferry.tassel/Up', -3.45, 0, 'ferry.loom/Gather'],
+    ['ferry.horn/Go', .504, 1.16, 'ferry.horn/Ready']
+] as const)('accepts a running jump on %s without waiting for feet or the view to settle', (where, x, z, next) => {
+    const { game, reach } = session();
+    reach(where);
+    const frame = deckFrame(where.split('.')[1].replace('/', '.'), x, z);
+    frame.at[1] = x < 0 ? 2.6 : .65;
+    frame.busy = frame.w.jump = frame.w.frame.child.jumping = true;
+    observe(game, frame);
+    expect(game.current + '/' + game.run.beat).toBe(next);
+});
+
+it('can hear where to find the horn while steering with an unready view', () => {
+    const { game, reach, clock } = session();
+    reach('ferry.horn/Go');
+    clock.advance(8000);
+    game.run.help.update({ cameraIdle:false, speechReady:false });
+    expect(game.run.helpLine).toBe('1.42');
+});
+
+it('returns through backAndSettled with steering held on an unready view', () => {
+    const { reach, game } = session();
+    reach('ferry.job/Turn');
+    const { game:back } = session(game.checkpoint());
+    expect(back.run.returning?.wait).toBe('backAndSettled');
+    observe(back, deckFrame('job.Turn', -3.5));
+    expect(back.run.beat).toBe('Turn');
+    observe(back, deckFrame('job.Turn', -3.5));
+    expect(back.run.beat).toBe('Tell');
+});
+
+it.each([false,true])('leaves the optional horn without pulling it and keeps a running pass at the bow (reload %s)', reload => {
+    const fresh = session();
+    fresh.reach('ferry.job/Explore');
+    expect(fresh.game.act('reachTheHorn')).toBe(true);
+    const { game, arrived, lines } = reload ? session(fresh.save()) : fresh;
+    if (reload) expect(arrived()).toBe(true);
+    observe(game, deckFrame('early-horn.Ready1', .52, 1.1));
+    expect(game.actions).toContain('pull');
+    observe(game, deckFrame('early-horn.Ready1', 4.56));
+    expect(game.current).toBe('ferry.job');
+    expect(arrived()).toBe(true);
+    expect(game.run.beat).toBe('Explore');
+    observe(game, deckFrame('job.Explore', 4));
+    expect(game.current).toBe('ferry.gust');
+    expect(lines()).not.toContain('1.10a');
+});
+
+it('answers Ask Tassel at the horn even after the idle hint and a jump, without talking over itself', () => {
+    const { game, reach, clock, commands } = session();
+    reach('ferry.horn/Ready');
+    const { help } = game.run;
+    help.aim({ space:'deck', who:'horn', place:[.74,0,1.43], lookAt:[.504,1.23,1.16] }, null, () => true);
+    clock.advance(8000);
+    help.update({ speechReady:false });
+    expect(game.ended(commands.at(-1)!.id)).toBe(true);
+    clock.advance(12500);
+    help.update({ speechReady:false, cameraIdle:false });
+    expect(help.available).toBe(true);
+    expect(help.request()).toBe(true);
+    const answer = commands.at(-1)!;
+    expect(answer).toMatchObject({ ms:clock.now, line:'1.42', cause:'request' });
+    help.update({ jumping:true });
+    clock.advance(4100);
+    help.update({ speechReady:false });
+    expect(help.available).toBe(false);
+    expect(help.request()).toBe(false);
+    expect(commands.at(-1)).toBe(answer);
+    expect(game.ended(answer.id)).toBe(true);
+});
+
+it.each(['ferry.job/Explore','ferry.islands/Walk'])('Gale answers a deliberate press on %s but cannot interrupt a voice', where => {
+    const { game, reach, commands, clock } = session();
+    reach('ferry.job/Tell');
+    expect(game.run.help.askAgain()).toBe(false);
+    reach(where);
+    for (let i=0; i<2; i++) {
+        game.run.help.update({ jumping:true, exploring:true, speechReady:false });
+        expect(game.run.help.askAgain()).toBe(true);
+        const call = commands.at(-1)!;
+        expect(call).toMatchObject({ cause:'request', line:'1.11', ms:clock.now });
+        clock.advance(400);
+        expect(game.run.help.askAgain()).toBe(false);
+        expect(commands.at(-1)).toBe(call);
+        clock.advance(4160);
+        expect(game.ended(call.id)).toBe(true);
+    }
+    observe(game, deckFrame(game.scene.visit+'.'+game.run.beat, 5));
+    expect(game.run.help.askAgain()).toBe(false);
+});
+
+it.each([
+    ['ferry.aboard/Stand','firstStep','Step'],
+    ['ferry.horn/Ready','pull','Pull']
+])('keeps the first press during a spoken hint at %s without cutting the answer', (where, name, next) => {
+    const { game, reach, commands, clock } = session();
+    reach(where);
+    clock.advance(8000);
+    game.run.help.update({});
+    const call = commands.at(-1)!;
+    expect(call.kind).toBe('help');
+    expect(game.act(name)).toBe(true);
+    expect(commands.at(-1)).toBe(call);
+    clock.advance(game.scene.lines[call.line!].duration * 1000);
+    expect(game.ended(call.id)).toBe(true);
+    observe(game, deckFrame(game.scene.visit+'.'+game.run.beat, .5, 1.16));
+    expect(game.run.beat).toBe(next);
+});

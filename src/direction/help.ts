@@ -29,18 +29,23 @@ export interface Cue {
 
 // The stage supplies facts on the same tick as movement, before considering
 // a reminder. An offer is a separate, silent event. It never takes a rung.
-export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) => void, stop: () => void) {
+export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) => void, stop: () => void,
+    live?: { busy: () => boolean; canBeckon?: () => boolean }) {
     let active = false, independent = false, offered = false, accepted = false;
     let waitingForView = false;
     let level = 0, misses = 0, changed = 0, due = Infinity;
     let quietUntil = 0, nextLine = 0, nextTap = 0, cameraUntil = 0;
+    let call: { line: string; count: number } | undefined;
     let activity: Activity = {};
     let destination: Way | null = null, guiding: Way | null = null;
     let stageAimed = false;
     let allowLine = (_line: string, _asked: boolean) => true;
     function nextLineId(asked: boolean): string | null {
         // In particular, the keyboard and stick reminders are alternatives.
-        return lines.filter(id => allowLine(id, asked))[level] ?? null;
+        const permitted = lines.filter(id => allowLine(id, asked));
+        // An explicit request can use the one permitted direction again
+        // even when an earlier idle prompt has spent that step.
+        return permitted[level] ?? (live && asked && permitted.length === 1 ? permitted[0] : null);
     }
     function blocked(asked = false) {
         const a = activity;
@@ -49,6 +54,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     }
     function act() {
         active = offered = waitingForView = false;
+        call = undefined;
         due = Infinity;
         destination = guiding = null;
         allowLine = () => true;
@@ -62,13 +68,26 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         due = changed + timings.first_cue_after_s * 1000;
         stop();
     }
-    function ask(atLeastIndependent = false) {
+    function ask(atLeastIndependent = false, repeat?: string) {
         active = true;
+        call = repeat ? { line:repeat, count:0 } : undefined;
         independent = atLeastIndependent;
         level = 0;
         progress();
     }
     function cue(asked: boolean) {
+        // A call across the deck can be heard on the move, even with the
+        // camera turned away. It doesn't spend the six ordinary help steps.
+        if (call) {
+            if (due === Infinity || !allowLine(call.line, asked)) return false;
+            call.count++;
+            nextLine = clock.now + timings.unprompted_line_gap_s * 1000;
+            due = Infinity; // Only the end of this take can rearm it.
+            guiding = destination;
+            send({ cause: asked ? 'request' : 'idle', level:'world', line:call.line,
+                ...(guiding && { way:guiding }) });
+            return true;
+        }
         if (level >= ladder.length) return false;
         let line = nextLineId(asked);
         if (!line && !destination) return false;
@@ -76,8 +95,8 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         // Keep the rung and the voice budget until the stage can show the line.
         // A flight can start immediately even if the shot for speech
         // isn't ready. Never spend a step on a silent, invisible answer.
-        if (destination && line && activity.speechReady === false) line = null;
-        if (line && activity.speechReady === false) {
+        if (!live && destination && line && activity.speechReady === false) line = null;
+        if (!live && line && activity.speechReady === false) {
             waitingForView = asked;
             return asked;
         }
@@ -109,9 +128,20 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         nextLine = nextTap = quietUntil = 0;
         activity = {};
     }
+    function available() {
+        if (waitingForView || blocked(true) || clock.now < nextTap || level >= ladder.length ||
+            live?.busy() || (call && due === Infinity)) return false;
+        return !!nextLineId(true) || !!destination && (!live || !!live.canBeckon?.());
+    }
     const off = clock.on('rewound', reset);
     return {
         ask, act, progress, reset,
+        finished() {
+            if (!call || due !== Infinity) return;
+            // Director, 18 Dec. First repeat 20 s after the actual end.
+            // Later starts are at least 30 s apart, including after Skip.
+            due = call.count === 1 ? clock.now + 20000 : nextLine;
+        },
         // The stage reads guidance on its own game tick. A line ending
         // does not recall Tassel. Changing beat or declining help does.
         aim(way: Way | null, reminder: Way | null, lineAllowed: typeof allowLine) {
@@ -123,10 +153,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
             else if ((reminder || guiding) && clock.now >= quietUntil) guiding = way;
         },
         get guidance() { return blocked(true) ? null : guiding; },
-        get available() {
-            return !waitingForView && !blocked(true) && clock.now >= nextTap &&
-                level < ladder.length && !!(destination || nextLineId(true));
-        },
+        get available() { return available(); },
         get canShowHint() { return activity.targetVisible !== false && !blocked(); },
         get offering() { return offered && this.canShowHint; },
         wantsCamera(returnMs: number) {
@@ -134,6 +161,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         },
         // Give the camera a lead without starting a second reminder timer.
         wantsLine(leadMs: number) {
+            if (call) return clock.now + leadMs >= due;
             return active && !!nextLineId(waitingForView) && (waitingForView ||
                 clock.now + leadMs >= Math.max(quietUntil, nextLine, due));
         },
@@ -141,6 +169,10 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
             activity = facts;
             if (clock.paused || !active) return;
             if (!facts.cameraIdle) cameraUntil = 0;
+            if (call) {
+                if (clock.now >= due) cue(false);
+                return;
+            }
             if (waitingForView && !blocked(true) && facts.speechReady !== false) cue(true);
             // Activity can defer the next hint. It must never cancel the
             // voice and caption that the player is already listening to.
@@ -154,11 +186,16 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
             offer();
         },
         request() {
-            if (waitingForView || blocked(true) || clock.now < nextTap || !cue(true)) return false;
+            if (!available() || !cue(true)) return false;
             accepted = true;
             offered = false;
             nextTap = clock.now + timings.help_request_gap_s * 1000;
             return true;
+        },
+        // Pressing the speaker is deliberate even in mid-jump. The same
+        // take owns the reminder clock and cannot interrupt itself.
+        askAgain() {
+            return !!call && !clock.paused && !live?.busy() && cue(true);
         },
         decline() {
             if (!offered || clock.paused) return false;

@@ -192,12 +192,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             // coordinates. The other visits start on their own marks.
             const gate = tag === 'gap.Gate';
             const approach = (who: 'rafi'|'gale'|'tassel', path: ReturnType<typeof markWalk>) => {
-                path.cancel();
-                const to = row[who];
-                if (!to || released) return;
-                const origin = gate ? scene.cast[who] : !fresh && old[who]?.position;
-                if (origin && (to.via || distance(origin,to.position) > .01 || origin[1] !== to.position[1]))
-                    path.go(origin,to);
+                const origin = gate ? scene.cast[who] : fresh ? undefined : old[who]?.position;
+                path.approach(tag, origin, released ? undefined : row[who]);
             };
             approach('gale',galePath);
             approach('rafi',rafiPath);

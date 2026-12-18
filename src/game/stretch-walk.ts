@@ -40,6 +40,15 @@ export function markWalk(who: 'child' | 'gale' | 'tassel' | 'rafi') {
         path = remaining(from, start.position, path);
     }
     function cancel() { path = []; }
+    function approach(tag: string, from?: Point3, to?: Mark) {
+        cancel();
+        if (!from || !to) return;
+        // X1 ashore/FIELDS, 21. Rafi changes marks at the two cuts around
+        // the uphill call. Walking between them would delay both lines.
+        if (who === 'rafi' && (tag === 'mara.Tell' || tag === 'mara.Send')) return;
+        const distance = Math.hypot(from[0] - to.position[0], from[2] - to.position[2]);
+        if (to.via || distance > .01 || from[1] !== to.position[1]) go(from, to);
+    }
     function step(dt: number, interrupt = false) {
         if (interrupt) cancel();
         if (!path.length) return;
@@ -60,7 +69,7 @@ export function markWalk(who: 'child' | 'gale' | 'tassel' | 'rafi') {
         }
         return { position, yaw: endYaw, velocity: [0, 0, 0] as Point3, speed: 0 };
     }
-    return { go, join, step, cancel, get active() { return !!path.length; } };
+    return { go, join, approach, step, cancel, get active() { return !!path.length; } };
 }
 
 // Sample the real walker first. On steering (including a drag or jump) it

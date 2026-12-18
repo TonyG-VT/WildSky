@@ -11,6 +11,23 @@ const help = horn.help['1.42'];
 const approach = blocking['ferry.approach'].marks;
 const walkRate = 1.2;
 
+it('places Rafi at each cut for the call to Mara, then walks her down the marked hill', () => {
+    const { Welcome, Tell, Send, Down } = blocking['town.mara'].marks;
+    const route = markWalk('rafi');
+    for (const [tag, from, to] of [['mara.Tell', Welcome, Tell], ['mara.Send', Tell, Send]] as const) {
+        const origin = from.rafi.position as Point3;
+        const mark = to.rafi as Mark;
+        expect(length(sub(origin, mark.position))).toBeGreaterThan(2);
+        route.approach(tag, origin, mark);
+        // No in-between pose means the stage draws the new mark on the first frame.
+        expect(route.step(1 / 60)).toBeUndefined();
+        expect(route.active).toBe(false);
+    }
+    route.approach('mara.Down', Send.rafi.position as Point3, Down.rafi as Mark);
+    expect(route.active).toBe(true);
+    expect(route.step(1 / 60)?.speed).toBeGreaterThan(0);
+});
+
 it('takes Gale down the stairs, the child out through the gate and Rafi round the hill stones', () => {
     const { Gate } = blocking['way-in.gap'].marks;
     const { Send, Down } = blocking['town.mara'].marks;

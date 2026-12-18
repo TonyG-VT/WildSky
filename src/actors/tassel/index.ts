@@ -9,3 +9,5 @@ export { FLOAT_FROM_KIT, WIGGLE_FROM_KIT, type FloatParams, type WiggleParams } 
 export { MOVER_DEFAULTS, type MoverParams } from './core/mover.ts';
 export type { TasselRig, TasselRules } from './core/rules.ts';
 export type { V3, Q } from './core/vec.ts';
+export type { LivingCue, LivingPose, Mood, Reaction, Sight, Signals } from './core/living.ts';
+export type { Around, Body, Eye, Face, Ring } from './core/keep-clear.ts';

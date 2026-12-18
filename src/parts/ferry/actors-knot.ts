@@ -114,6 +114,9 @@ export function createKnot(root: Entity, device: GraphicsDevice, model: Containe
     const aim = tailPointer(friend, () => gaze);
     let prior: string | undefined | null;
     let here: V3 = [0, 0, 0];
+    // The stretch's stage flies Tassel itself (game/stretch-tassel.ts). The gust still brings it in along this path.
+    let adopted = false, coming: V3 | undefined;
+    const companion = { friend, adopt() { adopted = true; tassel.setLocalScale(1.55, 1.55, 1.55); }, arrival: () => coming };
     function wake({ dt, gust = -1, position, yaw, time, hint, help, toHorn = hint, line, shorePoint }: ActorFrame) {
         friend.entity.enabled = gust >= arrival;
         if (gust < 0) { spin(gust, here); return; }
@@ -129,7 +132,8 @@ export function createKnot(root: Entity, device: GraphicsDevice, model: Containe
             here = [here[0], here[1] + Math.sin(rebound * Math.PI) * 0.261, here[2]];
         }
         spin(gust, here);
-        if (friend.entity.enabled) {
+        coming = gust < 2.12 ? here : undefined;
+        if (friend.entity.enabled && !adopted) {
             const size = 1.55;
             tassel.setLocalScale(size, size, size);
             const direction = yaw * Math.PI / 180;
@@ -158,9 +162,10 @@ export function createKnot(root: Entity, device: GraphicsDevice, model: Containe
             friend.setWind(cabin ? [0, 0, 0] : [-1.8, 0.28, 0.38]);
             here = friend.update(dt).root.t;
         }
-        if (shorePoint) light.setPosition(...here);
+        if (adopted && gust >= arrival) light.setPosition(tassel.getPosition());
+        else if (shorePoint) light.setPosition(...here);
         else light.setLocalPosition(...here);
         light.light!.intensity = 1.52 * (1 - smooth((gust - 1.36) / 0.84)) + 0.385 + 0.07 * Math.sin(time * 5);
     }
-    return { tassel, wake };
+    return { tassel, wake, companion };
 }

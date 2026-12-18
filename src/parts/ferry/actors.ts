@@ -139,12 +139,12 @@ export async function createActors(shell: Shell, sky: Sky, world: MorningWorld) 
     const make = shapes();
     const captain = createGale(gale, make);
     const { boy, pose } = createBoy(shell, root, make, playerModel, world);
-    const { tassel, wake } = createKnot(root, shell.stage.device, tasselModel);
+    const { tassel, wake, companion } = createKnot(root, shell.stage.device, tasselModel);
     const soundHorn = hornCord(root, horn, shell.stage.device);
     sky.addWorldMaterials(root);
     let spin = 0;
     return {
-        root, gale, boy, horn, wheel, bow, tassel,
+        root, gale, boy, horn, wheel, bow, tassel, companion,
         update(frame: ActorFrame) {
             const { gate = 0, time, dt } = frame;
             gates.forEach(turn => turn(gate));

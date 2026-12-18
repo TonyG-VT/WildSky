@@ -11,6 +11,7 @@ import { createActors } from '../parts/ferry/actors.ts';
 import { ferryWalk } from '../parts/ferry/walk.ts';
 import { rideCamera } from '../parts/ferry/camera.ts';
 import { flight, hornDistance } from '../parts/ferry/flight.ts';
+import { tasselCompanion } from './stretch-tassel.ts';
 import { cloudBreak } from '../parts/ferry/clouds.ts';
 import type { Ride } from '../parts/ferry/story.ts';
 import type { Sky } from '../world/sky/sky.ts';
@@ -51,6 +52,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     const orbit = followCamera(), control = cameraOwner();
     const clouds = cloudBreak(shell, sky, root);
     const { camera, app } = shell.stage;
+    const friend = tasselCompanion(actors, camera);
     const childHead = boy.findByName('Plain head') as Entity;
     const galeHead = gale.findByName('Plain head') as Entity;
     const pivot = gale.findByName('Head pivot')!;
@@ -436,12 +438,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             lastGale = captain.position;
             gale.setLocalPosition(...lastGale);
         }
-        if (t && p && (onLand || gust > 1.4)) {
-            lastTassel = p;
-            tassel.setPosition(toWorld(p));
-            if (onLand) tassel.setEulerAngles(0, t.yaw, 0);
-            else tassel.setLocalEulerAngles(0, t.yaw, 0);
-        }
+        if (t && p) lastTassel = p;
         if (!onLand) {
             const named = prompt.point ?? scene.lines[line]?.subject;
             knot.enabled = !!scene.cast.tangle;
@@ -473,6 +470,10 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
                 island.call(tag === 'mara.Tell' && !released ? island.maraHead : undefined, dt, pace.lead);
             }
         }
+        friend.draw({ dt, gust, onLand, cut, scene, tag, line, choice:run.choice, at, view, space, island, gateOpen, roll:tied.roll,
+            mark:marks.tassel, home:row.child, helping:!!prompt.view, points:cue?.with === 'tail' ? cue.target : undefined,
+            // An idle player can ask at a grip without first walking off its mark.
+            loose:(free || input || !!shot.anchor || townHold || !!run.help.guidance) && !prompt.view });
         const busy = !child.grounded || child.jumping || w.mode === 'mantle' || w.mode === 'climb';
         const framed = k >= 1 && settledYaw &&
             (!onLand || free || released || !galePath.active && !tasselPath.active && !rafiPath.active);
@@ -522,7 +523,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         selectShot = () => base;
         setShot(base);
     }
-    return { enter, draw, point, preload, release, reset(resume?: Mark) {
+    return { enter, draw, point, preload, release, lead:friend.lead, companion:friend.signals, answered:friend.answered, reset(resume?: Mark) {
             walk.reset();
             orbit.reset();
             spawn = resume;

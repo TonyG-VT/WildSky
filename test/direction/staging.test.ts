@@ -65,7 +65,7 @@ const townWalk = town.visits.find(v => v.visit === 'walk') as unknown as Scene;
 const points = blocking['town.walk'].points as unknown as Record<string, PointCue>;
 
 it('18 Ask uses the recorded or proposed take and swings the actual tail once, tracking from the live mark', () => {
-    const rig = rigOf(readGlb('node_modules/.cache/morning/library/aw-tassel/tassel.glb'));
+    const rig = rigOf(readGlb('art/3d/tassel-strands/tassel-strands.glb'));
     for (const scene of [townWalk, proposedTakes(townWalk)]) {
         const line = scene.lines['3.01'];
         const cue = pointCue(points, line)!;

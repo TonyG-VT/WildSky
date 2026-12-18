@@ -197,7 +197,7 @@ describe('one help ladder, on the game clock', () => {
         clock.advance(30000);
         run.help.update({});
         expect(run.help.guidance).toBe(cord);
-        expect(help).toHaveBeenLastCalledWith(expect.objectContaining({ level:'attention', line:null }));
+        expect(help).toHaveBeenLastCalledWith(expect.objectContaining({ level:'attention', line:null, way:cord }));
         expect(run.beat).toBe('Go');
     });
 });
@@ -236,4 +236,16 @@ it('can show the way when a line was heard, and cancels on a jump or change of b
     expect(help.guidance).toBe(cord);
     help.act();
     expect(help.guidance).toBeNull();
+});
+
+
+it('never dispatches an invisible stuck offer at a question with only a disallowed line', () => {
+    const clock = new GameClock(), send = vi.fn();
+    const help = helpSystem(clock,['1.42'],send,vi.fn());
+    help.ask();
+    help.aim(null,null,() => false);
+    clock.advance(60000);
+    help.update({});
+    expect(help.offering).toBe(false);
+    expect(send).not.toHaveBeenCalled();
 });

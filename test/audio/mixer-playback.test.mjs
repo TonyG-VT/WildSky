@@ -62,4 +62,6 @@ test('playback reports the decoded file, source, live mix changes and real ends 
     time = 6.1;
     ends[1]();
     assert.equal(playback(done.cursor).ended[0].stop, 6);
+    mixer.play(audio, { what: 'steps.grass.walk:steps.grass.walk/single-01.ogg', bus: 'effects' });
+    assert.equal(playback().active[0].origin, 'grass');
 });

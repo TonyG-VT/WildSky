@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { GameClock } from '../../library/rh-game-clock/index.ts';
-import { loadPlay, play } from '../../src/direction/play.ts';
+import { loadPlay, observe, play, type ArrivalFrame } from '../../src/direction/play.ts';
 import type { StretchSave } from '../../src/direction/stretch.ts';
 import type { Entry } from '../../src/direction/runner.ts';
 
@@ -328,3 +328,75 @@ for (const scene of scenes.values()) {
         });
     }
 }
+
+function bowCall(where = 'ferry.job/Explore') {
+    const trip = session();
+    trip.reach(where);
+    trip.clock.advance(8000);
+    trip.game.run.help.update({ speechReady:true });
+    const call = trip.commands.at(-1)!;
+    expect(call).toMatchObject({ kind:'help', line:'1.11' });
+    return { ...trip, call };
+}
+
+function deckFrame(tag: string, x: number, z = 0): ArrivalFrame {
+    return { tag, at:[x,0,z], busy:false, age:10, ready:false, reached:true, input:true,
+        w:{ yaw:90, moving:true, steering:true, skip:true, jump:false, mode:'walk', frame:{ child:{ jumping:false } } } };
+}
+
+it('remembers reaching the front mid-sentence even if the player keeps running', () => {
+    const { game, call, clock } = bowCall();
+    observe(game, deckFrame('job.Explore', 5));
+    expect(game.run.helpLine).toBe('1.11');
+    clock.advance(4560);
+    expect(game.ended(call.id)).toBe(true);
+    observe(game, deckFrame('job.Explore', 2));
+    expect(game.current).toBe('ferry.gust');
+});
+
+it('keeps a deliberate horn press through Gale’s line while still within reach', () => {
+    const { game, call, clock } = bowCall();
+    const atHorn = deckFrame('job.Explore', .5, 1.16);
+    observe(game, atHorn);
+    expect(game.act('reachTheHorn')).toBe(true);
+    expect(game.run.helpLine).toBe('1.11');
+    clock.advance(4560);
+    expect(game.ended(call.id)).toBe(true);
+    observe(game, atHorn);
+    expect(game.current).toBe('ferry.early-horn');
+});
+
+it.each(['ferry.job/Explore', 'ferry.islands/Walk'])('keeps Gale speaking through a jump, looking, deck presses and a menu pause in %s', where => {
+    const { game, clock, call, commands } = bowCall(where);
+    const { run } = game;
+    // Space, half a second into the take. The stage reports both flags.
+    clock.advance(500);
+    run.help.update({ jumping:true, exploring:true, speechReady:false });
+    expect(commands.at(-1)).toBe(call);
+    clock.advance(500);
+    run.help.update({ exploring:true, cameraIdle:false, speechReady:false });
+    expect(game.act('nothingThere')).toBe(true);
+    if (where === 'ferry.job/Explore') expect(game.act('tryTheRail')).toBe(true);
+    clock.pause();
+    clock.advance(30000);
+    run.help.update({ exploring:true });
+    clock.resume();
+    clock.advance(3559);
+    expect(clock.now - call.ms).toBe(4559);
+    expect(commands.at(-1)).toBe(call);
+    clock.advance(1);
+    expect(game.ended(call.id)).toBe(true);
+    expect(commands.at(-1)).toMatchObject({ kind:'help.end', ms:call.ms + 4560 });
+    expect(commands.filter(c => c.line === '1.11')).toEqual([call]);
+});
+
+it('offers K only during the reminder and skips just that take, leaving the bow for the player', () => {
+    const { game, call } = bowCall();
+    const event = game.run.event;
+    const skip = () => game.actions.find(id => game.scene.actions[id].event === 'skip');
+    expect(game.scene.actions[skip()!]?.devices?.keyboard).toBe('K');
+    expect(game.act(skip()!)).toBe(true);
+    expect(skip()).toBeUndefined();
+    expect(game.ended(call.id)).toBe(false);
+    expect(game.run).toMatchObject({ event, beat:'Explore', held:null, playing:null });
+});

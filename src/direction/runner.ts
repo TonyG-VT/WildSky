@@ -170,7 +170,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         dispatch(entry('help.end', 'clear', null), { sound: 'quiet', caption: row!.caption });
     }
     const help = helpSystem(clock, helpLines(scene), cue => {
-        if (!row || (held && !cue.way) || closed || playing || pending) return;
+        if (!row || (held && !cue.way) || closed || playing || pending || (cue.line && reminder)) return;
         // A reply waits in silence. Walk reminders only restore an unheard
         // prompt. At the correct count Rafi waits for the chalk press.
         // 2.04 can only be requested at the edge after the warning.
@@ -304,6 +304,11 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         get canReturn() { return held === 'skip' && !tail?.stay && !requested; },
         get choice() { return choice; },
         get helpLine() { return reminder?.line; },
+        skipHelp() {
+            if (!reminder || closed || applying || clock.paused) return false;
+            endHelp();
+            return true;
+        },
         activity(cause: string) { note('activity', cause); },
         start(saved?: Checkpoint | null) {
             if (closed || owner || clock.paused) return false;

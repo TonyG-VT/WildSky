@@ -114,7 +114,7 @@ describe('one help ladder, on the game clock', () => {
                 expect(cues[0]).toMatchObject({ level:'world', at:45001 });
             }
         });
-    it('continues requested speech while exploring and silences it on takeoff', () => {
+    it('continues requested speech while exploring and jumping', () => {
         const { step, help, stop, cues } = attempt();
         step(20000, { exploring:true });
         expect(help.request()).toBe(true);
@@ -122,7 +122,7 @@ describe('one help ladder, on the game clock', () => {
         step(30, { exploring:true });
         expect(stop).not.toHaveBeenCalled();
         step(30, { jumping:true, exploring:true });
-        expect(stop).toHaveBeenCalledOnce();
+        expect(stop).not.toHaveBeenCalled();
         step(30);
         expect(cues).toHaveLength(1);
     });
@@ -189,6 +189,8 @@ describe('one help ladder, on the game clock', () => {
         expect(caption).toHaveBeenLastCalledWith('line', e);
         expect(scene.lines[e.line]).toMatchObject({ speaker:'gale', file:'clips/gale/1.42.ogg', caption:'1.42' });
         run.help.update({ jumping:true });
+        expect(sound).toHaveBeenLastCalledWith('1.42', e);
+        expect(run.signal(e.id, 'line.ended')).toBe(true);
         expect(sound).toHaveBeenLastCalledWith('quiet', expect.anything());
         expect(run.signal(e.id, 'line.ended')).toBe(false);
         expect(run.checkpoint()).toEqual(saved);

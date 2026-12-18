@@ -15,9 +15,11 @@ import loudFile from '../../content/sound/loud-parts.json';
 import filesFile from '../../audio/game/sfx/index.json';
 import { createRng, type Rng } from '../core/sky/rng.ts';
 import type { Bus } from './mixer.ts';
-import type { Sound, SoundHandle } from './sound.ts';
+import { canHear, type Sound, type SoundHandle } from './sound.ts';
 
-const URLS = import.meta.glob<string>('../../audio/game/sfx/**/*.ogg', { query: '?url', import: 'default', eager: true });
+const URLS = import.meta.glob<string>([
+    '../../audio/game/sfx/**/*.ogg', '!../../audio/game/sfx/steps.*/*-t*.ogg'
+], { query: '?url', import: 'default', eager: true });
 
 export const KIND_GAIN = {
     /** World payoffs: the mill starting, Orin's clock striking, the island rising, the roots. */
@@ -99,9 +101,15 @@ const POOLS: Readonly<Record<string, PoolDoc>> = { ...(poolsFile as { sounds: Re
 export const NOT_RECORDED: Readonly<Record<string, string>> = (poolsFile as { notRecorded: Record<string, string> }).notRecorded;
 /** Every take of every sound the sound job catalogued (place__sound), so a test can see each is covered. */
 export const CATALOGUE: readonly string[] = (poolsFile as { catalogue?: string[] }).catalogue ?? [];
+// The cuts named single-NN keep just the contact in take NN from extra-pools.
+// Some original cuts contain the next foot or a separate scuff. Keep those
+// out of both the random draw and the title's preload list.
+const singles = Object.keys(URLS).map(path => path.slice('../../audio/game/sfx/'.length))
+    .filter(path => /^steps\.[^/]+\/single-\d+\.ogg$/.test(path));
 /** Pool -> its shipped files (paths under audio/game/sfx). */
 export const FILES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
-    Object.entries((filesFile as { pools: Record<string, Array<{ f: string }>> }).pools).map(([k, v]) => [k, v.map((f) => f.f)]));
+    Object.entries((filesFile as { pools: Record<string, Array<{ f: string }>> }).pools).map(([k, v]) =>
+        [k, k.startsWith('steps.') ? singles.filter(file => file.startsWith(k + '/')) : v.map(f => f.f)]));
 
 export function kindOf(name: string, poolKind: string): CueKind {
     if (poolKind === 'loop' || poolKind === 'bed') return 'bed';
@@ -119,8 +127,10 @@ export function kindOf(name: string, poolKind: string): CueKind {
 
 function cueFor(pool: string, poolKind: string, levelDb?: number): Cue {
     const kind = kindOf(pool, poolKind);
-    // a pool levelled lower than a one-shot (footsteps: their peaks cap them) plays as loud as one would at its gain
-    const gain = KIND_GAIN[kind] * (levelDb === undefined ? 1 : 10 ** ((ONE_SHOT_LUFS - levelDb) / 20)) * 10 ** ((TRIM_DB[pool] ?? 0) / 20);
+    // Single contacts measure -32 LUFS after both filters on every surface.
+    // 0.15 and the effects bus put them at -49.4, then -53.8 under a voice.
+    const gain = pool.startsWith('steps.') ? .15 :
+        KIND_GAIN[kind] * (levelDb === undefined ? 1 : 10 ** ((ONE_SHOT_LUFS - levelDb) / 20)) * 10 ** ((TRIM_DB[pool] ?? 0) / 20);
     const still = kind === 'result' || kind === 'bellOfTen' || kind === 'countingBell' || NO_PITCH.has(pool);
     return {
         pool, kind, gain, delayMs: 0, loop: kind === 'bed', bus: kind === 'bed' ? 'outdoors' : 'effects',
@@ -159,8 +169,8 @@ export interface CuePlayOptions {
 
 export interface CuePlayer {
     play(command: string, options?: CuePlayOptions): Promise<SoundHandle | ClipHandle | null>;
-    /** The choice play() would make next, without playing (for tests). */
-    choose(command: string): { readonly file: string; readonly rate: number; readonly gain: number } | null;
+    /** Draw once, including the address, for callers that schedule a preloaded buffer themselves. */
+    choose(command: string): { readonly file: string; readonly url?: string; readonly rate: number; readonly gain: number } | null;
     /** A pool's web copies, by address, for beds that loop (src/audio/ambience.ts). */
     urls(pool: string): readonly string[];
     cue(command: string): Cue | undefined;
@@ -187,7 +197,7 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
     const misses: string[] = [];
     const miss = (why: string): void => { if (!misses.includes(why)) misses.push(why); };
 
-    function choose(command: string): { file: string; rate: number; gain: number } | null {
+    function choose(command: string) {
         const cue = table[command];
         const pool = cue ? files[cue.pool] ?? [] : [];
         if (!cue || pool.length === 0) return null;
@@ -197,8 +207,9 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
         last.set(cue.pool, i);
         const v = cue.vary === 'none' ? null : VARIETY[cue.vary];
         const cents = v ? rng.range(-v.cents, v.cents) : 0;
-        const db = v ? rng.range(-v.db, v.db) : 0;
-        return { file: pool[i]!, rate: 2 ** (cents / 1200), gain: cue.gain * 10 ** (db / 20) };
+        const db = v && !cue.pool.startsWith('steps.') ? rng.range(-v.db, v.db) : 0;
+        const file = pool[i]!;
+        return { file, url: url(file), rate: 2 ** (cents / 1200), gain: cue.gain * 10 ** (db / 20) };
     }
 
     return {
@@ -208,8 +219,10 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
         async play(command, o = {}) {
             const cue = table[command];
             if (!cue) { miss(`${command}: no such cue`); return null; }
+            const contact = cue.pool.startsWith('steps.');
+            if (contact && (clock.paused || !canHear(clock.speed))) return null;
             const picked = choose(command);
-            const address = picked ? url(picked.file) : undefined;
+            const address = picked?.url;
             const pan = cue.pan && o.pan !== undefined ? Math.max(-MAX_PAN, Math.min(MAX_PAN, o.pan)) : 0;
             const gain = (picked?.gain ?? cue.gain) * (o.scale ?? 1);
             played.push({ command, file: picked?.file ?? null, rate: picked?.rate ?? 1, gain, pan, at: clock.now });
@@ -219,6 +232,9 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
                 bus: cue.bus, gain, rate: picked.rate, what: `${command}:${picked.file}`,
                 ...(pan !== 0 ? { pan } : {}), ...(cue.highpass ? { highpass: cue.highpass } : {})
             };
+            // The foot is already down. A clip scheduled for the next clock
+            // tick can miss the impact or replay its tail after a pause.
+            if (contact) return sound.play(address, 'sound', { ...base, rate: base.rate * clock.speed });
             return o.offClock ? sound.play(address, 'sound', base) : sound.clip(address, 'sound', { ...base, loop: cue.loop });
         },
         report: () => ({ played: [...played], misses: [...misses] })

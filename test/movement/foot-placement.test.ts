@@ -43,6 +43,30 @@ it('starts over the new mark on the first frame without reaching back to the las
     expect(gait.planted[0]).toBe(true);
 });
 
+it('sounds the first walking contact when the boot lifted during the turn', () => {
+    const { child, gait, placement, foot, rig, place } = leg();
+    const floor = steps(0);
+    const base = place(0, floor).y;
+    gait.clip = 'turn_step';
+    gait.feet[0] = .5;
+    gait.planted[0] = false;
+    for (let i = 0; i < 6; i++) place(0, floor);
+    expect(foot.getPosition().y - base).toBeGreaterThan(.03);
+    gait.clip = 'walk';
+    gait.feet[0] = 0;
+    child.velocity = [0, 0, 1];
+    let sounds = 0;
+    for (let i = 0; i < 8; i++) {
+        gait.planted[0] = true;
+        rig.setPosition(0, 0, 0);
+        if (placement.place(1 / 60, child, gait, floor)) {
+            expect(Math.abs(foot.getPosition().y - base)).toBeLessThan(.005);
+            sounds++;
+        }
+    }
+    expect(sounds).toBe(1);
+});
+
 it('transfers weight to a lower planted boot without stretching during braking or idle', () => {
     const { rig, foot, child, gait, placement, place } = leg();
     const lengths = boneLengths(foot);

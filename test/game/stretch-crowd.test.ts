@@ -2,7 +2,7 @@ import { Entity, GraphNode, Vec3 } from 'playcanvas';
 import { expect, it } from 'vitest';
 import blocking from '../../content/story/blocking.json';
 import { group } from '../../src/game/morning/props.ts';
-import { pierCrowd } from '../../src/game/stretch-crowd.ts';
+import { pierCrowd, pierPeoplePresent } from '../../src/game/stretch-crowd.ts';
 import { flight } from '../../src/parts/ferry/flight.ts';
 
 function stage() {
@@ -11,6 +11,17 @@ function stage() {
     const crowd = root.findByName('Shore greeting')!;
     return { crowd, people: crowd.children, draw };
 }
+
+it('keeps the horn people from the call through the town, and hides them before it', () => {
+    expect(pierPeoplePresent('ferry', 'approach')).toBe(false);
+    expect(pierPeoplePresent('ferry', 'early-horn')).toBe(false);
+    expect(pierPeoplePresent('ferry', 'horn')).toBe(true);
+    expect(pierPeoplePresent('ferry', 'dock')).toBe(true);
+    expect(pierPeoplePresent('way-in', 'gap')).toBe(true);
+    expect(pierPeoplePresent('town', 'orin')).toBe(true);
+    expect(pierPeoplePresent('roost', 'bell')).toBe(true);
+    expect(pierPeoplePresent('pick', 'title')).toBe(false);
+});
 
 it('raises the dock hands on Shore and keeps waving through Proud, including on reload', () => {
     const { people, draw } = stage();

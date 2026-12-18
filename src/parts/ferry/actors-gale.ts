@@ -1,4 +1,5 @@
 import { Quat, Vec3, type Entity } from 'playcanvas';
+import { smooth } from '../../core/sky/vec.ts';
 import { brass, cream, group, type Shapes } from '../../game/morning/props.ts';
 import type { ActorFrame } from './actors.ts';
 
@@ -75,7 +76,7 @@ export function createGale(mark: Entity, make: Shapes) {
     }
     const steady = arm(-1), signal = arm(1), gesture = new Vec3();
     let previous = '', since = 0, tilt = 0, nod = 0;
-    return function pose({ time, dt, line, position, hint }: ActorFrame, angle: number) {
+    return function pose({ time, dt, line, position, hint, gust }: Pick<ActorFrame, 'time' | 'dt' | 'position'> & Partial<Pick<ActorFrame, 'line' | 'hint' | 'gust'>>, angle: number) {
         const cue = line ?? '';
         if (previous !== cue) {
             since = time;
@@ -84,6 +85,11 @@ export function createGale(mark: Entity, make: Shapes) {
         const t = time - since;
         const breath = 0.008 * Math.sin(3.4 * time);
         upper.setLocalPosition(0, breath, 0);
+        // Same gust window as the ship. She leans into the wheel and the
+        // arms stay on the rim, so the grab reads with the tip.
+        const g = gust ?? -1;
+        const hit = g < 0 ? 0 : smooth(g / 0.48) * (1 - smooth((g - 0.48) / 2.35));
+        upper.setLocalEulerAngles(10 * hit, 0, -16 * hit);
         const sky = cue === '1.23' || cue === '1.24';
         const pointing = sky || ['1.11', '1.36', '1.37', '1.40', '1.41'].includes(cue);
         const mime = cue === '1.42' || (hint && position[1] > 1.96 && position[0] < -2.4);

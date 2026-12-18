@@ -51,6 +51,7 @@ export class IslandWalk {
         this.fallTime = 0;
         this.jumping = false;
         this.respawned = false;
+        this.onCatch = null;
     }
 
     place(position, yaw, preserveLook = false, guided = false) {
@@ -153,9 +154,15 @@ export class IslandWalk {
     }
 
     returnToSafety(sample) {
-        this.place(this.safe.position, this.safe.yaw, true);
+        const pos = this.safe.position;
+        this.place(pos, this.safe.yaw, true);
         this.drive.block(sample);
         this.respawned = true;
+        if (this.onCatch) this.onCatch(pos);
+    }
+
+    setCatch(fn) {
+        this.onCatch = fn;
     }
 
     updateFooting(dt, sample, previous) {

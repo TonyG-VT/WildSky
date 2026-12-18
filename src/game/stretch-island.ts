@@ -15,8 +15,11 @@ import type { Scene } from '../direction/sheet.ts';
 import type { Point3 } from '../core/child-pose.ts';
 import type { Mark, StageScene } from './stretch-stage.ts';
 import { stretchBell } from './stretch-bell.ts';
-import { pierCrowd } from './stretch-crowd.ts';
+import { pierCrowd, pierPeoplePresent } from './stretch-crowd.ts';
 import { callingPose } from './stretch-point.ts';
+import { dockRails } from '../../engine-tests/greybox/src/layout.mjs';
+import { hammerHead, hammerPose, HAMMER_PIVOT, BELL_AT } from './stretch-hammer.ts';
+import { millSwing } from './stretch-mill.ts';
 
 const make = shapes();
 const townContext = { withRafi: true, metRafiAtBank: true, followers: 0, allHome: false, millFixed: false };
@@ -49,6 +52,13 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
     sky.addWorldMaterials(root);
     const world = await createMorningWorld(root, installed, shell.params.tier, []);
     const walk = new IslandWalk(world);
+    for (const rail of dockRails()) {
+        const min = rail.min, max = rail.max;
+        const pos: [number, number, number] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
+        const half: [number, number, number] = [(max[0] - min[0]) / 2, (max[1] - min[1]) / 2, (max[2] - min[2]) / 2];
+        const id = world.add(world.box(half), { pos, tag: 'wall', info: { part: rail.name } });
+        world.ids.set(rail.name, id);
+    }
     const player = await containerFor(app, import.meta.env.BASE_URL + 'morning-assets/child.glb');
     const { boy, pose } = createBoy(shell, root, make, player, world);
     const head = boy.findByName('Plain head') as Entity;
@@ -56,6 +66,7 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
     const face = standinFace(talk, head, 'child');
     group(root, 'place.ferry');
     const path = mountWayInStage(shell, sky)!;
+    (walk as IslandWalk & { setCatch(fn: (pos: number[]) => void): void }).setCatch((pos) => path.triggerCatchFlash([pos[0], pos[1], pos[2]]));
     const pier = root.findByName('Part 2 way-in stage') as Entity;
     const town = createTownStage(shell);
     town.update(0, 0, [5.5, 0, 12.4], townContext, 'before-finds', null);
@@ -71,6 +82,8 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
     };
     const mouths = new Map<Entity, Entity>();
     for (const who of Object.values(people)) {
+        // Gale's dressed figure already has a head. Extra eyes land on the coat.
+        if (!who || who.findByName('Plain head')) continue;
         const body = local(who, 'body') ?? who;
         for (const side of [-1, 1])
             make(body, 'Eye', 'sphere', '#241928', side * .073, 1.255, .163, .05, .066, .03);
@@ -82,9 +95,13 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
     const cast = (name: string) => (scenes.get(name) as StageScene).cast;
     const clock = group(root, 'Clock face', ...cast('town/orin').clock);
     make(clock, 'Dial', 'cylinder', '#f7dfaa', 0, 0, 0, 1.36, .12, 1.36).setLocalEulerAngles(0, 0, 90);
-    const hand = group(clock, 'Hammer');
-    make(hand, 'Hand', 'box', '#683f35', .09, .24, 0, .08, .55, .06);
-    make(hand, 'Head', 'sphere', '#ae7a28', .09, .52, 0, .18, .15, .18);
+    const hammerPivot = group(root, 'Clock hammer', ...HAMMER_PIVOT);
+    const hammerArm = make(hammerPivot, 'Hand', 'box', '#683f35', 0, 0, 0, 1, 1, 1);
+    const hammerHeadMesh = make(root, 'Hammer head', 'sphere', '#ae7a28', ...HAMMER_PIVOT, .22, .2, .22);
+    const bell = group(root, 'Clock bell', ...BELL_AT);
+    make(bell, 'Bell', 'cylinder', '#c4a15a', 0, 0, 0, .7, .7, .7);
+    make(bell, 'Rim', 'cylinder', '#e6c56e', 0, -.32, 0, .9, .08, .9);
+    let hammerClicked = false;
     const distant = approachProps(root, cast('town/bea').scale, cast('roost/bell'));
     // b3-ashore HANDOVER, 20. The scale's mark is on the ground
     // between the speakers. Bea's apples sit on a separate counter.
@@ -121,23 +138,36 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         dt: number, time: number, age: number, id: string, seconds: number, total: number) {
         const line = scene.lines[id];
         const { visit } = scene;
-        crowd(visit === 'horn', beat, time, age);
+        crowd(pierPeoplePresent(scene.part, visit), beat, time, age);
+        // 18 Jerk and Shake, and the ferry's Kick. The child can still steer through it.
+        const strongMill = beat === 'Kick' || id === '1.37';
+        if (strongMill || action === 'townMillKick' || action === 'beaMillKick' ||
+            action === 'maraHaul' || action === 'detourHaul') kick = age;
+        else if (kick >= 0) kick += dt;
+        const swing = millSwing(time, kick, strongMill);
+        const jolt = kick < 0 ? 0 : 13 * Math.sin(kick * 5.8) * Math.exp(-kick * .56);
+        sails.setLocalEulerAngles(0, 0, -45 + swing);
+        wheel?.setLocalEulerAngles(swing * 1.25, 0, 0);
+        const struck = hammerPose(id, beat, seconds, age);
+        const headOffset = hammerHead(struck.degrees);
+        const headAt = new Vec3(HAMMER_PIVOT[0] + headOffset[0], HAMMER_PIVOT[1] + headOffset[1], HAMMER_PIVOT[2] + headOffset[2]);
+        hammerHeadMesh.setPosition(headAt);
+        const pivotAt = new Vec3(...HAMMER_PIVOT);
+        hammerArm.setPosition(new Vec3().lerp(pivotAt, headAt, 0.5));
+        hammerArm.lookAt(headAt);
+        hammerArm.setLocalScale(0.08, 0.08, Math.max(0.2, pivotAt.distance(headAt)));
+        if (struck.click && !hammerClicked) town.pulseClockClick();
+        hammerClicked = struck.click;
         if (scene.part === 'ferry') return;
         talk.lines = scene.lines;
         path.update(dt, at);
         town.update(dt, time, at, townContext, 'before-finds', line?.speaker ?? null);
-        // 18 Jerk and Shake. Use the game's broken-mill swing from
-        // parts/ferry/scene.ts. The child can still steer through it.
-        if (action === 'townMillKick' || action === 'beaMillKick' ||
-            action === 'maraHaul' || action === 'detourHaul') kick = age;
-        else if (kick >= 0) kick += dt;
-        const jolt = kick < 0 ? 0 : 13 * Math.sin(kick * 5.8) * Math.exp(-kick * .56);
-        const wobble = Math.sin(time * 2.3) * 1.6 + jolt;
-        sails.setLocalEulerAngles(0,0,-45 + wobble);
-        wheel?.setLocalEulerAngles(wobble * 1.25,0,0);
         roost.tick(dt);
         for (const duplicate of [local(yard, 'Rafi'), local(street, 'Rafi')]) if (duplicate) duplicate.enabled = false;
         for (const [key, who] of Object.entries(people)) {
+            if (!who) continue;
+            // The dressed Gale at the wheel is the ferry's. This figure is the same person ashore.
+            if (key === 'gale' && scene.part === 'ferry') { who.enabled = false; continue; }
             const mark = row[key];
             const home = key === 'orin' || key === 'bea' ? cast('town/' + key)[key] : undefined;
             who.enabled = !!(mark || home);
@@ -145,8 +175,8 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
             who.setPosition(...(mark?.position ?? home));
             who.setEulerAngles(0, mark?.yaw ?? 90, 0);
             const speaking = line?.speaker === key && seconds >= line.start && seconds < line.last;
-            const mouth = mouths.get(who)!;
-            mouth.setLocalScale(.09, speaking ? .024 + .04 * Math.abs(Math.sin(seconds * 17)) : .01, .02);
+            const mouth = mouths.get(who);
+            if (mouth) mouth.setLocalScale(.09, speaking ? .024 + .04 * Math.abs(Math.sin(seconds * 17)) : .01, .02);
             const body = local(who, 'body');
             if (body && mark) {
                 const lift = Math.sin(Math.PI * Math.min(1, age));
@@ -164,7 +194,6 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         if (lid && Math.hypot(lid.x - at[0], lid.z - at[2]) <= 1)
             plantAndReach(boy, 'L', lid, .08, Math.sin(Math.PI * reach / .75));
         face(dt, time, lid ?? people[line?.listener ?? 'rafi']?.getPosition(), id, seconds, 0);
-        hand.setLocalEulerAngles(visit === 'orin' ? 25 * Math.sin(5 * age) : 0, 0, 0);
         if (action === 'beaPan') town.tipScale(12 * Math.cos(age * 4));
         countBell.draw(visit, beat, action, age, total);
     }

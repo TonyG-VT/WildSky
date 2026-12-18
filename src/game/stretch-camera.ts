@@ -38,6 +38,26 @@ function bodyHit(a: Point3, b: Point3, body: Body, margin: number) {
     return enter < Math.min(1,last,Math.max(bottom,top)) ? enter : 1;
 }
 
+// ferry.tethers has no physics shape. Measure the end rings of each
+// rope on the visible ferry. Shearing by height turns the slanted rope
+// into a vertical cylinder for the same finite segment test as a coat.
+const ropes = [-1,1].flatMap(side => [
+    [-5.4,-10.054,5.643,1.787],[-4.5,-8.119,5.619,2.067],
+    [-3.7,-5.998,5.586,2.092],[-2.85,-3.891,5.563,1.848]
+].map(([x,top,y,z]) => {
+    const height = y-1.267, dx = (top-x)/height, dz = side*(z-2.46)/height;
+    const rope: Body = { name:'balloon rope', feet:[x,1.267,side*2.46], height, radius:.033 };
+    const shear = ([u,h,v]: Point3): Point3 => [u-dx*(h-1.267),h,v-dz*(h-1.267)];
+    return (a: Point3, b: Point3, radius: number) => bodyHit(shear(a),shear(b),rope,radius*1.2);
+}));
+function ropeHit(a: Point3, b: Point3, radius: number) {
+    if (Math.min(a[0],b[0]) > -2.5 || Math.max(a[1],b[1]) < 1 ||
+        Math.max(Math.abs(a[2]),Math.abs(b[2])) < 1.5) return 1;
+    let fraction = 1;
+    for (const hit of ropes) fraction = Math.min(fraction,hit(a,b,radius));
+    return fraction;
+}
+
 function obstacle(space: Space, a: Point3, b: Point3, radius: number) {
     const {world,deck,bodies} = space;
     const cast = (mask: number) => radius ? world.sweepSphere(a,b,radius,mask) : world.ray(a,b,mask);
@@ -45,6 +65,11 @@ function obstacle(space: Space, a: Point3, b: Point3, radius: number) {
     let fraction = hit.fraction;
     let name = hit.hit ? world.infoOf(hit.id)?.part ?? world.tagOf(hit.id) ?? 'solid' : null;
     if (deck) {
+        const rope = ropeHit(a,b,radius);
+        if (rope < fraction) {
+            fraction = rope;
+            name = 'balloon rope';
+        }
         const edge = cast(guard);
         if (edge.hit && edge.fraction < fraction) {
             const part = world.infoOf(edge.id)?.part ?? 'rail';
@@ -68,6 +93,32 @@ function obstacle(space: Space, a: Point3, b: Point3, radius: number) {
         }
     }
     return { fraction, name };
+}
+
+// The walker can render twice between physics ticks. A draw with no
+// input sample is not a release. Give steering the rest of this beat,
+// carrying it over a beat boundary until the walker actually rests.
+export function cameraOwner() {
+    let player = false, quiet = 0, help = false;
+    function enter(title: boolean, continuing: boolean) {
+        if (title) quiet = 0;
+        help = false;
+        player = !title && (quiet > 0 || continuing);
+        return player;
+    }
+    function following(dt: number, title: boolean, steering: boolean, speed: number,
+        release: boolean, reminder: boolean, childShot: boolean) {
+        if (title) return false;
+        const active = steering || speed > .08;
+        quiet = active ? .18 : Math.max(0,quiet-dt);
+        // A fresh reminder can borrow an idle view once. Dropping the
+        // steering sample during an interrupted reminder cannot restart it.
+        if (reminder && !help && !quiet) player = false;
+        help = reminder;
+        if (quiet || release) player = true;
+        return player || childShot;
+    }
+    return { enter, following };
 }
 
 export function followCamera() {
@@ -161,7 +212,8 @@ export function arc(from: View, to: View, feet: Point3, t: number): View {
 
 // Cover slow draws with several physics steps, a suddenly blocked shoulder,
 // or a shot interrupted part way through. Clamp the combined angular step.
-export function steady(previous: View, next: View, dt: number): View {
+export function steady(previous: View, goal: View, dt: number): View {
+    const next = goal instanceof CameraMove ? goal.step(previous,dt) : goal;
     const a = sub(previous.aim,previous.eye), b = sub(next.aim,next.eye);
     const yaw = turn(bearing(b)-bearing(a)), pitch = slope(b)-slope(a);
     const step = Math.min(9,235*dt), delta = Math.hypot(yaw,pitch);
@@ -182,24 +234,88 @@ export function inside(space: Space, eye: Point3, feet: Point3) {
     const body = [{ name:'child', feet, height:1.46, radius:.29 }, ...space.bodies]
         .find(b=>bodyHit(eye,eye,b,.06) === 0);
     if (body) return body.name;
+    if (space.deck && ropeHit(eye,eye,.08) === 0) return 'balloon rope';
+    if (space.deck && eye[1] > 3.8 && space.world.depth(eye,.16,.32,32) > .001) return 'balloon';
     if (space.world.depth(eye,.075,.15,solid) <= .001) return null;
     const hit = obstacle(space,chest(feet),eye,.08);
     return hit.name ?? 'solid';
 }
 
-// A fixed composition can be clear at its authored mark and inside a
-// person when the player walks off it. Always check the actual picture.
+// A cut needs a safe endpoint immediately. A blend needs the path too.
+// Only the view fields are public, so a probe cannot get at physics.
+class CameraMove implements View {
+    eye: Point3;
+    aim: Point3;
+    fov: number;
+    #space: Space;
+    #feet: Point3;
+    #follow: boolean;
+
+    constructor(space: Space, feet: Point3, wanted: View, fallback: View, following: boolean) {
+        this.#space = space;
+        this.#feet = feet;
+        this.#follow = following;
+        const safe = this.adjust(wanted) ?? fallback;
+        this.eye = safe.eye;
+        this.aim = safe.aim;
+        this.fov = safe.fov;
+    }
+
+    private adjust(view: View): View | undefined {
+        const pivot = chest(this.#feet);
+        const reach = length(sub(view.eye,pivot));
+        if (reach < minArm) return;
+        const occupied = inside(this.#space,view.eye,this.#feet);
+        if (!occupied && !this.#follow) return view;
+        const hit = obstacle(this.#space,pivot,view.eye,.14);
+        if (!occupied && !hit.name) return view;
+        // Follow the lower surface of the balloon. A fixed vertical
+        // offset would make the lens bounce each time contact resumed.
+        const direction = occupied === 'balloon' ? -1 : 1;
+        const raised = (h: number): Point3 => [view.eye[0],view.eye[1]+direction*h,view.eye[2]];
+        const clear = (eye: Point3) => !inside(this.#space,eye,this.#feet) &&
+            (!this.#follow || !obstacle(this.#space,pivot,eye,.14).name);
+        let low = 0;
+        for (const height of [.32,.72,1.25,1.9]) {
+            if (clear(raised(height))) {
+                let high = height;
+                for (let i=0; i<6; i++) {
+                    const mid = (low+high)/2;
+                    if (clear(raised(mid))) high = mid;
+                    else low = mid;
+                }
+                const eye = raised(high);
+                return { ...view, eye, aim:this.#follow ? pivot : view.aim };
+            }
+            low = height;
+        }
+        const safe = hit.fraction*reach-.04;
+        if (!hit.name || safe < minArm) return;
+        const eye: Point3 = [...lerp3(pivot,view.eye,safe/reach)];
+        return { eye, aim:pivot, fov:Math.max(view.fov,Math.min(78,2*Math.atan(1.01/safe)/rad)) };
+    }
+
+    step(previous: View, dt: number): View {
+        const pivot = chest(this.#feet);
+        const pan = Math.abs(turn(bearing(sub(pivot,this.eye))-bearing(sub(pivot,previous.eye))));
+        const limit = Math.min(.78,14*dt);
+        const move = length(sub(previous.eye,this.eye));
+        const fraction = Math.min(1,limit/Math.max(.001,move),Math.min(8,210*dt)/Math.max(.01,pan));
+        const goal = { eye:this.eye, aim:this.aim, fov:this.fov };
+        const path = arc(previous,goal,this.#feet,fraction);
+        const safe = fraction === 1 ? goal : this.adjust(path) ?? goal;
+        const step = length(sub(safe.eye,previous.eye));
+        if (step <= limit) return safe;
+        // An obstacle can force a larger correction than one frame can
+        // travel. Validate the intermediate eye too, even on a long tick.
+        const eye: Point3 = [...lerp3(previous.eye,safe.eye,limit/step)];
+        if (length(sub(eye,pivot)) < minArm || inside(this.#space,eye,this.#feet)) return safe;
+        return { eye, aim:this.#follow ? pivot : path.aim, fov:path.fov };
+    }
+}
+
 export function clearView(space: Space, feet: Point3, wanted: View, fallback: View, following: boolean): View {
-    const pivot = chest(feet);
-    const reach = length(sub(wanted.eye,pivot));
-    if (reach < minArm || inside(space,wanted.eye,feet)) return fallback;
-    if (!following) return wanted;
-    const hit = obstacle(space,pivot,wanted.eye,.14);
-    if (!hit.name) return wanted;
-    const safe = hit.fraction*reach-.04;
-    if (safe < minArm) return fallback;
-    const eye: Point3 = [...lerp3(pivot,wanted.eye,safe/reach)];
-    return { eye, aim:pivot, fov:Math.max(wanted.fov,Math.min(78,2*Math.atan(1.01/safe)/rad)) };
+    return new CameraMove(space,feet,wanted,fallback,following);
 }
 
 // Query only on request. The caller gets a snapshot with no references

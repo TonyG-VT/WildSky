@@ -167,6 +167,16 @@ function hullFacesOf(points) { return hull('tmp', points).faces; }
 // ------------------------------------------------------------------------------------------------ the dock
 /** The pier, at the built dock's place (place.dock [24, 0, 13], yaw 90): its deck 1.027 m up, 2.8 m wide. */
 export const PIER = { x0: 25, x1: 30.62, z0: 11.6, z1: 14.4, top: 1.027, stairs: { x0: 24.0, x1: 25.0, z0: 12.05, z1: 13.95, rises: 4 } };
+
+/** Rails a child cannot step over. The east end is the open end of the dock. */
+export function dockRails() {
+    const D = PIER;
+    const top = D.top + 1.05;
+    return [
+        { name: 'dock.rail.end', min: [D.x1 - 0.1, D.top, D.z0], max: [D.x1, top, D.z1] },
+        { name: 'dock.rail.south', min: [D.x0, D.top, D.z1 - 0.1], max: [D.x1, top, D.z1] },
+    ];
+}
 export function dockParts() {
     const P = [];
     const D = PIER;
@@ -178,9 +188,11 @@ export function dockParts() {
         const x0 = D.stairs.x0 + (k - 1) * run;
         P.push(box(`dock.stair.${k}`, [x0, 0, D.stairs.z0], [D.stairs.x1, k * rise, D.stairs.z1], opt({ tag: 'ground', colour: C.wood })));
     }
-    // low kerbs along the sides and the far end (0.25 m: stepped over, as the built dock's)
-    P.push(box('dock.kerb.south', [D.x0, D.top, D.z1 - 0.12], [D.x1, D.top + 0.25, D.z1], opt({ tag: 'thin', group: 'thin', colour: C.woodDark })));
-    P.push(box('dock.kerb.end', [D.x1 - 0.12, D.top, D.z0], [D.x1, D.top + 0.25, D.z1], opt({ tag: 'thin', group: 'thin', colour: C.woodDark })));
+    // The open east end, and the south drop, used to be 0.25 m kerbs. A step
+    // is 0.30 m, so a walk left the world. These rails are taller than a step.
+    // The north edge stays open: that is where the ferry gate meets the pier.
+    for (const rail of dockRails())
+        P.push(box(rail.name, rail.min, rail.max, opt({ tag: 'wall', colour: C.woodDark })));
     // mooring posts, the lamp post and the crane (the crane on the south side, its boom out over the drop)
     // at the deck's corners (the barrel stands 1.3 m in from the land end: the way past it stays 1 m wide)
     for (const [x, z, i] of [[25.17, 11.77, 1], [25.17, 14.23, 2], [30.45, 11.77, 3], [30.45, 14.23, 4]]) P.push(cyl(`dock.mooring-post.${i}`, x, z, 0.15, D.top, D.top + 1.0, opt({ tag: 'wall', colour: C.brass }), { sides: 12 }));

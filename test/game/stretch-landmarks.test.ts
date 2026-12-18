@@ -1,0 +1,51 @@
+import { expect, it } from 'vitest';
+import { routeAt, ROUTE_LENGTH } from '../../engine-tests/greybox/src/ferry.mjs';
+import { cloudOnCourse, FALLS_AIM, HAVEN_AIM, MILL_AIM, namedPlace } from '../../src/game/stretch-landmarks.ts';
+import { approachSwing, flight } from '../../src/parts/ferry/flight.ts';
+import type { V3 } from '../../src/core/sky/vec.ts';
+
+const flat = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+it('puts Gale\'s cloud on the way to Haven, with the island behind it', () => {
+    const ship: V3 = [192, 6.5, -13];
+    const cloud = cloudOnCourse(ship);
+    const along = flat(ship, cloud) + flat(cloud, HAVEN_AIM);
+    expect(along).toBeCloseTo(flat(ship, HAVEN_AIM), 4);
+    expect(flat(ship, cloud)).toBeGreaterThan(40);
+    expect(flat(ship, cloud)).toBeLessThan(flat(ship, HAVEN_AIM));
+    expect(cloud[1]).toBeGreaterThan(14);
+});
+
+it('keeps the falls, the mill and the island in the world when the ship moves', () => {
+    const near: V3 = [100, 3, 9];
+    const far: V3 = [500, 24, -270];
+    expect(namedPlace('approachFalls', near)).toEqual(FALLS_AIM);
+    expect(namedPlace('approachFalls', far)).toEqual(FALLS_AIM);
+    expect(FALLS_AIM[2]).toBeLessThan(-60);
+    expect(namedPlace('approachMill', near)).toEqual(MILL_AIM);
+    expect(namedPlace('approachMill', far)).toEqual(MILL_AIM);
+    expect(MILL_AIM[0]).toBeLessThan(-70);
+    expect(namedPlace('approachHaven', near)).toEqual(HAVEN_AIM);
+    expect(namedPlace('horn', near)).toBeNull();
+    expect(namedPlace('windmill', null)).toEqual(MILL_AIM);
+});
+
+it('swings north of the pier line while the landmarks are ahead, and meets the berth', () => {
+    expect(approachSwing(68)).toEqual({ x: 0, z: 0, yaw: 0 });
+    expect(approachSwing(0)).toEqual({ x: 0, z: 0, yaw: 0 });
+    const mid = approachSwing(200);
+    expect(mid.z).toBeLessThan(-80);
+    expect(mid.x).toBeLessThan(-20);
+
+    const ride = { time: 12000, gust: -1, reveal: 12000, haven: 12000, mill: -1, dock: -1 };
+    const held = flight(ride, 68);
+    const onLine = routeAt(ROUTE_LENGTH - 68).p;
+    expect(Math.abs(held.position[0] - onLine[0])).toBeLessThan(0.2);
+    expect(Math.abs(held.position[2] - onLine[2])).toBeLessThan(0.2);
+
+    const dock = flight({ ...ride, dock: 11 });
+    expect(dock.position[0]).toBeCloseTo(32.5, 4);
+    expect(dock.position[1]).toBeCloseTo(1.027, 4);
+    expect(dock.position[2]).toBeCloseTo(8.85, 4);
+    expect(dock.rotation[1]).toBeCloseTo(-1, 5);
+});

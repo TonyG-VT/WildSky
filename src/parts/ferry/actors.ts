@@ -145,7 +145,7 @@ export async function createActors(shell: Shell, sky: Sky, world: MorningWorld) 
     let spin = 0;
     return {
         root, gale, boy, horn, wheel, bow, tassel, companion,
-        update(frame: ActorFrame) {
+        update(frame: ActorFrame, poseChild = true) {
             const { gate = 0, time, dt } = frame;
             gates.forEach(turn => turn(gate));
             for (const { node, tag } of hulls) node.enabled = (tag === 'gate-open') === (gate >= 1);
@@ -154,7 +154,7 @@ export async function createActors(shell: Shell, sky: Sky, world: MorningWorld) 
             const angle = 0.109 * Math.sin(time * 0.86) * (1 - gate);
             wheel.setLocalEulerAngles(angle * 180 / Math.PI, 0, 0);
             captain(frame, angle);
-            pose(frame);
+            if (poseChild) pose(frame);
             wake(frame);
             soundHorn(frame);
         },

@@ -181,6 +181,16 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         if (!active) document.body.classList.remove('rough-title');
     });
     shell.stage.frames.onFrame(() => { draw++; });
+    function saveLastStep() {
+        if (!active || !game.current || game.current === 'pick.title' || !picture || picture.busy) return;
+        // Never write the last deck position into a checkpoint on shore.
+        if (picture.tag !== game.scene.visit + '.' + game.run.beat ||
+            (picture.tag === 'dock.Gate' && picture.reached)) return;
+        footing = { position:[...picture.at], yaw:picture.w.yaw };
+        store(game.checkpoint());
+    }
+    clock.on('paused', saveLastStep);
+    window.addEventListener('pagehide', saveLastStep);
     clock.on('tick', ({ dt }) => {
         result();
         if (!active || clock.paused) return;

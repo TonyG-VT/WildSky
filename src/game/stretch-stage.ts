@@ -416,7 +416,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             shorePoint: onLand && block.points && t && p ?
                 { position:p, yaw:t.yaw, target:cue?.with === 'tail' ? cue.target : undefined } : undefined,
             line, gust, pull, roughHorn:true, gate: tied.gate, hint: !!wantsHelp && run.help.canShowHint };
-        actors.update(pose);
+        // On shore only the island boy should emit foot contacts.
+        actors.update(pose, !onLand);
         boy.enabled = gale.enabled = !onLand;
         // Use the existing solid rail and the walker camera. Looking over
         // the side never starts the count or takes control from the child.

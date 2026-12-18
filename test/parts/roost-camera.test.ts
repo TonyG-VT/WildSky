@@ -141,7 +141,10 @@ it.each(['high', 'low'])('returns from every roost shot on the first walking fra
                 }
                 firstRearFrameMs = Math.min(firstRearFrameMs, c.clock.now - began);
             }
-            expect(maxYaw).toBeLessThan(.1);
+            // Arrow right walks across the screen and he faces that way, so his
+            // heading leaves the camera's old bearing. Every other start stays lined up.
+            if (kind === 'turn') expect(maxYaw).toBeGreaterThan(20);
+            else expect(maxYaw).toBeLessThan(.1);
             expect(firstRearFrameMs).toBeLessThanOrEqual(400);
             rows.push({ tier, kind, hz, shots:shots.length, firstRearFrameMs, verifiedMs:c.clock.now - began, maxYaw });
         } finally { c.close(); }

@@ -607,8 +607,10 @@ export function steadyCrouch(player: object, depth: number, now: number): number
 
 // Lower the pelvis and bend each knee towards the child's toes. Keep both
 // ankle positions and orientations from the planted-foot pass of the walker.
-export function crouch(player: Entity, depth: number, shift = new Vec3(), now = performance.now() / 1000) {
-    depth = steadyCrouch(player, depth, now);
+export function crouch(player: Entity, depth: number, shift = new Vec3(), now = performance.now() / 1000, hold = true) {
+    // The gust holds a squat through a beat reset. A reach at the mill asks for
+    // its own depth on a fresh pose, and must not keep the previous one.
+    if (hold) depth = steadyCrouch(player, depth, now);
     const hip=player.findByName('Hip');
     if (!hip || (depth<=0 && !shift.lengthSq())) return;
     const feet=['L_Foot','R_Foot'].map(key=>player.findByName(key));
@@ -682,7 +684,7 @@ export function plantAndReach(player: Entity, hand:'L'|'R', goal:Vec3, depth:num
             angle=degrees; drop=down; weightShift.copy(shift); best=score;
         }
     }
-    crouch(player,drop*weight,weightShift.mulScalar(weight));
+    crouch(player,drop*weight,weightShift.mulScalar(weight),0,false);
     waist.setRotation(rotation.setFromAxisAngle(axis,angle*weight).mul(waist.getRotation()));
     const point=weight===1 ? goal : new Vec3().lerp(palm.getPosition(),goal,weight);
     const delta=reach(player,hand,point);

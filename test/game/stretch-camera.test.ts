@@ -277,3 +277,90 @@ it('does not count a glimpse over the side wall or through the horn as seeing th
         expect(cameraReading(deck,feet,view,16/9).inView).toBe(true);
     }
 });
+
+// The owner was sent to the front and could not see: the bow view backed
+// the lens into the horn's bell, which has no physics shape. Walk the
+// sheet's own way from the stairs to the bow rail, and two other lanes.
+const bell = { lo:[.248,1.19,.975], hi:[.8,1.83,1.345] };
+const bellCorners = [0,1].flatMap(i => [0,1].flatMap(j => [0,1].map(k =>
+    [i ? bell.hi[0] : bell.lo[0], j ? bell.hi[1] : bell.lo[1], k ? bell.hi[2] : bell.lo[2]] as Point3)));
+it.each([
+    ['the sheet way', [[-.5,.002,1.94],[1,.002,1.78],[5.7,.002,1]]],
+    ['the middle of the deck', [[-1.2,.002,.3],[2,.002,.45],[5.7,.002,1]]],
+    ['the far rail', [[-1,.002,-1.6],[3,.002,-1.5],[5.6,.002,-.9]]]
+] as [string,Point3[]][])('keeps the brass horn off the lens on the walk to the bow by %s', (_,way) => {
+    const orbit = followCamera();
+    let feet = way[0], view: ReturnType<typeof steady> | undefined;
+    let nearest = Infinity, lost = 0, worstLost = 0;
+    const frame = (stand: boolean) => {
+        const goal = bowOrbit(walkOrbit({...request,behind:90}),feet,false,false);
+        const rig = orbit.update(deck,feet,goal,1/60);
+        const next = view ? steady(view,clearView(deck,feet,rig,rig,true),1/60) : rig;
+        if (view) expect(length(sub(next.eye,view.eye))).toBeLessThan(.3);
+        view = next;
+        const state = cameraReading(deck,feet,view,16/9);
+        expect(state.inside, feet.join()).toBeNull();
+        expect(state.behind, feet.join()).not.toBe('horn');
+        lost = state.inView ? 0 : lost+1;
+        worstLost = Math.max(worstLost,lost);
+        const corners = bellCorners.filter(p => inPicture(view!,p,16/9)).length;
+        const seen = corners > 0;
+        // Half the bell or more in the picture: how near is the lens?
+        if (corners >= 4) nearest = Math.min(nearest,length(sub([.524,1.5,1.16],view.eye)));
+        // At the rail the brass is behind him and out of the picture.
+        if (stand) expect(seen).toBe(false);
+    };
+    for (let leg=1; leg<way.length; leg++) {
+        const from = way[leg-1], to = way[leg], steps = Math.ceil(length(sub(to,from))/(2.1/60));
+        for (let i=1; i<=steps; i++) {
+            feet = [0,1,2].map(k => from[k]+(to[k]-from[k])*i/steps) as Point3;
+            frame(false);
+        }
+    }
+    for (let i=0; i<90; i++) frame(i > 45);
+    expect(worstLost).toBeLessThan(6);
+    // Before, the lens went through the bell here. It now rides over it.
+    expect(nearest).toBeGreaterThan(.95);
+    // The sky and the islands are ahead of him: the lens looks down the course.
+    const ahead = normalize(sub(view!.aim,view!.eye));
+    expect(ahead[0]).toBeGreaterThan(.9);
+    expect(cameraReading(deck,feet,view!,16/9)).toMatchObject({ inView:true, covered:0 });
+});
+
+// Recorded on the ferry (12-cabin, frames 321 to 338): the boy walks into
+// the cabin and stops, the lens is still outside the door. It saw him
+// from the doorway, stepped behind the starboard doorpost, was brought
+// straight back, and did that on every other picture for as long as he
+// stood there. One step behind a post on the way in is the most allowed.
+it('never shows the boy on every other picture from behind the cabin doorpost', () => {
+    const xs = [-3.657,-3.679,-3.693,-3.713,-3.737,-3.766,-3.779,-3.797,-3.808,-3.823,-3.833,-3.847,-3.856,-3.869,-3.879,-3.892,-3.897];
+    const zs = [-.816,-.818,-.816,-.816,-.815,-.815,-.814,-.818,-.817,-.822,-.822,-.828,-.829,-.836,-.837,-.846,-.847];
+    for (const behind of [-180,-164,-148,-132,164,148]) for (const tilt of [-20,-8,0,10]) {
+        for (const start of [[-.616,1.934,.538],[-1,1.2,.9]] as Point3[]) {
+            const orbit = followCamera();
+            let view = { eye:start, aim:chest([xs[0],.003,zs[0]]), fov:59 };
+            let seen = true, hidden = 0, losses = 0, single = 0;
+            for (let f=0; f<70; f++) {
+                const i = Math.min(f,xs.length-1);
+                const feet: Point3 = [xs[i],.002,zs[i]];
+                const rig = orbit.update(deck,feet,walkOrbit({ behind, lookYaw:0, tilt, distance:3.5 }),1/60);
+                const next = steady(view,clearView(deck,feet,rig,rig,true),1/60);
+                expect(length(sub(next.eye,view.eye))).toBeLessThan(.3);
+                const state = cameraReading(deck,feet,next,16/9);
+                expect(state.inside).toBeNull();
+                if (!state.inView) hidden++;
+                else if (!seen) {
+                    losses++;
+                    if (hidden === 1) single++;
+                    hidden = 0;
+                }
+                seen = state.inView;
+                view = next;
+            }
+            const name = [behind,tilt,start[2]].join();
+            expect(single, name).toBeLessThan(2);
+            expect(losses, name).toBeLessThan(2);
+            expect(seen, name).toBe(true);
+        }
+    }
+});

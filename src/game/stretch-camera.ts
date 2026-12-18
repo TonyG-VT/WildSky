@@ -58,6 +58,38 @@ function ropeHit(a: Point3, b: Point3, radius: number) {
     return fraction;
 }
 
+// The horn's bell has no physics shape and its post stops at 1.59 m, so
+// the bow view could back the lens into the brass. Measured on the
+// visible ferry: x .248 to .8, y 1.19 to 1.83, z .975 to 1.345.
+const hornBell: Body = { name:'horn', feet:[.524,1.14,1.16], radius:.33, height:.74 };
+const hornCentre: Point3 = [.524,1.5,1.16];
+const hornCorners = [.248,.8].flatMap(x => [1.19,1.83].flatMap(y => [.975,1.345].map(z => [x,y,z] as Point3)));
+// Brass a forearm from the lens fills the picture even beside the line
+// to the boy. Count it once a good part of the bell is in the picture
+// that near. Further off, a horn at the edge of the frame is just the horn.
+function crowding(space: Space, pivot: Point3, eye: Point3, fov: number) {
+    if (!space.deck) return 0;
+    const near = length(sub(hornCentre,eye));
+    if (near >= 1.25) return 0;
+    const view = { eye, aim:pivot, fov };
+    return hornCorners.filter(p => inPicture(view,p,16/9)).length > 2 ? 1.25-near : 0;
+}
+
+// The follow lens passes the horn whenever the boy walks by it. Give it
+// a dome to ride over while the brass is ahead of the lens, low at the
+// rim so the rise starts gently. Brass behind the lens is out of the
+// picture, and at the horn itself the lens works round it as before.
+function overHorn(space: Space, pivot: Point3, eye: Point3) {
+    if (!space.deck) return false;
+    const flat = (p: Point3) => Math.hypot(p[0]-hornCentre[0],p[2]-hornCentre[2]);
+    const rim = clamp(flat(pivot)-.9,0,1.1);
+    const r = rim ? flat(eye)/rim : 1;
+    if (r >= 1) return false;
+    const to = sub(hornCentre,eye), look = sub(pivot,eye);
+    const ahead = clamp(4*dot(to,look)/(length(to)*length(look) || 1),0,1);
+    return eye[1] < lerp(1,2.6-r*r,smooth(ahead));
+}
+
 function obstacle(space: Space, a: Point3, b: Point3, radius: number) {
     const {world,deck,bodies} = space;
     const cast = (mask: number) => radius ? world.sweepSphere(a,b,radius,mask) : world.ray(a,b,mask);
@@ -69,6 +101,11 @@ function obstacle(space: Space, a: Point3, b: Point3, radius: number) {
         if (rope < fraction) {
             fraction = rope;
             name = 'balloon rope';
+        }
+        const bell = bodyHit(a,b,hornBell,radius);
+        if (bell < fraction) {
+            fraction = bell;
+            name = 'horn';
         }
         const edge = cast(guard);
         if (edge.hit && edge.fraction < fraction) {
@@ -206,11 +243,13 @@ export function followCamera() {
         // Prefer a small lift or the same side to a reversal at a post.
         // Only search when the requested path would crop the boy.
         let best = probe(goal.yaw,goal.pitch);
+        const crowd = (p: typeof best) =>
+            crowding(space,pivot,along(pivot,p.yaw,p.pitch,-Math.max(minArm,p.distance)),goal.fov);
         const cost = (p: typeof best) =>
             1200*Math.max(0,minArm-p.distance) + 48*Math.max(0,comfortable-p.distance) +
             Math.abs(turn(p.yaw-goal.yaw)) + .65*Math.abs(turn(p.yaw-old.yaw)) +
-            1.2*Math.abs(p.pitch-goal.pitch) + .4*Math.abs(p.pitch-old.pitch);
-        if (best.distance < comfortable) {
+            1.2*Math.abs(p.pitch-goal.pitch) + .4*Math.abs(p.pitch-old.pitch) + 150*crowd(p);
+        if (best.distance < comfortable || crowd(best)) {
             const consider = (p: typeof best) => { if (cost(p) < cost(best)) best = p; };
             consider(probe(old.yaw,old.pitch));
             for (const offset of [0,20,-20,45,-45,75,-75,105,-105,145,-145,180]) {
@@ -306,6 +345,7 @@ export function inside(space: Space, eye: Point3, feet: Point3) {
     const body = [{ name:'child', feet, height:1.46, radius:.29 }, ...space.bodies]
         .find(b=>bodyHit(eye,eye,b,.06) === 0);
     if (body) return body.name;
+    if (space.deck && bodyHit(eye,eye,hornBell,.1) === 0) return 'horn';
     if (space.deck && ropeHit(eye,eye,.08) === 0) return 'balloon rope';
     if (space.deck && eye[1] > 3.8 && space.world.depth(eye,.16,.32,32) > .001) return 'balloon';
     if (space.world.depth(eye,.075,.15,solid) <= .001) return null;
@@ -337,7 +377,8 @@ class CameraMove implements View {
         const pivot = chest(this.#feet);
         const reach = length(sub(view.eye,pivot));
         if (reach < minArm) return;
-        const occupied = inside(this.#space,view.eye,this.#feet);
+        const occupied = inside(this.#space,view.eye,this.#feet) ??
+            (this.#follow && overHorn(this.#space,pivot,view.eye) ? 'horn' : null);
         if (!occupied && !this.#follow) return view;
         const hit = obstacle(this.#space,pivot,view.eye,.14);
         if (!occupied && !hit.name) return view;
@@ -346,7 +387,7 @@ class CameraMove implements View {
         const direction = occupied === 'balloon' ? -1 : 1;
         const raised = (h: number): Point3 => [view.eye[0],view.eye[1]+direction*h,view.eye[2]];
         const clear = (eye: Point3) => !inside(this.#space,eye,this.#feet) &&
-            (!this.#follow || !obstacle(this.#space,pivot,eye,.14).name);
+            (!this.#follow || !overHorn(this.#space,pivot,eye) && !obstacle(this.#space,pivot,eye,.14).name);
         let low = 0;
         for (const height of [.32,.72,1.25,1.9]) {
             if (clear(raised(height))) {
@@ -384,27 +425,48 @@ class CameraMove implements View {
         // The player can round a door faster than the lens. Aiming
         // straight at the requested shoulder then traps the eye on the
         // wrong side of the jamb. Seek a point seen from both sides.
-        if (this.#follow && obstacle(this.#space,previous.eye,pivot,0).fraction < .96 &&
-            obstacle(this.#space,previous.eye,goal.eye,.045).name) {
+        const sees = (p: Point3) => obstacle(this.#space,p,pivot,0).fraction >= .96;
+        const seen = !this.#follow || sees(previous.eye);
+        const round = (keep: boolean): View | undefined => {
             const yaw = bearing(sub(goal.eye,previous.eye));
             for (const radius of [.55,1,1.6,2.4,3.5]) {
                 for (const pitch of [0,-40,40]) for (const offset of [0,30,-30,60,-60,90,-90,120,-120,150,-150,180]) {
+                    // With the boy in sight there is no call to back away from the goal.
+                    if (keep && Math.abs(offset) > 90) continue;
                     const corner = along(previous.eye,yaw+offset,pitch,radius);
                     if (length(sub(corner,pivot)) < minArm ||
                         obstacle(this.#space,previous.eye,corner,.055).name ||
                         obstacle(this.#space,pivot,corner,.06).name) continue;
                     const eye: Point3 = [...lerp3(previous.eye,corner,Math.min(1,limit/radius))];
-                    if (!inside(this.#space,eye,this.#feet) && length(sub(eye,pivot)) >= minArm)
+                    if (!inside(this.#space,eye,this.#feet) && length(sub(eye,pivot)) >= minArm && (!keep || sees(eye)))
                         return { eye, aim:pivot, fov:path.fov };
                 }
             }
+        };
+        if (!seen && obstacle(this.#space,previous.eye,goal.eye,.045).name) {
+            const way = round(false);
+            if (way) return way;
         }
+        // The step below can carry a lens that sees him behind a doorpost.
+        // The search above then brought it straight back, and the two
+        // took turns: the boy showed on every other picture. Keep him in
+        // sight on the way instead, or wait where he can be seen. A thin
+        // post the lens can pass in a few pictures is still crossed once.
+        const kept = (next: View): View => {
+            if (!this.#follow || !seen || sees(next.eye)) return next;
+            const way = round(true);
+            if (way) return way;
+            const waits = length(sub(previous.eye,pivot)) >= minArm && !inside(this.#space,previous.eye,this.#feet);
+            return !waits || length(sub(goal.eye,previous.eye)) <= 3*limit && sees(goal.eye) ? next :
+                { eye:previous.eye, aim:pivot, fov:path.fov };
+        };
         const step = length(sub(safe.eye,previous.eye));
-        if (step <= limit) return safe;
+        if (step <= limit) return kept(safe);
         // An obstacle can force a larger correction than one frame can
         // travel. Validate the intermediate eye too, even on a long tick.
         let eye: Point3 = [...lerp3(previous.eye,safe.eye,limit/step)];
-        const free = (p: Point3) => length(sub(p,pivot)) >= minArm && !inside(this.#space,p,this.#feet);
+        const free = (p: Point3) => length(sub(p,pivot)) >= minArm && !inside(this.#space,p,this.#feet) &&
+            !(this.#follow && overHorn(this.#space,pivot,p));
         if (!free(eye)) {
             // The corrected endpoint can be on the far side of the
             // balloon. Slide around its surface, keeping the same speed
@@ -423,7 +485,7 @@ class CameraMove implements View {
             }
             if (!Number.isFinite(remaining)) return free(previous.eye) ? previous : safe;
         }
-        return { eye, aim:this.#follow ? pivot : path.aim, fov:path.fov };
+        return kept({ eye, aim:this.#follow ? pivot : path.aim, fov:path.fov });
     }
 }
 

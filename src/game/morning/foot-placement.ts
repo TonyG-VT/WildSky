@@ -117,7 +117,7 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
             swingY = undefined;
             settling = lift = swingHeight = 0;
         },
-        plan(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, drawn: number) {
+        plan(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, drawn: number, rest: number) {
             const { support, span, clip, crossing } = gait;
             const signed = gait.feet[side] * (gait.back ? -1 : 1);
             // The support path travels backwards one stride per cycle. Blend
@@ -298,7 +298,10 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
             const radius = Math.hypot(contact.x - hip.x, contact.z - hip.z);
             const vertical = Math.sqrt(Math.max(0, reach * reach - radius * radius));
             const ankleY = push && !planted ? target.y : contact.y;
-            return weight * Math.min(stepHeight, Math.max(0, hip.y - ankleY - vertical + 0.012));
+            // Standing can raise the pelvis as well as lower it. Leave the
+            // soft bend already built into reach, without the stride cushion.
+            const drop = hip.y - ankleY - vertical + 0.012 * (1 - rest);
+            return weight * Math.min(stepHeight, Math.max(-0.09 * rest, drop));
         },
         solve(forward: Vec3, gait: Footwork, travel: number) {
             // Entering a flight can rephase the feet or expose a new
@@ -334,11 +337,70 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
     };
 }
 
+const ease = (t: number) => {
+    const x = Math.min(1, Math.max(0, t));
+    return x * x * (3 - 2 * x);
+};
+
+// Layer the quiet acting over the captured arm and finger motion. The clip
+// has a long sideways offset and rocks back on the heels. Locate its actual
+// thigh sockets before shifting weight, then solve both legs below.
+function standing(rig: GraphNode, feet: GraphNode[]) {
+    const waist = rig.findByName('Waist'), neck = rig.findByName('NeckTwist01');
+    const head = rig.findByName('Head');
+    const arms = ['L_Upperarm', 'R_Upperarm'].map(n => rig.findByName(n));
+    const joints = [waist, neck, ...arms].filter((n): n is GraphNode => !!n);
+    const thighs = feet.map(foot => foot.parent!.parent!);
+    let clock = 0, amount = 0;
+    return {
+        joints,
+        reset() { amount = clock = 0; },
+        pose(dt: number, child: ChildPose, forward: Vec3, idle: boolean) {
+            if (!waist || !head || thighs.length !== 2) return 0;
+            clock += dt;
+            amount = Math.max(0, Math.min(1, amount + (idle ? dt / .32 : -dt / .12)));
+            const weight = ease(amount);
+            if (!weight) return 0;
+            const side = new Vec3(forward.z, 0, -forward.x);
+            const breath = Math.sin(clock * 2.26 + .32 * Math.sin(clock * .8));
+            const sway = Math.tanh(1.9 * Math.sin(clock * .91 + .55 * Math.sin(clock * .53)));
+            const middle = new Vec3().lerp(thighs[0].getPosition(), thighs[1].getPosition(), .5);
+            const shift = new Vec3(...child.position).sub(middle);
+            shift.y = 0;
+            shift.addScaled(side, .038 * sway).addScaled(forward, -.008);
+            rig.translate(shift.mulScalar(weight));
+
+            // Different holds for the two looks, with the chin dipping into
+            // each change of direction. Use game seconds even across cuts.
+            const t = clock % 17.6;
+            const look = ease((t - 2) / .52) - ease((t - 3.4) / .66)
+                - .82 * (ease((t - 8.9) / .38) - ease((t - 9.65) / .59))
+                + .58 * (ease((t - 13.1) / .44) - ease((t - 13.7) / .63));
+            function rotate(node: GraphNode | null, axis: Vec3, angle: number) {
+                if (node) node.setRotation(new Quat().setFromAxisAngle(axis, angle * weight).mul(node.getRotation()));
+            }
+            const trunk = head.getPosition().clone().sub(waist.getPosition());
+            const pitch = Math.atan2(trunk.dot(forward), trunk.y) * 180 / Math.PI;
+            rotate(waist, side, 4 - pitch - 2 * breath);
+            rotate(waist, forward, 3.6 * sway);
+            rotate(waist, Vec3.UP, 6 * look);
+            rotate(neck, Vec3.UP, 19 * look);
+            rotate(neck, side, -3 + 1.2 * breath + 13 * Math.abs(look) * (1 - Math.abs(look)));
+            for (const [i, arm] of arms.entries()) {
+                rotate(arm, side, (i ? -1 : 1) * (5 * sway + 2 * breath));
+                rotate(arm, forward, -3 * sway + (i ? -1 : 1) * (2 + breath));
+            }
+            return weight;
+        },
+    };
+}
+
 // Bind in the neutral pose. All edits are restored before advancing the
 // animation again, and the capsule and camera never read the IK result.
 export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number[], rims: Vec3[][]) {
     const legs = feet.map((foot, i) => legFor(foot, heights[i], i, rims[i]));
     const spine = rig.findByName('Spine01');
+    const stand = standing(rig, feet);
     const hip = rig.findByName('Hip') ?? rig;
     let height: number | undefined;
 
@@ -352,13 +414,15 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
         return height - raw;
     }
     return {
-        joints: [...legs.flatMap(l => l.joints), ...(spine ? [spine] : [])],
+        joints: [...legs.flatMap(l => l.joints), ...(spine ? [spine] : []), ...stand.joints],
         reset() {
             for (const leg of legs) leg.reset();
+            stand.reset();
             height = undefined;
         },
         airborne(dt: number, ground: number, lift: number) {
             for (const leg of legs) leg.reset();
+            stand.reset();
             return shift(dt, ground, Math.max(-0.02, Math.min(0.02, lift)));
         },
         place(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, ground = child.position[1]) {
@@ -366,7 +430,8 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
             const forward = new Vec3(Math.sin(angle), 0, Math.cos(angle));
             if (spine && gait.lean)
                 spine.setRotation(new Quat().setFromAxisAngle(forward, -gait.lean).mul(spine.getRotation()));
-            const need = Math.max(0, ...legs.map(leg => leg.plan(dt, child, gait, floorAt, ground)));
+            const rest = stand.pose(dt, child, forward, gait.clip === 'idle');
+            const need = Math.max(...legs.map(leg => leg.plan(dt, child, gait, floorAt, ground, rest)));
             rig.translate(0, shift(dt, ground, -need), 0);
             // A free boot travels about twice as fast as the child. Allow
             // for lifting over a riser as well as advancing along the path.

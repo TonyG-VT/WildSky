@@ -147,6 +147,29 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
             position: [0, 0, 0], velocity: [0, 0, 0], facing: 0, grounded: true, onStairs: false,
             mode: 'ground', jumping: false, carried: null,
         };
+        body.setPosition(...child.position);
+        anim.speed = 1;
+        anim.baseLayer!.transition('idle', 0);
+        const hips: number[] = [];
+        for (let i = 0; i < 360; i++) {
+            const dt = 1 / 60;
+            contact.restore();
+            anim.update(dt);
+            contact.apply(dt, 'idle', 0, undefined, () => ({ y: 0, normal: [0, 1, 0] }),
+                child, gait.step(dt, child));
+            if (i < 30) continue;
+            const sockets = feet.map(f => f.parent!.parent!.getPosition());
+            hips.push((sockets[0].x + sockets[1].x) / 2);
+            // A relaxed knee is almost extended. Neither leg may shorten
+            // into the old crouch while the weight passes between them.
+            feet.forEach((foot, j) => {
+                const span = bind[2 * j] + bind[2 * j + 1];
+                expect(foot.getPosition().distance(sockets[j])).toBeGreaterThan(.975 * span);
+            });
+            expect(Math.max(...measure(0).low.map(Math.abs))).toBeLessThan(.01);
+        }
+        expect(Math.max(...hips) - Math.min(...hips)).toBeGreaterThan(.05);
+        contact.restore();
         // Use the same shipped skin through a complete turn, the gait and
         // brake thresholds, a reversal and both directions on a slope.
         for (const route of ['turn', 'reverse', 'run', 'ascent', 'descent']) {

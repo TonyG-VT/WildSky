@@ -1,5 +1,6 @@
 {
   "build": "../dist",
+  "load_ready_expr": "window.__game && window.__game.ready === true",
   "load_empty_metal_cache": false,
   "load_networks": [
     {

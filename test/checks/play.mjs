@@ -81,7 +81,8 @@ async function walkToJerk(page, ready, steer) {
     await page.waitForFunction(()=>globalThis.__game?.ready,null,{timeout:90000});
     await page.evaluate(async roughStretch=>{
         const {save}=window.__game;
-        await save.write({look:'look-1',sections:{...save.read().sections,roughStretch}});
+        const {key}=window.__game.direction.saveState();
+        await save.write({look:'look-1',sections:{...save.read().sections,[key]:roughStretch}});
         await save.settled();
     },saved);
     // A browser reload auto-resumes. A new visit offers Keep playing.
@@ -134,7 +135,8 @@ async function reachSaved(page,ready,destination) {
     const saved=stretchReach(destination,files);
     await page.evaluate(async roughStretch=>{
         const {save}=window.__game;
-        await save.write({look:'look-1',sections:{...save.read().sections,roughStretch}});
+        const {key}=window.__game.direction.saveState();
+        await save.write({look:'look-1',sections:{...save.read().sections,[key]:roughStretch}});
         await save.settled();
     },saved);
     await page.goto(page.url(),{waitUntil:'domcontentloaded'});

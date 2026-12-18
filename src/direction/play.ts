@@ -2,7 +2,7 @@
 // action, the stage arriving at its mark, or an owned media end.
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
 import type { Point3 } from '../core/child-pose.ts';
-import { stretchArrivals } from '../game/stretch-walk.ts';
+import { besideRafi, stretchArrivals } from '../game/stretch-walk.ts';
 import type { Greeting } from './greeting.ts';
 import { catalog } from './bindings.ts';
 import { wayOn, type Way } from './way-on.ts';
@@ -58,7 +58,22 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     // transition only until the first place the player can act on it.
     let requested = false, quietSince = clock.now, closest = Infinity;
     let guidedEvent = '', reminder: Way | null = null;
-    function guide(frame: ArrivalFrame) {
+    // Recheck the speaker when the first words are due. Walking out
+    // during a lead or loading an old save must not start a distant talk.
+    // Calls across the deck, the gap and the yard have no such gate.
+    function outOfReach(frame: ArrivalFrame) {
+        switch (frame.tag) {
+            case 'rafi.Upset': return !besideRafi(frame.at);
+            case 'greeting.Greet': case 'job.Tell': case 'tassel.Woke':
+            case 'loom.Look': case 'name.Ask':
+            case 'gale-again.Still': case 'gale-again.Balloon': case 'gale-again.Toot':
+            case 'bea.Scold': case 'orin.Listen': case 'mara.Welcome': case 'detour.Send':
+            case 'arrive.Snoring': case 'arrive.SnoringMet': case 'bell.Invite': case 'ask.Everybody':
+                return frame.near === false;
+            default: return false;
+        }
+    }
+    function guide(frame: ArrivalFrame, queued = false) {
         const run = story.run;
         if (run.event !== guidedEvent) {
             guidedEvent = run.event;
@@ -66,13 +81,18 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             quietSince = clock.now;
             reminder = null;
         }
-        if (frame.w.moving || frame.busy || run.playing) quietSince = clock.now;
-        if (done || reminder || frame.busy || run.playing || run.pending || !run.beat) return;
+        if (run.playing) {
+            reminder = queued && frame.tag === scene().visit+'.'+run.beat && outOfReach(frame)
+                ? wayOn(story.checkpoint(), run.beat, { held:'away', at:frame.at }) : null;
+            return;
+        }
+        if (frame.w.moving || frame.busy) quietSince = clock.now;
+        if (done || reminder || frame.busy || run.pending || !run.beat) return;
         const next = wayOn(story.checkpoint(), run.beat, { held: run.held, at: frame.at });
         if (!next) return;
         const d = Math.hypot(next.place[0]-frame.at[0], next.place[2]-frame.at[2]);
         closest = Math.min(closest, d);
-        if (requested || d-closest >= 2 || clock.now-quietSince >= 60000) {
+        if (frame.tag === 'climb.Slide' || requested || d-closest >= 2 || clock.now-quietSince >= 60000) {
             reminder = next;
             requested = false;
         }
@@ -260,11 +280,15 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     }
     return {
         start, arrived, ended, route, mill, guide, due,
+        speechDue(frame: ArrivalFrame) {
+            return due(frame.age) && !outOfReach(frame);
+        },
         walking(f: ArrivalFrame, queued: boolean) {
             if (feedback) return false;
             // A deck interaction radius is not the edge of earshot.
             // Gale and Tassel can be heard across the ferry.
-            const near = queued || scene().part === 'ferry' ? undefined : f.near;
+            const near = queued || scene().part === 'ferry' ? undefined :
+                scene().visit === 'rafi' ? besideRafi(f.at) : f.near;
             if (!story.run.walking(f.w.steering, near, !f.busy)) return false;
             requested = true;
             return true;
@@ -358,7 +382,7 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
             }
             break;
         case 'climb.Top': if (has('slide')) act('slide'); return;
-        case 'climb.Slide': if (!has('foot')) return; break;
+        case 'climb.Slide': if (!has('foot') || !besideRafi(at) || busy) return; break;
         case 'walk.Street':
             if (inZone('bea') && !game.checkpoint().scenes['town.bea']) act('stopByBea');
             else if (inZone('orin') && !game.checkpoint().scenes['town.orin']) act('stopByOrin');

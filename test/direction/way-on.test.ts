@@ -23,7 +23,7 @@ const distance = (a: Point3, b: Point3) => Math.hypot(a[0]-b[0], a[2]-b[2]);
 const waits: Record<string,string> = {
     firstMove: 'steps', bowSettled: 'bow', atHelm: 'gale', hornReach: 'horn', cordPress: 'horn',
     dockOpen: 'pier', deckFree: 'bow', gapAtGate: 'gap', gapSeen: 'gap', gapLeap: 'gapFar', climbGrab: 'bankCrates',
-    climbLetGo: 'bankTop', rafiOnHerWay: 'rafi', townAtScaffold: 'windmill', beaLeft: 'windmill',
+    climbLetGo: 'bankTop', climbAtFoot: 'rafi', rafiOnHerWay: 'rafi', townAtScaffold: 'windmill', beaLeft: 'windmill',
     orinLeft: 'windmill', maraAtRoost: 'roost', detourAtRoost: 'roost', arriveAfterMara: 'windmill',
     aloneAtPerches: 'rafi', bellTakeRope: 'rope', bellPullPress: 'rope', bellDone: 'chalk', askSetsOff: 'roofSpot'
 };
@@ -102,7 +102,7 @@ it('points to the next sheet action, or back inside the return area after leavin
             case 'bankTop': expect(p[0]).toBeLessThan(c.bankTop[0]); break;
             case 'windmill': near(c.windmill,5); expect(goal.lookAt).toEqual(c.windmill); break;
             case 'roost': near(c.roost,4.8); break;
-            case 'rafi': near(c.perches ?? c.path,3.5); break;
+            case 'rafi': near(c.perches ?? c.path ?? c.bankFoot,3.5); break;
             case 'rope': case 'chalk': near(c.rope,1.45); expect(goal.lookAt).toEqual(goal.who === 'rope' ? c.rope : c.board); break;
             case 'roofSpot': expect(goal.lookAt).toEqual(c.roofSpot); break;
             default: throw Error('Unknown destination ' + why);
@@ -121,6 +121,23 @@ it.each(['high','low'] as const)('can stand at every answer on the deck and %s i
     const ammo = await loadAmmo();
     const lanes = ['windmill','clock-tower','houses','square','water','bakery','way-in','map-room'];
     const shore = new IslandWalk(buildIslandWorld(ammo, built.collision, built.collisionBytes, island, [], lanes));
+    // Actual ground just beyond the wheel, works and scaffold, including
+    // the owner's stop. Test the grounded feet on both collision meshes.
+    const besideMill: Point3[] = [
+        [-81.071,11.246,-45.321], [-78,11.70,-44.8], [-82,12,-40.25],
+        [-94.5,11.8,-45.2], [-86,12.18,-52.5], [-95.5,11.9,-46.4]
+    ];
+    for (const feet of besideMill) {
+        shore.place(feet,0);
+        const { child, capsuleDepth } = shore.step(1/60, { walk:0, turn:0, run:false, jump:false,
+            held:false, lookYaw:0, lookPitch:0, distanceIndex:0 }, null);
+        expect(child.grounded, String(feet)).toBe(true);
+        expect(capsuleDepth).toBeLessThan(.01);
+        expect(distance(child.position,feet)).toBeLessThan(.04);
+        const route = stretchArrivals();
+        route.sample('rafi','Choose',child.position,0,false,false);
+        expect.soft(route.has('mill') || route.has('scaffold'),String(feet)).toBe(true);
+    }
     const { walk: deck, openGate } = deckWalk(ammo);
     const checked = new Set<string>();
     eachBeat((key, id, goal) => {

@@ -64,6 +64,8 @@ it.each(['Tell','Warn','Roots','Go','Ready','Leap'] as const)('a landing during 
     expect(tag()).toBe('gap.Land');
     frame('foot');
     for (let i=0;i<4;i++) frame([16,0,13]);
+    expect(tag()).toBe('climb.Slide');
+    frame('foot');
     expect(tag()).toBe('rafi.Run');
     reach('bell.Rest');
     expect(lines.slice(n)).not.toContain('2.02');
@@ -413,12 +415,13 @@ it.each(['walk','wall','return','skip each'] as const)('Rafi offers all three an
             clock.advance(200);
             age += .2;
             const x = route === 'return' ? Math.abs(step % 60 - 30) * .5 - 10 : 5 - step * .1;
-            const at: Point3 = route === 'wall' ? [-1.461,.073,5.881] : [x,0,13];
-            if (g.run.playing && !speaking && g.due(age)) {
+            const at: Point3 = route === 'wall' && step > 9 ? [-1.461,.073,5.881] : [x,0,13];
+            const f = movingFrame(tag(), at, age);
+            if (g.run.playing && !speaking && g.speechDue(f)) {
                 started.push(g.run.playing);
                 speaking = true;
             }
-            observe(g, movingFrame(tag(), at, age), !!g.run.playing && !speaking);
+            observe(g, f, !!g.run.playing && !speaking);
             if (event !== g.run.event || !g.run.playing || !speaking) continue;
             if (route === 'skip each') expect(g.act('skipTalk')).toBe(true);
             else if (age >= g.scene.lines[g.run.playing].duration + 1) expect(end()).toBe(true);
@@ -432,4 +435,183 @@ it.each(['walk','wall','return','skip each'] as const)('Rafi offers all three an
         expect(g.act(answer)).toBe(false);
         g.destroy();
     }
+});
+
+// Drive the same frame boundary as the browser. Only supply player
+// actions, real destinations, a clock and media ends. The camera never
+// settles, even at a choice or while pressing the horn or the rope.
+it.each([false,true])('Start to the bell with continuous steering, Skip every line = %s', skip => {
+    const seen = new Set<string>();
+    function record(game: ReturnType<typeof play>) {
+        const row = game.beat!, id = game.scene.visit+'.'+row.id;
+        if (seen.has(id)) return;
+        seen.add(id);
+        if (!process.env.STRETCH_WAITS) return;
+        const { playing, upcoming } = game.run;
+        const waits = playing ? 'speech '+playing :
+            upcoming?.trigger === 'sound.ended' ? 'sound '+row.sound :
+            row.input === 'choose' ? 'answer card' :
+            game.needsInput ? 'player '+upcoming?.wait :
+            row.until ?? upcoming?.wait;
+        console.log(['WAIT',skip ? 'Skip' : 'Listen',id,waits,row.animation,row.caption].join('\t'));
+    }
+    for (const order of ['Rafi', 'Mara', 'yard before mill']) {
+        const { g, tag, clock } = trip();
+        let at = places.helm.centre, event = '', age = 0, voiced = false;
+        const act = (name: string) => expect(g.act(name), tag()+' '+name).toBe(true);
+        for (let tick = 0; tick < 3000 && !g.done; tick++) {
+            // The browser opens a saved visit on its first draw.
+            if (!g.run.beat && g.run.returning) expect(g.arrived(g.run.event)).toBe(true);
+            const here = tag(), { run } = g;
+            record(g);
+            if (run.event !== event) { event = run.event; age = 0; voiced = false; }
+            clock.advance(250);
+            age += .25;
+            if (age > 60) throw Error(order+' stopped at '+here+', waiting for '+run.upcoming?.wait);
+            const save = g.checkpoint();
+            const zones: Record<string, Zone> = {
+                'job.Explore':save.scenes['ferry.early-horn'] ? 'bow' : 'horn',
+                'tassel.Up':'helm', 'islands.Walk':'bow', 'horn.Go':'horn', 'dock.Gate':'pier',
+                'gap.Gate':'gap', 'gap.Leap':'landing', 'climb.Crates':'crates', 'climb.Climb':'top',
+                'climb.Top':'slide', 'climb.Slide':'foot', 'mara.Down':'roost', 'detour.Down':'roost',
+                'alone.Come':'perches', 'bell.Rope':'rope'
+            };
+            if (zones[here]) at = places[zones[here]].centre;
+            if (here === 'gap.Ready' && order === 'Rafi') {
+                // Leave the pier before walking back for the next visit.
+                at = age >= .5 && save.facts.galeVisits < 2 ? places.dock.centre : places.gap.centre;
+            }
+            if (here === 'climb.Slide' && order === 'Mara') at = places.mill.centre;
+            if (here === 'walk.Street') {
+                const next = !save.scenes['town.bea'] ? 'bea' : !save.scenes['town.orin'] ? 'orin' :
+                    order === 'yard before mill' && !save.scenes['roost.arrive'] ? 'door' : 'mill';
+                at = places[next].centre;
+            }
+            const f = movingFrame(here, at, age);
+            if (here === 'gap.Ready' && (order !== 'Rafi' || save.facts.galeVisits >= 2) || here === 'climb.Crates') f.w.jump = true;
+            if (run.playing && g.speechDue(f)) voiced = true;
+            observe(g, f, !!run.playing && !voiced);
+            if (g.run !== run || run.event !== event || g.done) continue;
+            if (run.playing) {
+                if (!voiced) continue;
+                if (skip) {
+                    const key = g.actions.find(k => g.scene.actions[k].event === 'skip');
+                    expect(key, here).toBeDefined();
+                    act(key!);
+                    expect(g.ended(event), here).toBe(false);
+                } else if (age >= g.scene.lines[run.playing].duration + 1) {
+                    expect(g.ended(event), here).toBe(true);
+                }
+            } else if (run.upcoming?.trigger === 'sound.ended') {
+                expect(g.ended(event,'sound.ended'), here).toBe(true);
+            } else if (here === 'job.Explore' && !save.scenes['ferry.early-horn']) {
+                act('reachTheHorn');
+            } else if (g.needsInput) {
+                const press = g.actions.find(k => k === 'start' || g.scene.actions[k].event === 'commit' ||
+                    g.scene.actions[k].event === 'use' && g.scene.actions[k].outcome.mode === 'advance');
+                if (press) act(press);
+            }
+        }
+        expect(g.done, order+' '+tag()).toBe(true);
+        expect(g.count).toBe(3);
+        expect(g.checkpoint().facts.metMara).toBe(true);
+        g.destroy();
+    }
+    // The first count cannot ring the big bell. Its later dock callback
+    // needs a later-game save, as in the big-bell test above.
+    const saved = trip();
+    saved.reach('bell.Rest');
+    const after = saved.g.checkpoint();
+    after.facts.bellRang = true;
+    const later = trip(after).g;
+    expect(later.dock()).toBe(true);
+    for (let i = 0; i < 6 && later.scene.visit === 'gale-again'; i++) {
+        const here = later.scene.visit+'.'+later.run.beat;
+        record(later);
+        observe(later,movingFrame(here,places.dock.centre,1));
+        if (here === 'gale-again.Toot' && later.run.playing) {
+            expect(skip ? later.act('skipTalk') : later.ended(later.run.event)).toBe(true);
+        }
+    }
+    later.destroy();
+    saved.g.destroy();
+    if (skip) {
+        // This variant requires prior credit for 2.11. Skip it on a
+        // checkpoint which actually heard that earlier introduction.
+        const met = trip();
+        met.reach('arrive.SnoringMet');
+        const yard = trip(met.g.checkpoint()).g;
+        record(yard);
+        const f = movingFrame('arrive.SnoringMet',places.roost.centre,1);
+        observe(yard,f);
+        expect(yard.speechDue(f)).toBe(true);
+        expect(yard.act('skipTalk')).toBe(true);
+        observe(yard,f);
+        expect(yard.run.beat).toBe('Ten');
+        yard.destroy();
+        met.g.destroy();
+    }
+    const missing = [...scenes.values()].flatMap(s => s.beats.map(b => s.visit+'.'+b.id)).filter(id => !seen.has(id));
+    expect(missing).toEqual([]);
+});
+
+it('guides to Rafi after a wide landing and rechecks her distance before the first word', () => {
+    const { g, tag, reach } = trip();
+    reach('climb.Slide');
+    const wall: Point3 = [-1.461,.073,5.881];
+    const far = movingFrame(tag(),wall,60);
+    observe(g,far);
+    g.guide(far);
+    expect(tag()).toBe('climb.Slide');
+    expect(g.reminder?.who).toBe('rafi');
+    expect(g.reminder?.place).toEqual(places.foot.centre);
+    observe(g,movingFrame(tag(),places.foot.centre,61));
+    expect(tag()).toBe('rafi.Run');
+    observe(g,movingFrame(tag(),places.foot.centre,1));
+    expect(tag()).toBe('rafi.Upset');
+    for (const current of [trip(g.checkpoint()).g,g]) {
+        expect(current.run.beat).toBe('Upset');
+        const before = movingFrame(tag(),wall,60);
+        expect(current.speechDue(before)).toBe(false);
+        current.guide(before,true);
+        expect(current.reminder?.who).toBe('rafi');
+        const back = movingFrame(tag(),places.foot.centre,61);
+        expect(current.speechDue(back)).toBe(true);
+        current.guide(back);
+        expect(current.reminder).toBeNull();
+        observe(current,back);
+        observe(current,before);
+        expect(current.run.playing).toBeNull();
+        observe(current,movingFrame(tag(),places.foot.centre,1));
+        expect(current.run.playing).toBe('2.10');
+    }
+});
+
+it.each([
+    ['greeting.Greet','gale'], ['job.Tell','gale'], ['tassel.Woke','tassel'],
+    ['loom.Look','gale'], ['name.Ask','gale'], ['mara.Welcome','mara'],
+    ['arrive.SnoringMet','rafi'], ['bell.Invite','rope'], ['ask.Everybody','rafi']
+])('shows the way to a local talk before starting %s', (name,who) => {
+    const { g, reach } = trip();
+    reach(name);
+    const f = movingFrame(name,places.foot.centre,60);
+    f.near = false;
+    expect(g.speechDue(f)).toBe(false);
+    g.guide(f,true);
+    expect(g.reminder?.who).toBe(who);
+    f.near = true;
+    expect(g.speechDue(f)).toBe(true);
+    g.guide(f);
+    expect(g.reminder).toBeNull();
+});
+
+it.each(['gap.Tell','climb.Slide','rafi.Choose','walk.Street'])('the mill answers at the recorded stop from %s', start => {
+    const { g, tag, reach, frame } = trip();
+    reach(start);
+    g.route.sample(g.scene.visit,g.run.beat!,[-81.071,0,-45.321],0,false,false);
+    g.route.sample(g.scene.visit,g.run.beat!,[-80,11,-35.4],0,false,false);
+    expect(g.route.has('mill')).toBe(false);
+    frame([-81.071,11.246,-45.321]);
+    expect(tag()).toBe(start === 'walk.Street' ? 'mara.Kick' : 'detour.Kick');
+    expect(g.checkpoint().facts.metMara).toBe(false);
 });

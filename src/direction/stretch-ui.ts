@@ -259,8 +259,9 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         // have heard every line and still need the way to the next place.
         const arrived = scene.part !== 'pick' && (scene.part !== 'ferry' ||
             ['tassel','loom','name','islands','approach','horn','dock'].includes(scene.visit));
-        const next = !arrived || game.done || run.pending || command === 'choose' ? null :
-            wayOn(game.checkpoint(), run.beat, { held:run.held, playing:run.playing, at:frame.at });
+        const next = game.done || run.pending || command === 'choose' ? null :
+            game.reminder ?? (arrived ? wayOn(game.checkpoint(), run.beat,
+                { held:run.held, playing:run.playing, at:frame.at }) : null);
         run.help.aim(next, game.reminder, (id, asked) => {
             if (!guide.permits(id) || command === 'choose' || run.pending || run.playing || run.held) return false;
             const heard = run.checkpoint().heard;

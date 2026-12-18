@@ -75,6 +75,18 @@ describe('the sound cue table', () => {
         }
     });
 
+    it('sounds a contact without waiting a frame and never queues a paused contact for later', async () => {
+        const sound = fakeSound(), clock = createTestClock();
+        const player = createCues(sound, clock, { seed: 17, url: f => f });
+        await player.play('steps.paving.run');
+        expect(sound.calls).toMatchObject([{ how: 'play', options: { gain: .15, highpass: 160 } }]);
+        clock.pause();
+        await player.play('steps.wood.walk');
+        clock.resume();
+        clock.advance(250);
+        expect(sound.calls).toHaveLength(1);
+    });
+
     it('keeps pitch and level in range, and never varies bells, strikes or results', () => {
         const player = createCues(fakeSound(), createTestClock(), { seed: 7, url: (f) => f });
         for (const [command, cue] of Object.entries(CUES)) {

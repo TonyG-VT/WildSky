@@ -15,7 +15,7 @@ import loudFile from '../../content/sound/loud-parts.json';
 import filesFile from '../../audio/game/sfx/index.json';
 import { createRng, type Rng } from '../core/sky/rng.ts';
 import type { Bus } from './mixer.ts';
-import type { Sound, SoundHandle } from './sound.ts';
+import { canHear, type Sound, type SoundHandle } from './sound.ts';
 
 const URLS = import.meta.glob<string>([
     '../../audio/game/sfx/**/*.ogg', '!../../audio/game/sfx/steps.*/*-t*.ogg'
@@ -219,6 +219,8 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
         async play(command, o = {}) {
             const cue = table[command];
             if (!cue) { miss(`${command}: no such cue`); return null; }
+            const contact = cue.pool.startsWith('steps.');
+            if (contact && (clock.paused || !canHear(clock.speed))) return null;
             const picked = choose(command);
             const address = picked?.url;
             const pan = cue.pan && o.pan !== undefined ? Math.max(-MAX_PAN, Math.min(MAX_PAN, o.pan)) : 0;
@@ -230,6 +232,9 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
                 bus: cue.bus, gain, rate: picked.rate, what: `${command}:${picked.file}`,
                 ...(pan !== 0 ? { pan } : {}), ...(cue.highpass ? { highpass: cue.highpass } : {})
             };
+            // The foot is already down. A clip scheduled for the next clock
+            // tick can miss the impact or replay its tail after a pause.
+            if (contact) return sound.play(address, 'sound', { ...base, rate: base.rate * clock.speed });
             return o.offClock ? sound.play(address, 'sound', base) : sound.clip(address, 'sound', { ...base, loop: cue.loop });
         },
         report: () => ({ played: [...played], misses: [...misses] })

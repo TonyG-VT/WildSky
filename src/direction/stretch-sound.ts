@@ -1,6 +1,6 @@
 import type { ClipHandle } from '../../library/rh-game-clock/index.ts';
 import { bedLufs, BEDS_TOGETHER_LUFS, WALK_GLIDE_S } from '../audio/ambience.ts';
-import { createCues, type CuePlayer, ONE_SHOT_LUFS } from '../audio/cues.ts';
+import { createCues, type CuePlayer, FILES, ONE_SHOT_LUFS } from '../audio/cues.ts';
 import { canHear, LOOP_SPAN_MS, type SoundHandle } from '../audio/sound.ts';
 import { sourcePlayer, spatial, type Locate } from '../game/placed-sound.ts';
 import type { Shell } from '../game/shell.ts';
@@ -73,6 +73,11 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
     const pools = new Map<string, CuePlayer>();
     const cords = createCues(sound, clock, { seed: shell.params.seed, files: ferry, url: f => f });
     const urls = new Map<string, { url: string; into: Map<string, AudioBuffer> }>();
+    // Prefetch only reads bytes. Decode the short contacts before the first
+    // step so the first foot on a new surface plays as promptly as the next.
+    if (!shell.params.bot) for (const key of Object.keys(FILES)) {
+        if (key.startsWith('steps.')) for (const url of shell.cues.urls(key)) urls.set(url, { url, into: effects });
+    }
     for (const scene of scenes.values()) {
         if (!shell.params.bot) for (const line of Object.values(scene.lines)) {
             const take = recording(line);

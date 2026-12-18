@@ -122,10 +122,23 @@ export function cameraOwner() {
 }
 
 export function followCamera() {
-    let prior: Orbit | undefined;
+    let prior: Orbit | undefined, ledge: number | undefined, lastHeight = 0;
     function update(space: Space, feet: Point3, goal: Orbit, dt: number): View {
         const pivot = chest(feet);
         const old = prior ?? goal;
+        // A missed jump can carry the feet twenty metres below the
+        // island before the walker returns to its last footing. Stay
+        // above the edge and look down. A slope or ordinary landing
+        // releases the height as soon as the quick descent finishes.
+        if (!space.deck && prior && dt > 0 && lastHeight-feet[1] > 3.8*dt) ledge ??= lastHeight;
+        else if (dt > 0) ledge = undefined;
+        lastHeight = feet[1];
+        if (ledge !== undefined && ledge > feet[1]+.15) {
+            const drop = ledge-feet[1];
+            const eye = along(pivot,old.yaw,0,Math.min(-.5,-old.distance+drop*1.3));
+            eye[1] = ledge+2.2;
+            return { eye, aim:pivot, fov:Math.max(64,goal.fov) };
+        }
         const probe = (yaw: number, pitch: number) => {
             const end = along(pivot,yaw,pitch,-goal.distance);
             const {fraction} = obstacle(space,pivot,end,.17);
@@ -161,7 +174,7 @@ export function followCamera() {
             }
             if (next.distance < minArm && best.distance > next.distance) next = best;
         }
-        const distance = prior ? Math.min(next.distance,old.distance+dt*3.2) : next.distance;
+        const distance = Math.max(minArm,prior ? Math.min(next.distance,old.distance+dt*3.2) : next.distance);
         const eye = along(pivot,next.yaw,next.pitch,-distance);
         // Widen in confined spaces. Do not raise the aim outside the
         // available picture when a wall shortens the arm.
@@ -170,7 +183,7 @@ export function followCamera() {
         prior = { ...next, yaw:turn(next.yaw), distance, fov, lift };
         return { eye, aim:[pivot[0],pivot[1]+lift,pivot[2]], fov };
     }
-    return { update, reset() { prior = undefined; } };
+    return { update, reset() { prior = undefined; ledge = undefined; } };
 }
 
 export function walkOrbit(request: { behind: number; lookYaw: number; tilt: number; distance: number }): Orbit {

@@ -3,6 +3,9 @@ import ferry from '../../content/story/beats/ferry.json';
 import wayIn from '../../content/story/beats/way-in.json';
 import town from '../../content/story/beats/town.json';
 import roost from '../../content/story/beats/roost.json';
+import { readWorld } from '../../engine-tests/greybox/tools/read-world.mjs';
+import { worldCollision } from '../../engine-tests/greybox/src/world-collision.mjs';
+import { buildIslandWorld } from '../../src/game/morning/island-world.mjs';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
 import { arc, bowOrbit, cameraOwner, cameraReading, clearView, inPicture, steady, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
@@ -161,4 +164,30 @@ it('eases past a head without bouncing up and down while the shoulder comes in',
         view = next;
     }
     expect(reversals).toBeLessThan(3);
+});
+
+it('keeps the view above a cliff through the fall and the return to safe footing', async () => {
+    const built = readWorld('low');
+    const land = worldCollision(built,built.collisionBytes,[]).filter((p: {place:string})=>p.place==='island');
+    const space: Space = { world:buildIslandWorld(await loadAmmo(),built.collision,built.collisionBytes,land,[],['way-in']),
+        deck:false, bodies:[] };
+    const camera = followCamera();
+    const orbit = walkOrbit({...request,behind:13.5});
+    let previous: ReturnType<typeof steady> | undefined, lost = 0, worst = 0, maxStep = 0, closest = Infinity, inside = 0;
+    for (let frame=0; frame<220; frame++) {
+        const t = frame/60;
+        const feet: Point3 = frame<114 ? [-77+.817*t,-1.4-.7*t-4.9*t*t,57.35+3.404*t] : [-77.69,-.85,54.46];
+        const rig = camera.update(space,feet,orbit,1/60);
+        const target = clearView(space,feet,rig,rig,true);
+        const next = previous ? steady(previous,target,1/60) : target;
+        const lens = cameraReading(space,feet,next,16/9);
+        if (lens.inside) inside++;
+        lost = lens.inView ? 0 : lost+1;
+        worst = Math.max(worst,lost);
+        closest = Math.min(closest,lens.distance);
+        if (previous) maxStep = Math.max(maxStep,length(sub(previous.eye,next.eye)));
+        previous = next;
+    }
+    expect({inside, lost:worst>30, close:closest<1, jump:maxStep>1.2}).toEqual(
+        { inside:0, lost:false, close:false, jump:false });
 });

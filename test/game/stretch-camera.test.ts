@@ -1,0 +1,164 @@
+import { beforeAll, expect, it } from 'vitest';
+import ferry from '../../content/story/beats/ferry.json';
+import wayIn from '../../content/story/beats/way-in.json';
+import town from '../../content/story/beats/town.json';
+import roost from '../../content/story/beats/roost.json';
+import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
+import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
+import { arc, bowOrbit, cameraOwner, cameraReading, clearView, inPicture, steady, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
+import { dot, length, normalize, sub } from '../../src/core/sky/vec.ts';
+import type { Point3 } from '../../src/core/child-pose.ts';
+
+let deck: Space;
+beforeAll(async () => {
+    deck = { world:deckWalk(await loadAmmo()).world, deck:true, bodies:[] };
+});
+const request = { behind:90, lookYaw:0, tilt:0, distance:3.5 };
+
+it('keeps a clear arm through a full drag at the cabin door, benches and back wall', () => {
+    for (const x of [-5.4,-4.5,-3.5,-2.95,-2.3,-1.6]) for (const z of [-.64,.55]) {
+        const at: Point3 = [x,.002,z];
+        const camera = followCamera();
+        for (let i=0; i<160; i++) {
+            const desired = walkOrbit({ ...request, lookYaw:2.5*i });
+            const {eye} = camera.update(deck,at,desired,1/60);
+            expect(length(sub(eye,chest(at)))).toBeGreaterThanOrEqual(1);
+            expect(deck.world.sweepSphere(chest(at),eye,.13,123).hit).toBe(false);
+        }
+    }
+});
+it('avoids a coat away from the starting mark and eases back after it moves', () => {
+    const at: Point3 = [3,0,0];
+    const camera = followCamera();
+    const coat: Space = { ...deck, bodies:[{ name:'gale', feet:[2,0,0], radius:.36, height:1.88 }] };
+    const first = camera.update(coat,at,walkOrbit(request),1/60);
+    expect(Math.abs(first.eye[2])).toBeGreaterThan(.52);
+    let restored = first;
+    for (let i=0; i<100; i++) restored = camera.update(deck,at,walkOrbit(request),1/60);
+    expect(restored.eye[2]).toBeCloseTo(0);
+});
+
+it('looks down the course before the earliest bow trigger, without fighting a drag or a return', () => {
+    const ordinary = walkOrbit({...request, behind:112});
+    const feet: Point3 = [3.16,0,0];
+    const goal = bowOrbit(ordinary,feet,false,false);
+    const view = followCamera().update(deck,feet,goal,1/60);
+    expect(view.eye[2]).toBeCloseTo(0);
+    expect(Math.abs(slope(sub(view.aim,view.eye)))).toBeLessThan(9);
+    expect(length(sub(view.eye,chest(feet)))).toBeGreaterThan(3.5);
+    expect(bowOrbit(ordinary,feet,true,true)).toBe(ordinary);
+    const back = { ...ordinary, yaw:-90 };
+    expect(bowOrbit(back,feet,false,false)).toBe(back);
+});
+
+it('hands over around the boy and never cuts through him, even on a long tick', () => {
+    const at: Point3 = [3,0,0], aim = chest(at);
+    const from = { eye:[3,1.65,-2] as Point3, aim, fov:56 };
+    const to = { eye:[3,1.65,2] as Point3, aim, fov:61 };
+    let previous = from;
+    for (let step=1; step<=40; step++) {
+        const proposed = arc(from,to,at,step/40);
+        const next = steady(previous,clearView(deck,at,proposed,to,true),1/60);
+        const direction = normalize(sub(next.aim,next.eye));
+        expect(dot(normalize(sub(previous.aim,previous.eye)),direction)).toBeGreaterThan(Math.cos(12*Math.PI/180));
+        expect(length(sub(next.eye,aim))).toBeGreaterThan(1);
+        expect(inPicture(next,aim,16/9)).toBe(true);
+        previous = next;
+    }
+    const late = steady(from,to,.1);
+    expect(dot(normalize(sub(from.aim,from.eye)),normalize(sub(late.aim,late.eye)))).toBeGreaterThan(.98);
+});
+
+it('reports real cover separately from cropping and never lends a mutable pose to a reader', () => {
+    const at: Point3 = [3,0,0];
+    const shot = { eye:[1,1.2,0] as Point3, aim:chest(at), fov:65 };
+    const coat = { name:'gale', feet:[2,0,0] as Point3, radius:.36, height:1.88 };
+    const occluded = cameraReading({...deck,bodies:[coat]},at,shot,16/9);
+    expect(occluded).toMatchObject({ inside:null, behind:'gale', covered:1, inView:false });
+    occluded.eye[1] = 42;
+    expect(shot.eye[1]).toBe(1.2);
+    expect(cameraReading(deck,at,shot,16/9)).toMatchObject({ inside:null, behind:null, covered:0, inView:true });
+    expect(cameraReading(deck,at,{...shot,aim:[-1,1.2,0]},16/9).inView).toBe(false);
+    expect(cameraReading(deck,at,{...shot,eye:chest(at)},16/9).inside).toBe('child');
+});
+
+it('moves the eye and the look together when returning from Gale across the helm rail', () => {
+    const feet: Point3 = [-3.12,2.102,-1.47];
+    const pair = { eye:[-.04,3.86,-1.3] as Point3, aim:[-3.32,2.99,-.9] as Point3, fov:51 };
+    const home = followCamera().update(deck,feet,walkOrbit(request),1/60);
+    let previous = pair;
+    for (let frame=1;frame<=100;frame++) {
+        const k = Math.min(1,frame/36);
+        const desired = arc(pair,home,feet,k*k*(3-2*k));
+        const next = steady(previous,clearView(deck,feet,desired,home,true),1/60);
+        expect(length(sub(previous.eye,next.eye))).toBeLessThan(.6);
+        expect(inPicture(next,chest(feet),16/9)).toBe(true);
+        previous = next;
+    }
+    expect(length(sub(previous.eye,home.eye))).toBeLessThan(.01);
+});
+
+const talks = [ferry,wayIn,town,roost].flatMap(book => book.visits.flatMap(visit =>
+    visit.beats.filter(b => b.caption === 'line').map(b => [book.part,visit.visit,b.id,b.camera])));
+
+it.each(talks)('%s.%s.%s keeps one owner when running, stopping and turning at 60 Hz (%s)', (_part,_visit,_id,shot) => {
+    for (const start of [-12,0,4]) {
+        const control = cameraOwner();
+        control.enter(false,false);
+        let last = false, changes = 0;
+        for (let i=-20; i<120; i++) {
+            if (i === 0 || i === 20 || i === 70) control.enter(false,false);
+            const running = i >= start && i < 40, turning = i >= 51 && i < 84;
+            const sampled = (i-start)%2 === 0;
+            const owner = control.following(1/60,false,(running || turning) && sampled,
+                running ? 3.2 : 0,false,i >= 18 && i < 36,i >= 0 && shot === 'follow');
+            if (owner !== last) changes++;
+            last = owner;
+        }
+        expect(changes).toBe(1);
+        // The next conversation can take the view again once at rest.
+        control.enter(false,false);
+        expect(control.following(1/60,false,false,0,false,false,false)).toBe(false);
+    }
+});
+
+it('spots the thin balloon ropes before they fill the picture, on either side of the deck', () => {
+    const feet: Point3 = [-3.12,2.102,-1.47];
+    for (const side of [-1,1]) {
+        const eye: Point3 = [-3.37,3.415,side*2.154];
+        const shot = { eye, aim:chest(feet), fov:55 };
+        expect(cameraReading(deck,feet,shot,16/9).inside).toBe('balloon rope');
+        const safe = clearView(deck,feet,shot,followCamera().update(deck,feet,walkOrbit(request),1/60),false);
+        expect(length(sub(eye,safe.eye))).toBeGreaterThan(.16);
+    }
+});
+
+it('passes under the balloon on Start with room for the lens', () => {
+    const feet: Point3 = [-3.14,2.102,-1.47];
+    const opening = { eye:[-6.69,3.75,-1.47] as Point3, aim:chest(feet), fov:55 };
+    const from = { eye:[-6.35,4.16,1.04] as Point3, aim:[-2.5,3.13,.24] as Point3, fov:55 };
+    const rig = followCamera().update(deck,feet,walkOrbit(request),1/60);
+    let view = from;
+    for (let f=1; f<=432; f++) {
+        const old = view;
+        view = steady(old,clearView(deck,feet,arc(from,opening,feet,f/432),rig,false),1/60);
+        expect(deck.world.depth(view.eye,.15,.3,32)).toBeLessThan(.002);
+        expect(length(sub(old.eye,view.eye))).toBeLessThan(.1);
+    }
+});
+
+it('eases past a head without bouncing up and down while the shoulder comes in', () => {
+    const space = { ...deck, deck:false, bodies:[{ name:'orin', feet:[-79.2,0,10.7] as Point3, height:1.58, radius:.28 }] };
+    let view = { eye:[-77.14,2.41,9.55] as Point3, aim:[-81.675,.866,10.98] as Point3, fov:59 };
+    let last = 0, reversals = 0;
+    for (let i=0; i<24; i++) {
+        const feet: Point3 = [-81.675,.016,10.98+i*.03];
+        const goal = { eye:[-79.66,1.56,feet[2]-.64] as Point3, aim:chest(feet), fov:59 };
+        const next = steady(view,clearView(space,feet,goal,goal,true),1/60);
+        const tilt = slope(sub(next.aim,next.eye))-slope(sub(view.aim,view.eye));
+        if (Math.abs(tilt)>.8 && Math.abs(last)>.8 && tilt*last < 0) reversals++;
+        last = tilt;
+        view = next;
+    }
+    expect(reversals).toBeLessThan(3);
+});

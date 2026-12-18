@@ -403,6 +403,7 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
     const stand = standing(rig, feet);
     const hip = rig.findByName('Hip') ?? rig;
     let height: number | undefined;
+    let last: Vec3 | undefined;
 
     // Bound the displayed hip, including the clip's own bounce. The drawn
     // ground follows a different spring from the collision body on steps.
@@ -418,6 +419,7 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
         reset() {
             for (const leg of legs) leg.reset();
             stand.reset();
+            last = undefined;
             height = undefined;
         },
         airborne(dt: number, ground: number, lift: number) {
@@ -426,6 +428,11 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
             return shift(dt, ground, Math.max(-0.02, Math.min(0.02, lift)));
         },
         place(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, ground = child.position[1]) {
+            // A camera cut alone keeps both anchors. A saved start or a
+            // return to footing must not reach back to a boot in another shot.
+            const [x, y, z] = child.position;
+            if (last && (child.rescue || Math.hypot(x - last.x, z - last.z) > .45 + 3.5 * dt)) this.reset();
+            (last ??= new Vec3()).set(x, y, z);
             const angle = child.facing * Math.PI / 180;
             const forward = new Vec3(Math.sin(angle), 0, Math.cos(angle));
             if (spine && gait.lean)

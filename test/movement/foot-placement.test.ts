@@ -33,6 +33,16 @@ function boneLengths(foot: GraphNode) {
     return [thigh.getPosition().distance(calf.getPosition()), calf.getPosition().distance(foot.getPosition())];
 }
 
+it('starts over the new mark on the first frame without reaching back to the last shot', () => {
+    const { rig, child, gait, placement, place, foot } = leg();
+    const planted = place(0, steps(0));
+    child.position = [3, 0, 5];
+    rig.setPosition(...child.position);
+    placement.place(1 / 60, child, gait, steps(0));
+    expect(foot.getPosition().distance(planted.add(new Vec3(3, 0, 5)))).toBeLessThan(1e-5);
+    expect(gait.planted[0]).toBe(true);
+});
+
 it('transfers weight to a lower planted boot without stretching during braking or idle', () => {
     const { rig, foot, child, gait, placement, place } = leg();
     const lengths = boneLengths(foot);

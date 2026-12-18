@@ -38,8 +38,12 @@ export function wordTime(line: Line, word: string) {
     throw Error('Missing shot word ' + word + ' in ' + line.caption);
 }
 
-export function lineShot(base: Shot, beat: Shot, id: string, line: Line | undefined, seconds: number) {
+export function lineShot(base: Shot, beat: Shot, id: string, line: Line | undefined, seconds: number,
+    outgoing?: Shot) {
     const first = line && (base.byLine?.[line.caption] ?? base.byLine?.[id]);
+    // On the last beat the voice clock can reset before the next visit draws.
+    // Keep its close-up through that handoff instead of replaying the opening.
+    if (outgoing && outgoing === first?.insert) return outgoing;
     if (!first || seconds >= line!.end) return beat;
     return first.insert && seconds >= wordTime(line!, first.insert.word) ? first.insert : first;
 }

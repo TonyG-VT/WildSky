@@ -51,6 +51,20 @@ it.each([
     expect(lineShot(base,beat,id,line,line.end)).toBe(beat);
 });
 
+it.each(['1.38','1.40'])('does not flash the start of %s between its insert and Dock', id => {
+    const base = stage['ferry.approach'].shots.approachView;
+    const line = scenes.get('ferry/approach')!.lines[id];
+    const close = base.byLine![id].insert!;
+    const last = lineShot(base, base, id, line, line.end - .001);
+    expect(last).toBe(close);
+    // The source can reach its end before the callback resets its clock to zero.
+    expect(lineShot(base, base, id, line, line.end, last)).toBe(close);
+    expect(lineShot(base, base, id, line, 0, last)).toBe(close);
+    expect(lineShot(base, base, id, line, 0)).toBe(base.byLine![id]);
+    const dock = stage['ferry.horn'].shots.overDeck;
+    expect(lineShot(dock, dock, '', undefined, 0, last)).toBe(dock);
+});
+
 it('keeps the 04 live eye and azimuth and frames both the child and the horizon at the stairs', () => {
     const eye: [number,number,number] = [-5,5,1.35];
     const { aim, fov } = horizon({ eye, aim:[-2.85,3.13,1.35], fov:55 });

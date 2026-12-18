@@ -273,7 +273,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const prompt = reminder.update(dt,help,at[1] < 1,run.help.wantsLine(400),
             run.helpLine ? scene.lines[run.helpLine] : undefined,seconds,w.steering,pace.lead);
         const line = run.helpLine ?? take;
-        const nextView = prompt.view?.shot ?? lineShot(base,held,take,scene.lines[take],seconds);
+        const outgoing = run.held || run.upcoming ? undefined : shot;
+        const nextView = prompt.view?.shot ?? lineShot(base,held,take,scene.lines[take],seconds,outgoing);
         if (nextView !== shot) setShot(nextView, !!help || held === base && !!base.byBeat?.[beat]);
         const marks = prompt.view?.marks ?? row;
         if (stagedMarks !== marks && !onLand) {

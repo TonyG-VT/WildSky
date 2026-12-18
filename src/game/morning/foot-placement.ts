@@ -55,7 +55,7 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
     const target = new Vec3(), heading = new Quat(), rotation = new Quat();
     const contact = new Vec3(), previous = new Vec3(), from = new Vec3();
     let fromLift = 0;
-    let moving = false;
+    let moving = false, raised = false, swinging = false;
     let locked = false, settling = 0, lift = 0, swingHeight = 0;
     let floor: Support | undefined, swingY: number | undefined;
     const probe = new Vec3(), tilt = new Quat();
@@ -114,7 +114,7 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
         get supporting() { return locked; },
         reset() {
             locked = false;
-            moving = false;
+            moving = raised = swinging = false;
             floor = undefined;
             swingY = undefined;
             settling = lift = swingHeight = 0;
@@ -127,6 +127,7 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
             const p = signed < -support ? signed + 1 : signed;
             const t = Math.max(0, Math.min(1, (p - support) / (1 - 2 * support)));
             const blend = t * t * (3 - 2 * t);
+            swinging = t > .08 && t < .8 && /walk|run/.test(clip);
             // Shorter reach into a slope keeps the heel within leg length.
             const reachLimit = child.onStairs ? 0.185 : 0.265;
             const step = Math.max(-reachLimit, Math.min(reachLimit, (blend - p) * span));
@@ -270,16 +271,17 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
                     // both intervening edges instead of falling a whole riser
                     // in the frame that the last heel sample leaves its box.
                     const { index, levels } = child.tread;
-                    const stride = 2 * Math.sign(vx);
+                    const stride = Math.abs(gait.stairStride) * Math.sign(vx);
                     const from = Math.round(index + transfer - p * stride);
                     // The stone sill and the approach boards differ by
                     // about 2 cm. Land on the measured surface there.
                     const level = (i: number) => i <= 0 && Math.abs(goal - levels[0]) < 0.08 ?
                         goal : levels[Math.max(0, Math.min(levels.length - 1, i))];
                     const change = level(from + stride) - level(from);
-                    const arc = Math.max(swingHeight, Math.abs(change) * 0.46);
+                    const arc = Math.max(swingHeight, Math.min(.22, Math.abs(change) * .46));
                     const path = level(from) + change * blend + arc * Math.sin(Math.PI * blend);
-                    target.y = Math.max(goal, path) + ankle;
+                    // Passing over an intermediate tread is not a landing.
+                    target.y = Math.max(goal + .045 * Math.sin(Math.PI * t), path) + ankle;
                 }
                 // Leave a millimetre for the curved sole between the rim
                 // samples on inclined stair collision.
@@ -341,6 +343,16 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
             aim(calf, foot, target);
             foot.setRotation(rotation);
             if (toe && toeBind) toe.setLocalRotation(toeBind);
+
+            // Listen to the drawn ankle after both joints and the reach
+            // limit. A support request can precede contact by several draws.
+            // The sole is 4 mm above its fitted plane at "contact".
+            const at = foot.getPosition();
+            if (swinging && at.y - contact.y > .02) raised = true;
+            if (!floor || at.distance(contact) > .005) return false;
+            const landed = raised;
+            raised = false;
+            return landed;
         },
     };
 }
@@ -452,7 +464,9 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
             // A free boot travels about twice as fast as the child. Allow
             // for lifting over a riser as well as advancing along the path.
             const travel = dt * (3 + 1.9 * Math.hypot(child.velocity[0], child.velocity[2]));
-            for (const leg of legs) leg.solve(forward, gait, travel);
+            let landed = false;
+            for (const leg of legs) if (leg.solve(forward, gait, travel)) landed = true;
+            return landed;
         },
     };
 }

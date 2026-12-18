@@ -151,8 +151,7 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
             }
             adjusted = true;
             if (child && gait && floorAt && (child.grounded || clip === 'jump')) {
-                placement.place(dt, child, gait, floorAt, ground, depth);
-                return;
+                return placement.place(dt, child, gait, floorAt, ground, depth);
             }
             // Ease onto both feet when stopping. Limit the split to small
             // differences so a raised swing leg stays raised during a blend.

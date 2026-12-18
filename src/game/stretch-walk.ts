@@ -92,7 +92,76 @@ export function followMark(walk: Pick<FerryWalk, 'step' | 'place'>, route: Retur
     return staged;
 }
 
-// 07 Up and 08 Gather share the helm radius and deck height from direction/deck.ts.
+// Metres, relative to the deck on board and in world space ashore.
+// The bank and gap are crossings, so a safe landing beyond a line also
+// counts. The helm spans both decks. None of these tests drives a walker.
+const circle = (centre: Point3, radius: number, height = 1.6) => ({ centre, radius, height });
+export const STRETCH_ZONES = {
+    bow: circle([5.7,0,0],2.55), helm: circle([-3.45,2.1,0],2.52,2.4),
+    horn: circle([.504,1.23,1.16],1.32), pier: circle([2.6,0,-3.1],.75),
+    dock: circle([29.8,1.03,12.05],1.6), gap: circle([20.02,-.05,13],2.5),
+    landing: circle([18.8,0,13],.5), crates: circle([14.1,1.2,13],3.7),
+    top: circle([11.3,1.8,13],2.2), slide: circle([11.3,1.8,13],0),
+    foot: circle([5.567,0,13],1), mill: circle([-86,12,-48],5,2.5),
+    scaffold: circle([-95.5,11.86,-46.4],5,2.5),
+    bea: circle([-62.6,0,3.5],7.2), orin: circle([-79.2,0,10.7],7.5),
+    door: circle([0,.0122,1.8],3.5), roost: circle([0,.0122,1.8],4.8),
+    perches: circle([0,.8,-.1],3.5), rope: circle([-3.13,.94,.285],1.45)
+};
+export type Zone = keyof typeof STRETCH_ZONES;
 export function atHelm(at: Point3, gale: Point3) {
-    return Math.hypot(at[0]-gale[0], at[2]-gale[2]) < 2.52 && at[1] > 1.94;
+    const { radius, height } = STRETCH_ZONES.helm;
+    return Math.hypot(at[0]-gale[0], at[2]-gale[2]) <= radius && Math.abs(at[1]-gale[1]) <= height;
+}
+
+function inside(id: Zone, at: Point3, yaw: number) {
+    const { centre: [x,y,z], radius, height } = STRETCH_ZONES[id];
+    const dx = x-at[0], dz = z-at[2], distance = Math.hypot(dx,dz);
+    switch (id) {
+        case 'bow': return at[0] >= 4.48; // full width of the forward rail
+        case 'pier': return at[2] <= z;
+        case 'landing': return dx >= -radius && at[1] >= -.25;
+        case 'top': return dx >= -radius && (at[1] >= 1.69 || dx >= 0);
+        case 'slide': return dx >= 0;
+        case 'foot': return dx >= -radius;
+        case 'door':
+            if (distance > 1.6 && Math.cos(Math.atan2(dx,dz)-yaw*Math.PI/180) <= .9) return false;
+    }
+    return distance <= radius && Math.abs(y-at[1]) <= height;
+}
+
+// Sample even during speech, framing, and release. Remember arrivals only
+// while their destination is live, so a previous trip cannot answer a new one.
+export function stretchArrivals() {
+    const seen = new Set<Zone>();
+    let live: Zone[] = [], here: Zone[] = [];
+    let outsideDock = false;
+    function sample(visit: string, beat: string, at: Point3, yaw: number, busy: boolean, metMara: boolean) {
+        live = [];
+        if (visit === 'job' || visit === 'islands' || visit === 'name') live.push('bow');
+        if (visit === 'tassel') live.push('helm');
+        if (visit === 'horn' || visit === 'approach' || visit === 'job') live.push('horn');
+        if (visit === 'dock' && beat === 'Gate') live.push('pier');
+        if (visit === 'gap') live.push('gap','landing');
+        if (visit === 'gap' || visit === 'climb') live.push('crates','top','slide','foot');
+        if (['gap','climb','rafi','walk','bea','orin','arrive'].includes(visit) && !metMara)
+            live.push('mill','scaffold');
+        if (visit === 'walk') live.push('door','bea','orin');
+        if (visit === 'mara' || visit === 'detour') live.push('roost');
+        if (visit === 'alone') live.push('perches');
+        if (visit === 'bell') live.push('rope');
+        if (['gap','climb','rafi','walk','bea','orin','mara','detour','alone','arrive','bell','ask'].includes(visit)) {
+            if (!inside('dock',at,yaw) && !busy) outsideDock = true;
+            if (outsideDock) live.push('dock');
+        } else outsideDock = false;
+        here = live.filter(id => inside(id,at,yaw));
+        for (const id of seen) if (!live.includes(id)) seen.delete(id);
+        if (!busy) for (const id of here) seen.add(id);
+    }
+    return {
+        sample,
+        has: (id: Zone) => seen.has(id),
+        inZone: (id: Zone) => here.includes(id),
+        state: () => ({ live:[...live], inside:[...here], reached:[...seen] })
+    };
 }

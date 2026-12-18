@@ -253,3 +253,34 @@ it('a missed jump keeps the child on the near side and uses the next recorded ca
         expect(a.game.run.beat).toBe('Ready');
     }
 });
+
+it('Skip cuts only the current voice, leaves replies usable and ignores late voice ends', () => {
+    const a = session();
+    const skip = () => a.game.actions.find(name => a.game.scene.actions[name].event === 'skip');
+    for (const target of ['ferry.greeting/Greet','ferry.tassel/Hello','way-in.rafi/Please','roost.ask/Everybody']) {
+        a.reach(target);
+        const { event, playing } = a.game.run;
+        expect(playing).toBeTruthy();
+        expect(a.game.act(skip()!)).toBe(true);
+        expect(a.game.run.held).toBeNull();
+        expect(skip()).toBeUndefined();
+        expect(a.game.ended(event)).toBe(false);
+        expect(a.arrived()).toBe(true);
+        expect(a.game.run.beat).toBe('Choose');
+        expect(a.save()!.scenes[a.game.current].heard).not.toContain(playing);
+        expect(skip()).toBeUndefined();
+        expect(a.game.actions.some(name => a.game.scene.actions[name].event === 'commit')).toBe(true);
+    }
+});
+
+it('Skip never replaces a missing line and walking gates still wait for the player', () => {
+    const a = session();
+    a.reach('way-in.gap/Tell');
+    expect(a.game.act('skipTalk')).toBe(true);
+    expect(a.game.run.pending).toBeUndefined();
+    expect(a.game.run.playing).toBeNull();
+    expect(a.game.act('skipTalk')).toBe(false);
+    a.reach('way-in.gap/Ready');
+    expect(a.game.act('skipNothing')).toBe(false);
+    expect(a.game.run.beat).toBe('Ready');
+});

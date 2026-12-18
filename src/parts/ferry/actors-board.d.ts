@@ -11,6 +11,7 @@ declare module '*/greybox/src/ferry.mjs' {
         helm: { top: number; x0: number; x1: number };
         stair: { z0: number; z1: number; rise: number; run: number; treads: number };
         gate: { x0: number; x1: number; side: number };
+        outline: [number, number][];
     };
     export const FERRY_SPOTS: Record<string, { pos: Point; yaw: number; moves: string[]; what: string }>;
     export function ferryBoard(): {

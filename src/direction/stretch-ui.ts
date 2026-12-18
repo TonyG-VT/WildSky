@@ -1,3 +1,4 @@
+import { Vec3 } from 'playcanvas';
 import { captionTokens, type CaptionPlan } from '../../library/rh-captions/plan.ts';
 import { mountCaptionCard } from '../captions/card.ts';
 import { applyCardTheme } from '../captions/palette.ts';
@@ -7,6 +8,7 @@ import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
+import { lineSight, namedRadius, type Point } from '../game/stretch-signals.ts';
 import { hasTemporarySound } from './audio.ts';
 import { captionWords, temporary } from './timing.ts';
 import type { Play } from './play.ts';
@@ -116,6 +118,66 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         root.append(target);
         return target;
     });
+    const pullSelector = '[data-action="pull"],[data-action="pullAgain"],[data-action="handUpEarly"]';
+    function placeHornSign() {
+        const pull = tasks.querySelector<HTMLElement>(pullSelector);
+        for (const button of tasks.querySelectorAll<HTMLElement>('button')) {
+            if (button === pull || !button.dataset.onHorn) continue;
+            button.style.position = button.style.left = button.style.top = button.style.transform = '';
+            delete button.dataset.onHorn;
+        }
+        if (!pull) return;
+        const horn = shell.stage.app.root.findByName('horn.pull');
+        const camEntity = shell.stage.camera;
+        const cam = camEntity.camera;
+        if (!horn || !cam) return;
+        const pos = horn.getPosition();
+        const ahead = cam.viewMatrix.transformPoint(pos, new Vec3()).z < 0;
+        if (!ahead) {
+            pull.style.left = '-400px';
+            return;
+        }
+        const screen = cam.worldToScreen(pos);
+        pull.dataset.onHorn = '1';
+        pull.style.position = 'fixed';
+        pull.style.left = screen.x + 'px';
+        pull.style.top = screen.y + 'px';
+        pull.style.transform = 'translate(-50%, -120%)';
+        pull.style.zIndex = '27';
+    }
+    function publishSight(frame: StageFrame) {
+        const hooks = (globalThis as unknown as { __game?: { direction?: { sight?: () => unknown } } }).__game;
+        const direction = hooks?.direction;
+        if (!direction) return;
+        const game = current();
+        const scene = game.scene as typeof game.scene & { cast?: Record<string, Point> };
+        const id = game.run.playing;
+        const spoken = id ? scene.lines[id] : undefined;
+        const subject = spoken?.subject ?? null;
+        let where: Point | null = null;
+        if (subject && scene.cast?.[subject]) {
+            const local = scene.cast[subject];
+            if (scene.part === 'ferry') {
+                const ship = shell.stage.app.root.findByName('horn.pull')?.parent;
+                if (ship) {
+                    const world = ship.getWorldTransform().transformPoint(new Vec3(local[0], local[1], local[2]));
+                    where = [world.x, world.y, world.z];
+                }
+            } else where = [local[0], local[1], local[2]];
+        }
+        const camEntity = shell.stage.camera;
+        const cam = camEntity.camera;
+        const eye = camEntity.getPosition();
+        const fwd = camEntity.forward;
+        const look = cam ? {
+            eye: [eye.x, eye.y, eye.z] as Point,
+            aim: [eye.x + fwd.x, eye.y + fwd.y, eye.z + fwd.z] as Point,
+            fov: cam.fov,
+        } : null;
+        const snap = lineSight(scene.part, frame.at, id, subject ? [subject] : [], where, look,
+            subject ? namedRadius(subject) : 0.8);
+        direction.sight = () => snap;
+    }
     function update(frame: StageFrame, at: number) {
         const game = current(), { scene, run } = game;
         const plan = state.plan;
@@ -137,7 +199,11 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const canPull = !['bell.Rope','bell.Ask'].includes(frame.tag) || frame.inReach((scene as Scene & { cast:Record<string,[number,number,number]> }).cast.rope,1.45);
         const key = [run.event, available.join(), run.help.available, run.help.offering,
             frame.near, frame.horn, !!nearest, canPull, temp, asleep, command].join('/');
-        if (signature === key) return;
+        if (signature === key) {
+            placeHornSign();
+            publishSight(frame);
+            return;
+        }
         signature = key;
         keys.clear();
         choices.dataset.kind = scene.visit === 'name' ? 'name' : 'reply';
@@ -195,6 +261,8 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         }
         choices.hidden = !choices.childElementCount;
         hints.hidden = !hints.childElementCount;
+        placeHornSign();
+        publishSight(frame);
     }
     function captions() {
         const settings = shell.settings.current();

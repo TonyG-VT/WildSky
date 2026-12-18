@@ -7,6 +7,7 @@ import { STAND_IN_WORDS } from '../core/words.ts';
 import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
+import { whileOpening } from '../stage/cover.ts';
 import { el, picture } from '../ui/dom.ts';
 import { captionSubject, lineSight, namedRadius, type Point } from '../game/stretch-signals.ts';
 import { askSight } from '../game/stretch-camera.ts';
@@ -28,7 +29,7 @@ const PEOPLE = new Set(['gale', 'child', 'tassel', 'rafi', 'mara', 'orin', 'bea'
 export async function openSaved(status: Pick<HTMLElement, 'hidden'>, resume: () => Promise<void>) {
     if (!status.hidden) return;
     status.hidden = false;
-    try { await resume(); }
+    try { await whileOpening(resume); }
     finally { status.hidden = true; }
 }
 

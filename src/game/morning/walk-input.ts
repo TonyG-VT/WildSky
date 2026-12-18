@@ -1,4 +1,5 @@
 // Browser input for the island. Only a held pointer moves the view.
+import { inputCovered, takeWalkKeys } from '../../stage/cover.ts';
 import { actionButton, DRAG_THRESHOLD } from './action-button.ts';
 export interface WalkPad { stick: HTMLElement; knob: HTMLElement; jump: HTMLButtonElement }
 const STICK_RADIUS = 44;
@@ -30,7 +31,8 @@ export function keyboardMove(right: number, forward: number, run: boolean) {
     return { x: right / len * mag, y: forward / len * mag };
 }
 
-export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () => boolean) {
+export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, clockPaused: () => boolean) {
+    const paused = () => clockPaused() || inputCovered() || document.body?.classList.contains('rough-title');
     const {stick, knob, jump: jumpButton} = pad;
     const keys = new Set<string>();
     const events = new AbortController();
@@ -157,6 +159,8 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
 
     return {
         read() {
+            if (paused()) return { turn:0, walk:0, run:false, jump:false, lookYaw:0, lookPitch:0, held:false, distanceIndex };
+            takeWalkKeys(keys);
             const key = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
             const right = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft');
             const forward = key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown');

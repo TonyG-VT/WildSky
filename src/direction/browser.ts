@@ -1,105 +1,16 @@
 import { hasPriorSave } from '../core/fresh-player.ts';
 import type { Shell } from '../game/shell.ts';
-import { atHelm } from '../game/stretch-walk.ts';
 import { needsHaven } from '../game/stretch-views.ts';
-import { stretchStage, type StageFrame, type StageScene } from '../game/stretch-stage.ts';
+import { stretchStage, type StageFrame } from '../game/stretch-stage.ts';
 import { confirmRestart } from '../parts/ending.ts';
 import { el } from '../ui/dom.ts';
 import type { Sky } from '../world/sky/sky.ts';
 import { stretchSound } from './audio.ts';
-import { loadPlay, play, type Play } from './play.ts';
+import { loadPlay, observe, play, type Play } from './play.ts';
 import { eventLog, type Entry, type Stage } from './runner.ts';
 import type { StretchSave } from './stretch.ts';
 import { stretchUI } from './stretch-ui.ts';
 import { proposedTakes, temporary } from './timing.ts';
-
-// Observe the walker after collisions and before deciding which sheet
-// condition it satisfies. A missed step must never finish the crossing.
-function observe(game: Play, f: StageFrame) {
-    const { at, w, tag, input, busy, near, ready, reached, inReach } = f;
-    const { run, scene } = game;
-    const { cast } = scene as StageScene;
-    const arrive = () => game.arrived(run.event);
-    const act = (name: string) => game.act(name);
-    if (game.done) return;
-    if (run.held === 'away') {
-        if (scene.visit === 'rafi' && inReach([-95.5,11.86,-46.4],5)) game.leaveRafi();
-        else if (near && !input && ready && !busy) arrive();
-        return;
-    }
-    if (run.returning || run.pending) {
-        if (ready && !busy) arrive();
-        return;
-    }
-    if (run.held) return;
-    if (scene.visit === 'gap' && ['Warn','Roots','Go'].includes(run.beat!)) {
-        if (w.jump) act('jumpEarly');
-        if (at[1] < -.3) { act('fallWhileTheyTalk'); return; }
-        if (game.jumpingEarly) {
-            if (!busy && at[0] < cast.gap[0] - .55) arrive();
-            return;
-        }
-    }
-    if (['way-in','town','roost'].includes(scene.part) && scene.visit !== 'gale-again' && tag !== 'gap.Gate' &&
-        !near && inReach([29.8,1.03,12.05],1.6)) { game.dock(); return; }
-    if (!near && !f.free && input) {
-        const away = game.actions.find(id => scene.actions[id].event === 'away');
-        if (away && act(away)) return;
-    }
-    if (scene.visit === 'approach' && input && game.actions.includes('steerOnward') && act('steerOnward')) return;
-    if (scene.visit === 'walk' && w.moving && game.actions.includes('goToTheRoost') && inReach(cast.roost,3.5)) {
-        // Street starts inside the yard radius. Crossing the road in
-        // front of the roost should not count as turning into its door.
-        const toward = Math.atan2(cast.roost[0] - at[0], cast.roost[2] - at[2]);
-        if (Math.cos(toward - w.yaw * Math.PI / 180) > .9 || inReach(cast.roost,1)) {
-            act('goToTheRoost');
-            return;
-        }
-    }
-    switch (tag) {
-        case 'aboard.Dawn': if (input) { act('moveEarly'); return; } break;
-        case 'aboard.Stand': if (w.moving || w.jump) act('firstStep'); return;
-        case 'job.Explore':
-            if (f.horn && !busy && !game.checkpoint().scenes['ferry.early-horn']) { act('reachTheHorn'); return; }
-            if (!inReach(cast.bow,1.65) || busy) return;
-            break;
-        case 'tassel.Up': if (!atHelm(at,cast.gale) || busy) return; break;
-        case 'islands.Walk': if (at[0] < 4.48 || busy) return; break;
-        case 'horn.Go': if (!f.horn || busy) return; break;
-        case 'gap.Tell':
-            if (busy || !inReach(cast.gap,2.5)) return;
-            break;
-        case 'gap.Ready':
-            if (w.jump || w.frame.child.jumping) act('jump');
-            else if (at[1] < -.3) act('walkOffTheEdge');
-            return;
-        case 'gap.Leap':
-            if (at[1] < -.3 || !busy && f.age > .25 && at[0] > cast.gap[0]) { act('fallShort'); return; }
-            if (busy || at[0] > cast.gap[0] - .55) return;
-            break;
-        case 'climb.Crates':
-            if ((w.jump || w.mode === 'mantle' || w.frame.child.jumping) && at[0] <= 17.8) act('climb');
-            return;
-        case 'climb.Climb':
-            if (!busy && at[1] < .35 && at[0] > 16.95 && w.moving) { act('dropBack'); return; }
-            if (at[1] < 1.69 || busy || at[0] > 13.5) return;
-            break;
-        case 'climb.Top': if (at[0] < cast.bankTop[0]) act('slide'); return;
-        case 'climb.Slide': if (at[0] > cast.bankFoot[0]+1 || busy) return; break;
-        case 'walk.Street':
-            if (inReach(cast.bea,7.2) && !game.checkpoint().scenes['town.bea']) { act('stopByBea'); return; }
-            if (inReach(cast.orin,7.5) && !game.checkpoint().scenes['town.orin']) { act('stopByOrin'); return; }
-            if (!inReach([-95.5,11.86,-46.4],5)) return;
-            break;
-        case 'mara.Down': case 'detour.Down': if (!inReach(cast.roost,4.8)) return; break;
-        case 'arrive.Windmill':
-            if (inReach([-95.5,11.86,-46.4],5)) act('goToMara');
-            return;
-        case 'alone.Come': if (!inReach(cast.perches,3.5)) return; break;
-        case 'ask.Go': if (!w.moving) return; break;
-    }
-    if (ready && reached && !game.needsInput && !run.playing && run.upcoming?.trigger !== 'sound.ended') arrive();
-}
 
 export async function mountStretch(shell: Shell, sky: Sky) {
     const scenes = loadPlay();
@@ -123,6 +34,10 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         const cue = game.scene.actions[name].answer?.sound;
         if (cue) audio.cue(cue);
     });
+    // Reserve a fixed spot even when Skip disappears. A second tap in
+    // that spot must never land on Help, Sound on or a return control.
+    const bar = root.querySelector<HTMLElement>('.direction-bar')!;
+    bar.style.paddingLeft = '6.5em';
     const audio = await stretchSound(shell, scenes, (id, kind) => {
         if (active) game.ended(id,kind);
     }, stage.point);
@@ -156,7 +71,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         queued = undefined;
         ui.clear();
         game = play(scenes, clock, channels, {
-            resume:read(), position, observe: events.publish, draw:() => draw, audible: () => !shell.sound.off(),
+            resume:read(), position, speaking: () => !queued, observe: events.publish, draw:() => draw, audible: () => !shell.sound.off(),
             save(value) {
                 void save.setSection('roughStretch', JSON.parse(JSON.stringify(value)))
                     .catch(error => shell.onError(String(error)));
@@ -220,8 +135,12 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             audio.play(sound,entry);
             ui.caption(sceneOf(entry),entry);
         }
-        if (run.event === event && !queued) observe(game, picture);
-        if (game.run.beat) ui.update(picture,position());
+        if (game.run === run && run.event === event) observe(game, picture, !!queued);
+        if (game.run.beat) {
+            ui.update(picture,position());
+            const skip = bar.querySelector<HTMLElement>('[data-action^="skip"],[data-action="interrupt"]');
+            if (skip && !skip.style.position) Object.assign(skip.style, { position:'absolute', left:'0' });
+        }
     });
     // Read the card that is actually on screen and the completed applications
     // from each visit, including the first entry after a saved return.

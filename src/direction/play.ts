@@ -1,6 +1,8 @@
 // The browser and the gate supply the same three observations: a sheet
 // action, the stage arriving at its mark, or an owned media end.
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
+import type { Point3 } from '../core/child-pose.ts';
+import { stretchArrivals } from '../game/stretch-walk.ts';
 import { catalog } from './bindings.ts';
 import type { Stage } from './runner.ts';
 import { loadScenes, type Scene } from './sheet.ts';
@@ -19,7 +21,7 @@ export function loadPlay(files?: Record<string, unknown>) {
 }
 
 type End = 'line.ended' | 'sound.ended';
-type Options = NonNullable<Parameters<typeof firstStretch>[4]> & { resume?: StretchSave };
+type Options = NonNullable<Parameters<typeof firstStretch>[4]> & { resume?: StretchSave; speaking?: () => boolean };
 
 export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage, options: Options = {}) {
     const create = () => firstStretch(scenes, catalog, clock, stage, {
@@ -30,6 +32,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         }
     });
     let story = create();
+    const route = stretchArrivals();
     let done = false, takeRope = false, toRoost = false;
     let earlyJump = '';
     let feedback: { id: string; end: End; retry: boolean } | undefined;
@@ -56,6 +59,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             if (!a.at.includes(run.beat!)) return false;
             if (run.held) return a.event === 'back' && run.canReturn;
             if (['back', 'reload'].includes(a.event)) return false;
+            if (a.event === 'skip') return !!run.playing && !a.outcome.after && (options.speaking?.() ?? true);
             if (is('pick.title')) {
                 if (name === 'start') return !options.resume;
                 if (['keepPlaying', 'newGame', 'startOver', 'cancel'].includes(name)) return !!options.resume;
@@ -76,6 +80,16 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         toRoost = false;
         return story.visit(story.checkpoint().facts.metRafi ? 'roost.arrive' : 'roost.alone');
     }
+    function mill() {
+        if (done || clock.paused || !story.current || story.checkpoint().facts.metMara ||
+            !['gap','climb','rafi','walk','bea','orin','arrive'].includes(scene().visit)) return false;
+        // A roost visit is a trip with Rafi, even on a checkpoint made
+        // before this fact was carried across the yard threshold.
+        if (is('roost.arrive')) story.update({ rafiWithHim:true, metRafi:true });
+        feedback = undefined;
+        toRoost = false;
+        return story.visit('town.mara');
+    }
     function act(name: string) {
         if (clock.paused || !actions().includes(name)) return false;
         const run = story.run, row = beat()!, action = scene().actions[name];
@@ -89,20 +103,11 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         if (event === 'silence') { run.silence(); return true; }
         if (event === 'back') return run.back();
         if (event === 'skip') {
-            const line = run.playing && scene().lines[run.playing];
-            const pos = options.position?.() ?? -1;
-            const tail = line && pos >= line.last && pos < line.end && Object.values(scene().actions)
-                .some(a => a.at.includes(row.id) && a.outcome.after === 'line.ended');
-            if (tail || outcome.mode === 'suspend') return run.interrupt('skip');
-            if (outcome.after) return false;
-            if (name === 'skipAnswer') {
-                if (!run.cut(name)) return false;
-                story.update({ approachCut: true });
-                return true;
-            }
-            if (outcome.mode === 'advance') return run.cut(name);
-            return run.releaseView(name);
+            if (!run.skipLine(name)) return false;
+            if (name === 'skipAnswer') story.update({ approachCut: true });
+            return true;
         }
+        if (name === 'goToMara') return mill();
         if (outcome.destination) return story.act(run.event, name);
         if (name === 'keepPlaying' && options.resume) {
             const restored = create();
@@ -189,7 +194,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         return advanced;
     }
     return {
-        start, act, arrived, ended,
+        start, act, arrived, ended, route, mill,
         get current() { return story.current; },
         get scene() { return scene(); },
         get beat() { return beat(); },
@@ -215,3 +220,72 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     };
 }
 export type Play = ReturnType<typeof play>;
+
+export interface ArrivalFrame {
+    at: Point3; tag: string; input: boolean; busy: boolean; ready: boolean; reached: boolean; age: number;
+    w: { yaw:number; moving:boolean; steering:boolean; skip:boolean; jump:boolean; mode:string;
+        frame:{ child:{ jumping:boolean } } };
+}
+
+// Sample before any voice or camera wait. A safe crossing retires the
+// instructions for it, even when the child beat the speaker to the far side.
+export function observe(game: Play, f: ArrivalFrame, queued = false) {
+    const { at, w, tag, input, busy, ready, reached } = f;
+    const { run, scene, route } = game;
+    const arrive = () => game.arrived(run.event);
+    const act = (name: string) => game.act(name);
+    if (game.done) return;
+    route.sample(scene.visit, run.beat!, at, w.yaw, busy, game.checkpoint().facts.metMara);
+    const { has, inZone } = route;
+    if ((has('mill') || has('scaffold')) && game.mill()) return;
+    if (scene.visit === 'gap' && tag !== 'gap.Land' && has('landing') &&
+        run.landEarly(run.event,true)) return;
+    if (queued) return;
+    if (run.returning || run.pending) {
+        if (ready && !busy) arrive();
+        return;
+    }
+    if (run.held) return;
+    if (has('dock') && inZone('dock') && !run.playing && !busy && game.dock()) return;
+    if (scene.visit === 'walk' && has('door') && !run.playing && act('goToTheRoost')) return;
+    switch (tag) {
+        case 'aboard.Dawn': if (input) { act('moveEarly'); return; } break;
+        case 'aboard.Stand': if (w.moving || w.jump) act('firstStep'); return;
+        case 'job.Explore':
+            if (inZone('horn') && !busy && !w.steering && w.skip &&
+                !game.checkpoint().scenes['ferry.early-horn']) { act('reachTheHorn'); return; }
+            if (!has('bow')) return;
+            break;
+        case 'tassel.Up': if (!has('helm')) return; break;
+        case 'islands.Walk': if (!has('bow')) return; break;
+        case 'horn.Go': if (!has('horn')) return; break;
+        case 'gap.Tell': if (!has('gap')) return; break;
+        case 'gap.Ready':
+            if (w.jump || w.frame.child.jumping) act('jump');
+            else if (at[1] < -.3) act('walkOffTheEdge');
+            return;
+        case 'gap.Leap':
+            if (at[1] < -.3 || !busy && f.age > .25 && at[0] > 20.02) act('fallShort');
+            return;
+        case 'climb.Crates':
+            if (has('top') || (w.jump || w.mode === 'mantle' || w.frame.child.jumping) && has('crates')) act('climb');
+            return;
+        case 'climb.Climb':
+            if (!has('top')) {
+                if (!busy && at[1] < .35 && at[0] > 16.95 && w.moving) act('dropBack');
+                return;
+            }
+            break;
+        case 'climb.Top': if (has('slide')) act('slide'); return;
+        case 'climb.Slide': if (!has('foot')) return; break;
+        case 'walk.Street':
+            if (inZone('bea') && !game.checkpoint().scenes['town.bea']) act('stopByBea');
+            else if (inZone('orin') && !game.checkpoint().scenes['town.orin']) act('stopByOrin');
+            return;
+        case 'mara.Down': case 'detour.Down': if (!has('roost')) return; break;
+        case 'arrive.Windmill': return;
+        case 'alone.Come': if (!has('perches')) return; break;
+        case 'ask.Go': if (!w.moving) return; break;
+    }
+    if (ready && reached && !game.needsInput && !run.playing && run.upcoming?.trigger !== 'sound.ended') arrive();
+}

@@ -363,13 +363,30 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         // The early jump is a stay action during speech. Only the far-side
         // contact, after the current line, earns the same landing as a jump
         // from Ready. A missed jump is handled by the sheet's catch action.
-        landEarly(event: string) {
-            if (event !== owner || !row || clock.paused || closed || applying || held || playing ||
-                !scene.actions.jumpEarly?.at.includes(row.id)) return false;
+        landEarly(event: string, crossed = false) {
+            if (event !== owner || !row || clock.paused || closed || applying || held ||
+                scene.visit !== 'gap' || row.id === 'Land') return false;
+            if (!crossed && (playing || !scene.actions.jumpEarly?.at.includes(row.id))) return false;
             const leap = scene.actions.jump?.outcome.to;
             const target = leap && rows.get(leap)?.next;
             const land = typeof target === 'string' && rows.get(target);
             return !!land && land.trigger === 'actor.arrived' && enter(land, land.wait);
+        },
+        // A player skipping speech gives up this take, never the next
+        // decision or arrival. Give late audio callbacks a stale event ID.
+        skipLine(action: string) {
+            if (!row || !playing || held || closed || applying || clock.paused || pending) return false;
+            const rule = scene.actions[action];
+            if (rule?.event !== 'skip' || !rule.at.includes(row.id) || rule.outcome.after) return false;
+            help.act();
+            if (row.next) {
+                const next = select(row.next);
+                advanceList(row, next);
+                savedId = next.id;
+                if (next.trigger === 'line.ended') pending = next;
+                else awaiting = next;
+            }
+            return apply('release', action, scene.release);
         },
         // An explicit advance action may cut a voice without credit. The
         // next arrival still has to come from the live stage, on a fresh ID.

@@ -97,7 +97,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             requested = false;
         }
     }
-    let earlyJump = '';
+    let earlyJump = '', earlyHorn = '';
     let feedback: { id: string; end: End; retry: boolean } | undefined;
     const scene = () => scenes.get(story.current.replace('.', '/'))!;
     const beat = () => scene().beats.find(b => b.id === story.run.beat);
@@ -126,8 +126,15 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     function actions() {
         if (done || !story.current || !story.run.beat || feedback || story.run.pending) return [];
         const run = story.run;
+        // A spoken direction has its own event between story lines.
+        // Borrow the scene's Skip control without taking its story route.
+        const skipHelp = run.helpLine && Object.keys(scene().actions).find(name => {
+            const a = scene().actions[name];
+            return a.event === 'skip' && !a.outcome.after;
+        });
         return Object.keys(scene().actions).filter(name => {
             const a = scene().actions[name];
+            if (skipHelp && a.event === 'skip') return name === skipHelp;
             if (!a.at.includes(run.beat!)) return false;
             if (run.held) return a.event === 'back' && run.canReturn;
             if (['back', 'reload'].includes(a.event)) return false;
@@ -180,6 +187,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             return true;
         }
         if (event === 'skip') {
+            if (run.helpLine) return run.skipHelp();
             if (!run.skipLine(name)) return false;
             requested = true;
             if (name === 'skipAnswer') story.update({ approachCut: true });
@@ -195,7 +203,10 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             requested = true;
             return true;
         }
-        if (name === 'reachTheHorn') return story.revisit('ferry.early-horn');
+        if (name === 'reachTheHorn') {
+            if (run.helpLine) { earlyHorn = run.event; return true; }
+            return story.revisit('ferry.early-horn');
+        }
         if (name === 'walkOff') return run.interrupt('away') && story.revisit('ferry.job');
         if (name === 'stopByBea') return story.revisit('town.bea');
         if (name === 'stopByOrin') return story.revisit('town.orin');
@@ -284,6 +295,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             return due(frame.age) && !outOfReach(frame);
         },
         walking(f: ArrivalFrame, queued: boolean) {
+            if (earlyHorn && !route.inZone('horn')) earlyHorn = '';
             if (feedback) return false;
             // A deck interaction radius is not the edge of earshot.
             // Gale and Tassel can be heard across the ferry.
@@ -307,6 +319,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         get actions() { return actions(); },
         get count() { return count(); },
         get jumpingEarly() { return earlyJump !== '' && earlyJump === story.run.event; },
+        get hornRequested() { return earlyHorn !== '' && earlyHorn === story.run.event; },
         get needsInput() {
             return !done && !feedback && !story.run.pending && (story.run.canReturn ||
                 story.run.upcoming?.trigger === 'player.acted');
@@ -357,12 +370,12 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
         case 'aboard.Dawn': if (input) { act('moveEarly'); return; } break;
         case 'aboard.Stand': if (w.moving || w.jump) act('firstStep'); return;
         case 'job.Explore':
-            if (inZone('horn') && !busy && !w.steering && w.skip &&
+            if (inZone('horn') && !busy && (!w.steering && w.skip || game.hornRequested && !run.helpLine) &&
                 !game.checkpoint().scenes['ferry.early-horn']) { act('reachTheHorn'); return; }
-            if (!has('bow')) return;
+            if (!has('bow') || run.helpLine) return;
             break;
         case 'tassel.Up': if (!has('helm')) return; break;
-        case 'islands.Walk': if (!has('bow')) return; break;
+        case 'islands.Walk': if (!has('bow') || run.helpLine) return; break;
         case 'horn.Go': if (!has('horn')) return; break;
         case 'gap.Tell': if (!has('gap')) return; break;
         case 'gap.Ready':

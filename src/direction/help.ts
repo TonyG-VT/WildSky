@@ -31,7 +31,7 @@ export interface Cue {
 // a reminder. An offer is a separate, silent event. It never takes a rung.
 export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) => void, stop: () => void) {
     let active = false, independent = false, offered = false, accepted = false;
-    let askedLine = false, waitingForView = false;
+    let waitingForView = false;
     let level = 0, misses = 0, changed = 0, due = Infinity;
     let quietUntil = 0, nextLine = 0, nextTap = 0, cameraUntil = 0;
     let activity: Activity = {};
@@ -48,7 +48,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
             a.climbing || a.carrying || a.placing || a.counting || (!asked && a.exploring);
     }
     function act() {
-        active = offered = askedLine = waitingForView = false;
+        active = offered = waitingForView = false;
         due = Infinity;
         destination = guiding = null;
         allowLine = () => true;
@@ -58,7 +58,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         if (!active || clock.paused) return;
         changed = clock.now;
         misses = 0;
-        offered = accepted = askedLine = waitingForView = false;
+        offered = accepted = waitingForView = false;
         due = changed + timings.first_cue_after_s * 1000;
         stop();
     }
@@ -82,7 +82,6 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
             return asked;
         }
         waitingForView = false;
-        if (line) askedLine = asked;
         if (!asked && line) nextLine = clock.now + timings.unprompted_line_gap_s * 1000;
         due = clock.now + timings.unprompted_line_gap_s * 1000;
         guiding = destination;
@@ -143,12 +142,9 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
             if (clock.paused || !active) return;
             if (!facts.cameraIdle) cameraUntil = 0;
             if (waitingForView && !blocked(true) && facts.speechReady !== false) cue(true);
-            if (blocked()) {
-                // Exploration suppresses automatic speech only. The child
-                // can still listen to a line they asked for while exploring.
-                if (!askedLine || blocked(true)) stop();
-                return;
-            }
+            // Activity can defer the next hint. It must never cancel the
+            // voice and caption that the player is already listening to.
+            if (blocked()) return;
             if (!waitingForView && clock.now >= due) cue(false);
             offer();
         },

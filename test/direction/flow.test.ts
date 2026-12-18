@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { catalog } from '../../src/direction/bindings.ts';
 import { runner } from '../../src/direction/runner.ts';
 import { expect, it } from 'vitest';
@@ -5,7 +6,7 @@ import { GameClock } from '../../library/rh-game-clock/index.ts';
 import { loadPlay, play, observe, type ArrivalFrame } from '../../src/direction/play.ts';
 import type { Point3 } from '../../src/core/child-pose.ts';
 import type { StretchSave } from '../../src/direction/stretch.ts';
-import { STRETCH_ZONES as places, type Zone } from '../../src/game/stretch-walk.ts';
+import { atHelm, STRETCH_ZONES as places, type Zone } from '../../src/game/stretch-walk.ts';
 
 const scenes = loadPlay();
 function trip(saved?: StretchSave) {
@@ -262,4 +263,116 @@ it('walks, stops, jumps and turns throughout every speech beat, including altern
         }
         expect([...seen].sort(),scene.visit).toEqual(scene.beats.filter(b=>b.caption==='line').map(b=>b.id).sort());
     }
+});
+
+// Recorded visits can be supplied without putting a player's storage in
+// the repo. The ordinary suite reaches the same checkpoints from Start.
+const recorded: Record<string,StretchSave> | undefined = process.env.STRETCH_STARTS ?
+    JSON.parse(readFileSync(process.env.STRETCH_STARTS, 'utf8')) : undefined;
+function resumeAt(id: string) {
+    const [scene,beat] = id.split('/');
+    if (recorded) {
+        const s = recorded[id];
+        expect(s.current).toBe(scene);
+        expect(s.scenes[scene].resume).toBe(beat);
+        return trip(structuredClone(s));
+    }
+    const a = trip();
+    a.reach('greeting.Choose');
+    expect(a.g.act('bed')).toBe(true);
+    if (scene === 'ferry.early-horn') {
+        a.reach('job.Explore');
+        a.g.act('reachTheHorn');
+    }
+    a.reach(scene.split('.')[1]+'.'+beat);
+    return trip(a.g.checkpoint());
+}
+
+// At the story boundary key holds and stick drags are steering samples.
+// Sample the walker on both sides of the edge of Gale's interaction area.
+function steer(a: ReturnType<typeof trip>, ms: number, at: Point3, jump = false) {
+    const {g,clock,tag} = a;
+    clock.advance(ms);
+    const horn = places.horn.centre;
+    const near = g.scene.visit === 'horn' ? Math.hypot(at[0]-horn[0],at[2]-horn[2]) <= places.horn.radius :
+        g.scene.visit === 'rafi' || atHelm(at,places.helm.centre);
+    const frame: ArrivalFrame = {at, near, tag:tag(), input:true, ready:true, reached:true, age:1,
+        busy:jump, w:{ yaw:0, moving:true, steering:true, skip:false, jump, mode:'walk',
+            frame:{child:{jumping:jump}} }};
+    observe(g,frame);
+    g.guide(frame);
+    expect(g.run.held).toBeNull();
+}
+
+it.each([
+    ['ferry.job/Turn','job.Tell','1.08',[-1.8059,1.47,1.6731],[-1.1713,.944,1.6751],416,'job.Explore'],
+    ['ferry.tassel/Curl','tassel.Woke','1.13-b',[3.0554,0,.4446],[-2.1113,0,-1.9741],2009,'tassel.Choose'],
+    ['ferry.loom/Gather','loom.Look','1.23',[-5.6806,2.29,-1.7886],[-5.86,2.1,-1.74],1000,'name.Choose'],
+    ['ferry.name/Choose','name.Hi','1.28.max',[-3.0065,2.89,-1.6737],[-5.5529,2.1,-1.6752],1500,'islands.Walk'],
+    ['way-in.rafi/Run','rafi.Upset','2.09',[7.257,.28,15.8963],[9,0,19],3303,'rafi.Choose']
+] as const)('continues the live voice and progresses without walking back from %s', (id,talk,line,start,end,ms,next) => {
+    const a = resumeAt(id);
+    if (id === 'ferry.name/Choose') expect(a.g.act('max')).toBe(true);
+    if (id === 'ferry.tassel/Curl') steer(a,1021,[...start]);
+    a.reach(talk);
+    const event = a.g.run.event;
+    steer(a,0,[...start],id === 'ferry.loom/Gather');
+    steer(a,ms,[...end]);
+    expect(a.g.run.playing).toBe(line);
+    expect(a.g.ended(event)).toBe(true);
+    expect(a.g.checkpoint().scenes[a.g.current].heard).toContain(line);
+    a.reach(next);
+    expect(a.lines.filter(l => l === line)).toHaveLength(1);
+    if (id === 'ferry.job/Turn') expect(a.lines).toContain('1.09');
+});
+
+it('keeps Gale talking when steering on approach and keeps the horn usable after a drag', () => {
+    const a = resumeAt('ferry.approach/Out');
+    a.reach('approach.Mill');
+    const event = a.g.run.event;
+    steer(a,15,[3.0357,0,-1.9755]);
+    expect(a.g.act('steerOnward')).toBe(true);
+    expect(a.g.run.playing).toBe('1.37');
+    expect(a.g.ended(event)).toBe(true);
+    a.reach('horn.Go');
+    a.frame('horn');
+    expect(a.tag()).toBe('horn.Ready');
+    expect(a.lines).toEqual(expect.arrayContaining(['1.37a','1.39','1.41']));
+    steer(a,550,[1.5975,0,.8547]);
+    steer(a,778,[2.9,0,.85],true);
+    expect(a.g.actions).toContain('pull');
+    a.reach('dock.Gate');
+});
+
+it.each([
+    ['ferry.early-horn/Ready1','tassel.Ask','1.14','tassel.Choose'],
+    ['ferry.loom/Gather','loom.Look','1.23','name.Choose'],
+    ['ferry.name/Choose','name.Hi','1.28.max','islands.Walk']
+] as const)('does not offer Return or repeat %s on a second Skip', (id,talk,line,next) => {
+    const a = resumeAt(id);
+    if (id === 'ferry.name/Choose') a.g.act('max');
+    a.reach(talk);
+    expect(a.g.act('skipTalk')).toBe(true);
+    a.clock.advance(180);
+    expect(a.g.act('skipTalk')).toBe(false);
+    expect(a.g.actions.some(k => a.g.scene.actions[k].event === 'back')).toBe(false);
+    a.reach(next);
+    expect(a.lines.filter(l => l === line)).toHaveLength(1);
+});
+
+it('has no Skip at the crates and points from the helm toward the bow throughout the islands walk', () => {
+    const climb = resumeAt('way-in.climb/Crates');
+    for (let i=0; i<42; i++) {
+        climb.clock.advance(1200);
+        expect(climb.g.actions.some(k => climb.g.scene.actions[k].event === 'skip')).toBe(false);
+        expect(climb.g.act('skipNothing')).toBe(false);
+    }
+    expect(climb.tag()).toBe('climb.Crates');
+    const a = resumeAt('ferry.islands/Walk');
+    for (let i=0; i<83; i++) {
+        steer(a,1000,[-3.45,2.1,i%2 ? -1.5 : 1.5],i===7);
+        if (i!==7) expect(a.g.reminder?.who).toBe('bow');
+    }
+    a.frame('bow');
+    expect(a.tag()).toBe('islands.Rail');
 });

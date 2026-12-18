@@ -144,6 +144,12 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         }
         if (event === 'silence') { run.silence(); return true; }
         if (event === 'back') return run.back();
+        if (name === 'steerOnward') {
+            // Steering gives back the approach view. Only Skip can
+            // advance past the voice that still owns this event.
+            run.walking(true, undefined, true);
+            return true;
+        }
         if (event === 'skip') {
             if (!run.skipLine(name)) return false;
             requested = true;
@@ -247,7 +253,10 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         start, arrived, ended, route, mill, guide,
         walking(f: ArrivalFrame, queued: boolean) {
             if (feedback) return false;
-            if (!story.run.walking(f.w.steering, queued ? undefined : f.near, !f.busy)) return false;
+            // A deck interaction radius is not the edge of earshot.
+            // Gale and Tassel can be heard across the ferry.
+            const near = queued || scene().part === 'ferry' ? undefined : f.near;
+            if (!story.run.walking(f.w.steering, near, !f.busy)) return false;
             requested = true;
             return true;
         },

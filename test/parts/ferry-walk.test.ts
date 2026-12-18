@@ -230,3 +230,90 @@ it('keeps stepping when Shift and W are held from either end of the ferry stairs
         expect(dir < 0 ? at < -3 : at > 1.2).toBe(true);
     }
 });
+
+// A step is 0.30 m. Anything lower is a fall off the deck or the dock.
+function drive(walk: Walker, frames: number, keys: Partial<Sample>, jump = false) {
+    let minY = Infinity;
+    let frame;
+    for (let i = 0; i < frames; i++) {
+        frame = walk.step(tick, { ...idle, ...keys, jump: jump && i === 0 });
+        minY = Math.min(minY, frame.drawn[1]);
+    }
+    return { frame: frame!, minY };
+}
+
+it('stops the open east end, the south edge and the hull seam, and still lets him through the open gate', () => {
+    const { walk, world, openGate, closeGate, shutBerth } = deckWalk(ammo);
+    // Closed, and mid-swing: the wall is still the whole gate. He cannot drop past it.
+    for (const yaw of [150, 180, 210]) for (const run of [false, true]) for (const jump of [false, true]) {
+        walk.place([2.6, 0, -1.5], yaw);
+        const { minY, frame } = drive(walk, jump ? 100 : 70, { walk: 1, run }, jump);
+        expect(minY).toBeGreaterThan(-0.30);
+        expect(frame.drawn[2]).toBeGreaterThan(-2.2);
+    }
+    openGate();
+    // The recorded fall: S and D carried him toward the open east end (local −X)
+    // and a little south. The rail there is dock.rail.end.
+    for (const yaw of [-90, -60, -120, -135]) for (const run of [false, true]) for (const jump of [false, true]) {
+        walk.place([2.45, 0, -3.2], yaw);
+        const { minY, frame } = drive(walk, 150, { walk: 1, run }, jump);
+        expect(minY, `east ${yaw} run=${run} jump=${jump}`).toBeGreaterThan(-0.30);
+        // Straight at the open end he stays against the rail. A diagonal can
+        // come back aboard onto the deck, which is still a floor.
+        if (yaw === -90) {
+            expect(frame.drawn[0]).toBeGreaterThan(2.2);
+            expect(frame.drawn[2]).toBeLessThan(-2.5);
+        }
+    }
+    const endRail = world.ray([2.3, 0.4, -3.2], [1.7, 0.4, -3.2], G.DOCK | G.WALK_ONLY);
+    expect(endRail.hit).toBe(true);
+    expect(world.infoOf(endRail.id)?.part).toBe('dock.rail.end');
+    // South drop.
+    for (const run of [false, true]) for (const jump of [false, true]) {
+        walk.place([4.2, 0, -4.6], 180);
+        const { minY, frame } = drive(walk, 120, { walk: 1, run }, jump);
+        expect(minY).toBeGreaterThan(-0.30);
+        expect(frame.drawn[2]).toBeGreaterThan(-5.6);
+    }
+    // The old 0.25 m crack between the hull and the pier, from both sides.
+    for (const yaw of [0, 180, 90, -90]) {
+        walk.place([2.6, 0, -2.42], yaw);
+        const { minY } = drive(walk, 90, { walk: 1, run: true }, true);
+        expect(minY).toBeGreaterThan(-0.30);
+    }
+    // Through the open gate, and back aboard.
+    walk.place([2.6, 0, -1.6], 180);
+    const out = drive(walk, 160, { walk: 1 });
+    expect(out.minY).toBeGreaterThan(-0.30);
+    expect(out.frame.drawn[2]).toBeLessThan(-3.1);
+    walk.place([2.6, 0, -3.6], 0);
+    const back = drive(walk, 160, { walk: 1 });
+    expect(back.minY).toBeGreaterThan(-0.30);
+    expect(back.frame.drawn[2]).toBeGreaterThan(-2.2);
+    // Ship rails still hold a running jump.
+    for (const [pos, yaw] of [[[6.2, 0, 0], 90], [[0, 0, 2.15], 0], [[-6.3, 0, 0], -90], [[-1, 0, -2.15], 180]] as const) {
+        walk.place([...pos], yaw);
+        const { minY } = drive(walk, 80, { walk: 1, run: true }, true);
+        expect(minY).toBeGreaterThan(-0.30);
+    }
+    // Stairs down to the spur: a step, not a void.
+    walk.place([7.1, 0, -3.9], 90);
+    const stairs = drive(walk, 90, { walk: 1 });
+    expect(stairs.minY).toBeGreaterThan(-1.35);
+    expect(stairs.frame.drawn[0]).toBeGreaterThan(8);
+    expect(stairs.frame.child.standsOn?.name).toBe('way.spur');
+    // Shut leaves stay solid. The pier stays, so he is not dropped.
+    closeGate();
+    walk.place([2.6, 0, -1.5], 180);
+    const shut = drive(walk, 70, { walk: 1, run: true }, true);
+    expect(shut.minY).toBeGreaterThan(-0.30);
+    expect(shut.frame.drawn[2]).toBeGreaterThan(-2.2);
+    const pier = world.ray([4, 1, -4], [4, -2, -4], G.DOCK);
+    expect(pier.hit).toBe(true);
+    expect(world.infoOf(pier.id)?.part).toBe('dock.deck');
+    // A reload removes the berth until the leaves are fully open again.
+    shutBerth();
+    expect(world.ray([4, 1, -4], [4, -2, -4], G.DOCK).hit).toBe(false);
+    const named = world.ray([1.93, 0.4, -4], [1.93, 0.4, -3], G.DOCK);
+    expect(named.hit).toBe(false);
+});

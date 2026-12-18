@@ -1,7 +1,7 @@
 // A closed, moving deck has one common reference frame. Keep the player, the
 // query shapes and the lens in it. The stage applies the ship transform once.
 import { BERTH, BOARD_MARKS, FERRY, FERRY_SPOTS, ferryBoard } from '../../../engine-tests/greybox/src/ferry.mjs';
-import { PIER } from '../../../engine-tests/greybox/src/layout.mjs';
+import { PIER, SPUR, WAY, dockRails } from '../../../engine-tests/greybox/src/layout.mjs';
 import { buildColliders, GreyWorld, partPoints } from '../../../engine-tests/greybox/src/world.mjs';
 import { ellipsoid } from '../../../engine-tests/greybox/src/geom.mjs';
 import { G } from '../../../engine-tests/movement/src/ammo-world.mjs';
@@ -213,6 +213,47 @@ export function deckWalk(ammo) {
         ferryPose: { pos: [0, 0, 0], rot: [0, 0, 0, 1] },
     });
     world.ids = ids;
+    // The berth faces west: world X and Z both flip into deck space.
+    // The pier, its rails and the stair foot stay in that same space so a
+    // step off the gate meets wood instead of the void under the hull.
+    const deckBox = (name, min, max, tag, group = G.DOCK) => {
+        const corner = (p) => [BERTH.pos[0] - p[0], p[1] - BERTH.pos[1], BERTH.pos[2] - p[2]];
+        const a = corner(min), b = corner(max);
+        const lo = a.map((v, i) => Math.min(v, b[i]));
+        const hi = a.map((v, i) => Math.max(v, b[i]));
+        const id = world.add(world.box(lo.map((v, i) => (hi[i] - v) / 2)), {
+            group, tag, pos: lo.map((v, i) => (v + hi[i]) / 2),
+            info: { part: name, place: 'dock' },
+        });
+        world.ids.set(name, id);
+        world.setEnabled(id, false);
+        return id;
+    };
+    // 0.15 m of pier under the hull. The old north face stopped 0.25 m short,
+    // a slot a capsule can drop into at the east corner.
+    const overlapZ = 11.20;
+    const dockIds = [];
+    dockIds.push(deckBox('dock.deck', [PIER.x0, PIER.top - 0.15, overlapZ], [PIER.x1, PIER.top, PIER.z1], 'ground'));
+    for (const rail of dockRails()) {
+        const min = rail.name === 'dock.rail.end' ? [rail.min[0], rail.min[1], overlapZ] : rail.min;
+        dockIds.push(deckBox(rail.name, min, rail.max, 'wall'));
+        // A 1.05 m rail is inside a jump's step. The unseen keep-in matches
+        // the ship's rails: the camera looks past it, a jump cannot.
+        dockIds.push(deckBox(`${rail.name}.keep`, [min[0], rail.max[1], min[2]],
+            [rail.max[0], PIER.top + FERRY.keepIn, rail.max[2]], 'wall', G.WALK_ONLY));
+    }
+    const rise = PIER.top / PIER.stairs.rises;
+    const run = (PIER.stairs.x1 - PIER.stairs.x0) / (PIER.stairs.rises - 1);
+    for (let k = 1; k < PIER.stairs.rises; k++) {
+        const x0 = PIER.stairs.x0 + (k - 1) * run;
+        dockIds.push(deckBox(`dock.stair.${k}`, [x0, 0, PIER.stairs.z0], [PIER.stairs.x1, k * rise, PIER.stairs.z1], 'ground'));
+    }
+    // Rock under the stair foot. The boardwalk gap beyond it belongs to the
+    // island walker, which already has a catch.
+    dockIds.push(deckBox('way.spur', [SPUR.x0, -0.4, SPUR.z0], [SPUR.x1, 0, SPUR.z1], 'ground'));
+    // The plank that meets the spur. The gap west of it is the island walker's,
+    // and that walker already catches a fall there.
+    dockIds.push(deckBox('way.boardwalk.east', [WAY.board.gap[1], -0.1, WAY.z0], [WAY.board.x1, 0, WAY.z1], 'ground'));
     const [x, y, z] = BOARD_MARKS['gale.stand'];
     world.add(world.capsuleShape(0.3, 1.7), { pos: [x, y + 0.85, z], tag: 'person' });
     const { c, r } = FERRY.balloon;
@@ -220,15 +261,6 @@ export function deckWalk(ammo) {
     world.add(world.hull(partPoints(envelope)), { group: G.CAMERA_ONLY });
     world.hasCameraFaces = true;
     for (const id of foldedIds) world.setEnabled(id, false);
-    // At the berth the ferry faces west. Express the first boards in deck
-    // coordinates so walking through the open gate never steps into a void
-    // while the runner is handing over to the next part.
-    const pier = world.add(world.box([(PIER.x1 - PIER.x0) / 2, 0.15, (PIER.z1 - PIER.z0) / 2]), {
-        group: G.DOCK,
-        pos: [BERTH.pos[0] - (PIER.x0 + PIER.x1) / 2, PIER.top - BERTH.pos[1] - 0.15,
-            BERTH.pos[2] - (PIER.z0 + PIER.z1) / 2],
-    });
-    world.setEnabled(pier, false);
     const walk = new DeckWalk(world);
     walk.camera = new DeckCamera(world);
     const start = FERRY_SPOTS['ferry.start'];
@@ -239,7 +271,19 @@ export function deckWalk(ammo) {
         openGate() {
             for (const id of gateIds) world.setEnabled(id, false);
             for (const id of foldedIds) world.setEnabled(id, true);
-            world.setEnabled(pier, true);
+            for (const id of dockIds) world.setEnabled(id, true);
+        },
+        // The leaves shut. Anyone already on the pier keeps the floor.
+        closeGate() {
+            for (const id of gateIds) world.setEnabled(id, true);
+            for (const id of foldedIds) world.setEnabled(id, false);
+        },
+        // A reload or a new voyage. The next draw opens the berth again
+        // before physics if the leaves are fully open.
+        shutBerth() {
+            for (const id of gateIds) world.setEnabled(id, true);
+            for (const id of foldedIds) world.setEnabled(id, false);
+            for (const id of dockIds) world.setEnabled(id, false);
         },
     };
 }

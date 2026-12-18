@@ -30,7 +30,7 @@ async function physics() {
 }
 
 export async function ferryWalk(shell: Shell, container: HTMLElement) {
-    const { walk: deck, world, openGate } = deckWalk(await physics());
+    const { walk: deck, world, openGate, closeGate, shutBerth } = deckWalk(await physics());
     let walk = deck;
     function ashore(island: IslandWalk | null) {
         walk = island ? {
@@ -124,7 +124,7 @@ export async function ferryWalk(shell: Shell, container: HTMLElement) {
         frame = walk.step(0, keepInput ? neutral : input.read());
     }
 
-    return { step, world, openGate, ashore, horn, reset: input.reset, place, destroy };
+    return { step, world, openGate, closeGate, shutBerth, ashore, horn, reset: input.reset, place, destroy };
 }
 
 export type FerryWalk = Awaited<ReturnType<typeof ferryWalk>>;

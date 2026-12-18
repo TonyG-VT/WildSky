@@ -19,11 +19,12 @@ import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
 import { arc, bowOrbit, cameraOwner, cameraReading, chest, clearView, followCamera, inPicture, steady, walkOrbit, type Space } from './stretch-camera.ts';
+import { viewWithRescue } from './rescue-view.ts';
 import { atHelm, markWalk, type Mark } from './stretch-walk.ts';
 import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
 import { hornGrip, hornPullTime, hornReplyYaw } from './stretch-horn.ts';
-import { stretchDock } from './stretch-dock.ts';
+import { dockStep, stretchDock } from './stretch-dock.ts';
 import { stretchIsland } from './stretch-island.ts';
 import { cloudOnCourse, namedPlace } from './stretch-landmarks.ts';
 import type { V3 } from '../core/sky/vec.ts';
@@ -266,6 +267,14 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         return [p.x,p.y,p.z];
     }
     function draw(dt: number, seconds: number, run: Runner, count: number) {
+        // Match the leaves before the step. A half-open swing stays a wall.
+        // Ashore, and a fully open gate, can be walked. Shut leaves are solid.
+        const wantOpen = dockStep(scene.visit === 'dock' ? beat : '', age + dt, dock, onLand).gate >= 1;
+        if (wantOpen !== gateOpen) {
+            if (wantOpen) walk.openGate();
+            else walk.closeGate();
+            gateOpen = wantOpen;
+        }
         const w = walk.step(dt,tag === 'climb.Climb');
         const { position: at, frame, moving, jump } = w;
         const { child } = frame;
@@ -319,10 +328,6 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         cloud.enabled = !onLand && havenFlat > cloudFlat + 20;
         if (cloud.enabled) cloud.setPosition(ahead[0], ahead[1], ahead[2]);
         const tied = berth.draw(visit === 'dock' ? beat : '', age, dock, onLand);
-        if (tag === 'dock.Gate' && tied.gate === 1 && !gateOpen) {
-            walk.openGate();
-            gateOpen = true;
-        }
         progress = path.progress;
         const exploring = tag === 'job.Explore';
         // World B3, 04 overDeck and 08 loomView already show the islands.
@@ -395,6 +400,12 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const desired = arc(from,destination,at,k);
         const safe = title ? desired : clearView(space,at,desired,rig,follow);
         view = cut ? safe : steady(view,safe,dt);
+        if (child.rescue === 'return-to-footing') {
+            const home = clearView(space,at,rig,rig,true);
+            view = viewWithRescue(view, home, child.rescue);
+            from = view;
+            blendTime = blendLength;
+        }
         const toWorld = (p: Point3) => onLand ? new Vec3(...p) : lens.world(p);
         camera.setPosition(toWorld(view.eye));
         camera.lookAt(toWorld(view.aim));
@@ -529,11 +540,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             walk.reset();
             orbit.reset();
             spawn = resume;
-            if (gateOpen) {
-                for (const name of ['wall.gate','wall.gate.aft','wall.gate.fore'])
-                    walk.world.setEnabled(walk.world.ids.get(name)!, name === 'wall.gate');
-                gateOpen = false;
-            }
+            walk.shutBerth();
+            gateOpen = false;
         },
         pat(n: number) { island?.pat(n); },
         grip() { holdingCord = true; },

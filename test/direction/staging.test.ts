@@ -225,7 +225,7 @@ async function setup(scene: DeckScene = greeting()) {
     const follow = new Vec3();
     const walking = {
         place: vi.fn(walk.place.bind(walk)),
-        world, openGate, ashore() {}, horn() {}, reset() {}, destroy() {},
+        world, openGate, closeGate() {}, shutBerth() {}, ashore() {}, horn() {}, reset() {}, destroy() {},
         step(dt: number) {
             const frame = walk.step(dt, idle);
             lastFacing = frame.child.facing;

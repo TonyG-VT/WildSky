@@ -363,9 +363,10 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         // The early jump is a stay action during speech. Only the far-side
         // contact, after the current line, earns the same landing as a jump
         // from Ready. A missed jump is handled by the sheet's catch action.
-        landEarly(event: string) {
-            if (event !== owner || !row || clock.paused || closed || applying || held || playing ||
-                !scene.actions.jumpEarly?.at.includes(row.id)) return false;
+        landEarly(event: string, crossed = false) {
+            if (event !== owner || !row || clock.paused || closed || applying || held ||
+                scene.visit !== 'gap' || row.id === 'Land') return false;
+            if (!crossed && (playing || !scene.actions.jumpEarly?.at.includes(row.id))) return false;
             const leap = scene.actions.jump?.outcome.to;
             const target = leap && rows.get(leap)?.next;
             const land = typeof target === 'string' && rows.get(target);

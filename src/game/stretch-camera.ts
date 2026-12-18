@@ -2,7 +2,7 @@
 // Solve from the drawn feet, after every physics step for this picture. Never
 // smooth a checked eye through the scenery, even on the first frame of a drag.
 import type { Point3 } from '../core/child-pose.ts';
-import { clamp, dot, length, normalize, sub } from '../core/sky/vec.ts';
+import { clamp, dot, lerp, smooth, sub } from '../core/sky/vec.ts';
 import type { MorningWorld } from './morning/island-world.mjs';
 import type { View } from './stretch-views.ts';
 
@@ -127,4 +127,15 @@ export function walkOrbit(request: { behind: number; lookYaw: number; tilt: numb
     // orbit per picture above, even for many pointer events in one tick.
     return { yaw:turn(request.behind+request.lookYaw), pitch:clamp(18+request.tilt,-12,46),
         distance:request.distance, fov:59, lift:0 };
+}
+
+// +X is the ship's course. Start opening the view on the approach, before
+// the bow trigger can fire. A drag or a walk back always wins.
+export function bowOrbit(ordinary: Orbit, feet: Point3, arrival: boolean, looking: boolean): Orbit {
+    const gap = turn(90-ordinary.yaw);
+    if (looking || (!arrival && Math.abs(gap) >= 90)) return ordinary;
+    const weight = arrival ? 1 : smooth((feet[0]-1.1)/2.05)*smooth((90-Math.abs(gap))/40);
+    return { yaw:ordinary.yaw+gap*weight, pitch:lerp(ordinary.pitch,16,weight),
+        distance:lerp(ordinary.distance,Math.max(4,ordinary.distance),weight),
+        fov:lerp(ordinary.fov,62,weight), lift:.77*weight };
 }

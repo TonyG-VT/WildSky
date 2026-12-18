@@ -1,7 +1,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
-import { chest, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
+import { bowOrbit, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
 import { length, sub } from '../../src/core/sky/vec.ts';
 import type { Point3 } from '../../src/core/child-pose.ts';
 
@@ -32,4 +32,17 @@ it('avoids a coat away from the starting mark and eases back after it moves', ()
     let restored = first;
     for (let i=0; i<100; i++) restored = camera.update(deck,at,walkOrbit(request),1/60);
     expect(restored.eye[2]).toBeCloseTo(0);
+});
+
+it('looks down the course before the earliest bow trigger, without fighting a drag or a return', () => {
+    const ordinary = walkOrbit({...request, behind:112});
+    const feet: Point3 = [3.16,0,0];
+    const goal = bowOrbit(ordinary,feet,false,false);
+    const view = followCamera().update(deck,feet,goal,1/60);
+    expect(view.eye[2]).toBeCloseTo(0);
+    expect(Math.abs(slope(sub(view.aim,view.eye)))).toBeLessThan(9);
+    expect(length(sub(view.eye,chest(feet)))).toBeGreaterThan(3.5);
+    expect(bowOrbit(ordinary,feet,true,true)).toBe(ordinary);
+    const back = { ...ordinary, yaw:-90 };
+    expect(bowOrbit(back,feet,false,false)).toBe(back);
 });

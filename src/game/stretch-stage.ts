@@ -17,7 +17,7 @@ import type { Sky } from '../world/sky/sky.ts';
 import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
-import { followCamera, walkOrbit, type Space } from './stretch-camera.ts';
+import { bowOrbit, followCamera, walkOrbit, type Space } from './stretch-camera.ts';
 import { atHelm, markWalk, type Mark } from './stretch-walk.ts';
 import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
@@ -92,7 +92,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     let scene = scenes.get('pick/title') as StageScene;
     let block = blocks['pick.title'], shot: Shot, view = scene.view, from = view;
     let composed = view;
-    let base: Shot, manualLook = false, closing = 0, letGo = false, borrowed = 0;
+    let base: Shot, closing = 0, letGo = false, borrowed = 0;
     let lastGale: Point3 | undefined, lastTassel: Point3 | undefined;
     let stagedMarks = block.marks.Load;
     let selectShot: (steering: boolean, heldSeconds?: number) => Shot;
@@ -185,7 +185,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         setShot(firstShot, !shown || change || tag === 'greeting.Meet' || tag === 'gust.Level' ||
             live && !!nextShot.byBeat?.[beat] && firstShot === nextShot);
         reminder.reset();
-        manualLook = letGo = false;
+        letGo = false;
         borrowed = 0;
         if (land) {
             // The first shore scene starts at the ferry gate in world
@@ -299,7 +299,6 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const settledYaw = Math.abs(turn(yaw - targetYaw)) < 1;
         const projection = !onLand && lens.project(actors.horn.getPosition());
         const wantsHelp = visit === 'horn' && !input && !!prompt.view;
-        manualLook ||= !!w.looking;
         // Use the same local axes and solids as the active walker. The
         // island cast is drawn later in this frame from these moving marks.
         const space: Space = {
@@ -311,8 +310,12 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             space.bodies.push({ name, feet:mark.position, radius:name === 'gale' ? .36 : .28,
                 height:name === 'gale' ? 1.88 : 1.58 });
         }
-        const behind = orbit.update(space,at,walkOrbit(frame.camera),dt);
-        const rig = exploring && !manualLook ? horizon(behind) : behind;
+        const looking = w.looking || Math.abs(frame.camera.lookYaw) > .5 || Math.abs(frame.camera.tilt) > .5;
+        const request = walkOrbit(frame.camera);
+        const bow = exploring || tag === 'islands.Walk' || visit === 'gust';
+        const behind = orbit.update(space,at,bow ?
+            bowOrbit(request,at,visit === 'gust' && !w.steering,looking) : request,dt);
+        const rig = exploring && !looking ? horizon(behind) : behind;
         borrowed += dt;
         // Leave a borrowed view at the first input, including throughout
         // an ongoing voice. The 8 s limit includes the blend back.
@@ -330,7 +333,11 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         }
         blendTime += dt;
         const k = blendLength ? smooth(blendTime / blendLength) : 1;
-        view = blend(from, follow ? rig : composed, k);
+        // Keep the view along the ship through the warning. The help
+        // shot starts beside Gale and looks beyond the bow, in deck axes.
+        const destination: View = follow || visit === 'gust' ? rig : prompt.view && line === '1.11' ?
+            { eye:[-6.1,3.98,-2.4], aim:[2,3.24,.1], fov:60 } : composed;
+        view = blend(from, destination, k);
         const toWorld = (p: Point3) => onLand ? new Vec3(...p) : lens.world(p);
         camera.setPosition(toWorld(view.eye));
         // CONTRACT, cast. The ferry has moved since the blocking still.

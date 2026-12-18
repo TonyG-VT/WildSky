@@ -146,6 +146,42 @@ export function frameShare(look: Look, point: Point, radius: number, aspect = 16
     return n ? seen / n : 0;
 }
 
+/**
+ * A picture that keeps the boy and a named place inside the frame.
+ * The eye starts where it is and steps back from the pair until both
+ * fit, and never more than 14 m. The aim sits between them, closer to the boy.
+ */
+export function pairFrame(eye: Point, boy: Point, place: Point, fov: number,
+    boyRadius = 0.45, placeRadius = 0.8, aspect = 16 / 9): { eye: Point; aim: Point } {
+    const aimAt = (from: Point): Point => [
+        boy[0] + (place[0] - boy[0]) * 0.4,
+        boy[1] + (place[1] - boy[1]) * 0.4,
+        boy[2] + (place[2] - boy[2]) * 0.4,
+    ];
+    const holds = (from: Point) => {
+        const look = { eye: from, aim: aimAt(from), fov };
+        return frameShare(look, boy, boyRadius, aspect) >= 0.5
+            && frameShare(look, place, placeRadius, aspect) >= 0.5;
+    };
+    if (holds(eye)) return { eye: [eye[0], eye[1], eye[2]], aim: aimAt(eye) };
+    const mid: Point = [
+        boy[0] + (place[0] - boy[0]) * 0.35,
+        boy[1] + (place[1] - boy[1]) * 0.35,
+        boy[2] + (place[2] - boy[2]) * 0.35,
+    ];
+    let from: Point = [eye[0], eye[1], eye[2]];
+    for (let i = 0; i < 16; i++) {
+        const dx = from[0] - mid[0];
+        const dy = from[1] - mid[1];
+        const dz = from[2] - mid[2];
+        const span = Math.hypot(dx, dy, dz) || 1;
+        from = [from[0] + dx / span * 1.5, from[1] + dy / span * 1.5, from[2] + dz / span * 1.5];
+        const moved = Math.hypot(from[0] - eye[0], from[1] - eye[1], from[2] - eye[2]);
+        if (holds(from) || moved > 14) break;
+    }
+    return { eye: from, aim: aimAt(from) };
+}
+
 export function lineSight(part: string, at: Point, line: string | null, names: string[], where: Point | null,
     look: Look | null, radius = 0.8): LineSight {
     const inView = where && look ? frameShare(look, where, radius) : 0;

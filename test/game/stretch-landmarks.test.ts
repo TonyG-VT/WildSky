@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { routeAt, ROUTE_LENGTH } from '../../engine-tests/greybox/src/ferry.mjs';
-import { cloudOnCourse, FALLS_AIM, HAVEN_AIM, MILL_AIM, namedPlace } from '../../src/game/stretch-landmarks.ts';
+import { cloudOnCourse, FALLS_AIM, HAVEN_AIM, MILL_AIM, namedPlace, windAhead } from '../../src/game/stretch-landmarks.ts';
+import { frameShare, type Point } from '../../src/game/stretch-signals.ts';
 import { approachSwing, flight } from '../../src/parts/ferry/flight.ts';
 import type { V3 } from '../../src/core/sky/vec.ts';
 
@@ -14,6 +15,23 @@ it('puts Gale\'s cloud on the way to Haven, with the island behind it', () => {
     expect(flat(ship, cloud)).toBeGreaterThan(40);
     expect(flat(ship, cloud)).toBeLessThan(flat(ship, HAVEN_AIM));
     expect(cloud[1]).toBeGreaterThan(14);
+});
+
+it('puts the gust ahead of the bow, not at the sheet point that rides on the ship', () => {
+    const ship: V3 = [420, 8, -40];
+    const bow: V3 = [1, 0, 0];
+    const wind = windAhead(ship, bow);
+    expect(namedPlace('bigWind', ship, bow)).toEqual(wind);
+    expect(Math.hypot(wind[0] - ship[0], wind[2] - ship[2])).toBeGreaterThan(18);
+    expect(Math.hypot(wind[0] - ship[0], wind[2] - ship[2])).toBeLessThan(26);
+    expect(wind[1]).toBeGreaterThan(ship[1]);
+    const look = {
+        eye: [ship[0] - 4, ship[1] + 2, ship[2]] as Point,
+        aim: [ship[0] + 10, ship[1] + 2, ship[2]] as Point,
+        fov: 60,
+    };
+    const gust: Point = [wind[0], wind[1], wind[2]];
+    expect(frameShare(look, gust, 8)).toBeGreaterThanOrEqual(0.5);
 });
 
 it('keeps the falls, the mill and the island in the world when the ship moves', () => {

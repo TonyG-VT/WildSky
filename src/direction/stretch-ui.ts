@@ -7,7 +7,7 @@ import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
-import { lineSight, namedRadius, type Point } from '../game/stretch-signals.ts';
+import { frameShare, lineSight, namedRadius, pairFrame, type Point } from '../game/stretch-signals.ts';
 import { namedPlace } from '../game/stretch-landmarks.ts';
 import { captionWords } from './timing.ts';
 import { propSigns } from './stretch-signs.ts';
@@ -19,6 +19,8 @@ import type { Scene } from './sheet.ts';
 import '../parts/ferry/lines-ui.css';
 import './ferry.css';
 import './stretch.css';
+
+const PEOPLE = new Set(['gale', 'child', 'tassel', 'rafi', 'mara', 'orin', 'bea']);
 
 export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, contact: (name: string, perch?: number) => void) {
     const preview = 'Stop 2 preview (rough), not a release';
@@ -173,7 +175,9 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         let where: Point | null = null;
         const ship = shell.stage.app.root.findByName('horn.pull')?.parent;
         const shipAt = ship?.getPosition();
-        const marked = namedPlace(subject, shipAt ? [shipAt.x, shipAt.y, shipAt.z] : null);
+        const bow = ship ? ship.getWorldTransform().getX() : null;
+        const marked = namedPlace(subject, shipAt ? [shipAt.x, shipAt.y, shipAt.z] : null,
+            bow ? [bow.x, bow.y, bow.z] : null);
         if (marked) where = [marked[0], marked[1], marked[2]];
         else if (subject && scene.cast?.[subject]) {
             const local = scene.cast[subject];
@@ -184,6 +188,36 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         }
         const camEntity = shell.stage.camera;
         const cam = camEntity.camera;
+        // The stage keeps the picture on the boy. A line that names a place
+        // still has to show that place. Step the eye back until both fit.
+        // Reading sight afterwards does not move anything.
+        if (cam && where && subject && !PEOPLE.has(subject)) {
+            const eyeNow = camEntity.getPosition();
+            const fwdNow = camEntity.forward;
+            const eye: Point = [eyeNow.x, eyeNow.y, eyeNow.z];
+            const lookNow = {
+                eye,
+                aim: [eye[0] + fwdNow.x, eye[1] + fwdNow.y, eye[2] + fwdNow.z] as Point,
+                fov: cam.fov,
+            };
+            const radius = namedRadius(subject);
+            if (frameShare(lookNow, where, radius) < 0.5) {
+                const feet = frame.at;
+                let boy: Point = [feet[0], feet[1] + 1.15, feet[2]];
+                if (scene.part === 'ferry' && ship) {
+                    const scratch = ship.getPosition().clone();
+                    scratch.set(boy[0], boy[1], boy[2]);
+                    const world = ship.getWorldTransform().transformPoint(scratch);
+                    boy = [world.x, world.y, world.z];
+                }
+                const framed = pairFrame(eye, boy, where, cam.fov, 0.45, radius);
+                const next = { eye: framed.eye, aim: framed.aim, fov: cam.fov };
+                if (frameShare(next, where, radius) >= 0.5 && frameShare(next, boy, 0.45) >= 0.5) {
+                    camEntity.setPosition(framed.eye[0], framed.eye[1], framed.eye[2]);
+                    camEntity.lookAt(framed.aim[0], framed.aim[1], framed.aim[2]);
+                }
+            }
+        }
         const eye = camEntity.getPosition();
         const fwd = camEntity.forward;
         const look = cam ? {

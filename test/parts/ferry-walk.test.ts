@@ -206,7 +206,9 @@ it('keeps stepping when Shift and W are held from either end of the ferry stairs
         walk.place(dir < 0 ? [1.2, 0, 1.69] : [-3.2, 2.1, 1.69], dir * 90);
         advance(walk, 55);
         const held = { ...idle, run: true, stick: keyboardMove(0, 1, true) ?? undefined };
-        const plants = new Set<number>();
+        const treads = new Set<number>();
+        const steps: number[] = [];
+        let previous = -1;
         let at = 0;
         for (let i = 0; i < 84; i++) {
             const { child, touchMoving } = walk.step(tick, held);
@@ -214,9 +216,17 @@ it('keeps stepping when Shift and W are held from either end of the ferry stairs
             at = child.position[0];
             if (!child.tread || !child.onStairs) continue;
             expect(move.clip).toBe('stairs_run');
-            if (move.planted.includes(true)) plants.add(Math.round(child.tread.index));
+            treads.add(Math.round(child.tread.index));
+            const foot = move.planted.indexOf(true);
+            if (foot >= 0 && foot !== previous) {
+                steps.push(i);
+                previous = foot;
+            }
         }
-        expect(plants.size).toBeGreaterThanOrEqual(8);
+        // The capsule crosses every stair. The boy bounds two at a time.
+        for (let i = 0; i <= 9; i++) expect(treads.has(i)).toBe(true);
+        expect(steps.length).toBeGreaterThanOrEqual(5);
+        for (let j = 1; j < steps.length; j++) expect(steps[j] - steps[j - 1]).toBeGreaterThanOrEqual(6);
         expect(dir < 0 ? at < -3 : at > 1.2).toBe(true);
     }
 });

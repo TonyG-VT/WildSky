@@ -103,10 +103,6 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
         const landing = playing === 'jump' && child.grounded && !child.jumping;
         const takeoff = playing !== 'jump' && clip === 'jump';
         const leftDown = planted[0];
-        const cue = (travel || landing) ? footstepCue(clip, child.surface, {
-            blocked: !!child.blocked, coasting: !!child.coasting, landing,
-        }) : null;
-        if (cue && (landing || work.planted.some((on, foot) => on && !planted[foot]))) void shell.cues.play(cue);
         if (playing !== clip) {
             if (playing === 'jump') land.start();
             anim.baseLayer!.transition(clip, playing === 'jump' ? 0 : clip === 'idle' ? 0.15 : 0.12);
@@ -121,7 +117,7 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
             child.grounded, takeoff, landing, leftDown);
         if (motion.loading) work.planted = [...planted];
         if (motion.y !== position[1]) boy.setPosition(position[0], motion.y, position[2]);
-        soles.apply(dt, clip, motion.y, frame.jumpPhase, child.grounded || motion.loading ? floor : undefined,
+        const step = soles.apply(dt, clip, motion.y, frame.jumpPhase, child.grounded || motion.loading ? floor : undefined,
             child, work, motion.depth);
         planted = [...work.planted];
         const slides = feet.map((foot, i) => {
@@ -142,6 +138,14 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
             purposefulAir: !!child.purposefulAir,
             rescue: child.rescue ?? null,
         });
+        // Both the ferry and island have a rig. Only the drawing on
+        // screen can step. The two boots landing from a jump share one cue.
+        if (boy.enabled && (landing || (travel && step))) {
+            const cue = footstepCue(clip, child.surface, {
+                blocked: !!child.blocked, coasting: !!child.coasting, landing,
+            });
+            if (cue) void shell.cues.play(cue);
+        }
         // Small recovery around the feet after the knot hits.
         const impact = (gust ?? -1) - 1.2;
         const recoil = impact >= 0 && impact < 0.7 ? Math.sin(impact * 9) * Math.exp(-impact * 5) : 0;

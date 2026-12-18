@@ -7,6 +7,10 @@ import {
 } from 'playcanvas';
 import { expect, it } from 'vitest';
 import cast from '../../engine-tests/walkin-device/library.lock.json';
+import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
+import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
+import { footFloor } from '../../src/game/morning/foot-placement.ts';
+import { keyboardMove } from '../../src/game/morning/walk-input.ts';
 import { inPlaceClip } from '../../src/game/morning/child-clip.ts';
 import type { ChildPose } from '../../src/core/child-pose.ts';
 import { groundGait } from '../../src/game/morning/ground-gait.ts';
@@ -172,11 +176,13 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
         contact.restore();
         // Use the same shipped skin through a complete turn, the gait and
         // brake thresholds, a reversal and both directions on a slope.
-        for (const route of ['turn', 'reverse', 'run', 'ascent', 'descent']) {
+        for (const route of ['turn', 'reverse', 'run', 'switch', 'ascent', 'descent']) {
             const grade = route === 'ascent' ? 0.49 : route === 'descent' ? -0.49 : 0;
             const n = new Vec3(0, 1, -grade).normalize();
             const floor = (p: Vec3) => ({ y: p.z * grade, normal: [n.x, n.y, n.z] });
             const plants: (Vec3 | null)[] = [null, null];
+            const lifted = [false, false];
+            let lastHit = -100, heard = 0;
             child.onStairs = grade !== 0;
             let contacts = 0, worstDrift = 0, worstGap = 0, fault = 0, turnSteps = 0;
             child.position = [0, 0, 0];
@@ -185,7 +191,7 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
             for (let i = 0; i < 220; i++) {
                 const dt = 1 / 60;
                 const target = i < 10 || i >= 190 || route === 'turn' ? 0 :
-                    route === 'run' ? 3.5 : route === 'reverse' && i > 98 ? -1.8 : 1.8;
+                    route === 'run' || route === 'switch' && i % 49 > 23 ? 3.5 : route === 'reverse' && i > 98 ? -1.8 : 1.8;
                 const old = child.velocity[2];
                 const delta = old * target < 0 ? -old : target - old;
                 const limit = old * delta < 0 ? 0.4 : 0.3;
@@ -203,10 +209,27 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
                 if (layer.activeState !== move.clip) layer.transition(move.clip, move.clip === 'idle' ? 0.15 : 0.12);
                 if (move.time !== undefined) layer.activeStateCurrentTime = move.time + (move.back ? dt : -dt);
                 anim.update(dt);
-                contact.apply(dt, move.clip, child.position[1], undefined, floor, child, move);
+                const hit = contact.apply(dt, move.clip, child.position[1], undefined, floor, child, move);
                 lengths().forEach((length, j) => expect(length, route).toBeCloseTo(bind[j], 4));
                 const { low, centre } = measure(0, grade);
-                if (route !== 'run') expect(Math.min(...low), route + ' frame ' + i).toBeLessThan(0.02);
+                if (route === 'switch' && i >= 10 && i < 190) {
+                    // Use the drawn boot skin, never the gait's requests.
+                    let touches = 0;
+                    low.forEach((y, foot) => {
+                        if (y > .03) lifted[foot] = true;
+                        if (lifted[foot] && y < .01) {
+                            touches++;
+                            lifted[foot] = false;
+                        }
+                    });
+                    expect(!!hit, 'footfall at frame ' + i).toBe(touches === 1);
+                    if (hit) {
+                        expect(i - lastHit).toBeGreaterThanOrEqual(6);
+                        lastHit = i;
+                        heard++;
+                    }
+                }
+                if (route !== 'run' && route !== 'switch') expect(Math.min(...low), route + ' frame ' + i).toBeLessThan(0.02);
                 for (const [side, p] of centre.entries()) {
                     if (!move.planted[side]) {
                         plants[side] = null;
@@ -220,6 +243,7 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
                     if (start !== p) fault = Math.max(fault, Math.hypot(p.x + 0.05 - start.x, p.z - start.z));
                 }
             }
+            if (route === 'switch') expect(heard).toBeGreaterThan(8);
             if (route === 'turn') expect(turnSteps).toBe(175);
             expect(contacts, route).toBeGreaterThan(6);
             expect(worstGap, route).toBeLessThan(0.01);
@@ -229,6 +253,42 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
                 expect(Math.hypot(ankle.x, ankle.z - child.position[2]), route).toBeLessThan(.125);
             }
             expect(fault, route).toBeGreaterThan(0.02);
+        }
+        // On a real flight a passing tread must not make a sound. Follow
+        // the two ankles independently of the gait's support requests.
+        const ammo = await loadAmmo();
+        const idle = { walk: 0, turn: 0, run: false, jump: false, held: false,
+            lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
+        for (const run of [true, false]) for (const dir of [-1, 1]) {
+            const deck = deckWalk(ammo), floor = footFloor(deck.world);
+            deck.walk.place(dir < 0 ? [1.2, 0, 1.69] : [-3.2, 2.1, 1.69], 90 * dir);
+            const held = { ...idle, run, stick: keyboardMove(0, 1, run) ?? undefined };
+            contact.reset();
+            gait.reset();
+            let last = -100, heard = 0;
+            for (let i = -30; i < (run ? 84 : 160); i++) {
+                const dt = 1 / 60;
+                const frame = deck.walk.step(dt, i < 0 ? idle : held);
+                const c = frame.child, move = gait.step(dt, c, frame.touchMoving);
+                contact.restore();
+                body.setPosition(...frame.drawn);
+                body.setLocalEulerAngles(0, c.facing - 90, 0);
+                const layer = anim.baseLayer!;
+                if (layer.activeState !== move.clip) layer.transition(move.clip, .12);
+                if (move.time !== undefined) layer.activeStateCurrentTime = move.time - dt;
+                anim.update(dt);
+                if (!contact.apply(dt, move.clip, frame.drawn[1], undefined, floor, c, move)) continue;
+                const label = [run, dir, i, c.surface].join(' ');
+                expect(i - last, label).toBeGreaterThanOrEqual(6);
+                last = i;
+                const gaps = feet.map(f => {
+                    const at = f.getPosition();
+                    return Math.abs(at.y - .0923 - (floor(at)?.y ?? Infinity));
+                });
+                expect(Math.min(...gaps), label).toBeLessThan(.01);
+                if (c.surface?.startsWith('walk.step.')) heard++;
+            }
+            expect(heard, [run, dir].join(' ')).toBeGreaterThanOrEqual(run ? 4 : 8);
         }
     } finally {
         app.destroy();

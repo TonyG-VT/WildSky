@@ -79,14 +79,16 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
     let facing: number | undefined, phase = 0, turningFor = 0;
     let running = false, stepping = false;
     let lead: number | undefined;
-    let footPhase = 0;
+    let footPhase = 0, stairStride = 0;
+    let lastSupport: number | undefined;
     return {
         reset() {
             facing = undefined;
             phase = turningFor = 0;
             running = stepping = false;
             lead = undefined;
-            footPhase = 0;
+            footPhase = stairStride = 0;
+            lastSupport = undefined;
         },
         step(dt: number, child: ChildPose, touchMoving = false) {
             const [x, , z] = child.velocity;
@@ -123,19 +125,36 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
             if (stepping) phase += Math.abs(yaw) * dt / 90;
             else if (travel) phase += (back ? -1 : 1) * frequency * dt;
             const time = (phase + stride.offset) / stride.cycles;
-            // The pier's boxes are much shorter than half a captured stride.
-            // Match each footfall to a tread, leaving the upper body on its
-            // normal clock. Pick the nearer leading leg once on entry.
+            // On the ferry at full speed a tread passes in 80 ms. Take
+            // two of those short treads per step, one on the broader pier.
+            // Align to the nearest tread on entry or a change of stride.
             const { tread } = child;
             const crossing = travel && tread && Math.abs(x) > 0.7 * speed;
             let span = travel ? speed / frequency : 0;
+            let support = stepping ? .25 : running || child.onStairs ? .105 : travel ? .25 : .155;
             if (crossing) {
-                span = 2 * tread.run * speed / Math.abs(x);
-                const cycle = (tread.index + transfer) * Math.sign(back ? -x : x) / 2;
-                lead ??= Math.round((footPhase - cycle) * 2) / 2;
+                const count = running && tread.run <= .30 ? 4 : 2;
+                const stride = count * Math.sign(back ? -x : x);
+                span = count * tread.run * speed / Math.abs(x);
+                const cycle = (tread.index + transfer) / stride;
+                if (lead === undefined || stride !== stairStride)
+                    lead = Math.round((footPhase - cycle) * count) / count;
+                stairStride = stride;
                 footPhase = cycle + lead;
+                support = count === 4 ? .105 : .16;
+                // On the three wide pier steps, reach into the first and
+                // push off late on the last. Spread the three landings out.
+                if (running && count === 2)
+                    support += .085 * Math.sign(x) * Math.max(-1, Math.min(1, 2 - tread.index));
+                lastSupport = undefined;
             } else {
                 lead = undefined;
+                stairStride = 0;
+                // Changing clip cannot lift a boot that only just took
+                // weight. Ease the support boundary slower than the stride.
+                if (travel && lastSupport !== undefined)
+                    support = lastSupport + Math.max(-dt * .8, Math.min(dt * .8, support - lastSupport));
+                lastSupport = travel ? support : undefined;
                 if (travel) {
                     // Shorten the stride progressively as the grade rises.
                     // Long uphill plants bend the supporting knee too far,
@@ -151,7 +170,6 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
             }
             // On level walks the trailing foot pushes off only as its mate
             // takes the weight. A run still has a flight between contacts.
-            const support = crossing ? 0.16 : stepping ? 0.25 : running || child.onStairs ? 0.105 : travel ? 0.25 : 0.155;
             const feet = [centred(footPhase), centred(footPhase - 0.5)];
             const planted = feet.map(p => child.grounded && (clip === 'idle' || Math.abs(p) <= support));
             const lean = travel && !back ? 5 * Math.max(-1, Math.min(1, yaw * speed / (120 * 3.5))) : 0;
@@ -159,7 +177,7 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
                 clip, phase, feet, planted, support, lean, rate, back, yaw, crossing: !!crossing,
                 base: travel ? stride.speed : undefined,
                 // Beyond the playback limits, scale stride, never the game clock.
-                span,
+                span, stairStride,
                 time: travel ? (time - Math.floor(time)) * stride.duration : undefined,
             };
         },

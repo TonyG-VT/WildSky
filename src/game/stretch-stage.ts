@@ -1,6 +1,6 @@
 import { Entity, Vec3 } from 'playcanvas';
 import blocking from '../../content/story/blocking.json';
-import { lerp, lerp3, smooth } from '../core/sky/vec.ts';
+import { smooth } from '../core/sky/vec.ts';
 import type { Point3 } from '../core/child-pose.ts';
 import type { Scene } from '../direction/sheet.ts';
 import type { Greeting } from '../direction/greeting.ts';
@@ -17,6 +17,7 @@ import type { Sky } from '../world/sky/sky.ts';
 import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
+import { arc, bowOrbit, cameraReading, chest, clearView, followCamera, inPicture, steady, walkOrbit, type Space } from './stretch-camera.ts';
 import { atHelm, markWalk, type Mark } from './stretch-walk.ts';
 import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
@@ -30,9 +31,6 @@ const blocks = blocking as unknown as Record<string, Block>;
 const turn = (a: number) => a - 360 * Math.round(a / 360);
 const move = (x: number, goal: number, step: number) => x + Math.max(-step, Math.min(step, goal - x));
 const distance = (p: Point3, q: Point3) => Math.hypot(p[0]-q[0],p[2]-q[2]);
-const blend = (a: View, b: View, t: number): View => ({
-    eye: [...lerp3(a.eye, b.eye, t)], aim: [...lerp3(a.aim, b.aim, t)], fov: lerp(a.fov,b.fov,t)
-});
 const walks = new Set(['aboard.Step', 'job.Explore', 'tassel.Up', 'islands.Walk', 'horn.Go', 'gap.Ready',
     'gap.Leap','gap.Land','climb.Crates','climb.Climb','climb.Top','climb.Slide','walk.Street','mara.Down',
     'detour.Down','arrive.Windmill','alone.Come','bell.Rope','ask.Go','gale-again.Away','bea.Again','orin.Free']);
@@ -48,6 +46,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     const actors = await createActors(shell, sky, walk.world);
     const { boy, gale, root, tassel, wheel } = actors;
     const lens = rideCamera(shell, root);
+    const orbit = followCamera();
     const clouds = cloudBreak(shell, sky, root);
     const { camera, app } = shell.stage;
     const childHead = boy.findByName('Plain head') as Entity;
@@ -90,7 +89,15 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     let scene = scenes.get('pick/title') as StageScene;
     let block = blocks['pick.title'], shot: Shot, view = scene.view, from = view;
     let composed = view;
-    let base: Shot, manualLook = false, closing = 0, letGo = false, borrowed = 0;
+    let shotName = 'title';
+    let readCamera: (() => ReturnType<typeof cameraReading> & {
+        cut: boolean; shot: string; target: string; beat: string; follow: boolean; blending: boolean
+    }) | undefined;
+    shell.hook('camera', Object.freeze({ state: () => readCamera?.() ?? null }));
+    let displayed: Shot | 'follow' | undefined;
+    let lastPart = '';
+    let shoreChange = false;
+    let base: Shot, closing = 0, letGo = false, borrowed = 0;
     let lastGale: Point3 | undefined, lastTassel: Point3 | undefined;
     let stagedMarks = block.marks.Load;
     let selectShot: (steering: boolean, heldSeconds?: number) => Shot;
@@ -103,14 +110,11 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     let runTime = -1, gust = -1, reveal = -1, fourth = -1, haven = -1, mill = -1, dock = -1, pull = -1;
     let shown = false, holdingCord = false;
     let previousYaw = yaw, leaning = false;
-    function setShot(next: Shot, cut = false) {
-        if (shot === next && !cut) return;
-        from = view;
+    // Several callbacks may request a shot before a single frame is
+    // drawn. Resolve ownership once, below, from the previous picture.
+    function setShot(next: Shot) {
         shot = next;
-        composed = anchorView(next, last);
-        follow = next.follow === 'child';
-        blendLength = next.in;
-        blendTime = cut ? blendLength : 0;
+        composed = anchorView(next,last);
     }
     function enter(next: Scene, entry: Entry, cameraName: string, animation: string) {
         const fresh = !beat || scene !== next;
@@ -132,8 +136,19 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         free = walks.has(tag) || released;
         if (land && !island) throw Error('Haven not ready at ' + key);
         const change = land !== onLand;
+        if (change && land && !fromTitle) {
+            const world = (p: Point3): Point3 => {
+                const v = lens.world(p);
+                return [v.x,v.y,v.z];
+            };
+            view = { eye:world(view.eye), aim:world(view.aim), fov:view.fov };
+            shoreChange = true;
+        }
         onLand = land;
-        if (change || !shown) walk.ashore(land ? island!.walk : null);
+        if (change || !shown) {
+            walk.ashore(land ? island!.walk : null);
+            orbit.reset();
+        }
         const aboard = scene.part === 'ferry';
         const pastGust = aboard && ['tassel','loom','name','islands','approach','horn','dock'].includes(scene.visit);
         const showingHaven = needsHaven(key);
@@ -166,6 +181,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         else if (fresh && scene.visit === 'horn') closing = 5;
         if (action === 'pullCord' && beat.startsWith('Pull') || scene.visit === 'early-horn' && entry.cause === 'pullAgain') pull = 0;
         island?.show(showingHaven, land);
+        shotName = cameraName;
         const nextShot = block.shots[cameraName] ?? (cameraName === 'follow'
             ? { ...scene.view, in: .59, follow: 'child' as const } : { ...scene.view, in: 0 });
         const continuing = fromJerk && tag === 'walk.Shake';
@@ -177,10 +193,9 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         base = nextShot;
         selectShot = beatShot<Shot>(nextShot, released ? '' : beat, live);
         const firstShot = lineShot(base, selectShot(false), take, scene.lines[take], 0);
-        setShot(firstShot, !shown || change || tag === 'greeting.Meet' || tag === 'gust.Level' ||
-            live && !!nextShot.byBeat?.[beat] && firstShot === nextShot);
+        setShot(firstShot);
         reminder.reset();
-        manualLook = letGo = false;
+        letGo = live && scene.part !== 'pick';
         borrowed = 0;
         if (land) {
             // The first shore scene starts at the ferry gate in world
@@ -247,7 +262,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const line = run.helpLine ?? take;
         const outgoing = handoff(block,shot,run);
         const nextView = prompt.view?.shot ?? lineShot(base,held,take,scene.lines[take],seconds,outgoing);
-        if (nextView !== shot) setShot(nextView, !!help || held === base && !!base.byBeat?.[beat]);
+        if (nextView !== shot) setShot(nextView);
         const marks = prompt.view?.marks ?? row;
         if (stagedMarks !== marks && !onLand) {
             const back = marks === row && stagedMarks !== row && (stagedMarks === help?.marks || stagedMarks === help?.alt?.deck.marks);
@@ -294,38 +309,71 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const settledYaw = Math.abs(turn(yaw - targetYaw)) < 1;
         const projection = !onLand && lens.project(actors.horn.getPosition());
         const wantsHelp = visit === 'horn' && !input && !!prompt.view;
-        manualLook ||= !!w.looking;
-        const behind = { eye: w.eye, aim: w.aim, fov: frame.camera.fov };
-        const rig = exploring && !manualLook ? horizon(behind) : behind;
-        borrowed += dt;
-        // Leave a borrowed view at the first input, including throughout
-        // an ongoing voice. The 8 s limit includes the blend back.
-        if (!prompt.view && !onLand && scene.part === 'ferry' && !shot.follow &&
-            (w.steering || borrowed >= 8 - block.shots.follow.in)) letGo = true;
-        const steering = letGo || shot.follow === 'child' || w.steering && scene.part !== 'pick' ||
-            tag === 'gap.Tell' && !run.playing;
-        // A handoff during a moving shot starts from the picture the
-        // player saw last. The walker responds on the first input frame.
-        if (steering !== follow) {
-            from = view;
-            follow = steering;
-            blendTime = 0;
-            blendLength = transitionTime(steering,shot,block.shots.follow);
+        // Use the same local axes and solids as the active walker. The
+        // island cast is drawn later in this frame from these moving marks.
+        const space: Space = {
+            world: onLand ? (island!.walk as NonNullable<typeof island>['walk'] & Pick<Space,'world'>).world : walk.world,
+            deck: !onLand, bodies: []
+        };
+        for (const [name, mark] of Object.entries({ ...marks, gale:captain, rafi:rafi || marks.rafi })) {
+            if (!mark || name === 'child' || name === 'tassel') continue;
+            space.bodies.push({ name, feet:mark.position, radius:name === 'gale' ? .36 : .28,
+                height:name === 'gale' ? 1.88 : 1.58 });
         }
+        const looking = w.looking || Math.abs(frame.camera.lookYaw) > .5 || Math.abs(frame.camera.tilt) > .5;
+        const request = walkOrbit(frame.camera);
+        const bow = exploring || tag === 'islands.Walk' || visit === 'gust';
+        const behind = orbit.update(space,at,bow ?
+            bowOrbit(request,at,visit === 'gust' && !w.steering,looking) : request,dt);
+        const rig = exploring && !looking ? horizon(behind) : behind;
+        borrowed += dt;
+        // A player who leaves a conversation owns the lens on land as
+        // well as on deck. A queued line or Skip cannot recall it to an
+        // empty mark. Keep the same owner between sub-frame input samples.
+        const title = scene.part === 'pick';
+        const away = distance(at,row.child.position) > 1.7 &&
+            !inPicture(composed,chest(at),camera.camera!.aspectRatio);
+        if (!title && (w.steering || run.held === 'away' || away && !prompt.view ||
+            scene.part === 'ferry' && !prompt.view && !shot.follow && borrowed >= 8-.59)) letGo = true;
+        follow = !title && (letGo && !prompt.view || shot.follow === 'child' || w.steering ||
+            visit === 'gust' || tag === 'gap.Tell' && !run.playing);
+        const owner = follow ? 'follow' : shot;
+        const cut = !displayed || title !== (lastPart === 'pick') && (title || visit !== 'aboard');
+        if (owner !== displayed || shoreChange || cut) {
+            from = view;
+            blendLength = cut ? 0 : Math.max(.59,transitionTime(follow,shot,block.shots.follow));
+            blendTime = 0;
+            displayed = owner;
+            shoreChange = false;
+        }
+        lastPart = scene.part;
         blendTime += dt;
         const k = blendLength ? smooth(blendTime / blendLength) : 1;
-        view = blend(from, follow ? rig : composed, k);
-        const toWorld = (p: Point3) => onLand ? new Vec3(...p) : lens.world(p);
-        camera.setPosition(toWorld(view.eye));
-        // CONTRACT, cast. The ferry has moved since the blocking still.
-        // Resolve the named detail in the live scene for the narrow insert.
         const detail = !follow && shot === base.byLine?.[take]?.insert && scene.lines[take]?.subject;
+        // Resolve the live aim before blending, in the same axes as the
+        // eye. No second lookAt after the blend on a moving insert.
+        let destination: View = follow ? rig : prompt.view && line === '1.11' ?
+            { eye:[-6.1,3.98,-2.4], aim:[2,3.24,.1], fov:60 } : composed;
         if (detail === 'approachBakery' && island) {
             const aim = island.chimney.clone();
             aim.y += shot.aim[1] - scene.cast.approachBakery[1];
-            camera.lookAt(aim);
-        } else camera.lookAt(toWorld(detail === 'approachCloud' ? scene.cast.approachCloud : view.aim));
+            const local = root.getWorldTransform().clone().invert().transformPoint(aim);
+            destination = { ...destination, aim:[local.x,local.y,local.z] };
+        } else if (detail === 'approachCloud') destination = { ...destination, aim:scene.cast.approachCloud };
+        const desired = arc(from,destination,at,k);
+        const safe = title ? desired : clearView(space,at,desired,rig,follow);
+        view = cut ? safe : steady(view,safe,dt);
+        const toWorld = (p: Point3) => onLand ? new Vec3(...p) : lens.world(p);
+        camera.setPosition(toWorld(view.eye));
+        camera.lookAt(toWorld(view.aim));
         camera.camera!.fov = view.fov;
+        const lensState = {
+            cut, shot:follow ? 'follow' : prompt.view ? 'help' : shotName,
+            target:follow ? 'child' : detail || prompt.point || scene.lines[line]?.subject || 'aim',
+            beat:tag, follow, blending:k < 1
+        };
+        const shownView = view;
+        readCamera = () => ({ ...lensState, ...cameraReading(space,at,shownView,camera.camera!.aspectRatio) });
         const t = thread;
         const p: Point3 | undefined = !t ? undefined :
             (free || input || shot.anchor || townHold) && !prompt.view && !tasselPath.active ?
@@ -452,6 +500,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     }
     return { enter, draw, point, preload, release, reset(resume?: Mark) {
             walk.reset();
+            orbit.reset();
             spawn = resume;
             if (gateOpen) {
                 for (const name of ['wall.gate','wall.gate.aft','wall.gate.fore'])
@@ -463,6 +512,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         grip() { holdingCord = true; },
         destroy() {
             active = false;
+            shell.hook('camera', undefined);
             walk.destroy(); lens.restore(); clouds.destroy(); material.destroy();
             sky.followDocking(null); sky.hide(); actors.destroy(); island?.destroy();
         } };

@@ -1,4 +1,5 @@
 import type { ClipHandle } from '../../library/rh-game-clock/index.ts';
+import { CUES, KIND_GAIN, ONE_SHOT_LUFS, STEP_HIGHPASS } from '../audio/cues.ts';
 import { LOOP_SPAN_MS, type SoundHandle } from '../audio/sound.ts';
 import { sourcePlayer, spatial, type Locate } from '../game/placed-sound.ts';
 import type { Shell } from '../game/shell.ts';
@@ -20,27 +21,41 @@ const temporaryFiles = import.meta.glob<string>('../../content/voice/temporary/*
 const files = new Map<string, string>();
 for (const [path, url] of Object.entries(local)) {
     const key = path.split('/').pop()!.replace(/(-\d)?\.(ogg|wav)$/, '');
-    if (!files.has(key)) files.set(key, url);
+    if (path.startsWith('./effects/') || !files.has(key)) files.set(key, url);
 }
 
 // Names from sheet 25 and 01/lab/scenes/bell/parts/audio.ts, plus the
 // on-disk names of the game's surface and chalk recordings.
 const names: Record<string, string> = {
-    grab: 'grip', strain: 'try', ring: 'bell-03', 'slate-number-write': 'number-03',
+    'gearling-snore': 'snore', grab: 'grip', strain: 'try', ring: 'bell-03', 'slate-number-write': 'number-03',
     'grass-walk': 'steps.grass.walk', 'paving-walk': 'steps.paving.walk'
 };
-// Rough only. Each of these sounds is listed with its visit in STAND-INS.
-const substitutes: Record<string, string> = {
-    'cloth-brush': 'rope-slide', 'hands-on-rail': 'brace-tap', 'crate-climb': 'wood-land',
-    'ferry-level-settle': 'deck-lurch', 'name-card-tap': 'screen-tap', 'haven-falls-loop': 'wind-edge',
-    'shore-hello': 'town-morning-loop', 'ferry-gate-open': 'brake-release', 'dock-sky-loop': 'sky-dawn-loop',
-    'fall-rescue': 'tassel-unknot', 'grass-slide': 'grass-land', 'rafi-run-up': 'steps.grass.run',
-    'town-rattle': 'barrel-bang', 'market-before-open-loop': 'town-morning-loop',
-    'bea-scale-wobble': 'scale-too-heavy', 'sail-jerk-close': 'windmill-jerk', 'gearling-snore': 'snore'
-};
+// New recordings for sheet actions without a passed pool. Keep the preview
+// label until the owner hears them. Each uses its own cue as the file name.
+const auditions = new Set(['cloth-brush', 'hands-on-rail', 'haven-falls-loop', 'shore-hello', 'ferry-gate-open']);
 
 export function hasTemporarySound(scene: Scene) {
-    return Object.values((scene as Script).sounds).some(sound => !!substitutes[sound.cue]);
+    return Object.values((scene as Script).sounds).some(sound => auditions.has(sound.cue));
+}
+
+// Loudest 400 ms of the decoded files (LUFS, padded for short taps).
+// A sharp transient can hit the peak limit well below the pool target.
+// Match perceived levels within a role, with a ceiling on boosts. The
+// effects bus takes another 0.9 before the dip under speech.
+const momentary: Record<string, number> = {
+    'cloth-brush': -18.3, 'hands-on-rail': -18.6, 'crate-climb': -23.9,
+    'screen-tap': -26, 'horn-pull': -23.2, 'ferry-rigging-loop': -18.3,
+    'tangle-flight': -23.7, 'tangle-bonk': -20.5, 'ferry-level-settle': -18.6,
+    'name-card-tap': -24.6, 'tassel-button-light': -18.3, 'windmill-jerk': -21.8,
+    'ferry-tie-up': -22.9, 'ferry-gate-open': -21.6, 'gearling-snore': -16.5,
+    'gearling-tap': -29, 'mark-01': -20.6, 'slate-number-write': -26,
+    'roof-gearling-thump': -26.2, 'town-rattle': -19.5, 'orin-clock-click': -24.4,
+    'bea-scale-wobble': -19.1, 'sail-jerk-close': -19.5, 'wood-jump': -19.9,
+    'wood-land': -20, 'rafi-run-up': -23.1
+};
+function level(key: string, foreground: boolean) {
+    const target = foreground ? -27.6 : -32;
+    return Math.min(.85, 10 ** ((target - (momentary[key] ?? ONE_SHOT_LUFS)) / 20));
 }
 
 export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, ended: End, point?: Locate) {
@@ -57,7 +72,7 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             urls.set(line.caption, { url, into: voice });
         }
         for (const { cue } of Object.values((scene as Script).sounds)) {
-            const key = substitutes[cue] ?? names[cue] ?? cue;
+            const key = names[cue] ?? CUES[cue]?.pool ?? cue;
             const url = files.get(key) ?? shell.cues.urls(key)[0];
             if (!url) throw Error('No cue for ' + cue);
             urls.set(cue, { url, into: effects });
@@ -115,19 +130,18 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             return;
         }
         const data = effects.get(key)!;
-        const gain = key === 'ring' ? .66 : key === 'roof-gearling-thump' ? 1.6 :
-            id === 'steps' ? .095 : priority === 'foreground' ? .65 : .38;
+        const gain = id === 'steps' ? KIND_GAIN.step : level(key, priority === 'foreground');
         player.source({
             buffer: data, kind: 'sound', start: key === 'ring' ? .01 : 0,
-            end: key === 'shore-hello' ? Math.min(data.duration, 1.4) : data.duration,
-            options: { what: key, gain, highpass: id === 'steps' ? 160 : undefined,
+            end: data.duration,
+            options: { what: key, gain, highpass: id === 'steps' ? STEP_HIGHPASS : undefined,
                 route: heard.includes('3D') ? route(data, origin) : undefined },
             finish() { if (event) ended(event, 'sound.ended'); }
         });
         if (key === 'ring') {
             const mark = effects.get('mark-01')!;
             player.source({ buffer: mark, kind: 'sound', start: 0, end: mark.duration,
-                options: { what: 'mark-01', gain: .3, route: route(mark, 'board') }, finish() {} });
+                options: { what: 'mark-01', gain: level('mark-01', false), route: route(mark, 'board') }, finish() {} });
         }
     }
     function play(action: string, entry: Entry) {
@@ -160,7 +174,7 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
                 b.trigger === 'sound.ended' && b.incoming.includes(entry.beat));
             cue(action, awaited ? entry.id : undefined);
             const name = next.sounds[action]?.cue;
-            if (substitutes[name]) return { standin: name };
+            if (auditions.has(name)) return { standin: name };
         }
         return undefined;
     }

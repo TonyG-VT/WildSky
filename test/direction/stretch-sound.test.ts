@@ -11,6 +11,7 @@ import { sourcePlayer, spatial } from '../../src/game/placed-sound.ts';
 function harness() {
     const clock = new GameClock();
     let time = 0, awake = false;
+    const recordings = new Map<string, string>();
     const started: PlayOptions[] = [];
     const shell = {
         params: { bot: false }, clock, settings: { current: () => ({ sound: true }) },
@@ -19,12 +20,13 @@ function harness() {
             audioTime: () => time, running: () => awake,
             load: async (url: string) => ({ url, duration: 3 }),
             start(_buffer: unknown, _kind: string, options: PlayOptions) {
+                recordings.set(options.what!, (_buffer as { url: string }).url);
                 started.push(options);
                 return { stop() {} };
             }
         }
     } as unknown as Shell;
-    return { shell, clock, started, wake: () => { awake = true; }, time: (n: number) => { time = n; } };
+    return { shell, clock, started, recordings, wake: () => { awake = true; }, time: (n: number) => { time = n; } };
 }
 
 it('loads the real assets, waits for a wake, and accepts only the current source ending', async () => {
@@ -110,4 +112,34 @@ it('keeps PlayCanvas HRTF in the mixer and mirrors the source when the camera tu
     disconnect();
     expect(remove).toHaveBeenCalledOnce();
     expect(panner.disconnect).toHaveBeenCalledOnce();
+});
+
+it('plays the named recording for every sheet action and accounts for quiet masters', async () => {
+    const { shell, clock, started, recordings, wake } = harness();
+    wake();
+    const scenes = loadPlay();
+    const audio = await stretchSound(shell, scenes, vi.fn());
+    const stems: Record<string, string> = {
+        'gearling-snore': 'snore', 'grass-walk': 'steps.grass.walk', 'paving-walk': 'steps.paving.walk',
+        grab: 'grip', strain: 'try', ring: 'bell-03', 'slate-number-write': 'number-03'
+    };
+    for (const s of scenes.values()) {
+        audio.play('quiet', { part: s.part, visit: s.visit } as Entry);
+        const { sounds } = s as typeof s & { sounds: Record<string, { cue: string }> };
+        for (const [action, { cue }] of Object.entries(sounds)) {
+            audio.cue(action);
+            clock.advance(1);
+            const stem = stems[cue] ?? cue;
+            const url = recordings.get(cue) ?? '';
+            expect(url.split('/').some(p => p === stem || p.replace(/(-\d)?\.(ogg|wav).*$/, '') === stem), cue + ' ' + url).toBe(true);
+        }
+    }
+    const gain = (name: string) => started.find(s => s.what === name)!.gain!;
+    const loudest = (name: string, source: number) => source + 20 * Math.log10(.9 * gain(name));
+    const group = [loudest('roof-gearling-thump', -26.2), loudest('deck-lurch', -17.9),
+        loudest('wind-gust', -17.9), loudest('ferry-tie-up', -22.9), loudest('gearling-snore', -16.5)];
+    expect(Math.max(...group) - Math.min(...group)).toBeLessThan(1);
+    expect(Math.max(...group)).toBeLessThan(-26);
+    expect(gain('steps.wood.walk')).toBe(.095);
+    audio.destroy();
 });

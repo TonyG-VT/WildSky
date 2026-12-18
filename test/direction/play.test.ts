@@ -400,3 +400,66 @@ it('offers K only during the reminder and skips just that take, leaving the bow 
     expect(game.ended(call.id)).toBe(false);
     expect(game.run).toMatchObject({ event, beat:'Explore', held:null, playing:null });
 });
+
+it.each(['ferry.job/Explore','ferry.islands/Walk'])('calls a moving player at %s after 8 s, 20 s after the end and then every 30 s', where => {
+    const { game, clock, commands, reach } = session();
+    reach(where);
+    const tick = (ms: number) => {
+        clock.advance(ms);
+        game.run.help.update({ exploring:true, jumping:true, cameraIdle:false, speechReady:false });
+    };
+    const calls = () => commands.filter(c => c.line === '1.11');
+    for (let i = 0; i < 9; i++) {
+        tick((!i ? 8000 : i === 1 ? 20000 : 30000 - 4560) - 1);
+        expect(calls()).toHaveLength(i);
+        tick(1);
+        expect(calls()).toHaveLength(i + 1);
+        const call = calls()[i];
+        if (!i) {
+            // An end event may arrive late. Do not guess it from a duration.
+            tick(35000);
+            expect(calls()).toHaveLength(1);
+        } else if (i === 1) {
+            clock.pause();
+            tick(90000);
+            clock.resume();
+        }
+        tick(4560);
+        expect(commands.at(-1)).toBe(call);
+        expect(game.ended(call.id)).toBe(true);
+    }
+});
+
+it.each([
+    ['ferry.job/Explore', 4.48, 1.8, 'ferry.gust/Sight'],
+    ['ferry.islands/Walk', 4.48, -1.8, 'ferry.islands/Rail'],
+    ['ferry.tassel/Up', -3.45, 0, 'ferry.loom/Gather'],
+    ['ferry.horn/Go', .504, 1.16, 'ferry.horn/Ready']
+] as const)('accepts a running jump on %s without waiting for feet or the view to settle', (where, x, z, next) => {
+    const { game, reach } = session();
+    reach(where);
+    const frame = deckFrame(where.split('.')[1].replace('/', '.'), x, z);
+    frame.at[1] = x < 0 ? 2.6 : .65;
+    frame.busy = frame.w.jump = frame.w.frame.child.jumping = true;
+    observe(game, frame);
+    expect(game.current + '/' + game.run.beat).toBe(next);
+});
+
+it('can hear where to find the horn while steering with an unready view', () => {
+    const { game, reach, clock } = session();
+    reach('ferry.horn/Go');
+    clock.advance(8000);
+    game.run.help.update({ cameraIdle:false, speechReady:false });
+    expect(game.run.helpLine).toBe('1.42');
+});
+
+it('returns through backAndSettled with steering held on an unready view', () => {
+    const { reach, game } = session();
+    reach('ferry.job/Turn');
+    const { game:back } = session(game.checkpoint());
+    expect(back.run.returning?.wait).toBe('backAndSettled');
+    observe(back, deckFrame('job.Turn', -3.5));
+    expect(back.run.beat).toBe('Turn');
+    observe(back, deckFrame('job.Turn', -3.5));
+    expect(back.run.beat).toBe('Tell');
+});

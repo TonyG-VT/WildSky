@@ -167,6 +167,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     function endHelp() {
         if (!reminder) return;
         reminder = undefined;
+        help.finished();
         dispatch(entry('help.end', 'clear', null), { sound: 'quiet', caption: row!.caption });
     }
     const help = helpSystem(clock, helpLines(scene), cue => {
@@ -182,7 +183,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
             ...(cue.way && { way:structuredClone(cue.way) }) };
         if (cue.line) reminder = e;
         dispatch(e, cue.line ? { sound: cue.line, caption: 'line' } : {});
-    }, endHelp);
+    }, endHelp, !stage.walking);
     function apply(kind: 'beat.enter' | 'release' | 'commit', cause: string, commands: Commands) {
         const sound = commands.sound;
         playing = commands.caption !== 'line' ? null : sound === 'choice' ? choice :
@@ -217,7 +218,9 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     }
     function ask(independent = false) {
         if (!row || held || closed || playing || pending || clock.paused) return;
-        help.ask(independent);
+        const bow = scene.part === 'ferry' && (scene.visit === 'job' && row.id === 'Explore' ||
+            scene.visit === 'islands' && row.id === 'Walk');
+        help.ask(independent, bow ? '1.11' : undefined);
         note('ask', row.id);
     }
     function begin(replay = false) {

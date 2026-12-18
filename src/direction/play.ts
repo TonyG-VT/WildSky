@@ -352,7 +352,10 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
     const arrive = () => game.arrived(run.event);
     const act = (name: string) => game.act(name);
     if (game.done) return;
-    route.sample(scene.visit, run.beat!, at, w.yaw, busy, game.checkpoint().facts.metMara);
+    // Crossing a deck mark in the air counts. The pier handoff and the
+    // landing beyond the gap still need solid ground under the player.
+    const onDeck = scene.part === 'ferry' && scene.visit !== 'dock';
+    route.sample(scene.visit, run.beat!, at, w.yaw, busy && !onDeck, game.checkpoint().facts.metMara);
     const { has, inZone } = route;
     if ((has('mill') || has('scaffold')) && game.mill()) return;
     if (scene.visit === 'gap' && tag !== 'gap.Land' && has('landing') &&

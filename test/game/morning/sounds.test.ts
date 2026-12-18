@@ -8,6 +8,10 @@ import { footstepCue, ORIN_FAR_M, ORIN_NEAR_M, strikeScale, surfaceOfBody } from
 
 it('reads the ground from a body\'s part name: decks and footboards wood, piers and steps stone, the square paving', () => {
     expect(surfaceOfBody('Deck board')).toBe('wood');
+    for (const body of ['walk.helm', 'walk.cabin', 'walk.main', 'walk.bow', 'walk.step.2',
+        'wall.helm.port.7', 'wall.wheel', 'wall.rail.starboard.1']) {
+        expect(surfaceOfBody(body), body).toBe('wood');
+    }
     expect(surfaceOfBody('Ladder footboard')).toBe('wood');
     expect(surfaceOfBody('Landing')).toBe('wood');
     expect(surfaceOfBody('windmill_works_pine')).toBe('wood');

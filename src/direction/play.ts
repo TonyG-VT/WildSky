@@ -97,7 +97,8 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             requested = false;
         }
     }
-    let earlyJump = '', earlyHorn = '';
+    let earlyJump = '';
+    let afterCall: { event:string; action:string } | undefined;
     let feedback: { id: string; end: End; retry: boolean } | undefined;
     const scene = () => scenes.get(story.current.replace('.', '/'))!;
     const beat = () => scene().beats.find(b => b.id === story.run.beat);
@@ -203,10 +204,14 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             requested = true;
             return true;
         }
-        if (name === 'reachTheHorn') {
-            if (run.helpLine) { earlyHorn = run.event; return true; }
-            return story.revisit('ferry.early-horn');
+        // Keep the player's input. Applying it now would replace the
+        // spoken direction with the next beat's sound and empty card.
+        if (run.helpLine && scene().part === 'ferry' &&
+            (name === 'reachTheHorn' || name === 'pull' || name === 'firstStep')) {
+            afterCall = { event:run.event, action:name };
+            return true;
         }
+        if (name === 'reachTheHorn') return story.revisit('ferry.early-horn');
         if (name === 'walkOff') return run.interrupt('away') && story.revisit('ferry.job');
         if (name === 'stopByBea') return story.revisit('town.bea');
         if (name === 'stopByOrin') return story.revisit('town.orin');
@@ -295,7 +300,14 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             return due(frame.age) && !outOfReach(frame);
         },
         walking(f: ArrivalFrame, queued: boolean) {
-            if (earlyHorn && !route.inZone('horn')) earlyHorn = '';
+            if (afterCall) {
+                const { event, action } = afterCall;
+                if (event !== story.run.event || action === 'reachTheHorn' && !route.inZone('horn')) afterCall = undefined;
+                else if (!story.run.helpLine) {
+                    afterCall = undefined;
+                    return act(action);
+                }
+            }
             if (feedback) return false;
             // A deck interaction radius is not the edge of earshot.
             // Gale and Tassel can be heard across the ferry.
@@ -319,7 +331,6 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         get actions() { return actions(); },
         get count() { return count(); },
         get jumpingEarly() { return earlyJump !== '' && earlyJump === story.run.event; },
-        get hornRequested() { return earlyHorn !== '' && earlyHorn === story.run.event; },
         get needsInput() {
             return !done && !feedback && !story.run.pending && (story.run.canReturn ||
                 story.run.upcoming?.trigger === 'player.acted');
@@ -355,7 +366,10 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
     // Crossing a deck mark in the air counts. The pier handoff and the
     // landing beyond the gap still need solid ground under the player.
     const onDeck = scene.part === 'ferry' && scene.visit !== 'dock';
-    route.sample(scene.visit, run.beat!, at, w.yaw, busy && !onDeck, game.checkpoint().facts.metMara);
+    // The optional horn sits on the way to the bow. Keep sampling the
+    // same two marks while it is open, including the frame he leaves.
+    const optionalHorn = scene.visit === 'early-horn';
+    route.sample(optionalHorn ? 'job' : scene.visit, run.beat!, at, w.yaw, busy && !onDeck, game.checkpoint().facts.metMara);
     const { has, inZone } = route;
     if ((has('mill') || has('scaffold')) && game.mill()) return;
     if (scene.visit === 'gap' && tag !== 'gap.Land' && has('landing') &&
@@ -366,6 +380,10 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
         return;
     }
     if (run.held) return;
+    if (optionalHorn && run.beat?.startsWith('Ready') && !inZone('horn')) {
+        act('walkOff');
+        return;
+    }
     if (has('dock') && inZone('dock') && !run.playing && !busy && game.dock()) return;
     if (scene.visit === 'walk' && has('door') && !run.playing &&
         !game.checkpoint().scenes['roost.arrive'] && act('goToTheRoost')) return;
@@ -373,12 +391,12 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
         case 'aboard.Dawn': if (input) { act('moveEarly'); return; } break;
         case 'aboard.Stand': if (w.moving || w.jump) act('firstStep'); return;
         case 'job.Explore':
-            if (inZone('horn') && !busy && (!w.steering && w.skip || game.hornRequested && !run.helpLine) &&
+            if (inZone('horn') && !busy && !w.steering && w.skip &&
                 !game.checkpoint().scenes['ferry.early-horn']) { act('reachTheHorn'); return; }
-            if (!has('bow') || run.helpLine) return;
+            if (!has('bow')) return;
             break;
         case 'tassel.Up': if (!has('helm')) return; break;
-        case 'islands.Walk': if (!has('bow') || run.helpLine) return; break;
+        case 'islands.Walk': if (!has('bow')) return; break;
         case 'horn.Go': if (!has('horn')) return; break;
         case 'gap.Tell': if (!has('gap')) return; break;
         case 'gap.Ready':
@@ -407,5 +425,6 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
         case 'alone.Come': if (!has('perches')) return; break;
         case 'ask.Go': if (!w.moving) return; break;
     }
+    if (onDeck && run.helpLine) return;
     if (game.due(f.age) && reached && !game.needsInput && !run.playing && run.upcoming?.trigger !== 'sound.ended') arrive();
 }

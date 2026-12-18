@@ -1,7 +1,10 @@
 import { buildSaveKey } from '../core/story-run.ts';
 import type { Shell } from '../game/shell.ts';
+import { inPicture } from '../game/stretch-camera.ts';
 import { needsHaven } from '../game/stretch-views.ts';
 import { stretchStage, type StageFrame, type Mark } from '../game/stretch-stage.ts';
+import { atHelm, STRETCH_ZONES } from '../game/stretch-walk.ts';
+import { DRAG_THRESHOLD } from '../game/morning/action-button.ts';
 import { confirmRestart } from '../parts/ending.ts';
 import { el } from '../ui/dom.ts';
 import type { Sky } from '../world/sky/sky.ts';
@@ -91,6 +94,43 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     }
     window.addEventListener('keydown',listen,{capture:true,passive:true});
     window.addEventListener('click',listen,{capture:true,passive:true});
+    // Director, 18 Dec. Press Gale for the existing direction to the bow.
+    // Use the drawn figure on the moving ferry. A look drag is not a tap.
+    const canvas = shell.stage.device.canvas;
+    const gale = shell.stage.app.root.findByName('gale.stand');
+    const head = gale?.findByName('Plain head');
+    let press: { x:number; y:number; id:number } | undefined;
+    window.addEventListener('pointerdown', e => {
+        press = e.target === canvas && e.button === 0 && e.isPrimary ?
+            { x:e.clientX, y:e.clientY, id:e.pointerId } : undefined;
+    }, true);
+    window.addEventListener('pointermove', e => {
+        if (press?.id === e.pointerId && Math.hypot(e.clientX-press.x, e.clientY-press.y) >= DRAG_THRESHOLD)
+            press = undefined;
+    }, true);
+    window.addEventListener('pointercancel', () => { press = undefined; });
+    window.addEventListener('click', e => {
+        const down = press;
+        press = undefined;
+        if (!active || !game?.current || clock.paused || e.target !== canvas || !down || !gale?.enabled || !head ||
+            Math.hypot(e.clientX-down.x,e.clientY-down.y) >= DRAG_THRESHOLD) return;
+        const camera = shell.stage.camera.camera!, rect = canvas.getBoundingClientRect();
+        const a = camera.worldToScreen(head.getPosition()), b = camera.worldToScreen(gale.getPosition());
+        if (a.z <= 0 || b.z <= 0) return;
+        const x = e.clientX-rect.left-a.x, y = e.clientY-rect.top-a.y;
+        const dx = b.x-a.x, dy = b.y-a.y, length = Math.hypot(dx,dy);
+        const t = Math.max(0, Math.min(1, (x*dx+y*dy)/(length*length || 1)));
+        if (Math.hypot(x-dx*t,y-dy*t) <= Math.max(22,length*.22) && game.run.help.askAgain())
+            reported('askGale',true);
+    }, true);
+    window.addEventListener('keydown', e => {
+        if (!active || e.code !== 'KeyE' || e.repeat || e.altKey || e.ctrlKey || e.metaKey || !picture ||
+            e.target instanceof Element && e.target.closest('input,textarea,[contenteditable]') ||
+            picture.horn || !atHelm(picture.at,STRETCH_ZONES.helm.centre) || !game.run.help.askAgain()) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        reported('askGale',true);
+    }, true);
     const ui = stretchUI(shell, root, () => game, (name, perch) => {
         if (name === 'patOne' && perch) stage.pat(perch);
         if (name === 'handUpEarly') stage.grip();
@@ -114,10 +154,19 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     const position = () => queued ? 0 : audio.position();
     const sceneOf = (e: Entry) => scenes.get(e.part + '/' + e.visit)!;
     const channels: Stage = {
+        canBeckon() {
+            const friend = stage.companion();
+            return !!picture && !!friend?.drawn &&
+                inPicture(picture.view, [...friend.body], shell.stage.camera.camera!.aspectRatio);
+        },
         help(entry) {
             // A second request can have the same route and no further voice line.
             // Answer once per cue, without restarting the flight on each frame.
             if (entry.kind !== 'help' || !entry.way) return;
+            if (entry.cause === 'request') {
+                stage.lead(null);
+                stage.lead(entry.way);
+            }
             stage.beckon();
             if (entry.cause === 'request' && !entry.line) shell.sound.tap();
         },

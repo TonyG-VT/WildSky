@@ -463,3 +463,81 @@ it('returns through backAndSettled with steering held on an unready view', () =>
     observe(back, deckFrame('job.Turn', -3.5));
     expect(back.run.beat).toBe('Tell');
 });
+
+it.each([false,true])('leaves the optional horn without pulling it and keeps a running pass at the bow (reload %s)', reload => {
+    const fresh = session();
+    fresh.reach('ferry.job/Explore');
+    expect(fresh.game.act('reachTheHorn')).toBe(true);
+    const { game, arrived, lines } = reload ? session(fresh.save()) : fresh;
+    if (reload) expect(arrived()).toBe(true);
+    observe(game, deckFrame('early-horn.Ready1', .52, 1.1));
+    expect(game.actions).toContain('pull');
+    observe(game, deckFrame('early-horn.Ready1', 4.56));
+    expect(game.current).toBe('ferry.job');
+    expect(arrived()).toBe(true);
+    expect(game.run.beat).toBe('Explore');
+    observe(game, deckFrame('job.Explore', 4));
+    expect(game.current).toBe('ferry.gust');
+    expect(lines()).not.toContain('1.10a');
+});
+
+it('answers Ask Tassel at the horn even after the idle hint and a jump, without talking over itself', () => {
+    const { game, reach, clock, commands } = session();
+    reach('ferry.horn/Ready');
+    const { help } = game.run;
+    help.aim({ space:'deck', who:'horn', place:[.74,0,1.43], lookAt:[.504,1.23,1.16] }, null, () => true);
+    clock.advance(8000);
+    help.update({ speechReady:false });
+    expect(game.ended(commands.at(-1)!.id)).toBe(true);
+    clock.advance(12500);
+    help.update({ speechReady:false, cameraIdle:false });
+    expect(help.available).toBe(true);
+    expect(help.request()).toBe(true);
+    const answer = commands.at(-1)!;
+    expect(answer).toMatchObject({ ms:clock.now, line:'1.42', cause:'request' });
+    help.update({ jumping:true });
+    clock.advance(4100);
+    help.update({ speechReady:false });
+    expect(help.available).toBe(false);
+    expect(help.request()).toBe(false);
+    expect(commands.at(-1)).toBe(answer);
+    expect(game.ended(answer.id)).toBe(true);
+});
+
+it.each(['ferry.job/Explore','ferry.islands/Walk'])('Gale answers a deliberate press on %s but cannot interrupt a voice', where => {
+    const { game, reach, commands, clock } = session();
+    reach('ferry.job/Tell');
+    expect(game.run.help.askAgain()).toBe(false);
+    reach(where);
+    for (let i=0; i<2; i++) {
+        game.run.help.update({ jumping:true, exploring:true, speechReady:false });
+        expect(game.run.help.askAgain()).toBe(true);
+        const call = commands.at(-1)!;
+        expect(call).toMatchObject({ cause:'request', line:'1.11', ms:clock.now });
+        clock.advance(400);
+        expect(game.run.help.askAgain()).toBe(false);
+        expect(commands.at(-1)).toBe(call);
+        clock.advance(4160);
+        expect(game.ended(call.id)).toBe(true);
+    }
+    observe(game, deckFrame(game.scene.visit+'.'+game.run.beat, 5));
+    expect(game.run.help.askAgain()).toBe(false);
+});
+
+it.each([
+    ['ferry.aboard/Stand','firstStep','Step'],
+    ['ferry.horn/Ready','pull','Pull']
+])('keeps the first press during a spoken hint at %s without cutting the answer', (where, name, next) => {
+    const { game, reach, commands, clock } = session();
+    reach(where);
+    clock.advance(8000);
+    game.run.help.update({});
+    const call = commands.at(-1)!;
+    expect(call.kind).toBe('help');
+    expect(game.act(name)).toBe(true);
+    expect(commands.at(-1)).toBe(call);
+    clock.advance(game.scene.lines[call.line!].duration * 1000);
+    expect(game.ended(call.id)).toBe(true);
+    observe(game, deckFrame(game.scene.visit+'.'+game.run.beat, .5, 1.16));
+    expect(game.run.beat).toBe(next);
+});

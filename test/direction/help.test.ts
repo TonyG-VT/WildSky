@@ -288,3 +288,17 @@ it('never dispatches an invisible stuck offer at a question with only a disallow
     expect(help.offering).toBe(false);
     expect(send).not.toHaveBeenCalled();
 });
+
+it('only offers a gesture-only request when Tassel can be seen, and answers immediately', () => {
+    const clock = new GameClock(), send = vi.fn();
+    let visible = false;
+    const help = helpSystem(clock, [], send, () => {}, { busy:() => false, canBeckon:() => visible });
+    help.aim(cord,null,() => false);
+    expect(help.available).toBe(false);
+    expect(help.request()).toBe(false);
+    visible = true;
+    expect(help.available).toBe(true);
+    expect(help.request()).toBe(true);
+    expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ cause:'request', way:cord }));
+    expect(help.guidance).toBe(cord);
+});

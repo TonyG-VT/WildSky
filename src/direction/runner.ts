@@ -63,6 +63,7 @@ export type Event = (Entry & { applications: readonly Application[] }) |
     { kind: Note; event: string; cause: string; ms: number };
 export type Stage = Record<Channel, (action: string, entry: Readonly<Entry>) => { standin: string } | void> & {
     help?: (entry: Readonly<Entry>) => void;
+    canBeckon?: () => boolean;
     fact?: (wait: string) => boolean;
     ready?: (wait: string) => boolean;
     callback?: (line: string) => boolean;
@@ -183,7 +184,9 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
             ...(cue.way && { way:structuredClone(cue.way) }) };
         if (cue.line) reminder = e;
         dispatch(e, cue.line ? { sound: cue.line, caption: 'line' } : {});
-    }, endHelp, !stage.walking);
+    }, endHelp, stage.walking ? {
+        busy: () => !!(playing || pending || reminder || held), canBeckon: stage.canBeckon
+    } : undefined);
     function apply(kind: 'beat.enter' | 'release' | 'commit', cause: string, commands: Commands) {
         const sound = commands.sound;
         playing = commands.caption !== 'line' ? null : sound === 'choice' ? choice :

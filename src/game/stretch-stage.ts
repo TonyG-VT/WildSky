@@ -18,7 +18,8 @@ import type { Sky } from '../world/sky/sky.ts';
 import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
-import { arc, bowOrbit, cameraOwner, cameraReading, chest, clearView, followCamera, inPicture, soleHolder, steady, walkOrbit, type Space } from './stretch-camera.ts';
+import { arc, bearing, bowOrbit, cameraOwner, cameraReading, chest, clearView, followCamera, inPicture, sightAim, sightHold, sightOrbit,
+    soleHolder, steady, takeSight, turn as turned, walkOrbit, type Space, type Subject } from './stretch-camera.ts';
 import { atHelm, markWalk, type Mark } from './stretch-walk.ts';
 import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
@@ -49,7 +50,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     const actors = await createActors(shell, sky, walk.world);
     const { boy, gale, root, tassel, wheel } = actors;
     const lens = rideCamera(shell, root);
-    const orbit = followCamera(), control = cameraOwner();
+    const orbit = followCamera(), control = cameraOwner(), sights = sightHold();
     const clouds = cloudBreak(shell, sky, root);
     const { camera, app } = shell.stage;
     // Only this stage places the lens while its picture is being drawn.
@@ -180,6 +181,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (change || !shown) {
             walk.ashore(land ? island!.walk : null);
             orbit.reset();
+            sights.reset();
         }
         const aboard = scene.part === 'ferry';
         const pastGust = aboard && ['tassel','loom','name','islands','approach','horn','dock'].includes(scene.visit);
@@ -360,9 +362,40 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const looking = w.looking || Math.abs(frame.camera.lookYaw) > .5 || Math.abs(frame.camera.tilt) > .5;
         const request = walkOrbit(frame.camera);
         const bow = exploring || tag === 'islands.Walk' || visit === 'gust';
-        const behind = orbit.update(space,at,bow ?
-            bowOrbit(request,at,visit === 'gust' && !w.steering,looking) : request,dt);
-        const rig = exploring && !looking ? horizon(behind) : behind;
+        // While the view follows the boy it also holds what the line is
+        // about: the place the caption card asked for when he stands
+        // still, else whoever is talking nearby. The sheet's own shots
+        // are never changed for either.
+        const inStage = (p: readonly number[]): Point3 => {
+            if (onLand) return [p[0],p[1],p[2]];
+            const v = root.getWorldTransform().clone().invert().transformPoint(new Vec3(p[0],p[1],p[2]));
+            return [v.x,v.y,v.z];
+        };
+        const asked = takeSight(camera);
+        const said = run.playing ?? run.helpLine;
+        const who = said ? scene.lines[said]?.speaker : undefined;
+        let head: Point3 | undefined;
+        if (who === 'gale' && !onLand) {
+            const p = galeHead.getPosition();
+            head = inStage([p.x,p.y,p.z]);
+        } else if (onLand && island && who && who !== 'child' && who !== 'tassel') {
+            const mark = who === 'rafi' ? rafi || marks.rafi : who === 'gale' ? captain : undefined;
+            const body = who === 'mara' ? island.maraHead.getPosition() : island.people[who]?.getPosition();
+            const feet = mark?.position ?? (body ? [body.x,body.y-(who === 'mara' ? 1.25 : 0),body.z] : scene.cast[who]);
+            if (Array.isArray(feet)) head = [feet[0],feet[1]+1.25,feet[2]];
+        }
+        const place: Subject | undefined = follow && asked ?
+            { key:'place '+asked.name+' '+said, at:inStage(asked.at), radius:asked.radius, person:false } : undefined;
+        const talker: Subject | undefined = follow && said && head && distance(at,head) <= 14 ?
+            { key:'talk '+said, at:head, radius:.5, person:true } : undefined;
+        const swing = Math.abs(turned(bearing([(place ?? talker)?.at[0] ?? 0,0,(place ?? talker)?.at[2] ?? 0].map((x,i) =>
+            x-[at[0],0,at[2]][i]))-request.yaw));
+        const sight = sights.update(dt,place,talker,w.steering,looking,Math.max(.7,swing/90));
+        const ordinary = bow ? bowOrbit(request,at,visit === 'gust' && !w.steering,looking) : request;
+        const behind = orbit.update(space,at,sight.subject ?
+            sightOrbit(ordinary,at,sight.subject,sight.weight) : ordinary,dt);
+        const plain = exploring && !looking ? horizon(behind) : behind;
+        const rig = sight.subject ? sightAim(plain,at,sight.subject,sight.weight) : plain;
         borrowed += dt;
         // A player who leaves a conversation owns the lens on land as
         // well as on deck. A queued line or Skip cannot recall it to an
@@ -414,7 +447,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         camera.camera!.fov = view.fov;
         const lensState = {
             cut, shot:follow ? 'follow' : prompt.view ? 'help' : shotName,
-            target:follow ? 'child' : detail || prompt.point || scene.lines[line]?.subject || 'aim',
+            target:follow ? sight.subject?.key ?? 'child' : detail || prompt.point || scene.lines[line]?.subject || 'aim',
             beat:tag, follow, blending:k < 1, refused:hold.state().refused
         };
         const shownView = view;

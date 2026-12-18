@@ -217,6 +217,103 @@ export function takeSight(lens: object) {
     return sight;
 }
 
+// What the follow view should also hold: the place a line names, or the
+// head of whoever is talking nearby. One at a time. It eases in and out,
+// a drag always wins, and so does steering when the ask is for a place.
+// Once the player has taken the view from an ask it is left alone.
+export type Subject = { key: string; at: Point3; radius: number; person: boolean };
+export function sightHold() {
+    let key = '', weight = 0, gone = 0, kept: Subject | undefined;
+    let noPlace = '', noTalk = '';
+    return {
+        update(dt: number, place: Subject | undefined, talker: Subject | undefined,
+            steering: boolean, looking: boolean, seconds = .7) {
+            if (place && (steering || looking)) noPlace = place.key;
+            if (talker && looking) noTalk = talker.key;
+            const ask = place && place.key !== noPlace ? place : talker && talker.key !== noTalk ? talker : undefined;
+            if (ask) {
+                gone = 0;
+                key = ask.key;
+                kept = ask;
+            } else if ((gone += dt) > .25 || place || talker) key = '';
+            weight = key ? Math.min(1,weight+dt/Math.max(.3,seconds)) : Math.max(0,weight-dt/.45);
+            if (!weight && !key) kept = undefined;
+            return { subject:weight ? kept : undefined, weight:smooth(weight) };
+        },
+        reset() { key = noPlace = noTalk = ''; weight = gone = 0; kept = undefined; }
+    };
+}
+
+const wide = (fov: number) => Math.atan(Math.tan(fov*rad/2)*16/9)/rad;
+// Turn the follow orbit only as far as the pair needs: the boy stays the
+// pivot and low in the picture, the subject comes in beside or above him.
+// Yaw, pitch and reach all move continuously with where he stands.
+export function sightOrbit(ordinary: Orbit, feet: Point3, subject: Subject, weight: number): Orbit {
+    const pivot = chest(feet), to = sub(subject.at,pivot);
+    const flat = Math.hypot(to[0],to[2]);
+    if (weight <= 0 || flat < .3) return ordinary;
+    const gap = turn(bearing(to)-ordinary.yaw), side = Math.sign(gap) || 1;
+    // Someone talking stands off his shoulder, so his head never covers theirs.
+    const most = subject.person ? 34 : .5*wide(ordinary.fov), least = subject.person ? 16 : 0;
+    const rest = clamp(Math.abs(gap),least,most);
+    const yaw = ordinary.yaw+gap-side*rest;
+    // Top to bottom, the boy's chest and the subject must both fit.
+    const room = ordinary.fov-6;
+    const span = (pitch: number, reach: number) => {
+        const out = flat+reach*Math.cos(pitch*rad), up = to[1]-reach*Math.sin(pitch*rad);
+        return pitch+Math.atan2(up,out)/rad + Math.atan(.5/reach)/rad +
+            Math.atan(subject.radius/Math.hypot(out,up))/rad;
+    };
+    let pitch = ordinary.pitch, reach = ordinary.distance, fov = ordinary.fov;
+    if (span(pitch,reach) > room) {
+        let low = -10, high = pitch;
+        if (span(low,reach) > room) {
+            pitch = low;
+            let near = reach, far = 9;
+            if (span(pitch,far) > room) {
+                reach = far;
+                fov = Math.min(72,span(pitch,reach)+6);
+            } else {
+                for (let i=0; i<12; i++) {
+                    const mid = (near+far)/2;
+                    if (span(pitch,mid) > room) near = mid;
+                    else far = mid;
+                }
+                reach = far;
+            }
+        } else {
+            for (let i=0; i<12; i++) {
+                const mid = (low+high)/2;
+                if (span(mid,reach) > room) high = mid;
+                else low = mid;
+            }
+            pitch = low;
+        }
+    }
+    return { yaw:ordinary.yaw+turn(yaw-ordinary.yaw)*weight, pitch:lerp(ordinary.pitch,pitch,weight),
+        distance:lerp(ordinary.distance,reach,weight), fov:lerp(ordinary.fov,fov,weight),
+        lift:ordinary.lift*(1-weight) };
+}
+
+// Aim between the two from wherever the checked eye ended up. If both
+// cannot fit, the boy stays in and the subject comes as far in as it can.
+export function sightAim(view: View, feet: Point3, subject: Subject, weight: number): View {
+    if (weight <= 0) return view;
+    const pivot = chest(feet);
+    const b = sub(pivot,view.eye), s = sub(subject.at,view.eye), a = sub(view.aim,view.eye);
+    const boy = Math.atan(.5/length(b))/rad+3, far = Math.atan(subject.radius/length(s))/rad+3;
+    const share = (gap: number, half: number) => {
+        const size = Math.abs(gap);
+        if (size < .01) return 0;
+        const most = (half-boy)/size, least = 1-(half-far)/size;
+        return least > most ? clamp(most,0,1) : clamp(.5,Math.max(0,least),Math.min(1,most));
+    };
+    const pan = turn(bearing(s)-bearing(b)), tip = slope(s)-slope(b);
+    const yaw = bearing(b)+pan*share(pan,wide(view.fov)), pitch = slope(b)+tip*share(tip,view.fov/2);
+    const aim = along(view.eye,bearing(a)+turn(yaw-bearing(a))*weight,lerp(slope(a),pitch,weight),length(b));
+    return { ...view, aim };
+}
+
 export function followCamera() {
     let prior: Orbit | undefined, ledge: number | undefined, lastHeight = 0;
     function update(space: Space, feet: Point3, goal: Orbit, dt: number): View {

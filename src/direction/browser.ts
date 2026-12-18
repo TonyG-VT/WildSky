@@ -1,6 +1,7 @@
 import { hasPriorSave } from '../core/fresh-player.ts';
 import type { Shell } from '../game/shell.ts';
 import { atHelm } from '../game/stretch-walk.ts';
+import { needsHaven } from '../game/stretch-views.ts';
 import { stretchStage, type StageFrame, type StageScene } from '../game/stretch-stage.ts';
 import { confirmRestart } from '../parts/ending.ts';
 import { el } from '../ui/dom.ts';
@@ -170,7 +171,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         if (!game.current) game.start();
         if (game.run.beat === 'Load') game.arrived(game.run.event);
         const previous = read();
-        if (keep && previous && !previous.current.startsWith('ferry.')) await stage.preload();
+        if (keep && previous && needsHaven(previous.current)) await stage.preload();
         if (!keep && hasPriorSave(save.current())) {
             const question = game.scene.actions.newGame.answer?.sound;
             if (previous && question && game.act('newGame')) {

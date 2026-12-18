@@ -21,6 +21,11 @@ export type Block = {
     points?: Record<string, PointCue>;
 };
 
+export function needsHaven(visit: string) {
+    if (visit.startsWith('ferry.')) return ['ferry.approach', 'ferry.horn', 'ferry.dock'].includes(visit);
+    return !visit.startsWith('pick.');
+}
+
 // b3-ashore FIELDS, 18. Resolve the ground offset once on the cut.
 // Ask and Tell share this view even if the child moves during the line.
 export function anchorView(shot: Shot, at: Point3): View {

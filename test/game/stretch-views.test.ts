@@ -3,10 +3,17 @@ import blocks from '../../content/story/blocking.json';
 import { loadPlay } from '../../src/direction/play.ts';
 import { flight, hornDistance } from '../../src/parts/ferry/flight.ts';
 import { BERTH } from '../../engine-tests/greybox/src/ferry.mjs';
-import { anchorView, handoff, horizon, lineShot, reminderView, transitionTime, type Block } from '../../src/game/stretch-views.ts';
+import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type Block } from '../../src/game/stretch-views.ts';
 
 const stage = blocks as unknown as Record<string, Block>;
 const scenes = loadPlay();
+
+it.each(['ferry.approach', 'ferry.horn', 'ferry.dock', 'way-in.gap', 'town.mara', 'roost.bell'])(
+    'loads Haven before the first restored frame in %s', visit => {
+        expect(needsHaven(visit)).toBe(true);
+        expect(needsHaven('ferry.greeting')).toBe(false);
+        expect(needsHaven('ferry.islands')).toBe(false);
+    });
 
 it('lays out all three 18 framings on the ground at the cut, with the original pitch and lens', () => {
     const { showing, follow } = stage['town.walk'].shots;

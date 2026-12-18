@@ -18,7 +18,7 @@ import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
 import { atHelm, markWalk, followMark, type Mark } from './stretch-walk.ts';
-import { anchorView, handoff, horizon, lineShot, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
+import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
 import { hornGrip, hornPullTime, hornReplyYaw } from './stretch-horn.ts';
 import { stretchDock } from './stretch-dock.ts';
@@ -137,12 +137,14 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (change || !shown) walk.ashore(land ? island!.walk : null);
         const aboard = scene.part === 'ferry';
         const pastGust = aboard && ['tassel','loom','name','islands','approach','horn','dock'].includes(scene.visit);
-        const approaching = aboard && ['approach','horn','dock'].includes(scene.visit);
+        const showingHaven = needsHaven(key);
         if (fresh) {
             if (aboard && !loading) void preload().catch(e => shell.onError(String(e)));
             if ((land || pastGust) && gust < 0) gust = 4;
-            if ((land || approaching) && reveal < 0) reveal = 15;
-            if ((land || scene.visit === 'horn' || scene.visit === 'dock') && haven < 0) haven = 13;
+            if (showingHaven && reveal < 0) reveal = 15;
+            // Out starts the approach below. On return Falls starts at the
+            // two-second arrival mark, and by Kick the crossing is complete.
+            if (showingHaven && haven < 0) haven = tag === 'approach.Falls' ? 2 : 13;
             if (land || scene.visit === 'dock' && beat !== 'Near' && dock < 0) dock = 11;
             if (scene.part === 'pick') {
                 gust = reveal = fourth = haven = mill = dock = pull = -1;
@@ -164,7 +166,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (tag === 'approach.Out' || tag === 'horn.Dock') closing = 0;
         else if (fresh && scene.visit === 'horn') closing = 5;
         if (action === 'pullCord' && beat.startsWith('Pull') || scene.visit === 'early-horn' && entry.cause === 'pullAgain') pull = 0;
-        island?.show(approaching || land, land);
+        island?.show(showingHaven, land);
         const nextShot = block.shots[cameraName] ?? (cameraName === 'follow'
             ? { ...scene.view, in: .59, follow: 'child' as const } : { ...scene.view, in: 0 });
         const continuing = fromJerk && tag === 'walk.Shake';

@@ -3,6 +3,9 @@ import ferry from '../../content/story/beats/ferry.json';
 import wayIn from '../../content/story/beats/way-in.json';
 import town from '../../content/story/beats/town.json';
 import roost from '../../content/story/beats/roost.json';
+import { readWorld } from '../../engine-tests/greybox/tools/read-world.mjs';
+import { worldCollision } from '../../engine-tests/greybox/src/world-collision.mjs';
+import { buildIslandWorld } from '../../src/game/morning/island-world.mjs';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
 import { arc, bowOrbit, cameraOwner, cameraReading, clearView, inPicture, steady, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
@@ -120,4 +123,71 @@ it.each(talks)('%s.%s.%s keeps one owner when running, stopping and turning at 6
         control.enter(false,false);
         expect(control.following(1/60,false,false,0,false,false,false)).toBe(false);
     }
+});
+
+it('spots the thin balloon ropes before they fill the picture, on either side of the deck', () => {
+    const feet: Point3 = [-3.12,2.102,-1.47];
+    for (const side of [-1,1]) {
+        const eye: Point3 = [-3.37,3.415,side*2.154];
+        const shot = { eye, aim:chest(feet), fov:55 };
+        expect(cameraReading(deck,feet,shot,16/9).inside).toBe('balloon rope');
+        const safe = clearView(deck,feet,shot,followCamera().update(deck,feet,walkOrbit(request),1/60),false);
+        expect(length(sub(eye,safe.eye))).toBeGreaterThan(.16);
+    }
+});
+
+it('passes under the balloon on Start with room for the lens', () => {
+    const feet: Point3 = [-3.14,2.102,-1.47];
+    const opening = { eye:[-6.69,3.75,-1.47] as Point3, aim:chest(feet), fov:55 };
+    const from = { eye:[-6.35,4.16,1.04] as Point3, aim:[-2.5,3.13,.24] as Point3, fov:55 };
+    const rig = followCamera().update(deck,feet,walkOrbit(request),1/60);
+    let view = from;
+    for (let f=1; f<=432; f++) {
+        const old = view;
+        view = steady(old,clearView(deck,feet,arc(from,opening,feet,f/432),rig,false),1/60);
+        expect(deck.world.depth(view.eye,.15,.3,32)).toBeLessThan(.002);
+        expect(length(sub(old.eye,view.eye))).toBeLessThan(.1);
+    }
+});
+
+it('eases past a head without bouncing up and down while the shoulder comes in', () => {
+    const space = { ...deck, deck:false, bodies:[{ name:'orin', feet:[-79.2,0,10.7] as Point3, height:1.58, radius:.28 }] };
+    let view = { eye:[-77.14,2.41,9.55] as Point3, aim:[-81.675,.866,10.98] as Point3, fov:59 };
+    let last = 0, reversals = 0;
+    for (let i=0; i<24; i++) {
+        const feet: Point3 = [-81.675,.016,10.98+i*.03];
+        const goal = { eye:[-79.66,1.56,feet[2]-.64] as Point3, aim:chest(feet), fov:59 };
+        const next = steady(view,clearView(space,feet,goal,goal,true),1/60);
+        const tilt = slope(sub(next.aim,next.eye))-slope(sub(view.aim,view.eye));
+        if (Math.abs(tilt)>.8 && Math.abs(last)>.8 && tilt*last < 0) reversals++;
+        last = tilt;
+        view = next;
+    }
+    expect(reversals).toBeLessThan(3);
+});
+
+it('keeps the view above a cliff through the fall and the return to safe footing', async () => {
+    const built = readWorld('low');
+    const land = worldCollision(built,built.collisionBytes,[]).filter((p: {place:string})=>p.place==='island');
+    const space: Space = { world:buildIslandWorld(await loadAmmo(),built.collision,built.collisionBytes,land,[],['way-in']),
+        deck:false, bodies:[] };
+    const camera = followCamera();
+    const orbit = walkOrbit({...request,behind:13.5});
+    let previous: ReturnType<typeof steady> | undefined, lost = 0, worst = 0, maxStep = 0, closest = Infinity, inside = 0;
+    for (let frame=0; frame<220; frame++) {
+        const t = frame/60;
+        const feet: Point3 = frame<114 ? [-77+.817*t,-1.4-.7*t-4.9*t*t,57.35+3.404*t] : [-77.69,-.85,54.46];
+        const rig = camera.update(space,feet,orbit,1/60);
+        const target = clearView(space,feet,rig,rig,true);
+        const next = previous ? steady(previous,target,1/60) : target;
+        const lens = cameraReading(space,feet,next,16/9);
+        if (lens.inside) inside++;
+        lost = lens.inView ? 0 : lost+1;
+        worst = Math.max(worst,lost);
+        closest = Math.min(closest,lens.distance);
+        if (previous) maxStep = Math.max(maxStep,length(sub(previous.eye,next.eye)));
+        previous = next;
+    }
+    expect({inside, lost:worst>30, close:closest<1, jump:maxStep>1.2}).toEqual(
+        { inside:0, lost:false, close:false, jump:false });
 });

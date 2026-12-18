@@ -17,7 +17,7 @@ import type { Sky } from '../world/sky/sky.ts';
 import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
-import { arc, bowOrbit, cameraReading, chest, clearView, followCamera, inPicture, steady, walkOrbit, type Space } from './stretch-camera.ts';
+import { arc, bowOrbit, cameraOwner, cameraReading, chest, clearView, followCamera, inPicture, steady, walkOrbit, type Space } from './stretch-camera.ts';
 import { atHelm, markWalk, type Mark } from './stretch-walk.ts';
 import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
@@ -46,7 +46,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     const actors = await createActors(shell, sky, walk.world);
     const { boy, gale, root, tassel, wheel } = actors;
     const lens = rideCamera(shell, root);
-    const orbit = followCamera();
+    const orbit = followCamera(), control = cameraOwner();
     const clouds = cloudBreak(shell, sky, root);
     const { camera, app } = shell.stage;
     const childHead = boy.findByName('Plain head') as Entity;
@@ -97,11 +97,11 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     let displayed: Shot | 'follow' | undefined;
     let lastPart = '';
     let shoreChange = false;
-    let base: Shot, closing = 0, letGo = false, borrowed = 0;
+    let base: Shot, closing = 0, borrowed = 0;
     let lastGale: Point3 | undefined, lastTassel: Point3 | undefined;
     let stagedMarks = block.marks.Load;
     let selectShot: (steering: boolean, heldSeconds?: number) => Shot;
-    let steeringLastFrame = false, townReleased = false, townHoldSeconds = 0;
+    let townReleased = false, townHoldSeconds = 0;
     let row = block.marks.Load, beat = '', action = '', take = '', tag = '', follow = false;
     let age = 0, blendTime = 0, blendLength = 0, yaw = row.child.yaw, heading = 0, hand = 0;
     let released = false, free = false, onLand = false, gateOpen = false;
@@ -189,13 +189,12 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             townReleased = false;
             townHoldSeconds = 0;
         }
-        const live = steeringLastFrame || continuing && townReleased;
+        const live = control.enter(scene.part === 'pick',continuing && townReleased);
         base = nextShot;
         selectShot = beatShot<Shot>(nextShot, released ? '' : beat, live);
         const firstShot = lineShot(base, selectShot(false), take, scene.lines[take], 0);
         setShot(firstShot);
         reminder.reset();
-        letGo = live && scene.part !== 'pick';
         borrowed = 0;
         if (land) {
             // The first shore scene starts at the ferry gate in world
@@ -251,7 +250,6 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const { child } = frame;
         const { visit } = scene;
         const input = moving || jump || w.skip;
-        steeringLastFrame = w.steering;
         const townHold = tag === 'walk.Jerk' || tag === 'walk.Shake';
         if (townHold) townHoldSeconds += dt;
         const held = selectShot(w.steering, townHold ? townHoldSeconds : age);
@@ -333,10 +331,10 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const title = scene.part === 'pick';
         const away = distance(at,row.child.position) > 1.7 &&
             !inPicture(composed,chest(at),camera.camera!.aspectRatio);
-        if (!title && (w.steering || run.held === 'away' || away && !prompt.view ||
-            scene.part === 'ferry' && !prompt.view && !shot.follow && borrowed >= 8-.59)) letGo = true;
-        follow = !title && (letGo && !prompt.view || shot.follow === 'child' || w.steering ||
-            visit === 'gust' || tag === 'gap.Tell' && !run.playing);
+        const release = run.held === 'away' || !prompt.view && (away ||
+            scene.part === 'ferry' && !shot.follow && borrowed >= 8-.59);
+        follow = control.following(dt,title,w.steering,w.speed,release,!!prompt.view,
+            shot.follow === 'child' || visit === 'gust' || tag === 'gap.Tell' && !run.playing);
         const owner = follow ? 'follow' : shot;
         const cut = !displayed || title !== (lastPart === 'pick') && (title || visit !== 'aboard');
         if (owner !== displayed || shoreChange || cut) {

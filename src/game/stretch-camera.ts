@@ -70,6 +70,32 @@ function obstacle(space: Space, a: Point3, b: Point3, radius: number) {
     return { fraction, name };
 }
 
+// The walker can render twice between physics ticks. A draw with no
+// input sample is not a release. Give steering the rest of this beat,
+// carrying it over a beat boundary until the walker actually rests.
+export function cameraOwner() {
+    let player = false, quiet = 0, help = false;
+    function enter(title: boolean, continuing: boolean) {
+        if (title) quiet = 0;
+        help = false;
+        player = !title && (quiet > 0 || continuing);
+        return player;
+    }
+    function following(dt: number, title: boolean, steering: boolean, speed: number,
+        release: boolean, reminder: boolean, childShot: boolean) {
+        if (title) return false;
+        const active = steering || speed > .08;
+        quiet = active ? .18 : Math.max(0,quiet-dt);
+        // A fresh reminder can borrow an idle view once. Dropping the
+        // steering sample during an interrupted reminder cannot restart it.
+        if (reminder && !help && !quiet) player = false;
+        help = reminder;
+        if (quiet || release) player = true;
+        return player || childShot;
+    }
+    return { enter, following };
+}
+
 export function followCamera() {
     let prior: Orbit | undefined;
     function update(space: Space, feet: Point3, goal: Orbit, dt: number): View {

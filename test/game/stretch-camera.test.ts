@@ -1,7 +1,11 @@
 import { beforeAll, expect, it } from 'vitest';
+import ferry from '../../content/story/beats/ferry.json';
+import wayIn from '../../content/story/beats/way-in.json';
+import town from '../../content/story/beats/town.json';
+import roost from '../../content/story/beats/roost.json';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
-import { arc, bowOrbit, cameraReading, clearView, inPicture, steady, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
+import { arc, bowOrbit, cameraOwner, cameraReading, clearView, inPicture, steady, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
 import { dot, length, normalize, sub } from '../../src/core/sky/vec.ts';
 import type { Point3 } from '../../src/core/child-pose.ts';
 
@@ -92,4 +96,28 @@ it('moves the eye and the look together when returning from Gale across the helm
         previous = next;
     }
     expect(length(sub(previous.eye,home.eye))).toBeLessThan(.01);
+});
+
+const talks = [ferry,wayIn,town,roost].flatMap(book => book.visits.flatMap(visit =>
+    visit.beats.filter(b => b.caption === 'line').map(b => [book.part,visit.visit,b.id,b.camera])));
+
+it.each(talks)('%s.%s.%s keeps one owner when running, stopping and turning at 60 Hz (%s)', (_part,_visit,_id,shot) => {
+    for (const start of [-12,0,4]) {
+        const control = cameraOwner();
+        control.enter(false,false);
+        let last = false, changes = 0;
+        for (let i=-20; i<120; i++) {
+            if (i === 0 || i === 20 || i === 70) control.enter(false,false);
+            const running = i >= start && i < 40, turning = i >= 51 && i < 84;
+            const sampled = (i-start)%2 === 0;
+            const owner = control.following(1/60,false,(running || turning) && sampled,
+                running ? 3.2 : 0,false,i >= 18 && i < 36,i >= 0 && shot === 'follow');
+            if (owner !== last) changes++;
+            last = owner;
+        }
+        expect(changes).toBe(1);
+        // The next conversation can take the view again once at rest.
+        control.enter(false,false);
+        expect(control.following(1/60,false,false,0,false,false,false)).toBe(false);
+    }
 });

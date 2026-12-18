@@ -7,7 +7,7 @@ import { STAND_IN_WORDS } from '../core/words.ts';
 import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
-import { whileOpening } from '../stage/cover.ts';
+import { holdOpeningInput, whileOpening } from '../stage/cover.ts';
 import { el, picture } from '../ui/dom.ts';
 import { captionSubject, lineSight, namedRadius, type Point } from '../game/stretch-signals.ts';
 import { askSight } from '../game/stretch-camera.ts';
@@ -183,7 +183,19 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         parent.append(b);
         return b;
     }
-    function input(action: string) { command = action; signature = ''; }
+    // New game hides the title buttons during Go. The next scene places
+    // the boy before it sends its input command. Keep the hold until then.
+    let releaseTitle: (() => void) | undefined;
+    function leaveTitle() {
+        releaseTitle?.();
+        releaseTitle = undefined;
+    }
+    function input(action: string, entry: Entry) {
+        leaveTitle();
+        if (entry.part === 'pick' && entry.beat === 'Go') releaseTitle = holdOpeningInput();
+        command = action;
+        signature = '';
+    }
     const pats = [1,2,3].map(n => {
         const target = el('button', 'rough-pat');
         target.type = 'button';
@@ -345,11 +357,13 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
     }
     const keepPlaying = (resume: () => Promise<void>) => openSaved(loading, resume);
     return { caption, captions, input, update, confirmation, finishLine, keepPlaying, clear() {
+        leaveTitle();
         pats.forEach(p => p.hidden = true);
         readUntil = 0; guide.reset(); holdingHorn = '';
         keys.clear(); signature = ''; choices.hidden = hints.hidden = true;
         buttons.replaceChildren(); tasks.replaceChildren(); draw(null,-1);
     }, destroy() {
+        leaveTitle();
         replySize.disconnect(); menuOpen(); menuClose(); menuGuide.remove();
         window.removeEventListener('pointerdown',pointer,true);
         window.removeEventListener('keydown',keyboard,true);

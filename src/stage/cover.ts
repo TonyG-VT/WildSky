@@ -44,10 +44,15 @@ export function inputCovered() {
     return opening > 0 || firstPage !== null;
 }
 
-export async function whileOpening(start: () => Promise<void>) {
+export function holdOpeningInput() {
     opening++;
+    return () => { opening--; };
+}
+
+export async function whileOpening(start: () => Promise<void>) {
+    const release = holdOpeningInput();
     try { await start(); }
-    finally { opening--; }
+    finally { release(); }
 }
 
 /** Install before the menu, shortcuts and walker subscribe. */

@@ -250,7 +250,7 @@ vi.mock('../../src/direction/stretch-signs.ts', () => ({ propSigns: () => () => 
 async function stretchButtons(touch = false) {
     const { stretchUI } = await vi.importActual<{
         stretchUI(shell:unknown, root:unknown, game:() => unknown, contact:() => void): {
-            input(command:string):void; update(frame:unknown, time:number):void; destroy():void;
+            input(command:string, entry:{ part:string; beat:string }):void; update(frame:unknown, time:number):void; destroy():void;
         };
     }>('../../src/direction/stretch-ui.ts');
     const win = new EventTarget();
@@ -303,7 +303,7 @@ async function stretchButtons(touch = false) {
 
 it.each(['aw-menu-button', 'help', 'rough-pat', 'ferry-card'])('Space cannot click a focused %s, Enter still can', async focus => {
     const { ui, key, jump } = await stretchButtons();
-    if (focus === 'ferry-card') ui.input('choose');
+    if (focus === 'ferry-card') ui.input('choose', { part:'way-in', beat:'Choose' });
     expect(key('Space', focus)).toBe(false);
     expect(key('Space', focus, true)).toBe(false);
     expect(key('Enter', focus)).toBe(true);
@@ -327,5 +327,16 @@ it('omits key hints for touch and keeps the same buttons usable when switching d
     expect(labels()).toEqual(['E Pull','K Skip']);
     win.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType:'touch' }));
     expect(labels()).toEqual(['Pull','Skip']);
+    ui.destroy();
+});
+
+it('keeps New game covered between the title buttons going away and the first picture', async () => {
+    const { ui } = await stretchButtons();
+    const { inputCovered } = await import('../../src/stage/cover.ts');
+    ui.input('notYet', { part:'pick', beat:'Go' });
+    const beforePlacement = inputCovered();
+    ui.input('steer', { part:'ferry', beat:'Dawn' });
+    expect(beforePlacement).toBe(true);
+    expect(inputCovered()).toBe(false);
     ui.destroy();
 });

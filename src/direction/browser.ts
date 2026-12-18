@@ -114,6 +114,13 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     const position = () => queued ? 0 : audio.position();
     const sceneOf = (e: Entry) => scenes.get(e.part + '/' + e.visit)!;
     const channels: Stage = {
+        help(entry) {
+            // A second request can have the same route and no further voice line.
+            // Answer once per cue, without restarting the flight on each frame.
+            if (entry.kind !== 'help' || !entry.way) return;
+            stage.beckon();
+            if (entry.cause === 'request' && !entry.line) shell.sound.tap();
+        },
         camera(name, entry) {
             shot = name;
             if (entry.kind === 'release') stage.release();
@@ -173,7 +180,8 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         await places.go(id);
     }
     places.add({id, enter() { document.body.classList.remove('rough-title'); }});
-    shell.startActions({ active:true, canContinue: () => !!read(), newGame:() => begin(false), keepPlaying:() => begin(true) });
+    shell.startActions({ active:true, canContinue: () => !!read(), newGame:() => begin(false),
+        keepPlaying:() => ui.keepPlaying(() => begin(true)) });
     places.onChange(place => {
         if (place === 'start' && game.current && game.current !== 'pick.title') title();
         active = place === 'start' || place === id;

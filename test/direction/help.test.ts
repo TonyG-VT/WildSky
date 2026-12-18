@@ -202,6 +202,43 @@ describe('one help ladder, on the game clock', () => {
     });
 });
 
+it('shows the route even when the child needs attention before the first idle hint', () => {
+    const { help, cues } = attempt();
+    help.aim(cord, null, () => false);
+    help.mismatch();
+    expect(help.guidance).toBeNull();
+    help.mismatch();
+    expect(cues).toMatchObject([{ cause:'mismatches', line:null, way:cord }]);
+    expect(help.guidance).toBe(cord);
+    expect(help.decline()).toBe(true);
+    expect(help.guidance).toBeNull();
+});
+
+it('repeats the horn gesture after the one recorded answer without spending the next beat', () => {
+    const clock = new GameClock();
+    const help = vi.fn();
+    const run = runner(hornVisit(), hornBindings, clock, { camera(){}, animation(){}, input(){}, sound(){}, caption(){}, help });
+    run.start();
+    run.signal(run.event, 'line.ended');
+    run.signal(run.event, 'actor.arrived', 'wheelAgain');
+    run.help.aim(cord, null, () => true);
+    const before = run.checkpoint();
+    expect(run.help.request()).toBe(true);
+    const first = help.mock.calls[0][0];
+    expect(first).toMatchObject({ kind:'help', cause:'request', line:'1.42', way:cord });
+    run.signal(first.id, 'line.ended');
+    for (const gap of [19650, 5130]) {
+        clock.advance(gap);
+        help.mockClear();
+        expect(run.help.request()).toBe(true);
+        expect(help).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+            kind:'help', cause:'request', line:null, way:cord
+        }));
+        expect(run.help.guidance).toBe(cord);
+        expect(run.checkpoint()).toEqual(before);
+    }
+});
+
 it('does not send or spend a step with no line or destination', () => {
     const clock = new GameClock(), send = vi.fn();
     const help = helpSystem(clock, [], send, () => {});

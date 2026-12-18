@@ -3,6 +3,7 @@ import { mountCaptionCard } from '../captions/card.ts';
 import { applyCardTheme } from '../captions/palette.ts';
 import type { ReadingSpeaker, ReadingState } from '../captions/speaker.ts';
 import { actions } from '../game/morning/lines.json';
+import { STAND_IN_WORDS } from '../core/words.ts';
 import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
@@ -22,11 +23,23 @@ import './stretch.css';
 
 const PEOPLE = new Set(['gale', 'child', 'tassel', 'rafi', 'mara', 'orin', 'bea']);
 
+/** Keep the title out of the way until the saved place opens or a retry is needed. */
+export async function openSaved(status: Pick<HTMLElement, 'hidden'>, resume: () => Promise<void>) {
+    if (!status.hidden) return;
+    status.hidden = false;
+    try { await resume(); }
+    finally { status.hidden = true; }
+}
+
 export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, contact: (name: string, perch?: number) => void) {
     const preview = 'Stop 2 preview (rough), not a release';
     const tab = document.title;
     document.title = tab + ' · ' + preview;
     root.append(el('p', 'rough-preview', preview));
+    const loading = el('p', 'rough-loading', STAND_IN_WORDS.loading);
+    loading.setAttribute('role', 'status');
+    loading.hidden = true;
+    root.append(loading);
     const bar = el('nav','direction-bar');
     const badge = el('span','rough-mark','stand-in · Gale · head · motion · labels · temporary voice');
     const choices = el('div','ferry-choices greeting-replies');
@@ -337,7 +350,8 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
             words: words.map(w => w.textContent ?? ''), lit: words.findIndex(w => w.classList.contains('lit'))
         };
     }
-    return { caption, captions, input, update, confirmation, finishLine, clear() {
+    const keepPlaying = (resume: () => Promise<void>) => openSaved(loading, resume);
+    return { caption, captions, input, update, confirmation, finishLine, keepPlaying, clear() {
         pats.forEach(p => p.hidden = true);
         readUntil = 0; guide.reset(); holdingHorn = '';
         keys.clear(); signature = ''; choices.hidden = hints.hidden = true;

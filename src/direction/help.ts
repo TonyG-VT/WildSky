@@ -96,6 +96,8 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         if (!destination && (stageAimed || !lines.length)) return;
         if (offered || accepted || blocked() || (!mismatched && clock.now - changed < threshold * 1000)) return;
         offered = true;
+        // Two missed attempts can ask for attention before the first idle cue.
+        if (destination) guiding = destination;
         // Only the instant the stuck offer fires can borrow the view. The
         // offer itself can outlast the shot or wait for a manual look back.
         cameraUntil = !mismatched && activity.cameraIdle && activity.targetVisible === false

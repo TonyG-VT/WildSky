@@ -237,7 +237,9 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         }
         const asleep = !shell.params.bot && shell.settings.current().sound && !shell.sound.running();
         const canPull = !['bell.Rope','bell.Ask'].includes(frame.tag) || frame.inReach((scene as Scene & { cast:Record<string,[number,number,number]> }).cast.rope,1.45);
-        const key = [run.event, available.join(), canAsk, run.help.offering,
+        const earlyHorn = available.includes('reachTheHorn') && frame.horn && !frame.busy &&
+            !game.checkpoint().scenes['ferry.early-horn'];
+        const key = [run.event, available.join(), canAsk, run.help.offering, earlyHorn,
             frame.near, frame.horn, holdingHorn === run.event, !!nearest, canPull, asleep, command].join('/');
         if (signature === key) return follow(scene.visit);
         signature = key;
@@ -266,6 +268,11 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
                 button(buttons,name,'Skip',press,keyboard);
             } else if (a.event === 'back' && frame.near) {
                 button(buttons,name,scene.visit === 'greeting' ? 'Return to Gale' : 'Return',press);
+            } else if (name === 'reachTheHorn' && earlyHorn) {
+                // Walking past the optional horn must not start a lesson.
+                // A deliberate press on its grip takes priority over empty air.
+                keys.set('KeyE', name);
+                button(tasks,name,'Horn',press,'E');
             } else if (a.event === 'use' && /^[A-Z]$/.test(keyboard)) {
                 if (name === 'handUpEarly' && (!frame.horn || holdingHorn === run.event)) continue;
                 const labels: Record<string,string> = { handUpEarly:'Horn', takeRope:'Rope', takeRopeEarly:'Rope', pull:'Pull', pullAgain:'Pull',

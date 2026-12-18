@@ -317,3 +317,33 @@ it('stops the open east end, the south edge and the hull seam, and still lets hi
     const named = world.ray([1.93, 0.4, -4], [1.93, 0.4, -3], G.DOCK);
     expect(named.hit).toBe(false);
 });
+
+it('does not leave him standing on a rail', () => {
+    const { walk } = deckWalk(ammo);
+    // Deck gunwales, the helm rim he jumped beside, and the side of the steps.
+    // A rail top would hold him about a metre up. A neighbouring tread is one rise.
+    const rails = [
+        { name: 'starboard', pos: [0, 0, 2.05], yaw: 0, floor: 0 },
+        { name: 'port', pos: [4.0, 0, -2.05], yaw: 180, floor: 0 },
+        { name: 'bow', pos: [6.3, 0, 0.2], yaw: 90, floor: 0 },
+        { name: 'helm-stern', pos: [-6.05, 2.10, 1.05], yaw: -90, floor: 2.10 },
+        { name: 'helm-starboard', pos: [-4.2, 2.10, 1.85], yaw: 0, floor: 2.10 },
+        { name: 'helm-corner', pos: [-6.10, 2.10, 1.47], yaw: 0, floor: 2.10 },
+        { name: 'step-side', pos: [-1.16, 0.933, 1.85], yaw: 0, floor: 0.933 },
+    ] as const;
+    for (const spot of rails) for (const run of [false, true]) for (const jump of [false, true]) {
+        walk.place([...spot.pos], spot.yaw);
+        let minY = Infinity;
+        let settled = -Infinity;
+        let frame;
+        for (let i = 0; i < 100; i++) {
+            frame = walk.step(tick, { ...idle, walk: 1, run, jump: jump && i === 0 });
+            minY = Math.min(minY, frame.drawn[1]);
+            if (i > 40 && frame.child.grounded) settled = Math.max(settled, frame.drawn[1]);
+        }
+        const where = `${spot.name} run=${run} jump=${jump} y=${frame!.drawn[1].toFixed(2)} on=${frame!.child.standsOn?.name ?? ''}`;
+        expect(minY, where).toBeGreaterThan(spot.floor - 0.30);
+        expect(settled, where).toBeGreaterThan(spot.floor - 0.30);
+        expect(settled, where).toBeLessThan(spot.floor + 0.40);
+    }
+});

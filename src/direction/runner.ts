@@ -6,6 +6,7 @@ import { bind, channels, helpLines, type Beat, type BeatTarget, type Bindings, t
 type ListSource = 'first' | `next:${string}`;
 export interface Checkpoint {
     list?: ListSource;
+    waitingAtGap?: true;
     part: string;
     visit: string;
     revision: number;
@@ -116,7 +117,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     let seq = 0, epoch = options.epoch ?? 1, owner = '', completed = '';
     let held: 'skip' | 'away' | 'reload' | null = null;
     let tail: { event: string; stay: boolean; line: string } | undefined;
-    let requested = false;
+    let requested = false, waitingAtGap = false;
     let choice: string | null = options.choice ?? null;
     let applying = false, closed = false;
     let playing: string | null = null, reminder: Entry | undefined;
@@ -129,13 +130,13 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     }
     function checkpoint(): Checkpoint {
         return { part: scene.part, visit: scene.visit, revision: scene.revision, version: scene.saveVersion,
-            resume: savedId, ...(list && { list }), choice, variant: scene.variant, epoch, heard: [...heard] };
+            resume: savedId, ...(list && { list }), ...(waitingAtGap && { waitingAtGap:true }), choice, variant: scene.variant, epoch, heard: [...heard] };
     }
     // Heard IDs only accumulate within an epoch. The view catching up
     // with a saved successor is not a second change to the checkpoint.
     let written: Checkpoint | undefined;
     function save() {
-        if (!options.save || (written?.epoch === epoch && written.resume === savedId && written.list === list &&
+        if (!options.save || (written?.epoch === epoch && written.resume === savedId && written.list === list && !!written.waitingAtGap === waitingAtGap &&
             written.choice === choice && written.heard.length === heard.size)) return;
         written = checkpoint();
         options.save(written);
@@ -167,6 +168,9 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         if (!row || held || closed || playing || pending) return;
         // A reply waits in silence. Walk reminders only restore an unheard
         // prompt. At the correct count Rafi waits for the chalk press.
+        // 2.04 can only be requested at the edge after the warning.
+        if (scene.visit === 'gap' && cue.line &&
+            (row.id !== 'Ready' || !heard.has('2.02') || cue.cause !== 'request')) return;
         if (cue.line && (row.input === 'choose' || heard.has(cue.line) ||
             (scene.visit === 'bell' && row.id === 'Decide'))) return;
         const e = { ...entry('help', cue.cause, cue.line), level: cue.level };
@@ -195,7 +199,12 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         pending = awaiting = tail = undefined;
         requested = false;
         held = null;
-        savedId = target.id;
+        // The roost's little counting bell earns the next number, not
+        // the big bell fact. Store the sheet's actual resume beat.
+        savedId = scene.visit === 'bell' && /^Pull[123]$/.test(target.id) ? target.resume : target.id;
+        if (waitingAtGap && target.id === 'Tell')
+            return apply('beat.enter',cause,{ ...target, sound:'quiet', caption:'clear' });
+        waitingAtGap = false;
         const ok = apply('beat.enter', cause, target);
         if (target.input === 'choose' || bindings.beats[target.id].asks) ask();
         return ok;
@@ -241,6 +250,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     function restore(saved: Checkpoint) {
         if (!canRestore(scene, bindings, saved)) return false;
         savedId = saved.resume;
+        waitingAtGap = !!saved.waitingAtGap && scene.visit === 'gap' && savedId === 'Tell';
         // Earlier saves kept the last list even after advancing to Ten or Board.
         const ids = saved.list && candidates(saved.list);
         list = Array.isArray(ids) && inPick(scene, ids, rows.get(savedId)!) ? saved.list : undefined;
@@ -342,7 +352,8 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
             }
             advanceList(row, target);
             if (row.resumeFromNextOn === (commit ? 'commit' : type)) {
-                savedId = target.id;
+                waitingAtGap = scene.visit === 'gap' && row.id === 'Tell' && type === 'line.ended';
+                savedId = waitingAtGap ? row.id : target.id;
                 save();
             }
             completed = event;
@@ -363,13 +374,31 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         // The early jump is a stay action during speech. Only the far-side
         // contact, after the current line, earns the same landing as a jump
         // from Ready. A missed jump is handled by the sheet's catch action.
-        landEarly(event: string) {
-            if (event !== owner || !row || clock.paused || closed || applying || held || playing ||
-                !scene.actions.jumpEarly?.at.includes(row.id)) return false;
+        landEarly(event: string, crossed = false) {
+            if (event !== owner || !row || clock.paused || closed || applying || held ||
+                scene.visit !== 'gap' || row.id === 'Land') return false;
+            if (!crossed && (playing || !scene.actions.jumpEarly?.at.includes(row.id))) return false;
             const leap = scene.actions.jump?.outcome.to;
             const target = leap && rows.get(leap)?.next;
             const land = typeof target === 'string' && rows.get(target);
             return !!land && land.trigger === 'actor.arrived' && enter(land, land.wait);
+        },
+        // A player skipping speech gives up this take, never the next
+        // decision or arrival. Give late audio callbacks a stale event ID.
+        skipLine(action: string) {
+            if (!row || !playing || held || closed || applying || clock.paused || pending) return false;
+            const rule = scene.actions[action];
+            if (rule?.event !== 'skip' || !rule.at.includes(row.id) || rule.outcome.after) return false;
+            help.act();
+            if (row.next) {
+                const next = select(row.next);
+                advanceList(row, next);
+                waitingAtGap = scene.visit === 'gap' && row.id === 'Tell';
+                savedId = waitingAtGap ? row.id : next.id;
+                if (next.trigger === 'line.ended') pending = next;
+                else awaiting = next;
+            }
+            return apply('release', action, scene.release);
         },
         // An explicit advance action may cut a voice without credit. The
         // next arrival still has to come from the live stage, on a fresh ID.

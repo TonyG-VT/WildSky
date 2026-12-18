@@ -27,10 +27,12 @@ export async function mountGame(shell: Shell) {
         const { mountDirection } = await import('../direction/index.ts');
         mountDirection(shell, sky);
     }
-    // Explicit part visits, the full legacy script and saves from that
-    // script still belong to the existing parts presenter.
+    // A fresh visit always starts the stretch. Only an explicit part
+    // opened by this build may reload through the old presenter.
     const { visits, standins, place, part } = shell.params;
-    if (!visits && !standins && !place && (!part || part === 'pick') && !run.canContinue()) {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const resumingPart = navigation?.type === 'reload' && shell.save.current().place !== 'direction.stretch' && run.canContinue();
+    if (!visits && !standins && !place && (!part || part === 'pick') && !resumingPart) {
         const { mountStretch } = await import('../direction/browser.ts');
         await mountStretch(shell, sky);
     }

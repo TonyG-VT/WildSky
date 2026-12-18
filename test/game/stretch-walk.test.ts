@@ -190,13 +190,14 @@ it('drives the deck gait, then hands the same frame to real input and never resu
     expect(final.yaw).toBeCloseTo(to.yaw);
 });
 
-it('keeps the walk up the stairs in 07 until the helm where 08 can start', () => {
+it('counts both decks and the stairs when the player reaches Gale', () => {
     const gather = blocking['ferry.loom'].marks.Gather;
     const gale = gather.gale.position as Point3;
     // Real arrival followed by one more frame with W down. Both are
     // already in the horizontal radius, still below the helm.
-    expect(atHelm([-1.74, 1.42, 1.80], gale)).toBe(false);
-    expect(atHelm([-1.77, 1.44, 1.80], gale)).toBe(false);
+    expect(atHelm([-1.74, 1.42, 1.80], gale)).toBe(true);
+    expect(atHelm([-1.77, 1.44, 1.80], gale)).toBe(true);
+    expect(atHelm([-3.11,0,.39], gale)).toBe(true);
     expect(atHelm([-2.9, 2.1, 1.78], gale)).toBe(true);
     expect(atHelm(gather.child.position as Point3, gale)).toBe(true);
     expect(atHelm([0, 2.1, 0], gale)).toBe(false);

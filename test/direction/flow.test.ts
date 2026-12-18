@@ -1,3 +1,5 @@
+import { catalog } from '../../src/direction/bindings.ts';
+import { runner } from '../../src/direction/runner.ts';
 import { expect, it } from 'vitest';
 import { GameClock } from '../../library/rh-game-clock/index.ts';
 import { loadPlay, play, observe, type ArrivalFrame } from '../../src/direction/play.ts';
@@ -190,5 +192,74 @@ it('offers one live destination when idle, walking away, skipping or resuming an
         expect(g.reminder).toBe(first);
         frame('bow');
         expect(g.reminder).toBeNull();
+    }
+});
+
+it('holds Gale’s question open after a real departure without playing her greeting a second time', () => {
+    const { g, reach, clock, lines } = trip();
+    reach('greeting.Greet');
+    g.run.walking(true, true, true);
+    expect(g.act('missedLine')).toBe(true);
+    expect(g.run.playing).toBe('1.01');
+    g.run.walking(true,false,false);
+    expect(g.run.playing).toBe('1.01');
+    g.run.walking(true,false,true);
+    expect(g.run.playing).toBeNull();
+    reach('greeting.Choose');
+    for (const near of [false,true,false,true]) {
+        clock.advance(2000);
+        g.run.walking(true,near,true);
+        expect(g.act('missedLine')).toBe(true);
+        expect(g.run.held).toBeNull();
+        expect(g.actions).toContain('thereYet');
+    }
+    expect(g.act('thereYet')).toBe(true);
+    reach('bell.Rest');
+    expect(lines.filter(id => id === '1.01')).toHaveLength(1);
+});
+
+it('walks, stops, jumps and turns throughout every speech beat, including alternate answers', () => {
+    for (const scene of scenes.values()) {
+        if (scene.part === 'pick') continue;
+        const bindings = catalog[scene.part][scene.visit];
+        const seen = new Set<string>();
+        const choices = Object.keys(scene.pairs);
+        const facts = Object.entries(bindings.waits ?? {}).filter(([,kind]) => kind === 'fact').map(([id]) => id);
+        for (const fact of ['',...facts]) for (const choice of choices.length ? choices : [undefined]) {
+            const clock = new GameClock(), starts: string[] = [];
+            let returned = false;
+            const run = runner(scene,bindings,clock,{
+                walking:true, fact: id => id === fact || returned && id === 'arriveAfterMara', camera() {}, animation() {}, input() {}, caption() {},
+                sound(_,entry) { if (entry.line) starts.push(entry.line); }
+            }, { choice: scene.visit === 'approach' ? choice : undefined });
+            expect(run.start()).toBe(true);
+            for (let step=0; step<60; step++) {
+                const row=scene.beats.find(b=>b.id === run.beat)!;
+                const event=run.event, line=run.playing;
+                if (line) {
+                    seen.add(row.id);
+                    const n=starts.length;
+                    for (let i=0; i<12; i++) {
+                        clock.advance(1000*scene.lines[line].duration/12);
+                        run.walking(i%4 !== 1,true,i%4 !== 2);
+                        run.interrupt('away');
+                        expect(run.event).toBe(event);
+                        expect(run.held).toBeNull();
+                        expect(run.playing).toBe(line);
+                        expect(starts.length).toBe(n);
+                    }
+                    expect(run.signal(event,'line.ended'), scene.visit+'.'+row.id).toBe(true);
+                    expect(run.playing).not.toBe(line);
+                } else if (run.upcoming) {
+                    if (row.id === 'Windmill') returned = true;
+                    const {trigger,wait}=run.upcoming;
+                    expect(run.signal(event,trigger,row.input === 'choose' ? choice : wait),scene.visit+'.'+row.id).toBe(true);
+                } else break;
+            }
+            expect(run.playing).toBeNull();
+            expect(run.upcoming).toBeUndefined();
+            run.destroy();
+        }
+        expect([...seen].sort(),scene.visit).toEqual(scene.beats.filter(b=>b.caption==='line').map(b=>b.id).sort());
     }
 });

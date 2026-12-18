@@ -1,4 +1,6 @@
 // The shell keeps its own place id so Start, saved games and the visit buttons stay on the same route.
+import { buildSaveKey } from '../core/story-run.ts';
+import { STAND_IN_WORDS } from '../core/words.ts';
 import { registerMornings } from './morning/index.ts';
 import { mountStoryRun } from '../parts/run.ts';
 import { pipelinesAside } from '../stage/pipelines.ts';
@@ -13,6 +15,17 @@ import type { Shell } from './shell.ts';
 export const STAND_IN_PLACE = 'shell-view';
 
 export async function mountGame(shell: Shell) {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const { visits, standins, place, part } = shell.params;
+    const preview = !visits && !standins && !place && (!part || part === 'pick');
+    if (preview && navigation?.type === 'reload') {
+        // The save is open now. Keep the existing neutral loading words
+        // while the graphics and island for a shore checkpoint are prepared.
+        const slot = shell.save.section(buildSaveKey('roughStretch',shell.build)) as {current?:string} | undefined;
+        const status = document.getElementById('aw-loading-words');
+        if (status && /^(way-in|town|roost)\./.test(slot?.current ?? ''))
+            status.textContent = STAND_IN_WORDS.loading;
+    }
     const sky = await pipelinesAside(shell.stage, () => mountSky(shell), { passes: true });
     // Its light was made while the shaders for it were still being built: once more, as after a lost device.
     sky.light.remake();
@@ -29,10 +42,8 @@ export async function mountGame(shell: Shell) {
     }
     // A fresh visit always starts the stretch. Only an explicit part
     // opened by this build may reload through the old presenter.
-    const { visits, standins, place, part } = shell.params;
-    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     const resumingPart = navigation?.type === 'reload' && shell.save.current().place !== 'direction.stretch' && run.canContinue();
-    if (!visits && !standins && !place && (!part || part === 'pick') && !resumingPart) {
+    if (preview && !resumingPart) {
         const { mountStretch } = await import('../direction/browser.ts');
         await mountStretch(shell, sky);
     }

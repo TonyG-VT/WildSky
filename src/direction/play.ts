@@ -43,7 +43,7 @@ type Options = NonNullable<Parameters<typeof firstStretch>[4]> & { resume?: Stre
     reported?: (action: string, accepted: boolean) => void };
 
 export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage, options: Options = {}) {
-    const create = () => firstStretch(scenes, catalog, clock, stage, {
+    const create = () => firstStretch(scenes, catalog, clock, { ...stage, walking:true }, {
         ...options,
         save(s) {
             // Looking at Start or cancelling New Game never replaces a save.
@@ -244,6 +244,12 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     }
     return {
         start, arrived, ended, route, mill, guide,
+        walking(f: ArrivalFrame, queued: boolean) {
+            if (feedback) return false;
+            if (!story.run.walking(f.w.steering, queued ? undefined : f.near, !f.busy)) return false;
+            requested = true;
+            return true;
+        },
         act(name: string) {
             const taken = act(name);
             options.reported?.(name,taken);
@@ -277,7 +283,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
 export type Play = ReturnType<typeof play>;
 
 export interface ArrivalFrame {
-    at: Point3; tag: string; input: boolean; busy: boolean; ready: boolean; reached: boolean; age: number;
+    at: Point3; near?: boolean; tag: string; input: boolean; busy: boolean; ready: boolean; reached: boolean; age: number;
     w: { yaw:number; moving:boolean; steering:boolean; skip:boolean; jump:boolean; mode:string;
         frame:{ child:{ jumping:boolean } } };
 }
@@ -295,7 +301,7 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
     if ((has('mill') || has('scaffold')) && game.mill()) return;
     if (scene.visit === 'gap' && tag !== 'gap.Land' && has('landing') &&
         run.landEarly(run.event,true)) return;
-    if (queued) return;
+    if (game.walking(f, queued) || queued) return;
     if (run.returning || run.pending) {
         if (ready && !busy) arrive();
         return;

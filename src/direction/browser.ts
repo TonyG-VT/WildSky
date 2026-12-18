@@ -40,7 +40,6 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     let game: Play;
     let active = true, draw = 0, shot = '', line = '', moving = false;
     let picture: StageFrame | undefined;
-    let foot = 0;
     let queued: { sound:string; entry:Entry } | undefined;
     const events = eventLog();
     function control() {
@@ -202,10 +201,6 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             const cue = game.scene.actions.tryTheRail.answer?.sound;
             if (cue) audio.cue(cue);
         }
-        if (picture.w.frame.child.grounded && picture.w.speed > .15) {
-            foot += picture.w.speed * dt / 1000;
-            if (foot >= .72) { audio.cue('steps'); foot %= .72; }
-        } else foot = 0;
         if (queued && picture.ready) {
             const { sound, entry } = queued;
             queued = undefined;

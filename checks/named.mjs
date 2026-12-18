@@ -193,11 +193,47 @@ export function viewReader(app,pc,fullBoy=false) {
 // 5:33 PM; runs in ~/ai-runs/aetherwild-demo/phase2-2026-12-16/hill-check1). Each line names
 // the visit it must be measured in. Supply the line, target node, named word, visit and
 // optional pointing actor on other routes.
-export const hill={
+const places={
     '3.01':{target:'windmill_sails',word:'windmill',visit:'town.walk'},
     '3.04':{target:'Mara',word:'mara',visit:'town.mara'},
     '3.05':{target:'windmill_sails',word:'windmill',visit:'town.mara'}
 };
+
+// A call is a line whose named target is that line's own listener (the Game Director, 17 Dec 2026,
+// for 3.04: signed sheet 21, Tell, "Rafi puts her hands round her mouth and calls up"). Speaker and
+// listener come from the line's beat sheet, content/story/beats/<part>.json, the visit's lines[ID].
+// The sheets name the boy child and Gale gale; the stretch finds them as Skywright and Captain Gale
+// and everyone else under their own name (src/game/stretch-stage.ts:250–253, stretch-island.ts:64–69),
+// and viewReader reads each node's name in lower case, Skywright as boy.
+const actorOf=id=>({child:'boy',gale:'captain gale'})[id]??id;
+const nodeActor=name=>name==='Skywright'?'boy':name.toLowerCase();
+export function roles(mentions,sheets) {
+    return Object.fromEntries(Object.entries(mentions).map(([id,m])=>{
+        const [part,name]=m.visit?.split('.')??[];
+        const line=sheets?.[part]?.visits?.find(v=>v.visit===name)?.lines?.[id];
+        if (!line?.speaker || !line.listener) return [id,m];
+        const speaker=actorOf(line.speaker),listener=actorOf(line.listener);
+        return [id,{...m,speaker,listener,call:listener===nodeActor(m.target)}];
+    }));
+}
+// Node reads the sheets; the page gets the roles inside the mentions play.mjs sends it.
+const sheets=globalThis.process?.versions?.node ? Object.fromEntries(await Promise.all(
+    [...new Set(Object.values(places).map(m=>m.visit.split('.')[0]))].map(async part=>
+        [part,(await import('../content/story/beats/'+part+'.json',{with:{type:'json'}})).default]))) : {};
+export const hill=roles(places,sheets);
+
+// checks/speaker.mjs sight(): the speaker turned toward the listener, from head positions and
+// forward vectors. Check 2's facing tolerance is a dot above 0.
+const head=n=>n?.findByName('eye.L.ball')??n?.findByName('Plain head')??n?.findByName('head')??n?.findByName('Head');
+function facing(nodes,speaker,listener) {
+    const find=name=>nodes.find(n=>nodeActor(n.name)===name);
+    const from=find(speaker),to=find(listener);
+    const a=head(from)?.getPosition().clone(),b=head(to)?.getPosition().clone();
+    if (!a || !b) return {};
+    const direction=b.clone().sub(a),distanceM=direction.length();
+    direction.normalize();
+    return {speakerDot:-from.forward.dot(direction),listenerDot:to.forward.dot(direction),distanceM};
+}
 
 // The visit a draw belongs to, from its event (part/visit/epoch/index), such as town.mara.
 export const visitOf=event=>typeof event==='string' && event.split('/').length>=2 ?
@@ -212,7 +248,7 @@ export async function capture(ctx,mentions=hill) {
             const speaking=draw.playing && Object.hasOwn(mentions,draw.line);
             const id=speaking?draw.line:expected[seen.size];
             if (!id) return null;
-            const {target,word,pointer,visit}=mentions[id];
+            const {target,word,pointer,visit,speaker,listener}=mentions[id];
             const {words,lit}=ctx.game.captions();
             const litWord=words?.[lit]?.toLowerCase().match(/\p{L}+/gu);
             if (!speaking || frames.at(-1)?.line!==id) named=false;
@@ -220,13 +256,21 @@ export async function capture(ctx,mentions=hill) {
                 seen.add(id);
                 named ||= !!litWord?.includes(word.toLowerCase());
             }
-            return view({...draw,target,speaking,named,pointer:pointer??draw.speaker,visit},target);
+            // A line with its beat sheet's roles also reads the speaker's facing (check 1's call rule).
+            const roles=speaker && listener ? {speaker,listener} : null;
+            const turn=roles ? facing(cast(ctx.app.root),speaker,listener) : {};
+            return view({...draw,target,speaking,named,pointer:pointer??draw.speaker,visit,roles,...turn},target);
         });
         if (!f) {complete=true;break;}
-        const {frame,ms,event,line,camera,target,speaking,pointer,visit}=f;
+        const {frame,ms,event,line,camera,target,speaking,pointer,visit,roles,speakerDot}=f;
         const hand=f.pointing[pointer];
+        // The listener's own samples: the target's when the line names its own listener.
+        const heard=roles && (nodeActor(target)===roles.listener ? f.stats[target] : f.stats[roles.listener]);
         frames.push({frame,ms,event,line,camera,target,speaking,named,pointer,hand,visit,
-            pointingHand:hand?hand.aimed&&hand.pixels>0:null,...f.stats[target]});
+            pointingHand:hand?hand.aimed&&hand.pixels>0:null,
+            ...roles && {speaker:roles.speaker,listener:roles.listener,speakerDot:speakerDot??null,
+                listenerPixels:heard?.pixels??null,listenerFace:heard?.face??null},
+            ...f.stats[target]});
     }
     return {frames,expected,complete};
 }
@@ -250,9 +294,11 @@ export default function check(run,spec) {
             let start=i;
             while (start>0 && frames[start-1].target===f.target && seen(frames[start-1])) start--;
             if (start===i) issues.push('Target absent before '+f.line);
+            // A call (hill, from the line's beat sheet) is judged by the call rule instead of the hand rule.
+            const call=!!hill[f.line]?.call && hill[f.line].target===f.target;
             mentions.push({line:f.line,target:f.target,leadMs:f.ms-frames[start].ms,
                 nameMs:null,draws:0,missingTarget:0,undersized:0,missingHand:0,
-                visit:f.visit??null,wrongVisit:0});
+                visit:f.visit??null,wrongVisit:0,call,...call && {noFace:0,speakerAway:0}});
         }
         const mention=mentions.at(-1);
         if (!f.line || f.target!==mention.target) issues.push('no reading: line or consistent target');
@@ -264,13 +310,25 @@ export default function check(run,spec) {
             else mention.missingTarget++;
         }
         if (f.named!==false) mention.nameMs??=f.ms;
-        const needsHand=mention.nameMs!=null;
+        const named=mention.nameMs!=null, needsHand=named && !mention.call;
         if (needsHand && typeof f.pointingHand!=='boolean') issues.push('no reading: pointing hand for '+f.line);
         if (needsHand && f.pointingHand!==true) mention.missingHand++;
+        // The call rule (the Game Director, 17 Dec 2026): from the lit name to the end of the line,
+        // (a) the listener's whole figure meets the floor (seen above), (b) her face shows: face pixels
+        // above 0 in check 2's face mask, and (c) the speaker faces her: check 2's dot above 0.
+        let unheard=false;
+        if (named && mention.call) {
+            if (!Number.isFinite(f.listenerFace)) issues.push('no reading: listener face for '+f.line);
+            if (!Number.isFinite(f.speakerDot)) issues.push('no reading: speaker facing for '+f.line);
+            const face=f.listenerFace>0, toward=f.speakerDot>0;
+            if (!face) mention.noFace++;
+            if (!toward) mention.speakerAway++;
+            unheard=!face || !toward;
+        }
         // A line measured outside the visit it belongs to is no reading of that line.
         const outside=!!f.visit && visitOf(f.event)!==f.visit;
         if (outside) mention.wrongVisit++;
-        if (!seen(f) || (needsHand && f.pointingHand!==true) || outside) missing++;
+        if (!seen(f) || (needsHand && f.pointingHand!==true) || unheard || outside) missing++;
     }
     if (!mentions.length) issues.push('no reading: named line');
     for (const id of run.expected??[]) {
@@ -281,7 +339,16 @@ export default function check(run,spec) {
         if (m.missingTarget) issues.push(m.missingTarget+' named draws lack visible pixels or depth for '+m.line);
         if (m.undersized) issues.push(m.undersized+' draws below the 1080p area floor for '+m.line);
         if (m.missingHand) issues.push(m.missingHand+' named draws lack a visible pointing hand for '+m.line);
+        if (m.noFace) issues.push(m.noFace+' named draws show none of the listener\'s face for '+m.line);
+        if (m.speakerAway) issues.push(m.speakerAway+' named draws have the speaker turned away from the listener for '+m.line);
         if (m.wrongVisit) issues.push(m.wrongVisit+' named draws measured outside '+m.visit+' for '+m.line);
     }
-    return result(spec,run,{draws,missing,mentions,grid:[width,height],targetPixels1080:settings.targetPixels1080},issues,frames);
+    // The Game Director, 17 Dec 2026: (b) reads face pixels above 0, which a face hidden behind scenery can pass
+    // (the real 3.04: 2 samples behind the scaffold's top rail). Until a hidden-face reading lands, a call says
+    // plainly that its face visibility is judged by eye, so it can't read as a silent green.
+    for (const m of mentions) if (m.call) m.faceVisibility='judged by eye (todo: hidden-face reading)';
+    const out=result(spec,run,{draws,missing,mentions,grid:[width,height],targetPixels1080:settings.targetPixels1080},issues,frames);
+    const byEye=[...new Set(mentions.filter(m=>m.call).map(m=>m.line+': face visibility judged by eye (todo: hidden-face reading)'))];
+    if (byEye.length) out.result.why+='; '+byEye.join('; ');
+    return out;
 }

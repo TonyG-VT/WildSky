@@ -450,7 +450,8 @@ export function createMixer(onError?: (message: string) => void): Mixer {
             started.push({ what: options.what ?? '', bus: options.bus, at: Math.round(now * 1000) / 1000, ...(filter ? { highpass: filter.frequency.value } : {}) });
             if (started.length > LOG_LIMIT) started.splice(0, started.length - LOG_LIMIT);
             const id = options.what || recordings.get(buffer) || options.bus;
-            const origin = (options.route as { origin?: string } | undefined)?.origin ?? id;
+            const origin = (options.route as { origin?: string } | undefined)?.origin ??
+                (id.startsWith('steps.') ? 'child' : id);
             const row: Playback = {
                 serial: ++serial, id, recording: recordings.get(buffer) ?? id, origin,
                 bus: options.bus, loop: source.loop, start: now, stop: null, level: 0, maxLevel: 0

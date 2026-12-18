@@ -1,6 +1,6 @@
 import type { ClipHandle } from '../../library/rh-game-clock/index.ts';
 import { BEDS_TOGETHER_LUFS, WALK_GLIDE_S } from '../audio/ambience.ts';
-import { CUES, KIND_GAIN, ONE_SHOT_LUFS, STEP_HIGHPASS } from '../audio/cues.ts';
+import { CUES, ONE_SHOT_LUFS } from '../audio/cues.ts';
 import { canHear, LOOP_SPAN_MS, type SoundHandle } from '../audio/sound.ts';
 import { sourcePlayer, spatial, type Locate } from '../game/placed-sound.ts';
 import type { Shell } from '../game/shell.ts';
@@ -28,8 +28,7 @@ for (const [path, url] of Object.entries(local)) {
 // Names from sheet 25 and 01/lab/scenes/bell/parts/audio.ts, plus the
 // on-disk names of the game's surface and chalk recordings.
 const names: Record<string, string> = {
-    'gearling-snore': 'snore', grab: 'grip', strain: 'try', ring: 'bell-03', 'slate-number-write': 'number-03',
-    'grass-walk': 'steps.grass.walk', 'paving-walk': 'steps.paving.walk'
+    'gearling-snore': 'snore', grab: 'grip', strain: 'try', ring: 'bell-03', 'slate-number-write': 'number-03'
 };
 // New recordings for sheet actions without a passed pool. Keep the preview
 // label until the owner hears them. Each uses its own cue as the file name.
@@ -79,7 +78,8 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             if (!url) throw Error('No take for ' + line.caption);
             urls.set(line.caption, { url, into: voice });
         }
-        for (const { cue } of Object.values((scene as Script).sounds)) {
+        for (const [action, { cue }] of Object.entries((scene as Script).sounds)) {
+            if (action === 'steps') continue;
             const key = names[cue] ?? CUES[cue]?.pool ?? cue;
             const url = files.get(key) ?? shell.cues.urls(key)[0];
             if (!url) throw Error('No cue for ' + cue);
@@ -173,6 +173,9 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
         }
     });
     function cue(id: string, event?: string) {
+        // The child's grounded foot supplies the material and gait. A scene
+        // command (including one on entry while standing) is not a landing.
+        if (id === 'steps') return;
         const effect = scene?.sounds[id];
         if (!effect) {
             if (id === 'tap') sound.tap();
@@ -185,12 +188,11 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             return;
         }
         const data = effects.get(key)!;
-        const gain = id === 'steps' ? KIND_GAIN.step : level(key, priority === 'foreground');
+        const gain = level(key, priority === 'foreground');
         player.source({
             buffer: data, kind: 'sound', start: key === 'ring' ? .01 : 0,
             end: data.duration,
-            options: { what: key, gain, highpass: id === 'steps' ? STEP_HIGHPASS : undefined,
-                route: route(data, origin, heard.includes('3D')) },
+            options: { what: key, gain, route: route(data, origin, heard.includes('3D')) },
             finish() { if (event) ended(event, 'sound.ended'); }
         });
         if (key === 'ring') {

@@ -58,6 +58,23 @@ describe('the sound cue table', () => {
         }
     });
 
+    it('draws one quiet contact from the right surface and gait, including across changes of ground', () => {
+        const player = createCues(fakeSound(), createTestClock(), { seed: 26, url: f => f });
+        const last = new Map<string, string>();
+        for (let i = 0; i < 50; i++) for (const ground of ['wood', 'grass', 'rock', 'paving']) {
+            for (const gait of ['walk', 'run']) {
+                const pool = `steps.${ground}.${gait}`;
+                const take = player.choose(pool)!;
+                expect(FILES[pool]!.length).toBeGreaterThanOrEqual(3);
+                expect(take.file.startsWith(pool + '/single-')).toBe(true);
+                expect(take.file).not.toBe(last.get(pool));
+                expect(take.gain).toBe(.15);
+                expect(CUES[pool]).toMatchObject({ bus: 'effects', highpass: 160, pan: false });
+                last.set(pool, take.file);
+            }
+        }
+    });
+
     it('keeps pitch and level in range, and never varies bells, strikes or results', () => {
         const player = createCues(fakeSound(), createTestClock(), { seed: 7, url: (f) => f });
         for (const [command, cue] of Object.entries(CUES)) {

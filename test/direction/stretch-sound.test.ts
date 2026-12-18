@@ -123,15 +123,20 @@ it('plays the named recording for every sheet action and accounts for quiet mast
     const scenes = loadPlay();
     const audio = await stretchSound(shell, scenes, vi.fn());
     const stems: Record<string, string> = {
-        'gearling-snore': 'snore', 'grass-walk': 'steps.grass.walk', 'paving-walk': 'steps.paving.walk',
+        'gearling-snore': 'snore',
         grab: 'grip', strain: 'try', ring: 'bell-03', 'slate-number-write': 'number-03'
     };
     for (const s of scenes.values()) {
         audio.play('quiet', { part: s.part, visit: s.visit } as Entry);
         const { sounds } = s as typeof s & { sounds: Record<string, { cue: string }> };
         for (const [action, { cue }] of Object.entries(sounds)) {
+            const before = started.length;
             audio.cue(action);
             clock.advance(1);
+            if (action === 'steps') {
+                expect(started).toHaveLength(before);
+                continue;
+            }
             const stem = stems[cue] ?? cue;
             const url = recordings.get(cue) ?? '';
             expect(url.split('/').some(p => p === stem || p.replace(/(-\d)?\.(ogg|wav).*$/, '') === stem), cue + ' ' + url).toBe(true);
@@ -143,7 +148,6 @@ it('plays the named recording for every sheet action and accounts for quiet mast
         loudest('wind-gust', -17.9), loudest('ferry-tie-up', -22.9), loudest('gearling-snore', -16.5)];
     expect(Math.max(...group) - Math.min(...group)).toBeLessThan(1);
     expect(Math.max(...group)).toBeLessThan(-26);
-    expect(gain('steps.wood.walk')).toBe(.095);
     audio.destroy();
 });
 

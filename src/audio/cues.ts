@@ -17,7 +17,9 @@ import { createRng, type Rng } from '../core/sky/rng.ts';
 import type { Bus } from './mixer.ts';
 import type { Sound, SoundHandle } from './sound.ts';
 
-const URLS = import.meta.glob<string>('../../audio/game/sfx/**/*.ogg', { query: '?url', import: 'default', eager: true });
+const URLS = import.meta.glob<string>([
+    '../../audio/game/sfx/**/*.ogg', '!../../audio/game/sfx/steps.*/*-t*.ogg'
+], { query: '?url', import: 'default', eager: true });
 
 export const KIND_GAIN = {
     /** World payoffs: the mill starting, Orin's clock striking, the island rising, the roots. */
@@ -99,9 +101,15 @@ const POOLS: Readonly<Record<string, PoolDoc>> = { ...(poolsFile as { sounds: Re
 export const NOT_RECORDED: Readonly<Record<string, string>> = (poolsFile as { notRecorded: Record<string, string> }).notRecorded;
 /** Every take of every sound the sound job catalogued (place__sound), so a test can see each is covered. */
 export const CATALOGUE: readonly string[] = (poolsFile as { catalogue?: string[] }).catalogue ?? [];
+// The cuts named single-NN keep just the contact in take NN from extra-pools.
+// Some original cuts contain the next foot or a separate scuff. Keep those
+// out of both the random draw and the title's preload list.
+const singles = Object.keys(URLS).map(path => path.slice('../../audio/game/sfx/'.length))
+    .filter(path => /^steps\.[^/]+\/single-\d+\.ogg$/.test(path));
 /** Pool -> its shipped files (paths under audio/game/sfx). */
 export const FILES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
-    Object.entries((filesFile as { pools: Record<string, Array<{ f: string }>> }).pools).map(([k, v]) => [k, v.map((f) => f.f)]));
+    Object.entries((filesFile as { pools: Record<string, Array<{ f: string }>> }).pools).map(([k, v]) =>
+        [k, k.startsWith('steps.') ? singles.filter(file => file.startsWith(k + '/')) : v.map(f => f.f)]));
 
 export function kindOf(name: string, poolKind: string): CueKind {
     if (poolKind === 'loop' || poolKind === 'bed') return 'bed';
@@ -119,8 +127,10 @@ export function kindOf(name: string, poolKind: string): CueKind {
 
 function cueFor(pool: string, poolKind: string, levelDb?: number): Cue {
     const kind = kindOf(pool, poolKind);
-    // a pool levelled lower than a one-shot (footsteps: their peaks cap them) plays as loud as one would at its gain
-    const gain = KIND_GAIN[kind] * (levelDb === undefined ? 1 : 10 ** ((ONE_SHOT_LUFS - levelDb) / 20)) * 10 ** ((TRIM_DB[pool] ?? 0) / 20);
+    // Single contacts measure -32 LUFS after both filters on every surface.
+    // 0.15 and the effects bus put them at -49.4, then -53.8 under a voice.
+    const gain = pool.startsWith('steps.') ? .15 :
+        KIND_GAIN[kind] * (levelDb === undefined ? 1 : 10 ** ((ONE_SHOT_LUFS - levelDb) / 20)) * 10 ** ((TRIM_DB[pool] ?? 0) / 20);
     const still = kind === 'result' || kind === 'bellOfTen' || kind === 'countingBell' || NO_PITCH.has(pool);
     return {
         pool, kind, gain, delayMs: 0, loop: kind === 'bed', bus: kind === 'bed' ? 'outdoors' : 'effects',
@@ -197,7 +207,7 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
         last.set(cue.pool, i);
         const v = cue.vary === 'none' ? null : VARIETY[cue.vary];
         const cents = v ? rng.range(-v.cents, v.cents) : 0;
-        const db = v ? rng.range(-v.db, v.db) : 0;
+        const db = v && !cue.pool.startsWith('steps.') ? rng.range(-v.db, v.db) : 0;
         return { file: pool[i]!, rate: 2 ** (cents / 1200), gain: cue.gain * 10 ** (db / 20) };
     }
 

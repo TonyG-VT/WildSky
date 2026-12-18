@@ -124,6 +124,62 @@ export function cameraOwner() {
     return { enter, following };
 }
 
+// One holder for the view. The stage places the lens once for each
+// picture. From then until that picture is drawn, anything else that
+// tries to move it is refused and counted, for the readout and the tests.
+const placing = ['setPosition','setLocalPosition','lookAt','setRotation','setLocalRotation',
+    'setEulerAngles','setLocalEulerAngles','translate','translateLocal','rotate','rotateLocal'];
+export function soleHolder(lens: object) {
+    const target = lens as Record<string, unknown>;
+    const own = new Map<string, PropertyDescriptor | undefined>();
+    let mine = false, armed = false, refused = 0, last = '';
+    for (const name of placing) {
+        const original = target[name];
+        if (typeof original !== 'function') continue;
+        own.set(name,Object.getOwnPropertyDescriptor(target,name));
+        Object.defineProperty(target,name,{ configurable:true, writable:true,
+            value(this: unknown, ...args: unknown[]) {
+                if (mine || !armed) return original.apply(this,args);
+                refused++;
+                last = name;
+            } });
+    }
+    return {
+        /** The owner's placement for this picture. */
+        place(set: () => void) {
+            mine = true;
+            try { set(); } finally { mine = false; }
+            armed = true;
+        },
+        /** That picture is on screen. Other modes may use the lens between pictures. */
+        drawn() { armed = false; },
+        state: () => ({ refused, last }),
+        release() {
+            for (const [name,descriptor] of own) {
+                if (descriptor) Object.defineProperty(target,name,descriptor);
+                else delete target[name];
+            }
+            own.clear();
+            armed = false;
+        }
+    };
+}
+
+// A caption can name a place the picture leaves out. The card may ask
+// to see it. It never moves the lens: the stage reads the newest ask on
+// its next draw and decides. An ask not repeated is forgotten.
+export type Sight = { name: string; at: Point3; radius: number };
+const asks = new WeakMap<object, Sight>();
+export function askSight(lens: object, sight: Sight | null) {
+    if (sight) asks.set(lens,sight);
+    else asks.delete(lens);
+}
+export function takeSight(lens: object) {
+    const sight = asks.get(lens);
+    asks.delete(lens);
+    return sight;
+}
+
 export function followCamera() {
     let prior: Orbit | undefined, ledge: number | undefined, lastHeight = 0;
     function update(space: Space, feet: Point3, goal: Orbit, dt: number): View {

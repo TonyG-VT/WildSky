@@ -18,7 +18,7 @@ import type { Sky } from '../world/sky/sky.ts';
 import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
-import { arc, bowOrbit, cameraOwner, cameraReading, chest, clearView, followCamera, inPicture, steady, walkOrbit, type Space } from './stretch-camera.ts';
+import { arc, bowOrbit, cameraOwner, cameraReading, chest, clearView, followCamera, inPicture, soleHolder, steady, walkOrbit, type Space } from './stretch-camera.ts';
 import { atHelm, markWalk, type Mark } from './stretch-walk.ts';
 import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
@@ -52,6 +52,17 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     const orbit = followCamera(), control = cameraOwner();
     const clouds = cloudBreak(shell, sky, root);
     const { camera, app } = shell.stage;
+    // Only this stage places the lens while its picture is being drawn.
+    // Let go with the ride's own lens, before anything else restores it.
+    const hold = soleHolder(camera);
+    const drawn = () => hold.drawn();
+    app.on('frameend', drawn);
+    const restoreLens = lens.restore;
+    lens.restore = () => {
+        app.off('frameend', drawn);
+        hold.release();
+        restoreLens();
+    };
     const friend = tasselCompanion(actors, camera);
     const childHead = boy.findByName('Plain head') as Entity;
     const galeHead = gale.findByName('Plain head') as Entity;
@@ -112,7 +123,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     let composed = view;
     let shotName = 'title';
     let readCamera: (() => ReturnType<typeof cameraReading> & {
-        cut: boolean; shot: string; target: string; beat: string; follow: boolean; blending: boolean
+        cut: boolean; shot: string; target: string; beat: string; follow: boolean; blending: boolean; refused: number
     }) | undefined;
     shell.hook('camera', Object.freeze({ state: () => readCamera?.() ?? null }));
     let displayed: Shot | 'follow' | undefined;
@@ -396,13 +407,15 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const safe = title ? desired : clearView(space,at,desired,rig,follow);
         view = cut ? safe : steady(view,safe,dt);
         const toWorld = (p: Point3) => onLand ? new Vec3(...p) : lens.world(p);
-        camera.setPosition(toWorld(view.eye));
-        camera.lookAt(toWorld(view.aim));
+        hold.place(() => {
+            camera.setPosition(toWorld(view.eye));
+            camera.lookAt(toWorld(view.aim));
+        });
         camera.camera!.fov = view.fov;
         const lensState = {
             cut, shot:follow ? 'follow' : prompt.view ? 'help' : shotName,
             target:follow ? 'child' : detail || prompt.point || scene.lines[line]?.subject || 'aim',
-            beat:tag, follow, blending:k < 1
+            beat:tag, follow, blending:k < 1, refused:hold.state().refused
         };
         const shownView = view;
         readCamera = () => ({ ...lensState, ...cameraReading(space,at,shownView,camera.camera!.aspectRatio) });

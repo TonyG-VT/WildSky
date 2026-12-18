@@ -2,9 +2,9 @@ import {
     Mesh, Quat, VertexBuffer,
     type AnimTrack, type Asset, type ContainerResource, type Entity, type MeshInstance, type RenderComponent,
 } from 'playcanvas';
-import { inPlaceClip, JUMP_CYCLE_SECONDS, landingBlend } from '../../game/morning/child-clip.ts';
+import { inPlaceClip, jumpActing, JUMP_CYCLE_SECONDS, landingBlend } from '../../game/morning/child-clip.ts';
 import { footFloor } from '../../game/morning/foot-placement.ts';
-import { groundGait } from '../../game/morning/ground-gait.ts';
+import { groundGait, travelFacing } from '../../game/morning/ground-gait.ts';
 import type { MorningWorld } from '../../game/morning/island-world.mjs';
 import { meshPositions } from '../../game/morning/mesh-positions.ts';
 import { group, type Shapes } from '../../game/morning/props.ts';
@@ -78,17 +78,20 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
     anim.playing = false;
     const feet = ['L_Foot', 'R_Foot'].map(name => body.findByName(name)!);
     const soles = soleContact(rig, feet, meshes);
+    const jump = jumpActing(rig);
     const gait = groundGait({ walk: soles.measure(anim, 'walk'), run: soles.measure(anim, 'run') });
     const floor = footFloor(world);
     const land = landingBlend(rig);
+    const face = travelFacing();
     let playing = 'idle';
     let planted = [true, true];
     const footAnchor: ({ x: number; z: number } | null)[] = [null, null];
     anim.baseLayer!.transition(playing, 0);
     shell.hook('movement', { state: movementState });
 
-    function pose({ dt, frame, position, yaw, gust }: ActorFrame) {
-        const child = frame.child;
+    function pose({ dt, frame, position, gust }: ActorFrame) {
+        const yaw = face(dt, frame.child, !!frame.touchMoving);
+        const child = { ...frame.child, facing: yaw };
         soles.restore();
         // The shared foot solver uses world-space bones and probes. Temporarily
         // pose in the walker's coordinate system, then display on the ship.
@@ -98,11 +101,12 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
         const { clip, time } = work;
         const travel = child.grounded && /walk|run/.test(clip);
         const landing = playing === 'jump' && child.grounded && !child.jumping;
+        const takeoff = playing !== 'jump' && clip === 'jump';
+        const leftDown = planted[0];
         const cue = (travel || landing) ? footstepCue(clip, child.surface, {
             blocked: !!child.blocked, coasting: !!child.coasting, landing,
         }) : null;
         if (cue && (landing || work.planted.some((on, foot) => on && !planted[foot]))) void shell.cues.play(cue);
-        planted = travel ? [...work.planted] : [true, true];
         if (playing !== clip) {
             if (playing === 'jump') land.start();
             anim.baseLayer!.transition(clip, playing === 'jump' ? 0 : clip === 'idle' ? 0.15 : 0.12);
@@ -113,7 +117,13 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
             anim.baseLayer!.activeStateCurrentTime = Math.max(0, JUMP_CYCLE_SECONDS * frame.jumpPhase - dt);
         anim.update(dt);
         land.apply(dt);
-        soles.apply(dt, clip, position[1], frame.jumpPhase, child.grounded ? floor : undefined, child, work);
+        const motion = jump(dt, yaw, position[1], frame.jumpPhase, Math.hypot(child.velocity[0], child.velocity[2]),
+            child.grounded, takeoff, landing, leftDown);
+        if (motion.loading) work.planted = [...planted];
+        if (motion.y !== position[1]) boy.setPosition(position[0], motion.y, position[2]);
+        soles.apply(dt, clip, motion.y, frame.jumpPhase, child.grounded || motion.loading ? floor : undefined,
+            child, work, motion.depth);
+        planted = [...work.planted];
         const slides = feet.map((foot, i) => {
             const at = foot.getPosition();
             if (!work.planted[i]) {
@@ -135,7 +145,7 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
         // Small recovery around the feet after the knot hits.
         const impact = (gust ?? -1) - 1.2;
         const recoil = impact >= 0 && impact < 0.7 ? Math.sin(impact * 9) * Math.exp(-impact * 5) : 0;
-        boy.setLocalPosition(...position);
+        boy.setLocalPosition(position[0], motion.y, position[2]);
         boy.setLocalEulerAngles(-11 * recoil, yaw, 5 * recoil);
     }
     return { boy, pose };

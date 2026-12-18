@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChildPose } from '../../src/core/child-pose.ts';
-import { groundGait, measureStride } from '../../src/game/morning/ground-gait.ts';
+import { groundGait, measureStride, travelFacing } from '../../src/game/morning/ground-gait.ts';
 
 const dt = 1 / 60;
 const walk = { speed: 1.4, duration: 2, cycles: 2, offset: 0.08 };
@@ -91,4 +91,19 @@ describe('ground gait', () => {
         expect(gait.step(dt, { ...pose(3), mode: 'climb' }).clip).toBe('climb_up');
         expect(gait.step(dt, { ...pose(3), mode: 'mantle' }).clip).toBe('mantle');
     });
+});
+
+it('turns the drawing into a reversal while the shot catches up, leaving the walker untouched', () => {
+    const face = travelFacing();
+    let yaw = face(dt, pose(1.8), true);
+    for (let i = 0; i < 20; i++) {
+        const child = pose(i < 5 ? Math.max(0, 1.8 - .4 * (i + 1)) : -1.8, i * 2.9);
+        const next = face(dt, child, true);
+        expect(Math.abs(next - yaw)).toBeLessThanOrEqual(12.001);
+        expect(child.facing).toBe(i * 2.9);
+        yaw = next;
+    }
+    expect(Math.abs(yaw)).toBeCloseTo(180);
+    expect(face(dt, pose(0, 62), true)).toBeCloseTo(yaw);
+    expect(face(dt, pose(0, 179), true)).toBeCloseTo(179);
 });

@@ -140,7 +140,7 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
         },
         apply(dt: number, clip: string, ground: number, jumpPhase?: number,
             floorAt?: Floor,
-            child?: ChildPose, gait?: Footwork) {
+            child?: ChildPose, gait?: Footwork, depth = 0) {
             if (clip === 'mantle' || clip.startsWith('climb') || boots.some(b => !b.length)) {
                 placement.reset();
                 return;
@@ -150,8 +150,8 @@ export function soleContact(rig: GraphNode, feet: GraphNode[], meshes: MeshInsta
                 rotation.copy(node.getLocalRotation());
             }
             adjusted = true;
-            if (child?.grounded && gait && floorAt) {
-                placement.place(dt, child, gait, floorAt, ground);
+            if (child && gait && floorAt && (child.grounded || clip === 'jump')) {
+                placement.place(dt, child, gait, floorAt, ground, depth);
                 return;
             }
             // Ease onto both feet when stopping. Limit the split to small

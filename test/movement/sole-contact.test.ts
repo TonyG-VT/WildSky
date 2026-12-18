@@ -147,6 +147,29 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
             position: [0, 0, 0], velocity: [0, 0, 0], facing: 0, grounded: true, onStairs: false,
             mode: 'ground', jumping: false, carried: null,
         };
+        body.setPosition(...child.position);
+        anim.speed = 1;
+        anim.baseLayer!.transition('idle', 0);
+        const hips: number[] = [];
+        for (let i = 0; i < 360; i++) {
+            const dt = 1 / 60;
+            contact.restore();
+            anim.update(dt);
+            contact.apply(dt, 'idle', 0, undefined, () => ({ y: 0, normal: [0, 1, 0] }),
+                child, gait.step(dt, child));
+            if (i < 30) continue;
+            const sockets = feet.map(f => f.parent!.parent!.getPosition());
+            hips.push((sockets[0].x + sockets[1].x) / 2);
+            // A relaxed knee is almost extended. Neither leg may shorten
+            // into the old crouch while the weight passes between them.
+            feet.forEach((foot, j) => {
+                const span = bind[2 * j] + bind[2 * j + 1];
+                expect(foot.getPosition().distance(sockets[j])).toBeGreaterThan(.975 * span);
+            });
+            expect(Math.max(...measure(0).low.map(Math.abs))).toBeLessThan(.01);
+        }
+        expect(Math.max(...hips) - Math.min(...hips)).toBeGreaterThan(.05);
+        contact.restore();
         // Use the same shipped skin through a complete turn, the gait and
         // brake thresholds, a reversal and both directions on a slope.
         for (const route of ['turn', 'reverse', 'run', 'ascent', 'descent']) {
@@ -183,7 +206,7 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
                 contact.apply(dt, move.clip, child.position[1], undefined, floor, child, move);
                 lengths().forEach((length, j) => expect(length, route).toBeCloseTo(bind[j], 4));
                 const { low, centre } = measure(0, grade);
-                if (route !== 'run') expect(Math.min(...low), route).toBeLessThan(0.02);
+                if (route !== 'run') expect(Math.min(...low), route + ' frame ' + i).toBeLessThan(0.02);
                 for (const [side, p] of centre.entries()) {
                     if (!move.planted[side]) {
                         plants[side] = null;
@@ -199,8 +222,12 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
             }
             if (route === 'turn') expect(turnSteps).toBe(175);
             expect(contacts, route).toBeGreaterThan(6);
-            expect(worstGap, route).toBeLessThan(0.02);
-            expect(worstDrift, route).toBeLessThan(0.02);
+            expect(worstGap, route).toBeLessThan(0.01);
+            expect(worstDrift, route).toBeLessThan(0.01);
+            if (!grade) for (const foot of feet) {
+                const ankle = foot.getPosition();
+                expect(Math.hypot(ankle.x, ankle.z - child.position[2]), route).toBeLessThan(.125);
+            }
             expect(fault, route).toBeGreaterThan(0.02);
         }
     } finally {

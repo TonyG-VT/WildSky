@@ -1,7 +1,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
-import { arc, bowOrbit, clearView, inPicture, steady, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
+import { arc, bowOrbit, cameraReading, clearView, inPicture, steady, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
 import { dot, length, normalize, sub } from '../../src/core/sky/vec.ts';
 import type { Point3 } from '../../src/core/child-pose.ts';
 
@@ -63,4 +63,17 @@ it('hands over around the boy and never cuts through him, even on a long tick', 
     }
     const late = steady(from,to,.1);
     expect(dot(normalize(sub(from.aim,from.eye)),normalize(sub(late.aim,late.eye)))).toBeGreaterThan(.98);
+});
+
+it('reports real cover separately from cropping and never lends a mutable pose to a reader', () => {
+    const at: Point3 = [3,0,0];
+    const shot = { eye:[1,1.2,0] as Point3, aim:chest(at), fov:65 };
+    const coat = { name:'gale', feet:[2,0,0] as Point3, radius:.36, height:1.88 };
+    const occluded = cameraReading({...deck,bodies:[coat]},at,shot,16/9);
+    expect(occluded).toMatchObject({ inside:null, behind:'gale', covered:1, inView:false });
+    occluded.eye[1] = 42;
+    expect(shot.eye[1]).toBe(1.2);
+    expect(cameraReading(deck,at,shot,16/9)).toMatchObject({ inside:null, behind:null, covered:0, inView:true });
+    expect(cameraReading(deck,at,{...shot,aim:[-1,1.2,0]},16/9).inView).toBe(false);
+    expect(cameraReading(deck,at,{...shot,eye:chest(at)},16/9).inside).toBe('child');
 });

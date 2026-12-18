@@ -201,3 +201,26 @@ export function clearView(space: Space, feet: Point3, wanted: View, fallback: Vi
     const eye: Point3 = [...lerp3(pivot,wanted.eye,safe/reach)];
     return { eye, aim:pivot, fov:Math.max(wanted.fov,Math.min(78,2*Math.atan(1.01/safe)/rad)) };
 }
+
+// Query only on request. The caller gets a snapshot with no references
+// into the shot sheet, scene graph, camera controller or physics world.
+export function cameraReading(space: Space, at: Point3, view: View, aspect: number) {
+    const centre = chest(at);
+    const right = normalize([view.eye[2]-view.aim[2],0,view.aim[0]-view.eye[0]]);
+    let blocked = 0, visible = 0, samples = 0;
+    let behind: string | null = null;
+    for (const h of [.84,1.28,1.07,.54,.2]) for (const width of [0,-.14,.14]) {
+        const p: Point3 = [at[0]+right[0]*width,at[1]+h,at[2]+right[2]*width];
+        const hit = obstacle(space,view.eye,p,0);
+        if (hit.name && hit.fraction < .985) {
+            blocked++;
+            behind ??= hit.name;
+        } else if (inPicture(view,p,aspect)) visible++;
+        samples++;
+    }
+    return {
+        inside:inside(space,view.eye,at), behind, inView:visible>0, covered:blocked/samples,
+        visible:visible/samples, distance:length(sub(centre,view.eye)),
+        frame:space.deck ? 'ferry' : 'world', eye:[...view.eye], aim:[...view.aim], fov:view.fov
+    };
+}

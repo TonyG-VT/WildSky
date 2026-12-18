@@ -17,7 +17,7 @@ import type { Sky } from '../world/sky/sky.ts';
 import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
-import { arc, bowOrbit, chest, clearView, followCamera, inPicture, steady, walkOrbit, type Space } from './stretch-camera.ts';
+import { arc, bowOrbit, cameraReading, chest, clearView, followCamera, inPicture, steady, walkOrbit, type Space } from './stretch-camera.ts';
 import { atHelm, markWalk, type Mark } from './stretch-walk.ts';
 import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
@@ -89,6 +89,11 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     let scene = scenes.get('pick/title') as StageScene;
     let block = blocks['pick.title'], shot: Shot, view = scene.view, from = view;
     let composed = view;
+    let shotName = 'title';
+    let readCamera: (() => ReturnType<typeof cameraReading> & {
+        cut: boolean; shot: string; target: string; beat: string; follow: boolean; blending: boolean
+    }) | undefined;
+    shell.hook('camera', Object.freeze({ state: () => readCamera?.() ?? null }));
     let displayed: Shot | 'follow' | undefined;
     let lastPart = '';
     let shoreChange = false;
@@ -176,6 +181,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         else if (fresh && scene.visit === 'horn') closing = 5;
         if (action === 'pullCord' && beat.startsWith('Pull') || scene.visit === 'early-horn' && entry.cause === 'pullAgain') pull = 0;
         island?.show(showingHaven, land);
+        shotName = cameraName;
         const nextShot = block.shots[cameraName] ?? (cameraName === 'follow'
             ? { ...scene.view, in: .59, follow: 'child' as const } : { ...scene.view, in: 0 });
         const continuing = fromJerk && tag === 'walk.Shake';
@@ -361,6 +367,13 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         camera.setPosition(toWorld(view.eye));
         camera.lookAt(toWorld(view.aim));
         camera.camera!.fov = view.fov;
+        const lensState = {
+            cut, shot:follow ? 'follow' : prompt.view ? 'help' : shotName,
+            target:follow ? 'child' : detail || prompt.point || scene.lines[line]?.subject || 'aim',
+            beat:tag, follow, blending:k < 1
+        };
+        const shownView = view;
+        readCamera = () => ({ ...lensState, ...cameraReading(space,at,shownView,camera.camera!.aspectRatio) });
         const t = thread;
         const p: Point3 | undefined = !t ? undefined :
             (free || input || shot.anchor || townHold) && !prompt.view && !tasselPath.active ?
@@ -499,6 +512,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         grip() { holdingCord = true; },
         destroy() {
             active = false;
+            shell.hook('camera', undefined);
             walk.destroy(); lens.restore(); clouds.destroy(); material.destroy();
             sky.followDocking(null); sky.hide(); actors.destroy(); island?.destroy();
         } };

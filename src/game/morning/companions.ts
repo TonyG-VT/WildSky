@@ -245,6 +245,8 @@ export function morningCompanions(friends: Friend[], tassel: Tassel): MorningCom
             previous = dt > 0 ? last : previous;
             last = output;
             draw(output);
+            // The tail's strands follow the joints just written.
+            tassel.trail(dt);
         },
         renderBetween(fraction) {
             if (!last) return;

@@ -12,11 +12,29 @@
 // The tail's bounds: PlayCanvas 2.24.0 bounds a skinned mesh from per-joint boxes moved by the joints' matrices, and
 // updates those matrices before culling for every skinned mesh in the layers, so the tail's culling box follows its
 // joints by itself. Setting a custom box (customAabb) turns that update off; this layer never sets one.
-import type { ContainerResource, Entity, MeshInstance } from 'playcanvas';
+//
+// The tail the owner passed has six strands of yarn riding on the 20 joints. Their 120 joints hang beside the others under
+// tail.root, the strands' own motion (./core/strand-motion.ts) turns them once every sixtieth of a second, and live() runs
+// Tassel as a creature (./core/living.ts). A file with the 20 joints alone still works as it did.
+import type { ContainerResource, Entity, MeshInstance, StandardMaterial } from 'playcanvas';
 import {
     makeRig, readRules, TasselMotion, type RestPose, type ShowTheWay, type Target, type TasselInfo, type TasselOptions,
     type TasselPose, type TasselRig, type Q, type V3
 } from './core/index.ts';
+import { Living, type LivingCue, type LivingPose, type Reaction, type Signals } from './core/living.ts';
+import { hold, type Around } from './core/keep-clear.ts';
+import { createStrands, type TailRest } from './core/strand-motion.ts';
+import { lerp3, qslerp } from './core/vec.ts';
+import strandRest from './strand-rest.json' with { type: 'json' };
+
+const TICK = 1 / 60;
+type Laid = Pick<ReturnType<ReturnType<typeof createStrands>['step']>, 'turns' | 'stretch' | 'points' | 'heart'>;
+
+/** The strands' joints and what moves them. */
+interface Yarn {
+    readonly step: ReturnType<typeof createStrands>['step'];
+    readonly chains: readonly (readonly { readonly node: Entity; readonly offset: V3 }[])[];
+}
 
 export interface CreateTasselOptions extends TasselOptions {
     /** The root node's extras, if the container doesn't keep the glTF JSON (PlayCanvas 2.24.0 keeps it in
@@ -89,12 +107,101 @@ export class Tassel {
     readonly rig: TasselRig;
     readonly motion: TasselMotion;
     private lastPose: TasselPose | null = null;
+    private readonly yarn: Yarn | undefined;
+    private readonly seed: string | number;
+    private being: Living | undefined;
+    private was: { pose: LivingPose; laid: Laid | undefined } | undefined;
+    private now: { pose: LivingPose; laid: Laid | undefined } | undefined;
+    private ahead = 0;
+    private yarnDue = 0;
 
-    constructor(entity: Entity, parts: TasselParts, rig: TasselRig, motion: TasselMotion) {
+    constructor(entity: Entity, parts: TasselParts, rig: TasselRig, motion: TasselMotion, yarn?: Yarn, seed: string | number = 1) {
         this.entity = entity;
         this.parts = parts;
         this.rig = rig;
         this.motion = motion;
+        this.yarn = yarn;
+        this.seed = seed;
+    }
+
+    /** Tassel as a creature: where it is wanted, what there is to see, how it feels. It flies, looks and keeps clear by
+     *  itself. The pose is in the space of the cue; the caller puts the root there. */
+    live(cue: LivingCue, dt: number): LivingPose {
+        const being = this.being ??= new Living(this.rig, this.parts.root.getLocalScale().x, this.seed);
+        this.ahead -= dt;
+        if (cue.cut || !this.now) this.ahead = Math.min(this.ahead, -TICK);
+        // After a long stall it picks up from now. It never races to catch up.
+        this.ahead = Math.max(this.ahead, -12 * TICK);
+        for (let cut = !!cue.cut; this.ahead < -1e-6; this.ahead += TICK, cut = false) {
+            const pose = being.step({ ...cue, cut });
+            let laid = this.lay(pose.p, pose.q, pose.turns, cue.around);
+            // The strands settle out of sight too, before the first picture after a cut.
+            if (cut) for (let k = 0; k < 20; k++) laid = this.lay(pose.p, pose.q, pose.turns, cue.around);
+            this.was = cut ? { pose, laid } : this.now;
+            this.now = { pose, laid };
+        }
+        const now = this.now!, was = this.was ?? now, u = 1 - this.ahead / TICK;
+        const still = u > .999;
+        const a = was.pose, b = now.pose;
+        const pose = still ? b : {
+            p: lerp3(a.p, b.p, u), q: qslerp(a.q, b.q, u), turns: b.turns.map((q, i) => qslerp(a.turns[i]!, q, u)),
+            ballL: qslerp(a.ballL, b.ballL, u), ballR: qslerp(a.ballR, b.ballR, u), lidL: qslerp(a.lidL, b.lidL, u), lidR: qslerp(a.lidR, b.lidR, u),
+        };
+        const p = this.parts;
+        p.root.setLocalPosition(...pose.p);
+        p.root.setLocalRotation(...pose.q);
+        p.body.setLocalPosition(0, 0, 0);
+        p.body.setLocalRotation(0, 0, 0, 1);
+        p.ballL.setLocalRotation(...pose.ballL);
+        p.ballR.setLocalRotation(...pose.ballR);
+        p.lidL.setLocalRotation(...pose.lidL);
+        p.lidR.setLocalRotation(...pose.lidR);
+        pose.turns.forEach((q, i) => p.joints[i]?.setLocalRotation(...q));
+        this.hang(was.laid, now.laid, still ? 1 : u);
+        return pose;
+    }
+
+    /** What Tassel does when something happens. */
+    react(kind: Reaction): void { this.being?.react(kind); }
+
+    /** Where its parts are, what it looks at and whether its rules hold. Reading changes nothing. */
+    signals(): Signals | null {
+        if (!this.now || !this.being) return null;
+        const { laid } = this.now;
+        return this.being.signals(laid && [laid.heart, ...laid.points].flatMap((strand, s) =>
+            strand.map((at, i): [V3, number] => [at, strandRest.strands[s]!.radius[i]! * strandRest.scale])));
+    }
+
+    /** One sixtieth of a second of the strands, riding on the tail's joints. */
+    private lay(p: V3, q: Q, turns: readonly Q[], around?: Around): Laid | undefined {
+        if (!this.yarn) return undefined;
+        const c = rotV(q, strandRest.bead.centre as unknown as V3);
+        return this.yarn.step({ p: [...p], q: [...q], yarn: turns.map((t) => [...t]), bead: [p[0] + c[0], p[1] + c[1], p[2] + c[2]],
+            beadRadius: strandRest.bead.radius, clear: around && ((at, r) => hold(around, at, r, [0, 1, 0])) });
+    }
+
+    private hang(was: Laid | undefined, now: Laid | undefined, u: number): void {
+        if (!now) return;
+        this.yarn?.chains.forEach((chain, s) => chain.forEach(({ node, offset }, i) => {
+            const to = now.turns[s]![i] as Q, from = was?.turns[s]![i] as Q | undefined;
+            node.setLocalRotation(...(u < 1 && from ? qslerp(from, to, u) : to));
+            if (!i) return;
+            const long = now.stretch[s]![i - 1]!, before = was?.stretch[s]![i - 1] ?? long, k = before + (long - before) * u;
+            node.setLocalPosition(offset[0] * k, offset[1] * k, offset[2] * k);
+        }));
+    }
+
+    /** The strands for a pose someone else wrote onto the joints: call it once a frame after writing them. */
+    trail(dt: number): void {
+        if (!this.yarn) return;
+        this.yarnDue = Math.min(this.yarnDue + dt, 6 * TICK);
+        if (dt && this.yarnDue < TICK - 1e-6) return;
+        const at = this.parts.body, p = at.getPosition(), r = at.getRotation();
+        const turns = this.parts.joints.map(quatOf);
+        let laid: Laid | undefined;
+        do { laid = this.lay([p.x, p.y, p.z], [r.x, r.y, r.z, r.w], turns); this.yarnDue -= TICK; } while (this.yarnDue >= TICK - 1e-6);
+        this.yarnDue = Math.max(0, this.yarnDue);
+        this.hang(laid, laid, 1);
     }
 
     /** One frame of dt seconds of game time (0 on the first frame): moves Tassel and writes its pose. */
@@ -113,6 +220,7 @@ export class Tassel {
             const q = pose.tail[i];
             if (q) p.joints[i]!.setLocalRotation(q[0], q[1], q[2], q[3]);
         }
+        this.trail(dt);
         this.lastPose = pose;
         return pose;
     }
@@ -181,7 +289,8 @@ export function createTassel(container: ContainerResource, options: CreateTassel
     const render = (tailMesh as unknown as { render?: { meshInstances?: MeshInstance[] } }).render;
     const mis = render?.meshInstances ?? [];
     if (mis.length === 0) throw new Error(`Tassel's ${n.tailMesh} has no mesh instances`);
-    const want = [n.tailRootJoint, ...n.tailJoints];
+    const solver = mis[0]!.skinInstance?.bones.length === n.tailJoints.length + 1 ? undefined : createStrands(strandRest as unknown as TailRest);
+    const want = [n.tailRootJoint, ...n.tailJoints, ...(solver?.names.flat() ?? [])];
     for (const mi of mis) {
         const bones = mi.skinInstance?.bones ?? [];
         if (bones.length !== want.length) throw new Error(`Tassel's tail skin has ${bones.length} bones, the file names ${want.length}`);
@@ -201,7 +310,19 @@ export function createTassel(container: ContainerResource, options: CreateTassel
     const rig = makeRig(rules, rest);
     const motion = new TasselMotion(rig, options);
     const parts: TasselParts = { root, body, ballL, ballR, lidL, lidR, joints, tailRoot, tailMesh, tailMeshInstances: mis };
-    const tassel = new Tassel(entity, parts, rig, motion);
+    // The strands carry their own soft light in their vertex colours.
+    if (solver) for (const mi of mis) {
+        const yarn = mi.material!.clone() as StandardMaterial;
+        yarn.emissiveVertexColor = true;
+        yarn.update();
+        mi.material = yarn;
+        entity.once('destroy', () => yarn.destroy());
+    }
+    const yarn = solver && { step: solver.step, chains: solver.names.map((names) => names.map((name) => {
+        const node = need(root, name);
+        return { node, offset: vecOf(node) };
+    })) };
+    const tassel = new Tassel(entity, parts, rig, motion, yarn, options.seed);
     tassel.update(0);
     return tassel;
 }

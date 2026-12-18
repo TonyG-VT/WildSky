@@ -63,18 +63,23 @@ export function readGlb(path: string = GLB_PATH): Glb {
     };
     const byName = new Map<string, GltfNode>();
     for (const n of json.nodes) byName.set(n.name, n);
-    const clips = new Map<string, Clip>();
-    for (const an of json.animations) {
-        const channels: Channel[] = [];
-        for (const ch of an.channels) {
-            const s = an.samplers[ch.sampler]!;
-            if (s.interpolation !== 'LINEAR') throw new Error(`${an.name}: ${s.interpolation} keys`);
-            const t = accessor(s.input);
-            const v = accessor(s.output);
-            channels.push({ node: json.nodes[ch.target.node]!.name, path: ch.target.path as Channel['path'], times: t.values, values: v.values, width: v.width });
+    // Read only when asked for: a model packed for the web keeps its names and rules but not plain float clips.
+    let clips: Map<string, Clip> | undefined;
+    const readClips = () => {
+        const clips = new Map<string, Clip>();
+        for (const an of json.animations) {
+            const channels: Channel[] = [];
+            for (const ch of an.channels) {
+                const s = an.samplers[ch.sampler]!;
+                if (s.interpolation !== 'LINEAR') throw new Error(`${an.name}: ${s.interpolation} keys`);
+                const t = accessor(s.input);
+                const v = accessor(s.output);
+                channels.push({ node: json.nodes[ch.target.node]!.name, path: ch.target.path as Channel['path'], times: t.values, values: v.values, width: v.width });
+            }
+            clips.set(an.name, { name: an.name, channels, times: channels[0]!.times });
         }
-        clips.set(an.name, { name: an.name, channels, times: channels[0]!.times });
-    }
+        return clips;
+    };
     const root = byName.get('tassel');
     if (!root?.extras) throw new Error('no root node tassel with extras');
     return {
@@ -85,7 +90,7 @@ export function readGlb(path: string = GLB_PATH): Glb {
             if (!n) throw new Error(`no node ${name}`);
             return n;
         },
-        clips,
+        get clips() { return clips ??= readClips(); },
         rootExtras: root.extras
     };
 }

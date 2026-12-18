@@ -51,7 +51,11 @@ const plants = 'aw-haven-plants';
 const houses = 'aw-haven-houses-v19';
 const water = 'aw-haven-water-v10';
 model('child', 'aw-skywright', cast['aw-skywright']);
-model('tassel', 'aw-tassel', cast['aw-tassel']);
+// The tail the owner passed, with its strands. It is already in its game form, so it is served as it is.
+assets.set('tassel.glb', () => lockedFile('tassel-strands', {
+    path: '../../art/3d/tassel-strands/tassel-strands.glb',
+    sha256: 'af6b32cca6ec4e006df62448a58c17c5b2204a6b1d7028536eb9579e2228f957',
+}));
 displays('island', island);
 displays('houses', houses);
 displays('plants', plants);

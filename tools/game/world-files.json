@@ -287,11 +287,9 @@
     "source": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/skywright.glb"
   },
   {
-    "path": "node_modules/.cache/morning/library/aw-tassel/tassel.glb",
-    "from": "studio:aetherwild/art/3d/m1/characters/tassel.glb",
-    "preferredPath": "engine-tests/greybox/library/aw-tassel/tassel.glb",
-    "sha256": "1f916242114e36d0646052690858e6a8aec46dadbcc66b796c7d204eb3d67f72",
-    "source": "/Users/tony.guillaro/Code/nerdy-games/aetherwild/art/3d/m1/characters/tassel.glb"
+    "path": "art/3d/tassel-strands/tassel-strands.glb",
+    "sha256": "af6b32cca6ec4e006df62448a58c17c5b2204a6b1d7028536eb9579e2228f957",
+    "source": "/Users/tony.guillaro/ai-runs/aetherwild-world/tassel-game-1/build/install/art/3d/tassel-strands/tassel-strands.glb"
   },
   {
     "path": "art/3d/m1/world/islands.glb",

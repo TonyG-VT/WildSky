@@ -85,6 +85,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         last = {input,receipt};
     }
     function reported(action:string,taken:boolean) {
+        if (taken) stage.answered(action);
         if (last?.input.eventPhase)
             Object.assign(last.receipt,{action,taken,reason:taken ? null : 'action unavailable'});
     }
@@ -229,6 +230,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             choice:game.run.choice, position:position(), line, ms:clock.now, count:game.count, done:game.done,
             at:picture?.at, yaw:picture?.w.yaw, moving, ready:picture?.ready, view:picture?.view, actions:game.actions,
             steering:picture?.w.steering, follow:picture?.follow }),
+        tassel: () => stage.companion(),
         events: events.read, subscribe: events.subscribe, checkpoint: () => game.checkpoint()
     });
 }

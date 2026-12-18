@@ -10,7 +10,7 @@ const faults = vi.hoisted(() => ({
     missing: 'art/3d/greybox/ground/aw-haven-island-v25/island-v40.glb',
     wrong: 'art/3d/greybox/water-v13/water-game-v13.glb',
     grass: 'engine-tests/greybox/library/aw-haven-island-v25/grass-colours.json',
-    wrongCast: 'node_modules/.cache/morning/library/aw-tassel/tassel.glb',
+    wrongCast: 'art/3d/tassel-strands/tassel-strands.glb',
     missingCast: 'node_modules/.cache/morning/library/aw-skywright/skywright.glb',
 }));
 vi.mock('node:fs', async importOriginal => {

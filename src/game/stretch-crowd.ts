@@ -10,6 +10,12 @@ const neighbours = [
     [28.50, 13.56, '#704477']
 ] as const;
 
+/** The three who answer the horn stay from that visit through the rest of the stretch. */
+export function pierPeoplePresent(part: string, visit: string) {
+    if (part === 'ferry') return visit === 'horn' || visit === 'dock';
+    return part === 'way-in' || part === 'town' || part === 'roost';
+}
+
 export function pierCrowd(parent: Parameters<typeof actor>[0], make: Shapes) {
     const crowd = group(parent, 'Shore greeting');
     crowd.enabled = false;

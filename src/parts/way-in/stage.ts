@@ -5,8 +5,10 @@
 //
 // Engine-boundary clean: uses only src/game/morning/props.ts helpers (zero direct engine imports).
 import type { Point3 } from '../../core/child-pose.ts';
+import { dockRails } from '../../../engine-tests/greybox/src/layout.mjs';
 import type { Shell } from '../../game/shell.ts';
 import { actor, brass, cream, group, shapes, wood } from '../../game/morning/props.ts';
+import { createGale } from '../ferry/actors-gale.ts';
 import type { Sky } from '../../world/sky/sky.ts';
 import { WAY_IN_SPOTS } from './state.ts';
 
@@ -90,16 +92,22 @@ export function mountWayInStage(shell: Shell, sky: Sky): WayInStage | null {
     }
     hideMorningGearlings();
 
-    // 2. Captain Gale stand-in (featureless sphere head, never a face) at the north berth edge.
-    const gale = actor(stageRoot, make, 'Captain Gale', '#2e5d6b', 1.16);
-    // Plain captain's cap crown and brim on top of the featureless head.
-    make(gale.body, 'captain-cap-crown', 'cylinder', '#1d3744', 0, 1.44, -0.01, 0.42, 0.14, 0.42);
-    make(gale.body, 'captain-cap-band', 'cylinder', brass, 0, 1.385, -0.01, 0.43, 0.04, 0.43);
-    make(gale.body, 'captain-cap-brim', 'box', '#182b36', 0, 1.37, 0.17, 0.34, 0.035, 0.19);
+    // 2. The same dressed Gale as the wheel: coat, cream cap, legs. The dark
+    // stand-in cap was a different person.
     const galePos: Point3 = [...WAY_IN_SPOTS.galeSpot];
-    gale.root.setPosition(galePos[0], galePos[1], galePos[2]);
+    const poseGale = createGale(stageRoot, make);
+    const galeRoot = stageRoot.findByName('Captain Gale') as StageEntity;
     let galeYaw = yawToward(galePos[0], galePos[2], WAY_IN_SPOTS.dockGate[0], WAY_IN_SPOTS.dockGate[2]);
-    gale.root.setLocalEulerAngles(0, galeYaw, 0);
+    galeRoot.setPosition(galePos[0], galePos[1], galePos[2]);
+    galeRoot.setLocalEulerAngles(0, galeYaw, 0);
+    poseGale({ time: 0, dt: 0, position: galePos }, 0);
+
+    // Rails on the open east end and the south drop. Taller than a step.
+    for (const rail of dockRails()) {
+        const [x0, y0, z0] = rail.min;
+        const [x1, y1, z1] = rail.max;
+        make(stageRoot, rail.name, 'box', wood, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0);
+    }
 
     // 3. Boarding gate rope across the pier's north opening at z = 11.77 (between mooring post 3 and west gate post).
     const ropeGroup = group(stageRoot, 'Boarding gate rope', 29.6, 1.56, 11.77);
@@ -150,20 +158,20 @@ export function mountWayInStage(shell: Shell, sky: Sky): WayInStage | null {
         }
     }
 
-    // 5. Two broken weathered planks caught in roots right below the 1.40 m dock gap (x: 19.30..20.70, z: 12..14).
-    // Render-only visual props (y = -0.58..-0.88) clearly visible when peering over the gap for 2.02 & 2.03.
+    // 5. Two broken planks caught in roots in the dock gap (x: 19.30..20.70, z: 12..14).
+    // Render-only, up in the hole (deck top is 1.027) so a look down sees them. Not a floor.
     const notchProps = group(stageRoot, 'Broken dock planks in roots');
-    const rootA = make(notchProps, 'notch-root-1', 'cylinder', '#4f3724', 19.62, -0.68, 12.42, 0.13, 2.2, 0.13);
+    const rootA = make(notchProps, 'notch-root-1', 'cylinder', '#4f3724', 19.62, 0.22, 12.42, 0.13, 2.2, 0.13);
     rootA.setLocalEulerAngles(24, 15, 68);
-    const rootB = make(notchProps, 'notch-root-2', 'cylinder', '#442f1e', 20.34, -0.78, 13.52, 0.12, 2.1, 0.12);
+    const rootB = make(notchProps, 'notch-root-2', 'cylinder', '#442f1e', 20.34, 0.12, 13.52, 0.12, 2.1, 0.12);
     rootB.setLocalEulerAngles(-22, -18, -62);
-    const rootC = make(notchProps, 'notch-root-3', 'cylinder', '#5b3f29', 19.98, -0.86, 12.96, 0.1, 1.9, 0.1);
+    const rootC = make(notchProps, 'notch-root-3', 'cylinder', '#5b3f29', 19.98, 0.04, 12.96, 0.1, 1.9, 0.1);
     rootC.setLocalEulerAngles(78, 12, 10);
-    const rootD = make(notchProps, 'notch-root-4', 'cylinder', '#493221', 20.12, -0.64, 12.56, 0.09, 1.85, 0.09);
+    const rootD = make(notchProps, 'notch-root-4', 'cylinder', '#493221', 20.12, 0.26, 12.56, 0.09, 1.85, 0.09);
     rootD.setLocalEulerAngles(-68, 22, 18);
-    const plank1 = make(notchProps, 'fallen-plank-1', 'box', '#ab7143', 19.74, -0.56, 12.72, 0.26, 0.08, 1.62);
+    const plank1 = make(notchProps, 'fallen-plank-1', 'box', '#ab7143', 19.74, 0.34, 12.72, 0.26, 0.08, 1.62);
     plank1.setLocalEulerAngles(11, 20, -16);
-    const plank2 = make(notchProps, 'fallen-plank-2', 'box', '#915c34', 20.22, -0.72, 13.24, 0.26, 0.08, 1.58);
+    const plank2 = make(notchProps, 'fallen-plank-2', 'box', '#915c34', 20.22, 0.18, 13.24, 0.26, 0.08, 1.58);
     plank2.setLocalEulerAngles(-13, -24, 19);
 
     // 6. Rafi stand-in (child-sized featureless shape, denim overalls + warm mustard beanie, NO face!).
@@ -334,13 +342,13 @@ export function mountWayInStage(shell: Shell, sky: Sky): WayInStage | null {
             }
 
             // Captain Gale stands solidly on the ferry deck and faces the child smoothly when nearby or speaking.
-            gale.root.setPosition(galePos[0], galePos[1] + deckBobY, galePos[2]);
+            galeRoot.setPosition(galePos[0], galePos[1] + deckBobY, galePos[2]);
             if (childPos && (childPos[0] > 18 || activeSpeaker === 'gale')) {
                 const targetYaw = yawToward(galePos[0], galePos[2], childPos[0], childPos[2]);
                 galeYaw = stepAngle(galeYaw, targetYaw, 180 * dt);
-                gale.root.setLocalEulerAngles(0, galeYaw, 0);
+                galeRoot.setLocalEulerAngles(0, galeYaw, 0);
             }
-            animateActorIdle(gale, activeSpeaker === 'gale', 0);
+            poseGale({ time: elapsed, dt, position: galePos, line: activeSpeaker === 'gale' ? 'dock' : null }, 0);
 
             // Rafi animation & locomotion along path.roost-way-in.
             if (rafiMode === 'running-to-bank') {

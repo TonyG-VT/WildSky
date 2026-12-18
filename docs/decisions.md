@@ -6,6 +6,9 @@ The user's words about every Nerdy Games game (blank canvas, no limits, how to w
 
 ## 2026-12-18
 
+- About 11:19 AM (to the Game Director's thread, after the film of Mara saying "So this brace will fit the slot too." with the old talking, then the new), the first part of their message: "I think you went too far the other way, so we need to find the happy medium between the old and the new."
+  - Claude's note: the old talking moved too fast and too big (their 5:41 AM words), and the new one too slowly and too little. Her talking (wildsky/mara-press) gets a fresh set of up to 3 rounds. Round 1 makes three versions of the same line, a quarter, halfway and three quarters of the way back from the new to the old, in size and speed together, and they pick one by eye. Her sculpt, mouth shapes, brows, nod and blink stay as they are. The rest of their message, about packaging the game for GitHub, is the Director's and the Demo's to log.
+
 - About 5:41 AM (on the Game Director's findings page, beside "Mara's mouth", after the film of her saying "So this brace will fit the slot too." with the cleaned-up pressed lips), answered "Needs work" and typed: "Still doesn't feel natural. Also, I'm not sure if this is true or not, but it feels like the mouth moves too quickly for the words. And the movements are too exaggerated."
   - Claude's note: this is about how her mouth moves, so her sculpt and mouth shapes stay as they are. Measured: that film goes through 23 mouth shapes in 2.3 seconds, each at full strength, for a line of 8 syllables. Her talking (wildsky/mara-press) gets a fresh set of up to 3 rounds: fewer and smaller shapes, a jaw slower than the lips, her brows and head moving with the words, all in one shared piece of talking code that Gale and Rafi can use too. The boy's passed mouth isn't touched.
 

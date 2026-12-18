@@ -103,7 +103,9 @@ export const STRETCH_ZONES = {
     landing: circle([18.8,0,13],.5), crates: circle([14.1,1.2,13],3.7),
     top: circle([11.3,1.8,13],2.2), slide: circle([11.3,1.8,13],0),
     foot: circle([5.567,0,13],1), rafi: circle([3.92,0,12.35],4.4),
-    mill: circle([-86,12,-48],5,2.5),
+    // Both mill models reach 8.612 m at the foot. Allow the running
+    // walker's .40 m arm clearance and .004 m skin on the outside.
+    mill: circle([-86,12,-48],9.1,2.5),
     scaffold: circle([-95.5,11.86,-46.4],5,2.5),
     bea: circle([-62.6,0,3.5],7.2), orin: circle([-79.2,0,10.7],7.5),
     door: circle([0,.0122,1.8],3.5), roost: circle([0,.0122,1.8],4.8),

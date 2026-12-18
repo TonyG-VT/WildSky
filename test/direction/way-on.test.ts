@@ -121,6 +121,23 @@ it.each(['high','low'] as const)('can stand at every answer on the deck and %s i
     const ammo = await loadAmmo();
     const lanes = ['windmill','clock-tower','houses','square','water','bakery','way-in','map-room'];
     const shore = new IslandWalk(buildIslandWorld(ammo, built.collision, built.collisionBytes, island, [], lanes));
+    // Actual ground just beyond the wheel, works and scaffold, including
+    // the owner's stop. Test the grounded feet on both collision meshes.
+    const besideMill: Point3[] = [
+        [-81.071,11.246,-45.321], [-78,11.70,-44.8], [-82,12,-40.25],
+        [-94.5,11.8,-45.2], [-86,12.18,-52.5], [-95.5,11.9,-46.4]
+    ];
+    for (const feet of besideMill) {
+        shore.place(feet,0);
+        const { child, capsuleDepth } = shore.step(1/60, { walk:0, turn:0, run:false, jump:false,
+            held:false, lookYaw:0, lookPitch:0, distanceIndex:0 }, null);
+        expect(child.grounded, String(feet)).toBe(true);
+        expect(capsuleDepth).toBeLessThan(.01);
+        expect(distance(child.position,feet)).toBeLessThan(.04);
+        const route = stretchArrivals();
+        route.sample('rafi','Choose',child.position,0,false,false);
+        expect.soft(route.has('mill') || route.has('scaffold'),String(feet)).toBe(true);
+    }
     const { walk: deck, openGate } = deckWalk(ammo);
     const checked = new Set<string>();
     eachBeat((key, id, goal) => {

@@ -604,3 +604,14 @@ it.each([
     g.guide(f);
     expect(g.reminder).toBeNull();
 });
+
+it.each(['gap.Tell','climb.Slide','rafi.Choose','walk.Street'])('the mill answers at the recorded stop from %s', start => {
+    const { g, tag, reach, frame } = trip();
+    reach(start);
+    g.route.sample(g.scene.visit,g.run.beat!,[-81.071,0,-45.321],0,false,false);
+    g.route.sample(g.scene.visit,g.run.beat!,[-80,11,-35.4],0,false,false);
+    expect(g.route.has('mill')).toBe(false);
+    frame([-81.071,11.246,-45.321]);
+    expect(tag()).toBe(start === 'walk.Street' ? 'mara.Kick' : 'detour.Kick');
+    expect(g.checkpoint().facts.metMara).toBe(false);
+});

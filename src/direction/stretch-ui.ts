@@ -1,4 +1,3 @@
-import { Vec3 } from 'playcanvas';
 import { captionTokens, type CaptionPlan } from '../../library/rh-captions/plan.ts';
 import { mountCaptionCard } from '../captions/card.ts';
 import { applyCardTheme } from '../captions/palette.ts';
@@ -133,7 +132,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const cam = camEntity.camera;
         if (!horn || !cam) return;
         const pos = horn.getPosition();
-        const ahead = cam.viewMatrix.transformPoint(pos, new Vec3()).z < 0;
+        const ahead = cam.viewMatrix.transformPoint(pos, pos.clone()).z < 0;
         if (!ahead) {
             pull.style.left = '-400px';
             return;
@@ -163,7 +162,9 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         else if (subject && scene.cast?.[subject]) {
             const local = scene.cast[subject];
             if (scene.part === 'ferry' && ship) {
-                const world = ship.getWorldTransform().transformPoint(new Vec3(local[0], local[1], local[2]));
+                const scratch = ship.getPosition().clone();
+                scratch.set(local[0], local[1], local[2]);
+                const world = ship.getWorldTransform().transformPoint(scratch);
                 where = [world.x, world.y, world.z];
             } else if (scene.part !== 'ferry') where = [local[0], local[1], local[2]];
         }

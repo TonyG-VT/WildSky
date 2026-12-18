@@ -1,4 +1,3 @@
-import { Mat4, type GraphNode } from 'playcanvas';
 import type { ShellStage } from '../game/shell.ts';
 
 // Keep the whole button inside the canvas. Intersect the ray with the
@@ -25,8 +24,8 @@ export function signProp(visit: string, action: string) {
 }
 
 export function propSigns({app, camera, device}: ShellStage, tasks: HTMLElement) {
-    const matrix = new Mat4(), view = new Mat4();
-    const props = new Map<string,GraphNode>();
+    const matrix = camera.getWorldTransform().clone(), view = matrix.clone();
+    const props = new Map<string,typeof app.root.children[number]>();
     function prop(key: string) {
         const cached = props.get(key);
         if (cached?.parent) return cached;

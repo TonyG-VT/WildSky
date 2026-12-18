@@ -7,6 +7,8 @@ import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
+import { lineSight, namedRadius, type Point } from '../game/stretch-signals.ts';
+import { namedPlace } from '../game/stretch-landmarks.ts';
 import { captionWords } from './timing.ts';
 import { propSigns } from './stretch-signs.ts';
 import { controlGuide } from './stretch-guide.ts';
@@ -159,7 +161,42 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         root.append(target);
         return target;
     });
+    function publishSight(frame: StageFrame) {
+        const hooks = (globalThis as unknown as { __game?: { direction?: { sight?: () => unknown } } }).__game;
+        const direction = hooks?.direction;
+        if (!direction) return;
+        const game = current();
+        const scene = game.scene as typeof game.scene & { cast?: Record<string, Point> };
+        const id = game.run.playing;
+        const spoken = id ? scene.lines[id] : undefined;
+        const subject = spoken?.subject ?? null;
+        let where: Point | null = null;
+        const ship = shell.stage.app.root.findByName('horn.pull')?.parent;
+        const shipAt = ship?.getPosition();
+        const marked = namedPlace(subject, shipAt ? [shipAt.x, shipAt.y, shipAt.z] : null);
+        if (marked) where = [marked[0], marked[1], marked[2]];
+        else if (subject && scene.cast?.[subject]) {
+            const local = scene.cast[subject];
+            if (scene.part === 'ferry' && ship) {
+                const world = ship.getWorldTransform().transformPoint(ship.getPosition().clone().set(...local));
+                where = [world.x, world.y, world.z];
+            } else if (scene.part !== 'ferry') where = [local[0], local[1], local[2]];
+        }
+        const camEntity = shell.stage.camera;
+        const cam = camEntity.camera;
+        const eye = camEntity.getPosition();
+        const fwd = camEntity.forward;
+        const look = cam ? {
+            eye: [eye.x, eye.y, eye.z] as Point,
+            aim: [eye.x + fwd.x, eye.y + fwd.y, eye.z + fwd.z] as Point,
+            fov: cam.fov,
+        } : null;
+        const snap = lineSight(scene.part, frame.at, id, subject ? [subject] : [], where, look,
+            subject ? namedRadius(subject) : 0.8);
+        direction.sight = () => snap;
+    }
     function update(frame: StageFrame, at: number) {
+        publishSight(frame);
         const game = current(), { scene, run } = game;
         if (readUntil && shell.clock.now >= readUntil) {
             readUntil = 0;

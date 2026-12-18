@@ -9,6 +9,7 @@ import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
 import { hasTemporarySound } from './audio.ts';
 import { captionWords, temporary } from './timing.ts';
+import { propSigns } from './stretch-signs.ts';
 import { controlGuide } from './stretch-guide.ts';
 import { wayOn } from './way-on.ts';
 import type { Play } from './play.ts';
@@ -28,6 +29,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
     const choices = el('div','ferry-choices greeting-replies');
     choices.setAttribute('role', 'group');
     const tasks = el('div','rough-actions');
+    const follow = propSigns(shell.stage, tasks);
     const hints = el('div','rough-guide');
     const guide = controlGuide(matchMedia('(pointer: coarse)').matches);
     const pointer = (e: PointerEvent) => guide.select(e.pointerType);
@@ -168,7 +170,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const canPull = !['bell.Rope','bell.Ask'].includes(frame.tag) || frame.inReach((scene as Scene & { cast:Record<string,[number,number,number]> }).cast.rope,1.45);
         const key = [run.event, available.join(), canAsk, run.help.offering,
             frame.near, frame.horn, !!nearest, canPull, temp, asleep, command].join('/');
-        if (signature === key) return;
+        if (signature === key) return follow();
         signature = key;
         keys.clear();
         choices.dataset.kind = scene.visit === 'name' ? 'name' : 'reply';
@@ -211,6 +213,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
             }
         }
         choices.hidden = !choices.childElementCount;
+        follow();
 
     }
     function captions() {

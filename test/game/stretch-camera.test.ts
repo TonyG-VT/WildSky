@@ -277,3 +277,52 @@ it('does not count a glimpse over the side wall or through the horn as seeing th
         expect(cameraReading(deck,feet,view,16/9).inView).toBe(true);
     }
 });
+
+// The owner was sent to the front and could not see: the bow view backed
+// the lens into the horn's bell, which has no physics shape. Walk the
+// sheet's own way from the stairs to the bow rail, and two other lanes.
+const bell = { lo:[.248,1.19,.975], hi:[.8,1.83,1.345] };
+const bellCorners = [0,1].flatMap(i => [0,1].flatMap(j => [0,1].map(k =>
+    [i ? bell.hi[0] : bell.lo[0], j ? bell.hi[1] : bell.lo[1], k ? bell.hi[2] : bell.lo[2]] as Point3)));
+it.each([
+    ['the sheet way', [[-.5,.002,1.94],[1,.002,1.78],[5.7,.002,1]]],
+    ['the middle of the deck', [[-1.2,.002,.3],[2,.002,.45],[5.7,.002,1]]],
+    ['the far rail', [[-1,.002,-1.6],[3,.002,-1.5],[5.6,.002,-.9]]]
+] as [string,Point3[]][])('keeps the brass horn off the lens on the walk to the bow by %s', (_,way) => {
+    const orbit = followCamera();
+    let feet = way[0], view: ReturnType<typeof steady> | undefined;
+    let nearest = Infinity, lost = 0, worstLost = 0;
+    const frame = (stand: boolean) => {
+        const goal = bowOrbit(walkOrbit({...request,behind:90}),feet,false,false);
+        const rig = orbit.update(deck,feet,goal,1/60);
+        const next = view ? steady(view,clearView(deck,feet,rig,rig,true),1/60) : rig;
+        if (view) expect(length(sub(next.eye,view.eye))).toBeLessThan(.3);
+        view = next;
+        const state = cameraReading(deck,feet,view,16/9);
+        expect(state.inside, feet.join()).toBeNull();
+        expect(state.behind, feet.join()).not.toBe('horn');
+        lost = state.inView ? 0 : lost+1;
+        worstLost = Math.max(worstLost,lost);
+        const corners = bellCorners.filter(p => inPicture(view!,p,16/9)).length;
+        const seen = corners > 0;
+        // Half the bell or more in the picture: how near is the lens?
+        if (corners >= 4) nearest = Math.min(nearest,length(sub([.524,1.5,1.16],view.eye)));
+        // At the rail the brass is behind him and out of the picture.
+        if (stand) expect(seen).toBe(false);
+    };
+    for (let leg=1; leg<way.length; leg++) {
+        const from = way[leg-1], to = way[leg], steps = Math.ceil(length(sub(to,from))/(2.1/60));
+        for (let i=1; i<=steps; i++) {
+            feet = [0,1,2].map(k => from[k]+(to[k]-from[k])*i/steps) as Point3;
+            frame(false);
+        }
+    }
+    for (let i=0; i<90; i++) frame(i > 45);
+    expect(worstLost).toBeLessThan(6);
+    // Before, the lens went through the bell here. It now rides over it.
+    expect(nearest).toBeGreaterThan(.95);
+    // The sky and the islands are ahead of him: the lens looks down the course.
+    const ahead = normalize(sub(view!.aim,view!.eye));
+    expect(ahead[0]).toBeGreaterThan(.9);
+    expect(cameraReading(deck,feet,view!,16/9)).toMatchObject({ inView:true, covered:0 });
+});

@@ -2,7 +2,8 @@ import { beforeAll, expect, it } from 'vitest';
 import { BOARD_MARKS, FERRY_SPOTS } from '../../engine-tests/greybox/src/ferry.mjs';
 import { G } from '../../engine-tests/movement/src/ammo-world.mjs';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
-import { stickAxes } from '../../src/game/morning/walk-input.ts';
+import { groundGait } from '../../src/game/morning/ground-gait.ts';
+import { keyboardMove, stickAxes } from '../../src/game/morning/walk-input.ts';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
 
 type Walker = ReturnType<typeof deckWalk>['walk'];
@@ -192,5 +193,30 @@ it('keeps a clear view behind the child coming down from the helm', () => {
         const mask = G.STATIC | G.FERRY | G.CAMERA_ONLY | G.THIN;
         expect(world.sweepSphere(camera.look, camera.pos, 0.15, mask).hit).toBe(false);
         expect(camera.pos[1] - drawn[1]).toBeGreaterThan(2.4);
+    }
+});
+
+it('keeps stepping when Shift and W are held from either end of the ferry stairs', () => {
+    for (const dir of [-1, 1]) {
+        const { walk } = deckWalk(ammo);
+        const gait = groundGait({
+            walk: { speed: .727, cycles: 2, duration: 70 / 30, offset: 0 },
+            run: { speed: 2.291, cycles: 2, duration: 37 / 30, offset: 0 },
+        });
+        walk.place(dir < 0 ? [1.2, 0, 1.69] : [-3.2, 2.1, 1.69], dir * 90);
+        advance(walk, 55);
+        const held = { ...idle, run: true, stick: keyboardMove(0, 1, true) ?? undefined };
+        const plants = new Set<number>();
+        let at = 0;
+        for (let i = 0; i < 84; i++) {
+            const { child, touchMoving } = walk.step(tick, held);
+            const move = gait.step(tick, child, touchMoving);
+            at = child.position[0];
+            if (!child.tread || !child.onStairs) continue;
+            expect(move.clip).toBe('stairs_run');
+            if (move.planted.includes(true)) plants.add(Math.round(child.tread.index));
+        }
+        expect(plants.size).toBeGreaterThanOrEqual(8);
+        expect(dir < 0 ? at < -3 : at > 1.2).toBe(true);
     }
 });

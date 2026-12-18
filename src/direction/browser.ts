@@ -123,6 +123,10 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         const cue = game.scene.actions[name].answer?.sound;
         if (cue) audio.cue(cue);
     });
+    // Reserve a fixed spot even when Skip disappears. A second tap in
+    // that spot must never land on Help, Sound on or a return control.
+    const bar = root.querySelector<HTMLElement>('.direction-bar')!;
+    bar.style.paddingLeft = '6.5em';
     const audio = await stretchSound(shell, scenes, (id, kind) => {
         if (active) game.ended(id,kind);
     }, stage.point);
@@ -156,7 +160,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         queued = undefined;
         ui.clear();
         game = play(scenes, clock, channels, {
-            resume:read(), position, observe: events.publish, draw:() => draw, audible: () => !shell.sound.off(),
+            resume:read(), position, speaking: () => !queued, observe: events.publish, draw:() => draw, audible: () => !shell.sound.off(),
             save(value) {
                 void save.setSection('roughStretch', JSON.parse(JSON.stringify(value)))
                     .catch(error => shell.onError(String(error)));
@@ -221,7 +225,11 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             ui.caption(sceneOf(entry),entry);
         }
         if (run.event === event && !queued) observe(game, picture);
-        if (game.run.beat) ui.update(picture,position());
+        if (game.run.beat) {
+            ui.update(picture,position());
+            const skip = bar.querySelector<HTMLElement>('[data-action^="skip"],[data-action="interrupt"]');
+            if (skip && !skip.style.position) Object.assign(skip.style, { position:'absolute', left:'0' });
+        }
     });
     // Read the card that is actually on screen and the completed applications
     // from each visit, including the first entry after a saved return.

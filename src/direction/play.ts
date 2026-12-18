@@ -19,7 +19,7 @@ export function loadPlay(files?: Record<string, unknown>) {
 }
 
 type End = 'line.ended' | 'sound.ended';
-type Options = NonNullable<Parameters<typeof firstStretch>[4]> & { resume?: StretchSave };
+type Options = NonNullable<Parameters<typeof firstStretch>[4]> & { resume?: StretchSave; speaking?: () => boolean };
 
 export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage, options: Options = {}) {
     const create = () => firstStretch(scenes, catalog, clock, stage, {
@@ -56,6 +56,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             if (!a.at.includes(run.beat!)) return false;
             if (run.held) return a.event === 'back' && run.canReturn;
             if (['back', 'reload'].includes(a.event)) return false;
+            if (a.event === 'skip') return !!run.playing && !a.outcome.after && (options.speaking?.() ?? true);
             if (is('pick.title')) {
                 if (name === 'start') return !options.resume;
                 if (['keepPlaying', 'newGame', 'startOver', 'cancel'].includes(name)) return !!options.resume;
@@ -89,19 +90,9 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         if (event === 'silence') { run.silence(); return true; }
         if (event === 'back') return run.back();
         if (event === 'skip') {
-            const line = run.playing && scene().lines[run.playing];
-            const pos = options.position?.() ?? -1;
-            const tail = line && pos >= line.last && pos < line.end && Object.values(scene().actions)
-                .some(a => a.at.includes(row.id) && a.outcome.after === 'line.ended');
-            if (tail || outcome.mode === 'suspend') return run.interrupt('skip');
-            if (outcome.after) return false;
-            if (name === 'skipAnswer') {
-                if (!run.cut(name)) return false;
-                story.update({ approachCut: true });
-                return true;
-            }
-            if (outcome.mode === 'advance') return run.cut(name);
-            return run.releaseView(name);
+            if (!run.skipLine(name)) return false;
+            if (name === 'skipAnswer') story.update({ approachCut: true });
+            return true;
         }
         if (outcome.destination) return story.act(run.event, name);
         if (name === 'keepPlaying' && options.resume) {

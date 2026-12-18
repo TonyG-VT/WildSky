@@ -8,7 +8,7 @@ import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
-import { frameShare, lineSight, namedRadius, pairFrame, type Point } from '../game/stretch-signals.ts';
+import { captionSubject, frameShare, lineSight, namedRadius, pairFrame, type Point } from '../game/stretch-signals.ts';
 import { namedPlace } from '../game/stretch-landmarks.ts';
 import { captionWords } from './timing.ts';
 import { propSigns } from './stretch-signs.ts';
@@ -182,9 +182,8 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         if (!direction) return;
         const game = current();
         const scene = game.scene as typeof game.scene & { cast?: Record<string, Point> };
-        const id = game.run.playing;
-        const spoken = id ? scene.lines[id] : undefined;
-        const subject = spoken?.subject ?? null;
+        const named = captionSubject(game.run.playing, state.plan?.line ?? null, scene.lines);
+        const subject = named.subject;
         let where: Point | null = null;
         const ship = shell.stage.app.root.findByName('horn.pull')?.parent;
         const shipAt = ship?.getPosition();
@@ -238,7 +237,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
             aim: [eye.x + fwd.x, eye.y + fwd.y, eye.z + fwd.z] as Point,
             fov: cam.fov,
         } : null;
-        const snap = lineSight(scene.part, frame.at, id, subject ? [subject] : [], where, look,
+        const snap = lineSight(scene.part, frame.at, named.line, subject ? [subject] : [], where, look,
             subject ? namedRadius(subject) : 0.8);
         direction.sight = () => snap;
     }

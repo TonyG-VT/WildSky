@@ -204,6 +204,26 @@ export function pairFrame(eye: Point, boy: Point, place: Point, fov: number,
     return { eye: from, aim: aimAt(from) };
 }
 
+type NamedLine = { subject?: string | null; caption?: string };
+
+/**
+ * What the line on screen names. A help reminder plays its caption while the
+ * beat leaves `playing` empty, so the horn line would otherwise name nothing.
+ * A beat that is already playing a line keeps that line.
+ */
+export function captionSubject(playing: string | null, caption: string | null,
+    lines: Record<string, NamedLine | undefined>): { line: string | null; subject: string | null } {
+    const spoken = playing ? lines[playing] : undefined;
+    if (spoken?.subject) return { line: playing, subject: spoken.subject };
+    if (caption) {
+        const byKey = lines[caption];
+        if (byKey) return { line: playing ?? caption, subject: byKey.subject ?? null };
+        const match = Object.entries(lines).find(([, line]) => line?.caption === caption);
+        if (match) return { line: playing ?? match[0], subject: match[1]?.subject ?? null };
+    }
+    return { line: playing, subject: spoken?.subject ?? null };
+}
+
 export function lineSight(part: string, at: Point, line: string | null, names: string[], where: Point | null,
     look: Look | null, radius = 0.8): LineSight {
     const inView = where && look ? frameShare(look, where, radius) : 0;

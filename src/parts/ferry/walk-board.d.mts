@@ -7,4 +7,6 @@ export function deckWalk(ammo: unknown): {
         step(dt: number, input: Parameters<IslandWalk['step']>[1]): WalkFrame;
     };
     openGate(): void;
+    closeGate(): void;
+    shutBerth(): void;
 };

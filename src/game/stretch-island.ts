@@ -8,6 +8,9 @@ import { mountWayInStage } from '../parts/way-in/stage.ts';
 import { createTownStage } from '../parts/town/stage.ts';
 import { createStage } from '../parts/roost/stage.ts';
 import { createBoy } from '../parts/ferry/actors-boy.ts';
+import { feetDown as figureFeet, figureGait, newLandings } from './morning/figure-steps.ts';
+import { footstepCue } from './morning/sounds.ts';
+import { footDown, noteMovers, type MoverReading } from './morning/movement-report.ts';
 import { plantAndReach } from './morning/windmill-parts.ts';
 import type { Sky } from '../world/sky/sky.ts';
 import { standinFace } from '../direction/standins.ts';
@@ -117,12 +120,17 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         countBell.show(ashore);
     }
     show(false, false);
+    const steps = figureGait();
+    const wasDown = new Map<string, [boolean, boolean]>();
     function draw(scene: StageScene, beat: string, action: string, at: Point3, row: Record<string, Mark>,
         dt: number, time: number, age: number, id: string, seconds: number, total: number) {
         const line = scene.lines[id];
         const { visit } = scene;
         crowd(visit === 'horn', beat, time, age);
-        if (scene.part === 'ferry') return;
+        if (scene.part === 'ferry') {
+            noteMovers([]);
+            return;
+        }
         talk.lines = scene.lines;
         path.update(dt, at);
         town.update(dt, time, at, townContext, 'before-finds', line?.speaker ?? null);
@@ -137,6 +145,7 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
         wheel?.setLocalEulerAngles(wobble * 1.25,0,0);
         roost.tick(dt);
         for (const duplicate of [local(yard, 'Rafi'), local(street, 'Rafi')]) if (duplicate) duplicate.enabled = false;
+        const movers: MoverReading[] = [];
         for (const [key, who] of Object.entries(people)) {
             const mark = row[key];
             const home = key === 'orin' || key === 'bea' ? cast('town/' + key)[key] : undefined;
@@ -158,7 +167,26 @@ export async function stretchIsland(shell: Shell, sky: Sky, scenes: Map<string, 
                     who.translate(3.3 * (1-t), .065 * Math.abs(Math.sin(4*Math.PI*t)), -2 * (1-t));
                 }
             }
+            const atFeet = who.getPosition();
+            const hips = who.find(node => node.name === 'hip');
+            const stepped = steps(who, atFeet, hips);
+            const cut = stepped.distance >= 2;
+            const [leftDown, rightDown] = figureFeet(stepped.moving, stepped.swing);
+            const before = wasDown.get(key) ?? [true, true];
+            const after: [boolean, boolean] = [leftDown, rightDown];
+            wasDown.set(key, after);
+            const landings = newLandings(before, after, stepped.moving, cut);
+            if (landings) {
+                const cue = footstepCue('walk', 'island.ground');
+                for (let n = 0; n < landings; n++) if (cue) void shell.cues.play(cue);
+            }
+            const feet = [{ down: leftDown, slideM: 0 }, { down: rightDown, slideM: 0 }];
+            movers.push({
+                id: who.name, clip: stepped.moving ? 'walk' : 'idle', rate: stepped.moving ? 1 : 0,
+                footDown: footDown(feet), feet,
+            });
         }
+        noteMovers(movers);
         reach = Math.max(0, reach - dt);
         const lid = reach ? new Vec3(...roost.point(touched)) : undefined;
         if (lid && Math.hypot(lid.x - at[0], lid.z - at[2]) <= 1)

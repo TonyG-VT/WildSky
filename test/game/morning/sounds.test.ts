@@ -4,7 +4,7 @@
 import { expect, it } from 'vitest';
 import { KIND_GAIN } from '../../../src/audio/cues.ts';
 import { playMorning, type MorningCue } from '../../../src/game/morning/play.ts';
-import { ORIN_FAR_M, ORIN_NEAR_M, strikeScale, surfaceOfBody } from '../../../src/game/morning/sounds.ts';
+import { footstepCue, ORIN_FAR_M, ORIN_NEAR_M, strikeScale, surfaceOfBody } from '../../../src/game/morning/sounds.ts';
 
 it('reads the ground from a body\'s part name: decks and footboards wood, piers and steps stone, the square paving', () => {
     expect(surfaceOfBody('Deck board')).toBe('wood');
@@ -22,6 +22,14 @@ it('reads the ground from a body\'s part name: decks and footboards wood, piers 
     // the island's own ground, its dirt paths included, walks as grass; so does a body the rules don't know
     expect(surfaceOfBody('island.ground.collision')).toBe('grass');
     expect(surfaceOfBody('fixture')).toBe('grass');
+    // A walk, including on the stairs, never plays the run steps. Idle plays nothing.
+    expect(footstepCue('walk', 'deck')).toBe('steps.wood.walk');
+    expect(footstepCue('stairs_walk', 'dock.stair.1')).toBe('steps.rock.walk');
+    expect(footstepCue('stairs_run', 'dock.stair.1')).toBe('steps.rock.run');
+    expect(footstepCue('idle', 'deck')).toBeNull();
+    expect(footstepCue('walk', 'deck', { blocked: true })).toBeNull();
+    expect(footstepCue('walk', 'deck', { coasting: true })).toBeNull();
+    expect(footstepCue('jump', 'dock.stair.1', { landing: true })).toBe('steps.rock.walk');
 });
 
 it('plays Orin\'s strikes as a payoff near the tower and as a far-off event from the windmill', () => {

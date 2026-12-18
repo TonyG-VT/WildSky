@@ -39,6 +39,22 @@ export function strikeScale(distance: number, payoff: number, farOff: number): n
 /** The footstep pool for a surface and a gait (steps cut from the walks that passed: content/sound/extra-pools.json). */
 export const stepPool = (surface: Surface, running: boolean): string => `steps.${surface}.${running ? 'run' : 'walk'}`;
 
+/**
+ * The cue for a foot landing. A walk clip never plays the run steps, stairs included.
+ * Nothing plays when he is blocked, sliding to a stop, or not stepping.
+ * A jump's landing is one walk step on the ground he meets.
+ */
+export function footstepCue(
+    clip: string,
+    surfaceName: string | null | undefined,
+    hold?: { blocked?: boolean; coasting?: boolean; landing?: boolean },
+): string | null {
+    if (hold?.blocked || hold?.coasting) return null;
+    const stepping = hold?.landing || /walk|run/.test(clip);
+    if (!stepping) return null;
+    return stepPool(surfaceOfBody(surfaceName || 'deck'), !hold?.landing && clip.includes('run'));
+}
+
 /** Orin's clock after the fix: seven strikes, a counting pace apart, the first a moment after the brake lets go. */
 export const ORIN_STRIKES = 7;
 export const ORIN_STRIKE_S = 1.2;

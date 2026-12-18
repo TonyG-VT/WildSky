@@ -8,6 +8,9 @@ import { clamp, lerp3, smooth, type V3 } from '../../core/sky/vec.ts';
 import { group } from '../../game/morning/props.ts';
 import type { ActorFrame } from './actors.ts';
 
+// Hand off five metres out, while the glint is still beyond the bow.
+const arrival = 0.4;
+
 function looseEnd(root: Entity, device: GraphicsDevice) {
     const knot = group(root, 'Tangle');
     const tube = Mesh.fromGeometry(device, new TorusGeometry({ tubeRadius: 0.012, ringRadius: 0.133, segments: 32, sides: 8 }));
@@ -33,10 +36,10 @@ function looseEnd(root: Entity, device: GraphicsDevice) {
     core.addComponent('render', { type: 'sphere', material: colors[0], castShadows: false });
     knot.enabled = false;
     return (t: number, p: V3) => {
-        knot.enabled = t >= 0 && t < 2.25;
+        knot.enabled = t >= 0 && t < arrival;
         if (!knot.enabled) return;
         knot.setLocalPosition(...p);
-        const open = smooth((t - 1.42) / 0.83);
+        const open = smooth(t / arrival);
         const pulse = 1 + 0.1 * Math.sin(t * 16);
         const radius = 0.17 * pulse * (1 - open);
         core.setLocalScale(radius, radius, radius);
@@ -112,7 +115,8 @@ export function createKnot(root: Entity, device: GraphicsDevice, model: Containe
     let prior: string | undefined | null;
     let here: V3 = [0, 0, 0];
     function wake({ dt, gust = -1, position, yaw, time, hint, help, toHorn = hint, line, shorePoint }: ActorFrame) {
-        if (gust < 0) return;
+        friend.entity.enabled = gust >= arrival;
+        if (gust < 0) { spin(gust, here); return; }
         const [x, y, z] = position;
         const impact: V3 = [x + 0.115, y + 1.205, z + 0.124];
         const remaining = Math.max(0, 1 - gust / 1.2);
@@ -125,9 +129,8 @@ export function createKnot(root: Entity, device: GraphicsDevice, model: Containe
             here = [here[0], here[1] + Math.sin(rebound * Math.PI) * 0.261, here[2]];
         }
         spin(gust, here);
-        if (gust >= 1.42) {
-            friend.entity.enabled = true;
-            const size = 1.55 * Math.max(0.002, smooth((gust - 1.42) / 0.68));
+        if (friend.entity.enabled) {
+            const size = 1.55;
             tassel.setLocalScale(size, size, size);
             const direction = yaw * Math.PI / 180;
             const cabin = x < -2.48 && y < 1.72;

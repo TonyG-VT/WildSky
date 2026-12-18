@@ -425,23 +425,43 @@ class CameraMove implements View {
         // The player can round a door faster than the lens. Aiming
         // straight at the requested shoulder then traps the eye on the
         // wrong side of the jamb. Seek a point seen from both sides.
-        if (this.#follow && obstacle(this.#space,previous.eye,pivot,0).fraction < .96 &&
-            obstacle(this.#space,previous.eye,goal.eye,.045).name) {
+        const sees = (p: Point3) => obstacle(this.#space,p,pivot,0).fraction >= .96;
+        const seen = !this.#follow || sees(previous.eye);
+        const round = (keep: boolean): View | undefined => {
             const yaw = bearing(sub(goal.eye,previous.eye));
             for (const radius of [.55,1,1.6,2.4,3.5]) {
                 for (const pitch of [0,-40,40]) for (const offset of [0,30,-30,60,-60,90,-90,120,-120,150,-150,180]) {
+                    // With the boy in sight there is no call to back away from the goal.
+                    if (keep && Math.abs(offset) > 90) continue;
                     const corner = along(previous.eye,yaw+offset,pitch,radius);
                     if (length(sub(corner,pivot)) < minArm ||
                         obstacle(this.#space,previous.eye,corner,.055).name ||
                         obstacle(this.#space,pivot,corner,.06).name) continue;
                     const eye: Point3 = [...lerp3(previous.eye,corner,Math.min(1,limit/radius))];
-                    if (!inside(this.#space,eye,this.#feet) && length(sub(eye,pivot)) >= minArm)
+                    if (!inside(this.#space,eye,this.#feet) && length(sub(eye,pivot)) >= minArm && (!keep || sees(eye)))
                         return { eye, aim:pivot, fov:path.fov };
                 }
             }
+        };
+        if (!seen && obstacle(this.#space,previous.eye,goal.eye,.045).name) {
+            const way = round(false);
+            if (way) return way;
         }
+        // The step below can carry a lens that sees him behind a doorpost.
+        // The search above then brought it straight back, and the two
+        // took turns: the boy showed on every other picture. Keep him in
+        // sight on the way instead, or wait where he can be seen. A thin
+        // post the lens can pass in a few pictures is still crossed once.
+        const kept = (next: View): View => {
+            if (!this.#follow || !seen || sees(next.eye)) return next;
+            const way = round(true);
+            if (way) return way;
+            const waits = length(sub(previous.eye,pivot)) >= minArm && !inside(this.#space,previous.eye,this.#feet);
+            return !waits || length(sub(goal.eye,previous.eye)) <= 3*limit && sees(goal.eye) ? next :
+                { eye:previous.eye, aim:pivot, fov:path.fov };
+        };
         const step = length(sub(safe.eye,previous.eye));
-        if (step <= limit) return safe;
+        if (step <= limit) return kept(safe);
         // An obstacle can force a larger correction than one frame can
         // travel. Validate the intermediate eye too, even on a long tick.
         let eye: Point3 = [...lerp3(previous.eye,safe.eye,limit/step)];
@@ -465,7 +485,7 @@ class CameraMove implements View {
             }
             if (!Number.isFinite(remaining)) return free(previous.eye) ? previous : safe;
         }
-        return { eye, aim:this.#follow ? pivot : path.aim, fov:path.fov };
+        return kept({ eye, aim:this.#follow ? pivot : path.aim, fov:path.fov });
     }
 }
 

@@ -127,7 +127,9 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
             const p = signed < -support ? signed + 1 : signed;
             const t = Math.max(0, Math.min(1, (p - support) / (1 - 2 * support)));
             const blend = t * t * (3 - 2 * t);
-            swinging = t > .08 && t < .8 && /walk|run/.test(clip);
+            // A boot already in the air when the player starts walking
+            // out of a turn still owes its first walking contact.
+            swinging = t > .08 && t < .8 && (clip === 'turn_step' || /walk|run/.test(clip));
             // Shorter reach into a slope keeps the heel within leg length.
             const reachLimit = child.onStairs ? 0.185 : 0.265;
             const step = Math.max(-reachLimit, Math.min(reachLimit, (blend - p) * span));

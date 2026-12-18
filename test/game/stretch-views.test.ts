@@ -38,7 +38,7 @@ it.each([
     ['ferry.approach', 'approachView', '1.40', 'today', 4.8],
     ['ferry.approach', 'approachView', '1.38', 'cloud', 2],
     ['ferry.horn', 'hornShoreView', '1.43', 'town', 2.8],
-    ['town.orin', 'orinClock', '3.07', 'There', .88],
+    ['town.orin', 'orinClock', '3.07', 'Listen', .68],
     ['town.detour', 'detourTwo', '3.06', 'roost', 5.04],
     ['town.detour', 'detourTwo', '3.06-b', 'roost', 5.93238]
 ] as const)('frames %s %s line %s and cuts only at %s', (visit,name,take,word,at) => {
@@ -63,6 +63,7 @@ it.each([
     const base = structuredClone(stage[visit].shots[name]);
     const wide = base.byLine![id];
     wide.insert!.word = word;
+    delete wide.insert!.after;
     const beat = base.byBeat?.Proud ?? base;
     const line = scenes.get(visit.replace('.', '/'))!.lines[id];
     const shot = (s: number) => lineShot(base,beat,id,line,s);

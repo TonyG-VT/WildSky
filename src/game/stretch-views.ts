@@ -8,7 +8,7 @@ import type { PointCue } from './stretch-point.ts';
 export type View = { eye: Point3; aim: Point3; fov: number };
 export type Shot = View & {
     in: number; follow?: 'child'; byBeat?: Record<string, Shot>; byLine?: Record<string, Shot>;
-    insert?: Shot & { word: string };
+    insert?: Shot & { word: string; after?: boolean };
     anchor?: { who: 'child'; mark: Point3 };
 };
 type HelpView = { shot: Shot; marks: Record<string, Mark> };
@@ -37,9 +37,13 @@ export function anchorView(shot: Shot, at: Point3): View {
 
 // FIELDS.md uses the word on the live caption, so a trimmed clip, pause
 // or a different reply cannot move the insert to the wrong syllable.
-export function wordTime(line: Line, word: string) {
+// `after` waits until that word has finished (3.07 cuts as "Listen" ends).
+export function wordTime(line: Line, word: string, after = false) {
     const i = line.words.findIndex(([text]) => text.replace(/\p{P}+$/u, '') === word);
-    if (i >= 0) return captionWords(line)[i].start;
+    if (i >= 0) {
+        const span = captionWords(line)[i];
+        return after ? span.end : span.start;
+    }
     if (!line.words.length) return (line.start + line.end) / 2;
     throw Error('Missing shot word ' + word + ' in ' + line.caption);
 }
@@ -63,7 +67,9 @@ export function lineShot(base: Shot, beat: Shot, id: string, line: Line | undefi
     // Keep its close-up through that handoff instead of replaying the opening.
     if (outgoing && outgoing === first?.insert) return outgoing;
     if (!first || seconds >= line!.end) return beat;
-    return first.insert && seconds >= wordTime(line!, first.insert.word) ? first.insert : first;
+    const insert = first.insert;
+    const cut = insert ? wordTime(line!, insert.word, insert.after) : 0;
+    return insert && seconds >= cut ? insert : first;
 }
 
 // 04 Explore keeps the collision-tested eye, live heading and player drag.

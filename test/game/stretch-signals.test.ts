@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { PIER } from '../../engine-tests/greybox/src/layout.mjs';
-import { frameShare, nearestWalkEdge, pairFrame } from '../../src/game/stretch-signals.ts';
+import { captionSubject, frameShare, nearestWalkEdge, pairFrame } from '../../src/game/stretch-signals.ts';
 
 it('names the pier edge under the player and says when they have gone past it', () => {
     const mid: [number, number, number] = [(PIER.x0 + PIER.x1) / 2, PIER.top, (PIER.z0 + PIER.z1) / 2];
@@ -64,4 +64,20 @@ it('counts a point in front of the lens as in view and a point behind as out', (
     const look = { eye: [0, 2, 0] as [number, number, number], aim: [10, 2, 0] as [number, number, number], fov: 50 };
     expect(frameShare(look, [8, 2, 0], 0.4)).toBe(1);
     expect(frameShare(look, [-6, 2, 0], 0.4)).toBe(0);
+});
+
+it('reads the horn from a help caption when the beat is not playing a line', () => {
+    const lines = {
+        '1.41': { subject: 'horn', caption: '1.41' },
+        '1.42': { subject: 'horn', caption: '1.42' },
+        'ui.x': { subject: null, caption: 'quiet' },
+    };
+    const help = captionSubject(null, '1.42', lines);
+    expect(help.line).toBe('1.42');
+    expect(help.subject).toBe('horn');
+    const spoken = captionSubject('1.41', '1.42', lines);
+    expect(spoken.line).toBe('1.41');
+    expect(spoken.subject).toBe('horn');
+    const quiet = captionSubject('ui.x', '1.42', lines);
+    expect(quiet.subject).toBe('horn');
 });

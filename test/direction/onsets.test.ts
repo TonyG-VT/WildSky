@@ -8,6 +8,7 @@ import { readParams } from '../../src/core/params.ts';
 import type { Scene } from '../../src/direction/sheet.ts';
 import { firstAudible, measureLines } from '../../tools/direction/onsets.mjs';
 
+const cast = JSON.parse(readFileSync('content/voice/index.json','utf8')).voices;
 const scenes: Scene[] = ['pick', 'ferry', 'way-in', 'town', 'roost'].flatMap(part =>
     JSON.parse(readFileSync('content/story/beats/' + part + '.json', 'utf8')).visits);
 
@@ -81,11 +82,37 @@ it('plays the writer’s farm and lookout count in both modes and cannot ship th
         const take = scene.lines['1.33'];
         expect(recording(take).file).toBe('temporary/1.33-b.ogg');
         const markers = JSON.parse(readFileSync('content/voice/temporary/markers.json','utf8'))[take.caption];
-        expect(markers).toMatchObject({ text:approved, voice:'Samantha' });
+        expect(markers).toMatchObject({ text:approved, voice:cast.tassel.voiceId });
         expect(captionWords(take).at(-1)?.start).toBe(markers.starts.at(-1));
         const clip = readFileSync('content/voice/' + recording(take).file);
         // Pin the listened-to replacement, so reverting only the audio fails too.
         expect(createHash('sha256').update(clip).digest('hex')).toBe(
-            '46faf3b8b394694656f4fa10dd13ea80e2bd7618a8274101c9ceb3799d8f38f0');
+            'c50de451bc69738af271526d5a3b5402e8ba78f93f53cbc5b989e7a270afe2da');
     }
+});
+
+it('uses the cast speaker for every line, including alternatives and the restart prompt', () => {
+    const markers = JSON.parse(readFileSync('content/voice/temporary/markers.json', 'utf8'));
+    const heard = new Set<string>();
+    for (const scene of scenes) for (const line of Object.values(scene.lines)) {
+        const take = recording(line);
+        if (!take) continue;
+        const id = line.caption;
+        if (!temporary(line)) {
+            expect(take.file, id).toContain('/' + line.speaker + '/');
+            continue;
+        }
+        heard.add(id);
+        const marks = markers[id];
+        expect(marks, id).toMatchObject({ standIn: true, text: line.text, voice: cast[line.speaker].voiceId });
+        const digest = createHash('sha256').update(readFileSync('content/voice/' + take.file)).digest('hex');
+        expect(digest, id).toBe(marks.sha256);
+        const words = captionWords(line);
+        for (const [i, { start, end }] of words.entries()) {
+            expect(start, id).toBeLessThan(end);
+            expect(marks.ends[i], id).toBeGreaterThan(start);
+            expect(marks.ends[i], id).toBeLessThanOrEqual(line.duration);
+        }
+    }
+    expect([...heard].sort()).toEqual(Object.keys(markers).sort());
 });

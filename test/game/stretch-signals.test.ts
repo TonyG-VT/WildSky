@@ -34,6 +34,32 @@ it('keeps the boy and the named place together when the follow picture misses th
     expect(moved).toBeLessThan(14);
 });
 
+it('brings a far island back into view when the follow camera has climbed above the boy', () => {
+    // 1.37a on the approach soak: the picture sat high, looked down at the boy,
+    // and Haven stayed out for the whole second half. Stepping back from that
+    // eye keeps Haven and loses the boy, so the move was refused.
+    const boy: [number, number, number] = [-2.88, 3.25, -1.79];
+    const haven: [number, number, number] = [-45.735, 18, -6.497];
+    const high: [number, number, number] = [-11.9, 32, -3.2];
+    const framed = pairFrame(high, boy, haven, 60, 0.45, 0.8);
+    const look = { eye: framed.eye, aim: framed.aim, fov: 60 };
+    expect(frameShare(look, haven, 0.8)).toBeGreaterThanOrEqual(0.5);
+    expect(frameShare(look, boy, 0.45)).toBeGreaterThanOrEqual(0.5);
+    expect(framed.eye[1] - boy[1]).toBeLessThan(3);
+
+    const wide = pairFrame(high, boy, haven, 60, 0.45, 12);
+    const wideLook = { eye: wide.eye, aim: wide.aim, fov: 60 };
+    expect(frameShare(wideLook, haven, 12)).toBeGreaterThanOrEqual(0.5);
+    expect(frameShare(wideLook, boy, 0.45)).toBeGreaterThanOrEqual(0.5);
+
+    const railBoy: [number, number, number] = [-4.77, 3.25, 1.8];
+    const railAt: [number, number, number] = [1.9, 0.95, -2.35];
+    const rail = pairFrame([-8, 20, -1], railBoy, railAt, 60, 0.45, 0.8);
+    const railLook = { eye: rail.eye, aim: rail.aim, fov: 60 };
+    expect(frameShare(railLook, railAt, 0.8)).toBeGreaterThanOrEqual(0.5);
+    expect(frameShare(railLook, railBoy, 0.45)).toBeGreaterThanOrEqual(0.5);
+});
+
 it('counts a point in front of the lens as in view and a point behind as out', () => {
     const look = { eye: [0, 2, 0] as [number, number, number], aim: [10, 2, 0] as [number, number, number], fov: 50 };
     expect(frameShare(look, [8, 2, 0], 0.4)).toBe(1);

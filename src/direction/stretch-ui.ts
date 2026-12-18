@@ -175,7 +175,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const camEntity = shell.stage.camera;
         const cam = camEntity.camera;
         // The stage keeps the picture on the boy. A line that names a place
-        // still has to show that place. Step the eye back until both fit.
+        // still has to show that place. Open the picture until both fit.
         // Reading sight afterwards does not move anything.
         if (cam && where && subject && !PEOPLE.has(subject)) {
             const eyeNow = camEntity.getPosition();

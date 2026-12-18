@@ -148,8 +148,12 @@ export function frameShare(look: Look, point: Point, radius: number, aspect = 16
 
 /**
  * A picture that keeps the boy and a named place inside the frame.
- * The eye starts where it is and steps back from the pair until both
- * fit, and never more than 14 m. The aim sits between them, closer to the boy.
+ * The eye first steps back from the pair, at most 14 m. A follow camera
+ * that has climbed above the deck looks down: that step climbs further,
+ * keeps the far place, and loses the boy. Then the eye stands behind him,
+ * near his shoulders, on the side away from the place, and steps back from
+ * him until both fit (at most 18 m from him). The aim sits between them,
+ * closer to the boy.
  */
 export function pairFrame(eye: Point, boy: Point, place: Point, fov: number,
     boyRadius = 0.45, placeRadius = 0.8, aspect = 16 / 9): { eye: Point; aim: Point } {
@@ -178,6 +182,24 @@ export function pairFrame(eye: Point, boy: Point, place: Point, fov: number,
         from = [from[0] + dx / span * 1.5, from[1] + dy / span * 1.5, from[2] + dz / span * 1.5];
         const moved = Math.hypot(from[0] - eye[0], from[1] - eye[1], from[2] - eye[2]);
         if (holds(from) || moved > 14) break;
+    }
+    if (holds(from)) return { eye: from, aim: aimAt(from) };
+    // Behind the boy, away from the place. A place beside him uses the
+    // way from the high eye down to him, so a tiny gap cannot flip the side.
+    let awayX = boy[0] - place[0];
+    let awayZ = boy[2] - place[2];
+    let flat = Math.hypot(awayX, awayZ);
+    if (flat < 1.5) {
+        awayX = boy[0] - eye[0];
+        awayZ = boy[2] - eye[2];
+        flat = Math.hypot(awayX, awayZ) || 1;
+    }
+    const ux = awayX / flat;
+    const uz = awayZ / flat;
+    from = [boy[0] + ux * 3.2, boy[1] + 0.55, boy[2] + uz * 3.2];
+    for (let i = 0; i < 12 && !holds(from); i++) {
+        from = [from[0] + ux * 1.4, from[1], from[2] + uz * 1.4];
+        if (Math.hypot(from[0] - boy[0], from[2] - boy[2]) > 18) break;
     }
     return { eye: from, aim: aimAt(from) };
 }

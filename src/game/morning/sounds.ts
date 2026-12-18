@@ -17,6 +17,8 @@ export function surfaceOfBody(name: string): Surface {
     // edge of the helm should still sound like the deck beneath it.
     if (/^walk\.(helm|cabin|main|bow|step)(\.|$)/.test(n) ||
         /^wall\.(rail|helm|cabin|step|gate|bench|chart-table|wheel|horn|crate|rope)(\.|$)/.test(n)) return 'wood';
+    // A named top surface (way.bank.turf) takes precedence over its support.
+    if (/(^|[._-])(turf|grass)$/.test(n)) return 'grass';
     if (/footboard/.test(n)) return 'wood';
     if (/steps|stair|stone|rock|wall|bank|well|spring|pier stone|crown|boulder|clock_tower|map_room|foot/.test(n)) return 'rock';
     if (/^dock|deck|plank|board|ladder|landing|trestle|timber|scaffold|windmill_|pine|bridge|wood|crate|barrel/.test(n)) return 'wood';

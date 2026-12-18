@@ -25,6 +25,8 @@ it('reads the ground from a body\'s part name: decks and footboards wood, piers 
     expect(surfaceOfBody('square.market.floor')).toBe('paving');
     // the island's own ground, its dirt paths included, walks as grass; so does a body the rules don't know
     expect(surfaceOfBody('island.ground.collision')).toBe('grass');
+    expect(surfaceOfBody('way.bank.turf')).toBe('grass');
+    expect(surfaceOfBody('way.retaining.walls')).toBe('rock');
     expect(surfaceOfBody('fixture')).toBe('grass');
     // A walk, including on the stairs, never plays the run steps. Idle plays nothing.
     expect(footstepCue('walk', 'deck')).toBe('steps.wood.walk');

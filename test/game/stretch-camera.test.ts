@@ -221,3 +221,24 @@ it('finds the free shoulder when the boy stands right beside a friend at the bel
     }
     expect(worst).toBeLessThan(30);
 });
+
+it('gets out of the cabin past the jamb when the boy changes direction in the doorway', () => {
+    const feet: Point3 = [-.12,.002,.84];
+    for (const behind of [52,65,81,90,105,122]) {
+        let view = { eye:[-2.739,.332,.989] as Point3, aim:chest(feet), fov:59 };
+        const orbit = followCamera();
+        let lost = 0, worst = 0;
+        for (let f=0; f<60; f++) {
+            const aim = walkOrbit({ ...request, behind, tilt:-30 });
+            const rig = orbit.update(deck,feet,aim,1/60);
+            const next = steady(view,clearView(deck,feet,rig,rig,true),1/60);
+            const state = cameraReading(deck,feet,next,16/9);
+            lost = state.inView ? 0 : lost+1;
+            worst = Math.max(worst,lost);
+            expect(state.inside).toBeNull();
+            expect(length(sub(view.eye,next.eye))).toBeLessThan(.3);
+            view = next;
+        }
+        expect(worst, String(behind)).toBeLessThan(30);
+    }
+});

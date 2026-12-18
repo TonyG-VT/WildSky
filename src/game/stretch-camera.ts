@@ -320,6 +320,24 @@ class CameraMove implements View {
         const goal = { eye:this.eye, aim:this.aim, fov:this.fov };
         const path = arc(previous,goal,this.#feet,fraction);
         const safe = fraction === 1 ? goal : this.adjust(path) ?? goal;
+        // The player can round a door faster than the lens. Aiming
+        // straight at the requested shoulder then traps the eye on the
+        // wrong side of the jamb. Seek a point seen from both sides.
+        if (this.#follow && obstacle(this.#space,previous.eye,pivot,0).fraction < .96 &&
+            obstacle(this.#space,previous.eye,goal.eye,.045).name) {
+            const yaw = bearing(sub(goal.eye,previous.eye));
+            for (const radius of [.55,1,1.6,2.4,3.5]) {
+                for (const pitch of [0,-40,40]) for (const offset of [0,30,-30,60,-60,90,-90,120,-120,150,-150,180]) {
+                    const corner = along(previous.eye,yaw+offset,pitch,radius);
+                    if (length(sub(corner,pivot)) < minArm ||
+                        obstacle(this.#space,previous.eye,corner,.055).name ||
+                        obstacle(this.#space,pivot,corner,.06).name) continue;
+                    const eye: Point3 = [...lerp3(previous.eye,corner,Math.min(1,limit/radius))];
+                    if (!inside(this.#space,eye,this.#feet) && length(sub(eye,pivot)) >= minArm)
+                        return { eye, aim:pivot, fov:path.fov };
+                }
+            }
+        }
         const step = length(sub(safe.eye,previous.eye));
         if (step <= limit) return safe;
         // An obstacle can force a larger correction than one frame can

@@ -7,8 +7,7 @@ import type { Shell } from '../game/shell.ts';
 import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
-import { hasTemporarySound } from './audio.ts';
-import { captionWords, temporary } from './timing.ts';
+import { captionWords } from './timing.ts';
 import { propSigns } from './stretch-signs.ts';
 import { controlGuide } from './stretch-guide.ts';
 import { wayOn } from './way-on.ts';
@@ -25,7 +24,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
     document.title = tab + ' · ' + preview;
     root.append(el('p', 'rough-preview', preview));
     const bar = el('nav','direction-bar');
-    const badge = el('span','rough-mark');
+    const badge = el('span','rough-mark','stand-in · Gale · head · motion · labels · temporary voice');
     const choices = el('div','ferry-choices greeting-replies');
     choices.setAttribute('role', 'group');
     const tasks = el('div','rough-actions');
@@ -73,7 +72,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         words.forEach((word, i) => question.append(i ? ' ' : '', word));
         prompt = { line:line.caption, question, words };
         return { question, cancel:scene.lines['ui.cancel.01'].text, restart:scene.lines['ui.start-over.01'].text,
-            note:temporary(line) ? 'stand-in · temporary voice' : '' };
+            note:'' };
     }
     function draw(plan: CaptionPlan | null, token: number) {
         if (prompt && !prompt.question.isConnected) { prompt = undefined; theme(); }
@@ -85,10 +84,8 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         state = { plan, token, screen: plan ? 0 : -1, playing: !!plan, version:state.version+1 };
         redraw();
     }
-    let temp = false;
     function caption(scene: Scene, entry: Entry) {
         const line = entry.line && scene.lines[entry.line];
-        temp = !!line && temporary(line);
         if (!line) return draw(null, -1);
         const times = captionWords(line);
         const tokens = captionTokens(line.text).map((word,i) => ({ ...word, ...times[i] }));
@@ -169,17 +166,12 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const asleep = !shell.params.bot && shell.settings.current().sound && !shell.sound.running();
         const canPull = !['bell.Rope','bell.Ask'].includes(frame.tag) || frame.inReach((scene as Scene & { cast:Record<string,[number,number,number]> }).cast.rope,1.45);
         const key = [run.event, available.join(), canAsk, run.help.offering,
-            frame.near, frame.horn, !!nearest, canPull, temp, asleep, command].join('/');
+            frame.near, frame.horn, !!nearest, canPull, asleep, command].join('/');
         if (signature === key) return follow();
         signature = key;
         keys.clear();
         choices.dataset.kind = scene.visit === 'name' ? 'name' : 'reply';
         for (const part of [buttons,choices,tasks]) part.replaceChildren();
-        const cast = Object.keys((scene as Scene & { actors:Record<string,unknown> }).actors)
-            .filter(id => id in names).map(id => names[id as keyof typeof names]).join(', ');
-        const details = [cast, 'head', 'motion', hasTemporarySound(scene) ? 'sound' : '', scene.part === 'roost' ? 'Gearlings, slate, bell' :
-            scene.visit === 'horn' ? 'props, pier crowd' : scene.part === 'pick' ? 'labels' : 'props', temp ? 'temporary voice' : ''].filter(Boolean);
-        badge.textContent = 'stand-in · ' + details.join(' · ');
         if (asleep && scene.part !== 'pick') button(buttons,'soundOn','Sound on', () => shell.sound.wake());
         if (canAsk) button(buttons,'help',actions.help,() => run.help.request());
         if (canAsk && run.help.offering) button(buttons,'decline','×',() => run.help.decline()).ariaLabel = 'Decline help';

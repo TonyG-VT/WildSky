@@ -12,6 +12,7 @@ body.rough-title .rough-preview {
 }
 .rough-stretch { pointer-events:none; }
 .rough-stretch .direction-bar { top: max(14px,env(safe-area-inset-top)); }
+body:not(.rough-title) .rough-stretch .direction-bar .rough-mark { display:none; }
 .rough-stretch .direction-bar .rough-mark { font-size: clamp(11px,.8vw,15px); font-weight: 550; background: #142e3db8; }
 .rough-stretch .rough-buttons, .rough-actions { display:flex; gap:.6rem; }
 .rough-stretch .direction-bar button span { font-size:inherit; padding:0; background:none; }

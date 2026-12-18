@@ -20,13 +20,14 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         expect(await page.title()).toBe('WildSky · ' + preview);
         expect(await page.locator('.rough-preview').innerText()).toBe(preview);
         expect(await page.locator('.rough-preview').isVisible()).toBe(true);
-        expect(await page.locator('.rough-mark').innerText()).toContain('labels');
+        expect(await page.locator('.rough-mark').isVisible()).toBe(true);
+        expect(await page.locator('.rough-mark').innerText()).toContain('temporary voice');
         await page.locator('.aw-start-go').click();
         await beat(page,'Dawn');
         expect(await page.locator('.rough-preview').isVisible()).toBe(false);
         // Start fades for 300 ms. Its hidden artwork must stay hidden throughout.
         expect(await page.locator('.aw-start .aw-dawn').evaluate(el => getComputedStyle(el).display)).toBe('none');
-        expect(await page.locator('.rough-mark').innerText()).toContain('stand-in');
+        expect(await page.locator('.rough-mark').isVisible()).toBe(false);
         // The title must not switch off the ferry's daylight driver.
         expect(await game(page,'g => g.sky.time()')).toMatchObject({
             followingDocking: true, position: 0, target: 'midday'
@@ -87,7 +88,7 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         const box = page.getByRole('dialog');
         const question = loadPlay().get('pick/title')!.lines['ui.new-confirm-n'];
         expect(await box.locator('h2').textContent()).toBe(question.text);
-        expect(await box.textContent()).toContain('stand-in');
+        expect(await box.textContent()).not.toContain('stand-in');
         await box.locator('.rough-speaking').first().waitFor();
         expect(await game(page,'g => g.direction.state().line')).toBe(question.caption);
         await box.locator('.aw-secondary').click();

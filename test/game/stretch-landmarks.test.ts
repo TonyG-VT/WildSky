@@ -17,6 +17,29 @@ it('puts Gale\'s cloud on the way to Haven, with the island behind it', () => {
     expect(cloud[1]).toBeGreaterThan(14);
 });
 
+it('drifts to the side before the mill and stays ahead through the horn without switching off', () => {
+    const aboard = (haven: number, holdBack: number, dock = -1): V3 => {
+        const { position } = flight({ time: 180, gust: -1, reveal: 16, haven, mill: -1, dock }, holdBack);
+        return [position[0], position[1], position[2]];
+    };
+    const offset = (ship: V3, cloud: V3) => {
+        const dx = HAVEN_AIM[0] - ship[0], dz = HAVEN_AIM[2] - ship[2];
+        return (dz * (cloud[0] - ship[0]) - dx * (cloud[2] - ship[2])) / flat(ship, HAVEN_AIM);
+    };
+    const falls = aboard(6, 68);
+    const midway = offset(falls, cloudOnCourse(falls));
+    expect(midway).toBeGreaterThan(0);
+    for (const ship of [aboard(10, 68), aboard(13, 68), aboard(13, 32), aboard(13, 32, 11)]) {
+        const cloud = cloudOnCourse(ship);
+        expect(offset(ship, cloud)).toBeGreaterThan(midway);
+        expect(offset(ship, cloud)).toBeGreaterThan(40);
+        expect(flat(ship, cloud)).toBeLessThan(flat(ship, HAVEN_AIM));
+        // The stage retires clouds that the ferry has overtaken.
+        expect(flat(ship, HAVEN_AIM)).toBeGreaterThan(flat(cloud, HAVEN_AIM) + 20);
+        expect(namedPlace('approachCloud', ship)).toEqual(cloud);
+    }
+});
+
 it('puts the gust ahead of the bow, not at the sheet point that rides on the ship', () => {
     const ship: V3 = [420, 8, -40];
     const bow: V3 = [1, 0, 0];

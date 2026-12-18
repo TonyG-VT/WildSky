@@ -70,6 +70,46 @@ function rafiTalkSpotFor(childPos: Point3): Point3 {
     return [tx, 0, tz];
 }
 
+// Both walls stay in the walk world. Haven already draws the south ropes
+// and the southeast bollard. Complete the turn with the boarding gate's
+// post, cap and strands, using the materials on the pier beside them.
+function dockEndRail(haven: StageEntity, post: StageEntity, cap: StageEntity, strands: StageEntity[]) {
+    const [end] = dockRails();
+    const [x0, deck, z0] = end.min, [x1, , z1] = end.max;
+    // The model's corner post is 17 cm in from the end and 20 cm from the side.
+    const postX = x1 - .17;
+    const rail = group(haven, end.name, postX, deck, z0 + .2);
+    const material = (name: string) => (haven.findByName(name) as StageEntity).render!.meshInstances[0].material;
+    const oak = material('dock_wood_hewn'), metal = material('dock_brass'), cord = material('dock_rope');
+    function copy(source: StageEntity, name: string, finish: typeof oak, at: Point3, diameter: number, height: number) {
+        const piece = source.clone();
+        piece.name = name;
+        rail.addChild(piece);
+        piece.render!.meshInstances[0].material = finish;
+        piece.setLocalPosition(...at);
+        piece.setLocalScale(diameter, height, diameter);
+        return piece;
+    }
+    copy(post, 'Mooring post', oak, [0, .49, 0], .3, .98);
+    for (const y of [.11, .8, .96]) copy(post, 'Brass band', metal, [0, y, 0], .33, .07);
+    copy(cap, 'Brass cap', metal, [0, 1.11, 0], .27, .27);
+    for (const y of [.33, .38, .43]) copy(post, 'Rope wrap', cord, [0, y, 0], .35, .049);
+
+    // Run the ropes through the centre of the wall, on the outside of
+    // both posts. Short overlapping lengths give each rope a little sag.
+    const links = 6, dz = (z1 - z0 - .4) / links;
+    for (const [index, strand] of strands.entries()) {
+        const y = (t: number) => (index === 0 ? .84 : .44) - .48 * t * (1 - t);
+        for (let i = 0; i < links; i++) {
+            const a = y(i / links), b = y((i + 1) / links);
+            const at: Point3 = [(x0 + x1) / 2 - postX, (a + b) / 2, (i + .5) * dz];
+            const piece = copy(strand, 'Rail rope', cord, at, strand.getLocalScale().x, Math.hypot(dz, b - a) + .008);
+            piece.setLocalEulerAngles(Math.atan2(dz, b - a) * DEG, 0, 0);
+        }
+    }
+    return rail;
+}
+
 export function mountWayInStage(shell: Shell, sky: Sky): WayInStage | null {
     const haven = shell.stage.app.root.findByName(HAVEN_ROOT_NAME) as StageEntity | null;
     if (!haven) return null;
@@ -102,21 +142,15 @@ export function mountWayInStage(shell: Shell, sky: Sky): WayInStage | null {
     galeRoot.setLocalEulerAngles(0, galeYaw, 0);
     poseGale({ time: 0, dt: 0, position: galePos }, 0);
 
-    // Rails on the open east end and the south drop. Taller than a step.
-    for (const rail of dockRails()) {
-        const [x0, y0, z0] = rail.min;
-        const [x1, y1, z1] = rail.max;
-        make(stageRoot, rail.name, 'box', wood, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0);
-    }
-
     // 3. Boarding gate rope across the pier's north opening at z = 11.77 (between mooring post 3 and west gate post).
     const ropeGroup = group(stageRoot, 'Boarding gate rope', 29.6, 1.56, 11.77);
-    make(ropeGroup, 'gate-post-west', 'cylinder', wood, -0.85, -0.05, 0, 0.12, 1.0, 0.12);
-    make(ropeGroup, 'gate-post-cap', 'sphere', brass, -0.85, 0.46, 0, 0.14, 0.14, 0.14);
+    const gatePost = make(ropeGroup, 'gate-post-west', 'cylinder', wood, -0.85, -0.05, 0, 0.12, 1.0, 0.12);
+    const gateCap = make(ropeGroup, 'gate-post-cap', 'sphere', brass, -0.85, 0.46, 0, 0.14, 0.14, 0.14);
     const ropeStrand = make(ropeGroup, 'gate-rope-strand', 'cylinder', '#c79f68', 0, 0.12, 0, 0.05, 1.66, 0.05);
     ropeStrand.setLocalEulerAngles(0, 0, 90);
     const ropeSag = make(ropeGroup, 'gate-rope-lower', 'cylinder', '#b98f58', 0, -0.18, 0, 0.042, 1.66, 0.042);
     ropeSag.setLocalEulerAngles(0, 0, 90);
+    const endRail = dockEndRail(haven, gatePost, gateCap, [ropeStrand, ropeSag]);
     let ropeClosed = false;
     ropeGroup.enabled = false;
 
@@ -422,6 +456,7 @@ export function mountWayInStage(shell: Shell, sky: Sky): WayInStage | null {
             }
             hiddenGearlings.clear();
             try {
+                if (endRail.parent) endRail.destroy();
                 if (stageRoot.parent) stageRoot.destroy();
             } catch {
                 // Already destroyed with Haven.

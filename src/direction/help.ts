@@ -1,3 +1,4 @@
+import type { Way } from './way-on.ts';
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
 
 // docs/slice/contract.yaml, tassel. The contract test checks the values and order.
@@ -23,6 +24,7 @@ export interface Cue {
     cause: 'idle' | 'request' | 'stuck' | 'mismatches';
     level: typeof ladder[number];
     line: string | null;
+    way?: Way;
 }
 
 // The stage supplies facts on the same tick as movement, before considering
@@ -33,6 +35,12 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     let level = 0, misses = 0, changed = 0, due = Infinity;
     let quietUntil = 0, nextLine = 0, nextTap = 0, cameraUntil = 0;
     let activity: Activity = {};
+    let destination: Way | null = null, guiding: Way | null = null;
+    let allowLine = (_line: string, _asked: boolean) => true;
+    function nextLineId(asked: boolean) {
+        const id = lines[level];
+        return id && allowLine(id, asked) ? id : null;
+    }
     function blocked(asked = false) {
         const a = activity;
         return clock.paused || !active || clock.now < quietUntil || a.jumping || a.gliding ||
@@ -41,6 +49,8 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     function act() {
         active = offered = askedLine = waitingForView = false;
         due = Infinity;
+        destination = guiding = null;
+        allowLine = () => true;
         stop();
     }
     function progress() {
@@ -59,9 +69,13 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     }
     function cue(asked: boolean) {
         if (level >= ladder.length) return false;
-        const line = lines[level] ?? null;
+        let line = nextLineId(asked);
+        if (!line && !destination) return false;
         if (!asked && line && clock.now < nextLine) return false;
         // Keep the rung and the voice budget until the stage can show the line.
+        // A flight can start immediately even if the shot for speech
+        // isn't ready. Never spend a step on a silent, invisible answer.
+        if (destination && line && activity.speechReady === false) line = null;
         if (line && activity.speechReady === false) {
             waitingForView = asked;
             return asked;
@@ -70,12 +84,15 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         if (line) askedLine = asked;
         if (!asked && line) nextLine = clock.now + timings.unprompted_line_gap_s * 1000;
         due = clock.now + timings.unprompted_line_gap_s * 1000;
-        send({ cause: asked ? 'request' : 'idle', level: ladder[level++], line });
+        guiding = destination;
+        send({ cause: asked ? 'request' : 'idle', level: ladder[level++], line,
+            ...(guiding && { way: guiding }) });
         return true;
     }
     function offer() {
         const threshold = timings.stuck_no_progress_s[independent ? 'independent_and_above' : 'below_independent'];
         const mismatched = misses >= timings.stuck_mismatches;
+        if (!destination && !lines.length) return;
         if (offered || accepted || blocked() || (!mismatched && clock.now - changed < threshold * 1000)) return;
         offered = true;
         // Only the instant the stuck offer fires can borrow the view. The
@@ -92,7 +109,20 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     const off = clock.on('rewound', reset);
     return {
         ask, act, progress, reset,
-        get available() { return !waitingForView && !blocked(true) && level < ladder.length; },
+        // The stage reads guidance on its own game tick. A line ending
+        // does not recall Tassel. Changing beat or declining help does.
+        aim(way: Way | null, reminder: Way | null, lineAllowed: typeof allowLine) {
+            if (way && !active) ask();
+            destination = way;
+            allowLine = lineAllowed;
+            if (!way) guiding = null;
+            else if ((reminder || guiding) && clock.now >= quietUntil) guiding = way;
+        },
+        get guidance() { return blocked(true) ? null : guiding; },
+        get available() {
+            return !waitingForView && !blocked(true) && clock.now >= nextTap &&
+                level < ladder.length && !!(destination || nextLineId(true));
+        },
         get canShowHint() { return activity.targetVisible !== false && !blocked(); },
         get offering() { return offered && this.canShowHint; },
         wantsCamera(returnMs: number) {
@@ -100,7 +130,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         },
         // Give the camera a lead without starting a second reminder timer.
         wantsLine(leadMs: number) {
-            return active && !!lines[level] && (waitingForView ||
+            return active && !!nextLineId(waitingForView) && (waitingForView ||
                 clock.now + leadMs >= Math.max(quietUntil, nextLine, due));
         },
         update(facts: Activity) {
@@ -131,6 +161,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         },
         decline() {
             if (!offered || clock.paused) return false;
+            guiding = null;
             quietUntil = clock.now + timings.declined_offer_quiet_s * 1000;
             offered = false;
             stop();

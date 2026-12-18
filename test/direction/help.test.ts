@@ -4,11 +4,14 @@ import { parse } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
 import { GameClock } from '../../library/rh-game-clock/index.ts';
 import { helpSystem, ladder, timings, type Activity, type Cue } from '../../src/direction/help.ts';
+import type { Way } from '../../src/direction/way-on.ts';
 import { greeting, hornBindings, hornVisit } from '../../src/direction/greeting.ts';
 import { helpLines } from '../../src/direction/sheet.ts';
 import { runner } from '../../src/direction/runner.ts';
 import excerpt from '../../src/direction/horn.json';
 import schema from './beat-sheet.schema.json';
+
+const cord: Way = { space:'deck', who:'horn', place:[.74,0,1.43], lookAt:[.504,1.23,1.16] };
 
 function attempt(independent = false) {
     const clock = new GameClock();
@@ -88,6 +91,7 @@ describe('one help ladder, on the game clock', () => {
     });
     it('advances one rung per request every four seconds, never beyond together', () => {
         const { step, help, cues } = attempt();
+        help.aim(cord,null,() => true);
         for (const level of ladder) {
             expect(help.request()).toBe(true);
             expect(cues.at(-1)).toMatchObject({ level, cause:'request' });
@@ -96,6 +100,7 @@ describe('one help ladder, on the game clock', () => {
             step(1);
         }
         expect(help.request()).toBe(false);
+        expect(cues.every(c => c.line || c.way === cord)).toBe(true);
         expect(cues.filter(c => c.cause === 'request').map(c => c.line)).toEqual(['1.42','4.T01','roost.plus0',null,null,null]);
     });
     it.each(['jumping','gliding','climbing','carrying','placing','counting','exploring'] as const)
@@ -188,9 +193,47 @@ describe('one help ladder, on the game clock', () => {
         expect(run.signal(e.id, 'line.ended')).toBe(false);
         expect(run.checkpoint()).toEqual(saved);
         expect(run.event).toBe(owner);
+        run.help.aim(cord,null,() => true);
         clock.advance(30000);
         run.help.update({});
+        expect(run.help.guidance).toBe(cord);
         expect(help).toHaveBeenLastCalledWith(expect.objectContaining({ level:'attention', line:null }));
         expect(run.beat).toBe('Go');
     });
+});
+
+it('does not send or spend a step with no line or destination', () => {
+    const clock = new GameClock(), send = vi.fn();
+    const help = helpSystem(clock, [], send, () => {});
+    help.ask();
+    clock.advance(60000);
+    help.update({});
+    expect(help.available).toBe(false);
+    expect(help.request()).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    help.aim(cord, null, () => false);
+    expect(help.request()).toBe(true);
+    expect(send).toHaveBeenCalledWith({ cause:'request', level:'world', line:null, way:cord });
+    expect(help.guidance).toBe(cord);
+    expect(help.available).toBe(false);
+    clock.advance(4000);
+    expect(help.available).toBe(true);
+    help.act();
+    expect(help.guidance).toBeNull();
+});
+
+it('can show the way when a line was heard, and cancels on a jump or change of beat', () => {
+    const { help, cues, step } = attempt();
+    help.aim(cord,null,() => false);
+    step(1,{speechReady:false});
+    expect(help.request()).toBe(true);
+    expect(cues[0]).toMatchObject({ line:null, way:cord });
+    step(10,{jumping:true});
+    expect(help.guidance).toBeNull();
+    help.act();
+    help.aim(cord,cord,() => false);
+    step(1);
+    expect(help.guidance).toBe(cord);
+    help.act();
+    expect(help.guidance).toBeNull();
 });

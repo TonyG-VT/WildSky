@@ -125,7 +125,7 @@ export function controls(shell: Shell, scene: Scene, root: HTMLElement, run: Run
         update(seconds: number, inReach: boolean) {
             near = inReach;
             help.hidden = scene.visit !== 'horn' || !run.help.available;
-            decline.hidden = help.hidden || !run.help.offering;
+            decline.hidden = scene.visit !== 'horn' || !run.help.offering;
             back.hidden = !run.canReturn || !near;
             const plan = state.plan;
             // Between clips the cursor is zero, even if the card is still

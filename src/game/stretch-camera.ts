@@ -392,7 +392,9 @@ export function cameraReading(space: Space, at: Point3, view: View, aspect: numb
         samples++;
     }
     return {
-        inside:inside(space,view.eye,at), behind, inView:visible>0, covered:blocked/samples,
+        // A glimpse of one row (for example just the crown above a
+        // rail) isn't enough to tell what the boy is doing.
+        inside:inside(space,view.eye,at), behind, inView:visible>3, covered:blocked/samples,
         visible:visible/samples, distance:length(sub(centre,view.eye)),
         frame:space.deck ? 'ferry' : 'world', eye:[...view.eye], aim:[...view.aim], fov:view.fov
     };

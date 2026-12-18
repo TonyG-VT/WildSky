@@ -191,3 +191,16 @@ it('keeps the view above a cliff through the fall and the return to safe footing
     expect({inside, lost:worst>30, close:closest<1, jump:maxStep>1.2}).toEqual(
         { inside:0, lost:false, close:false, jump:false });
 });
+
+it('slides around the outside of the balloon coming back from the islands', () => {
+    const feet: Point3 = [4.545,.002,1.187];
+    const rig = followCamera().update(deck,feet,walkOrbit(request),1/60);
+    let view = { eye:[-3.187,7.493,.895] as Point3, aim:chest(feet), fov:59 };
+    for (let i=0; i<110; i++) {
+        const next = steady(view,clearView(deck,feet,rig,rig,true),1/60);
+        expect(length(sub(next.eye,view.eye))).toBeLessThan(.25);
+        expect(cameraReading(deck,feet,next,16/9).inside).toBeNull();
+        view = next;
+    }
+    expect(length(sub(view.eye,rig.eye))).toBeLessThan(.01);
+});

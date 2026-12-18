@@ -321,8 +321,26 @@ class CameraMove implements View {
         if (step <= limit) return safe;
         // An obstacle can force a larger correction than one frame can
         // travel. Validate the intermediate eye too, even on a long tick.
-        const eye: Point3 = [...lerp3(previous.eye,safe.eye,limit/step)];
-        if (length(sub(eye,pivot)) < minArm || inside(this.#space,eye,this.#feet)) return safe;
+        let eye: Point3 = [...lerp3(previous.eye,safe.eye,limit/step)];
+        const free = (p: Point3) => length(sub(p,pivot)) >= minArm && !inside(this.#space,p,this.#feet);
+        if (!free(eye)) {
+            // The corrected endpoint can be on the far side of the
+            // balloon. Slide around its surface, keeping the same speed
+            // budget even if this frame has to travel sideways.
+            const dir = sub(goal.eye,previous.eye), yaw = bearing(dir);
+            let remaining = Infinity;
+            for (const pitch of [slope(dir),0,-36,36,70,-70]) {
+                for (const offset of [0,45,-45,90,-90,180]) {
+                    const p = along(previous.eye,yaw+offset,pitch,limit);
+                    const distance = length(sub(goal.eye,p));
+                    if (distance < remaining && free(p)) {
+                        eye = p;
+                        remaining = distance;
+                    }
+                }
+            }
+            if (!Number.isFinite(remaining)) return free(previous.eye) ? previous : safe;
+        }
         return { eye, aim:this.#follow ? pivot : path.aim, fov:path.fov };
     }
 }

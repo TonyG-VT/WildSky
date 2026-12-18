@@ -62,6 +62,15 @@ export function writeOnsets() {
     const path = 'content/story/voice-onsets.json';
     const scenes = ['pick', 'ferry', 'way-in', 'town', 'roost'].flatMap(
         part => read('content/story/beats/' + part + '.json').visits);
-    const output = JSON.stringify(measureLines(scenes), null, 2) + '\n';
+    let lines;
+    try {
+        lines = measureLines(scenes);
+    } catch (error) {
+        // The saved timings travel with the recordings, so a computer without ffmpeg can still build the game.
+        if (error.code !== 'ENOENT' || error.path !== 'ffmpeg' || !existsSync(path)) throw error;
+        console.warn('ffmpeg is not installed, so this build uses the saved voice timings.');
+        return;
+    }
+    const output = JSON.stringify(lines, null, 2) + '\n';
     if (!existsSync(path) || readFileSync(path, 'utf8') !== output) writeFileSync(path, output);
 }

@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { readKtx2 } from './read-ktx2.mjs';
 
 const pad = (n) => (4 - (n % 4)) % 4;
 export async function browserModel(file, hash, cache, textureLimit = 512) {
@@ -39,8 +40,9 @@ export async function browserModel(file, hash, cache, textureLimit = 512) {
             input,
             maxBuffer: width * height * 4 + 65536,
         });
-        if (raw.status !== 0) throw new Error('ktx extract: ' + (raw.error ?? raw.stderr));
-        const png = await sharp(raw.stdout, { raw: { width, height, channels: 4 } })
+        const missing = raw.error?.code === 'ENOENT';
+        if (raw.status !== 0 && !missing) throw new Error('ktx extract: ' + (raw.error ?? raw.stderr));
+        const png = await sharp(missing ? await readKtx2(input) : raw.stdout, { raw: { width, height, channels: 4 } })
             .resize({ width: textureLimit, height: textureLimit, fit: 'inside', withoutEnlargement: true })
             .png()
             .toBuffer();

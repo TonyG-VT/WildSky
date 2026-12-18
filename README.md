@@ -16,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Then open http://127.0.0.1:5400 and press Start. The first load is slow, because the models are prepared on that first visit.
+Then open http://127.0.0.1:5400 and press Start. The first load is slow, because the models are prepared on that first visit. Nothing else needs installing.
 
 If it says a world file is missing or the wrong version, run `git lfs pull`.
 
@@ -36,6 +36,8 @@ npm run check:world-files
 npm run typecheck
 npm test
 ```
+
+One test measures the voice recordings, so it needs [ffmpeg](https://ffmpeg.org).
 
 ## Where it stands
 

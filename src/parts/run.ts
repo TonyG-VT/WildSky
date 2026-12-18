@@ -4,6 +4,7 @@
 import rawRun from '../../content/story/run.json';
 import { hasPriorSave } from '../core/fresh-player.ts';
 import {
+    buildSaveKey,
     createStoryRun,
     parseRunManifest,
     type RunManifest,
@@ -129,7 +130,11 @@ export async function mountStoryRun(shell: Shell, sky: Sky, island: StoryIsland)
     // On a failed transition the previous part has already stopped. Try again from
     // the newly saved part, even when there is no title button left to press.
     const driver = createPlacesDriver(shell, parts, () => showProblem('load', () => run.keepPlaying()), island);
+    const { part, standins, place, visits } = shell.params;
+    const preview = !visits && !standins && !place && (!part || part === 'pick');
     const run = createStoryRun({
+        // An explicit inspector jump can resume in this copy only.
+        ...(preview && { section:buildSaveKey('run', shell.build) }),
         manifest,
         includeUnready: shell.params.standins,
         save: shell.save,

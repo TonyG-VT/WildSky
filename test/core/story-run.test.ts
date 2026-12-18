@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { openKeeper } from '../../src/core/keeper.ts';
 import { memoryStore, newSave, type SaveStore } from '../../src/core/save.ts';
 import {
+    buildSaveKey,
     createStoryRun,
     makeRunSave,
     migrateRunSave,
@@ -48,7 +49,7 @@ interface Harness {
     readonly nextPlaces: Array<NextPlace | null>;
     readonly errors: string[];
     readonly handles: Map<string, RunPartHandle>;
-    open(options?: { ending?: StoryRunOptions['ending']; manifest?: RunManifest; includeUnready?: boolean; hasPart?: (id: string) => boolean }): Promise<ReturnType<typeof createStoryRun>>;
+    open(options?: { section?: string; ending?: StoryRunOptions['ending']; manifest?: RunManifest; includeUnready?: boolean; hasPart?: (id: string) => boolean }): Promise<ReturnType<typeof createStoryRun>>;
 }
 
 function makeHarness(store: SaveStore = memoryStore()): Harness {
@@ -91,6 +92,7 @@ function makeHarness(store: SaveStore = memoryStore()): Harness {
                 manifest,
                 includeUnready: opts.includeUnready ?? true,
                 ending: opts.ending,
+                section: opts.section,
                 save,
                 driver
             });
@@ -917,4 +919,21 @@ describe('the last available story part', () => {
         await h.handles.get('ferry')!.finished();
         expect(run.state().current).toBe('way-in');
     });
+});
+
+
+it('keeps the previous ferry and two preview runs separate at one address', async () => {
+    const h = makeHarness();
+    const a = buildSaveKey('run',{ version:'1', copy:'test', commit:'abc' });
+    const b = buildSaveKey('run',{ version:'1', copy:'test', commit:'def' });
+    await (await h.open()).jump('ferry');
+    expect((await h.open({ section:a })).canContinue()).toBe(false);
+    await (await h.open({ section:a })).jump('town');
+    expect((await h.open({ section:b })).canContinue()).toBe(false);
+    await (await h.open({ section:b })).jump('roost');
+    for (const [section, expected] of [[a,'town'],[b,'roost'],['run','ferry']]) {
+        const run = await h.open({ section });
+        await run.keepPlaying();
+        expect(run.state().current).toBe(expected);
+    }
 });

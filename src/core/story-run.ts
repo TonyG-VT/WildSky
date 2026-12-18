@@ -10,6 +10,13 @@ export type { NextPlace };
 
 /** Key under SaveData.sections where the run stores its progress. */
 export const RUN_SAVE_SECTION = 'run';
+
+// Keep the shared keeper's revision and conflict detection. Different
+// previews can use the same address without claiming each other's runs.
+export function buildSaveKey(section: string, build: { copy:string; commit:string; version:string }) {
+    return [section,build.version,build.copy,build.commit].map(encodeURIComponent).join('/');
+}
+
 /** Format tag inside sections.run. */
 export const RUN_SAVE_FORMAT = 'aetherwild/story-run-save';
 /** Current schema version of sections.run. Raise by one and add a migration when its shape changes. */
@@ -146,6 +153,7 @@ export interface StoryRunOptions {
     readonly manifest: RunManifest;
     readonly includeUnready: boolean;
     readonly save: SaveKeeper;
+    readonly section?: string;
     readonly driver: PartDriver;
     /** Optional stopping point for a short demo. Its completed save reopens the same ending. */
     readonly ending?: { after: string; show(): Promise<void> };
@@ -444,6 +452,7 @@ export function nearestPart(saved: RunSave, availableIds: readonly string[]): st
 /** Creates the pure, engine-free story run controller. */
 export function createStoryRun(options: StoryRunOptions): StoryRun {
     const { manifest, includeUnready, save, driver } = options;
+    const section = options.section ?? RUN_SAVE_SECTION;
     const saveVersion = options.saveVersion ?? RUN_SAVE_VERSION;
     const saveMigrations = options.saveMigrations ?? RUN_SAVE_MIGRATIONS;
     const byId = new Map<string, RunPartSpec>(manifest.parts.map((p) => [p.id, p]));
@@ -478,7 +487,7 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
     const listeners = new Set<(state: RunState) => void>();
 
     function readSaved(): RunSave | null {
-        const raw = save.section(RUN_SAVE_SECTION);
+        const raw = save.section(section);
         if (raw === undefined) return null;
         try {
             return migrateRunSave(raw, saveMigrations, saveVersion);
@@ -559,7 +568,7 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
 
     async function persist(record: RunSave, onRetry?: () => Promise<void>): Promise<boolean> {
         try {
-            await save.setSection(RUN_SAVE_SECTION, record as unknown as Json, {
+            await save.setSection(section, record as unknown as Json, {
                 commitOnly: true,
                 ...(onRetry ? { onRetry } : {})
             });
@@ -571,7 +580,7 @@ export function createStoryRun(options: StoryRunOptions): StoryRun {
     }
 
     function clearFailedSave(): void {
-        save.clearSectionFailure(RUN_SAVE_SECTION);
+        save.clearSectionFailure(section);
     }
 
     function enqueue<T>(task: () => Promise<T>): Promise<T> {

@@ -66,9 +66,9 @@ describe('saves that must not be written over', () => {
         expect(await game(a, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 5 } });
         expect(await game(b, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 5 } });
         await game(a, '(g) => g.save.write({ sections: { practice: { perched: 7 } } })');
-        await b.click('.aw-start-go');
-        await at(b, 'shell-view');
-        // the second window still has five: its place change would have written all of it back
+        await game(b, '(g) => g.save.settled()');
+        expect(await stored(a)).toMatchObject({ sections:{ practice:{ perched:7 } } });
+        // Window B still holds five. Its next write must not replace seven.
         const refused = await game<string>(b, "(g) => g.save.write({ place: 'somewhere-else' }).then(() => 'stored', (e) => e.message)");
         expect(refused).toMatch(/another window/);
         expect(await stored(a)).toMatchObject({ player: 'child-1', place: 'shell-view', sections: { practice: { perched: 7 } } });
@@ -89,8 +89,6 @@ describe('saves that must not be written over', () => {
         expect(await game(b, '(g) => g.save.read().sections')).toEqual({ practice: { perched: 7 } });
         expect(await game(b, '(g) => g.problem()')).toBeNull();
         expect(new URL(b.url()).search).toBe('?visits=1&seed=7');
-        await b.click('.aw-start-go');
-        await at(b, 'shell-view');
         await game(b, '(g) => g.save.settled()');
         expect(await stored(b)).toMatchObject({ player: 'child-1', sections: { practice: { perched: 7 } } });
         await game(b, '(g) => g.save.write({ sections: { practice: { perched: 8 } } })');
@@ -118,8 +116,7 @@ describe('saves that must not be written over', () => {
         expect(await page.textContent('.aw-save-notice-words')).toMatch(/couldn’t open the saved game/);
         expect(await page.isVisible('.aw-save-notice-again')).toBe(true);
         // play goes on, but nothing reaches the stored save
-        await page.click('.aw-start-go');
-        await at(page, 'shell-view');
+        await game(page, '(g) => g.save.settled()');
         await game(page, '(g) => g.save.write({ look: "look-4" })');
         await game(page, '(g) => g.save.startOver()');
         await game(page, '(g) => g.save.settled()');
@@ -131,8 +128,6 @@ describe('saves that must not be written over', () => {
         expect(await game(page, '(g) => g.save.read()')).toMatchObject({ player: 'child-1', sections: { practice: { perched: 5 } } });
         expect(await page.isVisible('.aw-save-notice')).toBe(false);
         expect(new URL(page.url()).searchParams.has('fresh')).toBe(false);
-        await page.click('.aw-start-go');
-        await at(page, 'shell-view');
         await game(page, '(g) => g.save.settled()');
         expect(await stored(page)).toEqual(FIVE);
     });

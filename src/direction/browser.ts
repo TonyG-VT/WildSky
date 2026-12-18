@@ -1,7 +1,7 @@
-import { hasPriorSave } from '../core/fresh-player.ts';
+import { buildSaveKey } from '../core/story-run.ts';
 import type { Shell } from '../game/shell.ts';
 import { needsHaven } from '../game/stretch-views.ts';
-import { stretchStage, type StageFrame } from '../game/stretch-stage.ts';
+import { stretchStage, type StageFrame, type Mark } from '../game/stretch-stage.ts';
 import { confirmRestart } from '../parts/ending.ts';
 import { el } from '../ui/dom.ts';
 import type { Sky } from '../world/sky/sky.ts';
@@ -21,7 +21,22 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     const root = el('div', 'ferry-ui direction-ferry rough-stretch');
     document.body.append(root);
     const stage = await stretchStage(shell, sky, root, scenes);
-    const read = () => save.section('roughStretch') as unknown as StretchSave | undefined;
+    const key = buildSaveKey('roughStretch',shell.build);
+    type Slot = StretchSave & { footing?: Mark };
+    const read = () => save.section(key) as unknown as Slot | undefined;
+    let footing: Mark | undefined, savedAt = -Infinity;
+    let committed = read();
+    const saveState = () => {
+        const slot = committed;
+        return { key, revision:save.current().rev, current:slot?.current ?? null,
+            resume:slot?.scenes[slot.current]?.resume ?? null, health:save.health().state };
+    };
+    function store(value: StretchSave) {
+        savedAt = clock.now;
+        const slot = JSON.parse(JSON.stringify({ ...value, footing }));
+        void save.setSection(key,slot).then(() => { committed = slot; })
+            .catch(error => shell.onError(String(error)));
+    }
     let game: Play;
     let active = true, draw = 0, shot = '', line = '', moving = false;
     let picture: StageFrame | undefined;
@@ -72,10 +87,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         ui.clear();
         game = play(scenes, clock, channels, {
             resume:read(), position, speaking: () => !queued, observe: events.publish, draw:() => draw, audible: () => !shell.sound.off(),
-            save(value) {
-                void save.setSection('roughStretch', JSON.parse(JSON.stringify(value)))
-                    .catch(error => shell.onError(String(error)));
-            }
+            save:store
         });
         if (!clock.paused) game.start();
         document.body.classList.add('rough-title');
@@ -87,17 +99,18 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         if (game.run.beat === 'Load') game.arrived(game.run.event);
         const previous = read();
         if (keep && previous && needsHaven(previous.current)) await stage.preload();
-        if (!keep && hasPriorSave(save.current())) {
+        if (!keep && previous) {
             const question = game.scene.actions.newGame.answer?.sound;
-            if (previous && question && game.act('newGame')) {
+            if (question && game.act('newGame')) {
                 const restart = await confirmRestart(shell, ui.confirmation(game.scene, question));
                 if (!restart) { game.act('cancel'); return; }
             } else if (!await confirmRestart(shell)) return;
-            await save.startOver();
-            await shell.events.emit('new-player');
+            // The first new checkpoint replaces only this build's section.
+            // A global player reset would wipe the other builds as well.
         }
         if (!keep) await save.write(s => ({ ...s, look:'look-1' }));
-        stage.reset();
+        footing = keep ? previous?.footing : undefined;
+        stage.reset(footing);
         if (!game.act(keep ? 'keepPlaying' : previous ? 'startOver' : 'start'))
             throw Error('Could not open the selected first-stretch checkpoint');
         if (game.run.returning) game.arrived(game.run.event);
@@ -121,6 +134,14 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         const event = run.event;
         picture = stage.draw(dt/1000,position(),run,game.count);
         moving = picture.w.moving;
+        if (!picture.busy && game.current !== 'pick.title') {
+            const at = picture.at;
+            const moved = !footing || Math.hypot(...at.map((x,i) => x-footing!.position[i])) > .1;
+            if (moved && (!moving || clock.now-savedAt >= 1000)) {
+                footing = { position:[...at], yaw:picture.w.yaw };
+                store(game.checkpoint());
+            }
+        }
         if (picture.touchRail && game.act('tryTheRail')) {
             const cue = game.scene.actions.tryTheRail.answer?.sound;
             if (cue) audio.cue(cue);
@@ -135,6 +156,8 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             audio.play(sound,entry);
             ui.caption(sceneOf(entry),entry);
         }
+        // Never apply deck coordinates to the island walker on reload.
+        if (picture.tag === 'dock.Gate' && picture.reached) footing = undefined;
         if (game.run === run && run.event === event) observe(game, picture, !!queued);
         if (game.run.beat) {
             ui.update(picture,position());
@@ -146,6 +169,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     // from each visit, including the first entry after a saved return.
     shell.hook('captions', () => active ? ui.captions() : shell.captions.state());
     shell.hook('direction', {
+        saveState,
         state: () => ({ current:game.current, beat:game.run.beat, event:game.run.event, held:game.run.held,
             choice:game.run.choice, position:position(), line, ms:clock.now, count:game.count, done:game.done,
             at:picture?.at, yaw:picture?.w.yaw, moving, ready:picture?.ready, view:picture?.view, actions:game.actions,

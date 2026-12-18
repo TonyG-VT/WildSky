@@ -4496,21 +4496,21 @@
           "hitArea": "Walk more than 4.4 m from Rafi.",
           "wrong": false,
           "answer": {
-            "firstFrame": "Follow the boy while Rafi finishes.",
+            "firstFrame": "Follow the boy at once. Stop the voice and clear the card on that frame.",
             "body": "He walks or runs where the player steers.",
             "contact": "Each boot strikes what it lands on.",
             "sound": "steps",
-            "visible": "The reply stays available as he walks.",
+            "visible": "The view stays behind the boy with the card clear.",
             "reaction": "Rafi watches him go. Tassel goes with him.",
             "before": "This turn is running.",
-            "after": "Keep this turn open. If he reaches the mill before answering, use the solo meeting.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard. If he goes on into town without her, Rafi goes home to her roost, and town/detour and roost/alone are there for him.",
             "control": {
               "event": "steer",
               "frames": 0
             }
           },
           "outcome": {
-            "mode": "stay"
+            "mode": "suspend"
           }
         },
         "comeBack": {
@@ -4557,12 +4557,15 @@
         },
         "skipTalk": {
           "at": [
+            "Run",
             "Upset",
             "Nose",
             "Laugh",
             "Dawns",
             "Please",
+            "Choose",
             "Say",
+            "React",
             "Answer"
           ],
           "event": "skip",
@@ -4585,23 +4588,14 @@
             "visible": "The view goes back behind the boy. A return button shows when he is near.",
             "reaction": "Rafi watches him go. Tassel goes with him.",
             "before": "This turn is running.",
-            "after": "Go on to the next beat. A cut line does not count as heard.",
+            "after": "Hold this beat’s resume point. A cut line is not heard yet. A finished line stays heard.",
             "control": {
               "event": "steer",
               "frames": 0
             }
           },
           "outcome": {
-            "mode": "advance",
-            "routes": {
-              "Upset": "Nose",
-              "Nose": "Laugh",
-              "Laugh": "Dawns",
-              "Dawns": "Please",
-              "Please": "Choose",
-              "Say": "React",
-              "Answer": "Lead"
-            }
+            "mode": "suspend"
           }
         },
         "skipTail": {
@@ -4634,14 +4628,14 @@
             "visible": "The card stays clear. A return button shows when he is near.",
             "reaction": "Rafi watches him go. Tassel goes with him.",
             "before": "The last word has been heard.",
-            "after": "Go on without replaying the line.",
+            "after": "Save the next beat now and hold it once the take ends. Never replay the heard line.",
             "control": {
               "event": "steer",
               "frames": 0
             }
           },
           "outcome": {
-            "mode": "stay",
+            "mode": "suspend",
             "after": "line.ended"
           }
         },

@@ -18,6 +18,23 @@ export function loadPlay(files?: Record<string, unknown>) {
     scenes.set('ferry/islands', { ...count, lines: {
         ...lines, '1.33': lines['1.33-b'], '1.34': lines['1.34-b']
     } });
+    // Director, 18 Dec. Keep the signed sheets intact. Walking away
+    // leaves Rafi's question open, and a trip out from the board is with
+    // her. Returning to the yard restores that board instead of starting over.
+    const rafi = scenes.get('way-in/rafi')!;
+    const { walkAway } = rafi.actions;
+    scenes.set('way-in/rafi', { ...rafi, actions: {
+        ...rafi.actions, walkAway: { ...walkAway, outcome: { mode:'stay' } }
+    } });
+    const yard = scenes.get('roost/arrive')!;
+    const { goToMara } = yard.actions;
+    scenes.set('roost/arrive', { ...yard, actions: {
+        ...yard.actions, goToMara: { ...goToMara, outcome: { ...goToMara.outcome, destination:'town.mara' } }
+    } });
+    const mara = scenes.get('town/mara')!;
+    scenes.set('town/mara', { ...mara, exit: {
+        ...mara.exit, destination: ['roost.arrive@saved','roost.arrive']
+    } });
     return scenes;
 }
 

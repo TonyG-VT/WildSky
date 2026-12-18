@@ -1,8 +1,8 @@
 import { beforeAll, expect, it } from 'vitest';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
-import { bowOrbit, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
-import { length, sub } from '../../src/core/sky/vec.ts';
+import { arc, bowOrbit, clearView, inPicture, steady, chest, slope, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
+import { dot, length, normalize, sub } from '../../src/core/sky/vec.ts';
 import type { Point3 } from '../../src/core/child-pose.ts';
 
 let deck: Space;
@@ -45,4 +45,22 @@ it('looks down the course before the earliest bow trigger, without fighting a dr
     expect(bowOrbit(ordinary,feet,true,true)).toBe(ordinary);
     const back = { ...ordinary, yaw:-90 };
     expect(bowOrbit(back,feet,false,false)).toBe(back);
+});
+
+it('hands over around the boy and never cuts through him, even on a long tick', () => {
+    const at: Point3 = [3,0,0], aim = chest(at);
+    const from = { eye:[3,1.65,-2] as Point3, aim, fov:56 };
+    const to = { eye:[3,1.65,2] as Point3, aim, fov:61 };
+    let previous = from;
+    for (let step=1; step<=40; step++) {
+        const proposed = arc(from,to,at,step/40);
+        const next = steady(previous,clearView(deck,at,proposed,to,true),1/60);
+        const direction = normalize(sub(next.aim,next.eye));
+        expect(dot(normalize(sub(previous.aim,previous.eye)),direction)).toBeGreaterThan(Math.cos(12*Math.PI/180));
+        expect(length(sub(next.eye,aim))).toBeGreaterThan(1);
+        expect(inPicture(next,aim,16/9)).toBe(true);
+        previous = next;
+    }
+    const late = steady(from,to,.1);
+    expect(dot(normalize(sub(from.aim,from.eye)),normalize(sub(late.aim,late.eye)))).toBeGreaterThan(.98);
 });

@@ -2,7 +2,7 @@
 // Solve from the drawn feet, after every physics step for this picture. Never
 // smooth a checked eye through the scenery, even on the first frame of a drag.
 import type { Point3 } from '../core/child-pose.ts';
-import { clamp, dot, lerp, smooth, sub } from '../core/sky/vec.ts';
+import { clamp, cross, dot, length, lerp, lerp3, normalize, smooth, sub } from '../core/sky/vec.ts';
 import type { MorningWorld } from './morning/island-world.mjs';
 import type { View } from './stretch-views.ts';
 
@@ -138,4 +138,66 @@ export function bowOrbit(ordinary: Orbit, feet: Point3, arrival: boolean, lookin
     return { yaw:ordinary.yaw+gap*weight, pitch:lerp(ordinary.pitch,16,weight),
         distance:lerp(ordinary.distance,Math.max(4,ordinary.distance),weight),
         fov:lerp(ordinary.fov,62,weight), lift:.77*weight };
+}
+
+// Interpolate round the boy, not along a chord through his head. Derive
+// the look from two directions, so changing the distance to a landmark
+// cannot make its first frame take over the entire blend.
+export function arc(from: View, to: View, feet: Point3, t: number): View {
+    if (t <= 0) return from;
+    if (t >= 1) return to;
+    const pivot = chest(feet);
+    const a = sub(pivot,from.eye), b = sub(pivot,to.eye);
+    const u = sub(from.aim,from.eye), v = sub(to.aim,to.eye);
+    const pan = turn(bearing(b)-bearing(a));
+    const eye = along(pivot,bearing(a)+pan*t,lerp(slope(a),slope(b),t),-lerp(length(a),length(b),t));
+    // Turn the look with the arm. At either end it may be aimed off
+    // centre, for example at the speaker on the boy's left.
+    const offA = turn(bearing(u)-bearing(a)), offB = turn(bearing(v)-bearing(b));
+    const yaw = bearing(a)+pan*t+lerp(offA,offB,t);
+    const aim = along(eye,yaw,lerp(slope(u),slope(v),t),lerp(length(u),length(v),t));
+    return { eye, aim, fov:lerp(from.fov,to.fov,t) };
+}
+
+// Cover slow draws with several physics steps, a suddenly blocked shoulder,
+// or a shot interrupted part way through. Clamp the combined angular step.
+export function steady(previous: View, next: View, dt: number): View {
+    const a = sub(previous.aim,previous.eye), b = sub(next.aim,next.eye);
+    const yaw = turn(bearing(b)-bearing(a)), pitch = slope(b)-slope(a);
+    const step = Math.min(9,235*dt), delta = Math.hypot(yaw,pitch);
+    if (delta <= step) return next;
+    const aim = along(next.eye,bearing(a)+yaw*step/delta,slope(a)+pitch*step/delta,length(b));
+    return { ...next, aim };
+}
+
+export function inPicture(view: View, point: Point3, aspect: number) {
+    const ray = sub(point,view.eye);
+    const axis = normalize(sub(view.aim,view.eye));
+    const right = normalize([-axis[2],0,axis[0]]);
+    const half = dot(ray,axis)*Math.tan(view.fov*rad/2);
+    return half > 0 && Math.abs(dot(ray,right)) < half*aspect && Math.abs(dot(ray,cross(right,axis))) < half;
+}
+
+export function inside(space: Space, eye: Point3, feet: Point3) {
+    const body = [{ name:'child', feet, height:1.46, radius:.29 }, ...space.bodies]
+        .find(b=>bodyHit(eye,eye,b,.06) === 0);
+    if (body) return body.name;
+    if (space.world.depth(eye,.075,.15,solid) <= .001) return null;
+    const hit = obstacle(space,chest(feet),eye,.08);
+    return hit.name ?? 'solid';
+}
+
+// A fixed composition can be clear at its authored mark and inside a
+// person when the player walks off it. Always check the actual picture.
+export function clearView(space: Space, feet: Point3, wanted: View, fallback: View, following: boolean): View {
+    const pivot = chest(feet);
+    const reach = length(sub(wanted.eye,pivot));
+    if (reach < minArm || inside(space,wanted.eye,feet)) return fallback;
+    if (!following) return wanted;
+    const hit = obstacle(space,pivot,wanted.eye,.14);
+    if (!hit.name) return wanted;
+    const safe = hit.fraction*reach-.04;
+    if (safe < minArm) return fallback;
+    const eye: Point3 = [...lerp3(pivot,wanted.eye,safe/reach)];
+    return { eye, aim:pivot, fov:Math.max(wanted.fov,Math.min(78,2*Math.atan(1.01/safe)/rad)) };
 }

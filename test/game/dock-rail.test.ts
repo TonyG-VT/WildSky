@@ -21,8 +21,10 @@ it('closes the open end of the dock with a rail taller than a step', () => {
     const parts = dockParts();
     for (const name of ['dock.rail.end', 'dock.rail.south']) {
         const part = parts.find(p => p.name === name);
-        expect(part?.tag).toBe('wall');
-        expect(part?.group).not.toBe('thin');
+        expect(part, name).toBeDefined();
+        if (!part) throw new Error(name);
+        expect(part.tag).toBe('wall');
+        expect(part.group).not.toBe('thin');
         expect(height(part)).toBeGreaterThan(1);
     }
     expect(parts.some(p => p.name === 'dock.kerb.end' || p.name === 'dock.kerb.south')).toBe(false);

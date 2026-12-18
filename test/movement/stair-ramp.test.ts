@@ -65,7 +65,9 @@ it('crosses the three pier boxes in both directions and leaves stair mode on eac
         const gait = groundGait({ walk: stride, run: stride });
         walk.place(dir > 0 ? [23.2, 0.05, 12.35] : [26.2, 1.05, 12.35], 90 * dir);
         for (let i = 0; i < 20; i++) walk.step(1 / 60, idle, null);
-        const plants = new Map<number, number>();
+        const treads = new Set<number>();
+        const steps: number[] = [];
+        let previous = -1;
         let x = 0;
         for (let i = 0; i < (run ? 57 : 100); i++) {
             const { child } = walk.step(1 / 60, { ...idle, walk: 1, run }, null);
@@ -74,14 +76,25 @@ it('crosses the three pier boxes in both directions and leaves stair mode on eac
             expect(child.onStairs).toBe(x >= 24 && x < 25);
             const move = gait.step(1 / 60, child);
             expect(move.clip.startsWith('stairs_')).toBe(child.onStairs);
-            if (child.onStairs && move.planted.includes(true)) {
+            if (child.onStairs) {
                 expect(move.clip).toBe(run ? 'stairs_run' : 'stairs_walk');
-                plants.set(Math.round(child.tread!.index), move.planted.indexOf(true));
+                treads.add(Math.round(child.tread!.index));
+            }
+            const foot = move.planted.indexOf(true);
+            if (foot >= 0 && foot !== previous) {
+                if (child.tread) steps.push(i);
+                previous = foot;
             }
         }
-        expect([...plants.keys()]).toEqual(dir > 0 ? [1, 2, 3] : [3, 2, 1]);
-        expect(plants.get(1)).toBe(plants.get(3));
-        expect(plants.get(2)).not.toBe(plants.get(1));
+        expect([...treads]).toEqual(dir > 0 ? [1, 2, 3] : [3, 2, 1]);
+        // The body clears all three boxes while the feet take
+        // alternate treads, including the approach and departure.
+        expect(steps.length).toBeGreaterThanOrEqual(2);
+        for (let i = 1; i < steps.length; i++) {
+            const frames = steps[i] - steps[i - 1];
+            expect(frames).toBeGreaterThanOrEqual(run ? 10 : 19);
+            expect(frames).toBeLessThanOrEqual(run ? 13 : 24);
+        }
         expect((x - 24.5) * dir).toBeGreaterThan(1);
     }
 });

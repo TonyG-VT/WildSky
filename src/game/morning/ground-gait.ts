@@ -125,15 +125,17 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
             if (stepping) phase += Math.abs(yaw) * dt / 90;
             else if (travel) phase += (back ? -1 : 1) * frequency * dt;
             const time = (phase + stride.offset) / stride.cycles;
-            // On the ferry at full speed a tread passes in 80 ms. Take
-            // two of those short treads per step, one on the broader pier.
-            // Align to the nearest tread on entry or a change of stride.
+            // Choose whole treads for each foot. At 3.5 m/s a single
+            // tread would last only 80–95 ms. Keep the controller's
+            // speed and match the stride to the distance across the flight.
             const { tread } = child;
             const crossing = travel && tread && Math.abs(x) > 0.7 * speed;
             let span = travel ? speed / frequency : 0;
             let support = stepping ? .25 : running || child.onStairs ? .105 : travel ? .25 : .155;
             if (crossing) {
-                const count = running && tread.run <= .30 ? 4 : 2;
+                const across = Math.abs(x) / tread.run;
+                const treads = Math.max(1, Math.min(3, Math.round(across * (running ? .23 : .32))));
+                const count = 2 * treads;
                 const stride = count * Math.sign(back ? -x : x);
                 span = count * tread.run * speed / Math.abs(x);
                 const cycle = (tread.index + transfer) / stride;
@@ -141,12 +143,11 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
                     lead = Math.round((footPhase - cycle) * count) / count;
                 stairStride = stride;
                 footPhase = cycle + lead;
-                support = count === 4 ? .105 : .16;
-                // On the three wide pier steps, reach into the first and
-                // push off late on the last. Spread the three landings out.
-                if (running && count === 2)
-                    support += .085 * Math.sign(x) * Math.max(-1, Math.min(1, 2 - tread.index));
-                lastSupport = undefined;
+                // Each foot can hold only as far as the leg reaches.
+                // Carry this window out onto the landing too. Suddenly
+                // widening it there would drop the other foot mid-swing.
+                support = Math.min(.16, .125 / span);
+                lastSupport = support;
             } else {
                 lead = undefined;
                 stairStride = 0;

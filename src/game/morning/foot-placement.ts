@@ -313,7 +313,7 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
             const drop = hip.y - ankleY - vertical + 0.012 * (1 - rest);
             return weight * Math.min(stepHeight, Math.max(-0.09 * rest, drop));
         },
-        solve(forward: Vec3, gait: Footwork, travel: number) {
+        solve(forward: Vec3, gait: Footwork, travel: number, floorAt: Floor) {
             // Entering a flight can rephase the feet or expose a new
             // ledge. Finish the swing to the new contact over several
             // frames instead of snapping straight to a different tread.
@@ -349,10 +349,17 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
             // The sole is 4 mm above its fitted plane at "contact".
             const at = foot.getPosition();
             if (swinging && at.y - contact.y > .02) raised = true;
-            if (!floor || at.distance(contact) > .005) return false;
-            const landed = raised;
+            if (!raised || !floor || at.distance(contact) > .005) return false;
+            // The swing looks ahead up to one tread. The ankle can reach
+            // that height while it is still over the lower board. Only
+            // the footprint directly below the drawn boot can take weight.
+            const under = floorAt(at);
+            if (!under) return false;
+            const sole = fitSole(at, under, floorAt, true);
+            const gap = at.y - sole.y - (soleHeight + clearance) / sole.normal[1];
+            if (Math.abs(gap) > .005) return false;
             raised = false;
-            return landed;
+            return true;
         },
     };
 }
@@ -465,7 +472,7 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
             // for lifting over a riser as well as advancing along the path.
             const travel = dt * (3 + 1.9 * Math.hypot(child.velocity[0], child.velocity[2]));
             let landed = false;
-            for (const leg of legs) if (leg.solve(forward, gait, travel)) landed = true;
+            for (const leg of legs) if (leg.solve(forward, gait, travel, floorAt)) landed = true;
             return landed;
         },
     };

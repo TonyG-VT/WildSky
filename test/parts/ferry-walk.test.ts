@@ -223,10 +223,14 @@ it('keeps stepping when Shift and W are held from either end of the ferry stairs
                 previous = foot;
             }
         }
-        // The capsule crosses every stair. The boy bounds two at a time.
+        // The capsule crosses every stair. At 3.5 m/s the boots
+        // cover three short treads in 0.24 s (14 or 15 frames).
         for (let i = 0; i <= 9; i++) expect(treads.has(i)).toBe(true);
-        expect(steps.length).toBeGreaterThanOrEqual(5);
-        for (let j = 1; j < steps.length; j++) expect(steps[j] - steps[j - 1]).toBeGreaterThanOrEqual(6);
+        expect(steps.length).toBeGreaterThanOrEqual(3);
+        for (let j = 1; j < steps.length; j++) {
+            expect(steps[j] - steps[j - 1]).toBeGreaterThanOrEqual(13);
+            expect(steps[j] - steps[j - 1]).toBeLessThanOrEqual(15);
+        }
         expect(dir < 0 ? at < -3 : at > 1.2).toBe(true);
     }
 });

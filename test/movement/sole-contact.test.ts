@@ -8,6 +8,9 @@ import {
 import { expect, it } from 'vitest';
 import cast from '../../engine-tests/walkin-device/library.lock.json';
 import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
+import { readWorld } from '../../engine-tests/greybox/tools/read-world.mjs';
+import { IslandWalk } from '../../src/game/morning/island-walk.mjs';
+import { buildIslandWorld } from '../../src/game/morning/island-world.mjs';
 import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
 import { footFloor } from '../../src/game/morning/foot-placement.ts';
 import { keyboardMove } from '../../src/game/morning/walk-input.ts';
@@ -257,18 +260,33 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
         // On a real flight a passing tread must not make a sound. Follow
         // the two ankles independently of the gait's support requests.
         const ammo = await loadAmmo();
+        const tier = 'high', built = readWorld(tier);
+        // The island's tier meshes supply the drawn ground and rock underneath the way in.
+        const bytes = built.islandCollisionBytes;
+        const island = built.collision.islandTiers[tier].meshes
+            .filter((m: { name: string }) => m.name === 'island.ground' || m.name === 'island.rock')
+            .map((m: { name: string, positions: number[], indices: number[] }) => ({
+                name: `${m.name}.collision`,
+                positions: new Float32Array(bytes.buffer, bytes.byteOffset + m.positions[0], m.positions[1]),
+                indices: new Uint32Array(bytes.buffer, bytes.byteOffset + m.indices[0], m.indices[1]),
+            }));
+        const pier = buildIslandWorld(ammo, built.collision, built.collisionBytes, island, [], ['way-in']);
         const idle = { walk: 0, turn: 0, run: false, jump: false, held: false,
             lookYaw: 0, lookPitch: 0, distanceIndex: 0 };
-        for (const run of [true, false]) for (const dir of [-1, 1]) {
-            const deck = deckWalk(ammo), floor = footFloor(deck.world);
-            deck.walk.place(dir < 0 ? [1.2, 0, 1.69] : [-3.2, 2.1, 1.69], 90 * dir);
+        for (const dock of [false, true]) for (const run of [true, false]) for (const dir of [-1, 1]) {
+            const { walk: walker, world } = dock ? { walk: new IslandWalk(pier), world: pier } : deckWalk(ammo);
+            const floor = footFloor(world);
+            if (dock) walker.place(dir > 0 ? [23.2, .05, 12.35] : [26.2, 1.05, 12.35], dir * 90);
+            else walker.place(dir < 0 ? [1.2, 0, 1.69] : [-3.2, 2.1, 1.69], 90 * dir);
+            const lifted = [false, false];
             const held = { ...idle, run, stick: keyboardMove(0, 1, run) ?? undefined };
             contact.reset();
             gait.reset();
-            let last = -100, heard = 0;
-            for (let i = -30; i < (run ? 84 : 160); i++) {
+            let last = -100, heard = 0, previousSide = -1;
+            let pending = -1;
+            for (let i = -30; i < (dock ? run ? 57 : 100 : run ? 84 : 160); i++) {
                 const dt = 1 / 60;
-                const frame = deck.walk.step(dt, i < 0 ? idle : held);
+                const frame = walker.step(dt, i < 0 ? idle : held, null);
                 const c = frame.child, move = gait.step(dt, c, frame.touchMoving);
                 contact.restore();
                 body.setPosition(...frame.drawn);
@@ -277,18 +295,36 @@ it('seats the actual idle, walk, run and their reverse, stair and stop blends wi
                 if (layer.activeState !== move.clip) layer.transition(move.clip, .12);
                 if (move.time !== undefined) layer.activeStateCurrentTime = move.time - dt;
                 anim.update(dt);
-                if (!contact.apply(dt, move.clip, frame.drawn[1], undefined, floor, c, move)) continue;
-                const label = [run, dir, i, c.surface].join(' ');
-                expect(i - last, label).toBeGreaterThanOrEqual(6);
-                last = i;
+                const hit = contact.apply(dt, move.clip, frame.drawn[1], undefined, floor, c, move);
+                const label = [dock ? 'pier' : 'ferry', run ? 'run' : 'walk', dir, i, c.surface].join(' ');
                 const gaps = feet.map(f => {
                     const at = f.getPosition();
                     return Math.abs(at.y - .0923 - (floor(at)?.y ?? Infinity));
                 });
-                expect(Math.min(...gaps), label).toBeLessThan(.01);
-                if (c.surface?.startsWith('walk.step.')) heard++;
+                // A descending ankle can enter the 10 mm band a frame
+                // before the boot takes weight. Match once, in order.
+                gaps.forEach((gap, side) => {
+                    if (gap > .03) lifted[side] = true;
+                    if (!lifted[side] || gap >= .01) return;
+                    expect(pending, label).toBe(-1);
+                    expect(side, label).not.toBe(previousSide);
+                    previousSide = side;
+                    pending = i;
+                    lifted[side] = false;
+                });
+                if (!hit) {
+                    if (pending >= 0) expect(i, label).toBe(pending);
+                    continue;
+                }
+                expect(pending, label).toBeGreaterThanOrEqual(0);
+                expect(gaps[previousSide], label).toBeLessThan(.01);
+                pending = -1;
+                expect(i - last, label).toBeGreaterThanOrEqual(run ? 10 : 13);
+                last = i;
+                if (c.tread) heard++;
             }
-            expect(heard, [run, dir].join(' ')).toBeGreaterThanOrEqual(run ? 4 : 8);
+            expect(pending).toBe(-1);
+            expect(heard, [dock, run, dir].join(' ')).toBeGreaterThanOrEqual(dock ? 2 : run ? 3 : 5);
         }
     } finally {
         app.destroy();

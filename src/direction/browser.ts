@@ -103,6 +103,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     let card: Entry | undefined;
     const audio = await stretchSound(shell, scenes, (id, kind) => {
         if (!active) return;
+        if (kind === 'line.ended' && card?.id === id) ui.finishLine();
         if (game.ended(id,kind) && card?.id === id && !game.run.playing) {
             line = '';
             ui.caption(sceneOf(card), { ...card, line:null });

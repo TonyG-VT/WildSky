@@ -84,8 +84,23 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         state = { plan, token, screen: plan ? 0 : -1, playing: !!plan, version:state.version+1 };
         redraw();
     }
+    // The spoken word stops lighting with the recording. Leave the
+    // finished sentence legible for one more glance, including at a reply.
+    let readUntil = 0;
+    function finishLine() {
+        if (!state.plan || prompt) return;
+        readUntil = shell.clock.now + 650;
+        state = { ...state, playing:false, token:-1, version:state.version+1 };
+        redraw();
+    }
+    const replySize = new ResizeObserver(() => {
+        card.element.style.marginBottom = choices.hidden ? '' : (choices.offsetHeight + 12) + 'px';
+    });
+    replySize.observe(choices);
     function caption(scene: Scene, entry: Entry) {
         const line = entry.line && scene.lines[entry.line];
+        if (!line && readUntil > shell.clock.now && entry.kind !== 'release') return;
+        readUntil = 0;
         if (!line) return draw(null, -1);
         const times = captionWords(line);
         const tokens = captionTokens(line.text).map((word,i) => ({ ...word, ...times[i] }));
@@ -146,8 +161,12 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
     });
     function update(frame: StageFrame, at: number) {
         const game = current(), { scene, run } = game;
+        if (readUntil && shell.clock.now >= readUntil) {
+            readUntil = 0;
+            draw(null, -1);
+        }
         const plan = state.plan;
-        if (plan) draw(plan, at > 0 ? plan.screens[0].tokens.findIndex(t =>
+        if (plan && state.playing) draw(plan, at > 0 ? plan.screens[0].tokens.findIndex(t =>
             t.start !== null && t.end !== null && at >= t.start && at < t.end) : -1);
         const text = guide.step(frame.tag, frame.at, frame.w.moving && !frame.busy, frame.w.looking);
         if (hints.textContent !== text) hints.textContent = text;
@@ -240,13 +259,13 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
             words: words.map(w => w.textContent ?? ''), lit: words.findIndex(w => w.classList.contains('lit'))
         };
     }
-    return { caption, captions, input, update, confirmation, clear() {
+    return { caption, captions, input, update, confirmation, finishLine, clear() {
         pats.forEach(p => p.hidden = true);
-        guide.reset(); holdingHorn = '';
+        readUntil = 0; guide.reset(); holdingHorn = '';
         keys.clear(); signature = ''; choices.hidden = hints.hidden = true;
         buttons.replaceChildren(); tasks.replaceChildren(); draw(null,-1);
     }, destroy() {
-        menuOpen(); menuClose(); menuGuide.remove();
+        replySize.disconnect(); menuOpen(); menuClose(); menuGuide.remove();
         window.removeEventListener('pointerdown',pointer,true);
         window.removeEventListener('keydown',keyboard,true);
         document.title = tab; off(); card.destroy(); window.removeEventListener('keydown',keydown,true); } };

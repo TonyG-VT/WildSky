@@ -29,7 +29,7 @@ const blocked = (beat, reason) => `${map} pending beat ${waits(beat)}` + (reason
 const deferred = (beat, stop) => `${map} deferred beat ${waits(beat)}, after this release's ${stop}`;
 // The tool's whole output: reports, the count, then the blocking problems.
 const output = (reports, problems) => reports.map(message => `used: report: ${message}\n`).join('')
-    + `used: ${problems.length} wiring problems\n` + problems.map(message => `used: ${message}\n`).join('');
+    + `used: ${problems.length} wiring problems, 0 waived\n` + problems.map(message => `used: ${message}\n`).join('');
 
 // A game whose seal names STOP as `release.mjs seal --stop STOP` records it, approved for that stop, with
 // pending rows in the beat map. No stop leaves the seal and approval as they are today.

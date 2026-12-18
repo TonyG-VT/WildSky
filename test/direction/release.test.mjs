@@ -130,6 +130,23 @@ for (const [name, code, message, plant, afterApproval] of plants) {
     });
 }
 
+test('a waived fail is printed and recorded on the receipt', () => {
+    const g = game();
+    g.evidence.checks[0].status = 'fail';
+    g.evidence.findings = [{ id: 'library-copies', severity: 'must fix', status: 'resolved', resolution: 'noted' }];
+    g.save();
+    g.record('waivers.json', [{
+        check: 'library-copies', fails: 'the copy list is short', why: 'this build may ship the short list',
+        by: 'Game Director', at: '18 Dec, about 5:15 AM', fingerprint: g.seal.site.fingerprint
+    }]);
+    const result = g.release('copy', g.target);
+    assert.equal(result.code, 0, result.output);
+    const line = 'waived: check library-copies failed: the copy list is short. Why: this build may ship the short list (Game Director, 18 Dec, about 5:15 AM)';
+    assert.match(result.output, /release: waived: check library-copies failed: the copy list is short\. Why: this build may ship the short list \(Game Director, 18 Dec, about 5:15 AM\)/);
+    const receipt = g.load('receipts/' + g.load('moves.json')[0].id + '.json');
+    assert.deepEqual(receipt.waivers, [line]);
+});
+
 test('a linked site cannot be adopted while sealing', () => {
     const g = game();
     symlinkSync(g.target, join(g.proof, '../hand-link'));

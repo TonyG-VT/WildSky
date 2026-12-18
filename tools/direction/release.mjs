@@ -159,7 +159,7 @@ export async function release(args, getSource = sourceCommit) {
         const digest = name => tools.sha256(readFileSync(join(dir, name)));
         const evidenceSha256 = digest('evidence.json');
         const gateSha256 = digest('gate.json');
-        const { problems, failed, seal, evidence, scope, deferred, standIns } = await audit(dir);
+        const { problems, failed, seal, evidence, scope, deferred, standIns, waived } = await audit(dir);
         requireProof(!problems.length, problems.join('\n'));
         requireProof(seal.sourceCommit === commit, 'stale source commit');
         const fingerprint = seal.site.fingerprint;
@@ -188,9 +188,11 @@ export async function release(args, getSource = sourceCommit) {
             version: 1, tool: 'release.mjs', id: randomUUID(), move, target, sourceCommit: commit, fingerprint,
             sealedAt: seal.sealedAt, ...scope && { stop: scope.stop, deferred, standIns, roughSpots },
             releasedAt: new Date().toISOString(), standardsVersion: evidence.standardsVersion,
-            checks: evidence.checks, findings: evidence.findings, gate: gate.results, approval
+            checks: evidence.checks, findings: evidence.findings, gate: gate.results, approval,
+            waivers: waived
         };
         publish(dir, receipt, seal.site, tools);
+        for (const line of waived) console.log(`release: ${line}`);
         for (const finding of roughSpots) console.log(`release: listed, not blocking at ${scope.stop}: ${finding.severity}: ${finding.id}`);
         return 0;
     } catch (error) {

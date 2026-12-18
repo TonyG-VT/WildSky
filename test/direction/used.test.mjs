@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, readFileSync, symlinkSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
@@ -122,15 +122,19 @@ test('groundwork and rough defer sealed proof, strict blocks it', () => {
     g.save();
     const strict = g.used();
     assert.equal(strict.code, 1, strict.output);
+    // A recorded fail on a sealed build blocks at every stage. The other sealed-proof items stay notes until strict.
     for (const stage of ['groundwork', 'rough']) {
         const deferred = g.used('--stage', stage);
-        assert.equal(deferred.code, 0, deferred.output);
-        assert.match(deferred.output, /0 wiring problems/);
-        for (const message of ['expected standards version', 'check library-copies failed', 'missing observer pairs',
+        assert.equal(deferred.code, 1, deferred.output);
+        assert.match(deferred.output, /used: 1 wiring problems, 0 waived/);
+        assert.match(deferred.output, /used: check library-copies failed/);
+        assert.doesNotMatch(deferred.output, /used: report: check library-copies failed/);
+        for (const message of ['expected standards version', 'missing observer pairs',
             'missing or invalid JSON', 'dist does not match']) {
             assert.ok(deferred.output.includes('used: report: ' + message), deferred.output);
             assert.ok(strict.output.includes('used: ' + message), strict.output);
         }
+        assert.ok(strict.output.includes('used: check library-copies failed'), strict.output);
     }
     assert.doesNotMatch(strict.output, /used: report:/);
     for (const args of [['--stage'], ['--stage', 'ground'], ['--stage', 'groundwork', 'extra']]) {
@@ -138,6 +142,336 @@ test('groundwork and rough defer sealed proof, strict blocks it', () => {
         assert.equal(result.code, 1);
         assert.match(result.output, /usage:/);
     }
+});
+
+test('a registered check with no result on this build blocks at rough', () => {
+    const missing = game();
+    missing.evidence.checks.pop();
+    missing.save();
+    for (const stage of ['groundwork', 'rough']) {
+        const dropped = missing.used('--stage', stage);
+        assert.equal(dropped.code, 1, dropped.output);
+        assert.match(dropped.output, /used: check live-10 did not run/);
+        assert.doesNotMatch(dropped.output, /used: report: check live-10 did not run/);
+    }
+
+    const empty = game();
+    empty.evidence.checks[0].result = {};
+    empty.save();
+    const nothing = empty.used('--stage', 'rough');
+    assert.equal(nothing.code, 1, nothing.output);
+    assert.match(nothing.output, /used: check library-copies returned nothing/);
+    assert.doesNotMatch(nothing.output, /used: report: check library-copies returned nothing/);
+
+    const other = game();
+    other.evidence.checks[0].fingerprint = '0'.repeat(64);
+    other.save();
+    const elsewhere = other.used('--stage', 'rough');
+    assert.equal(elsewhere.code, 1, elsewhere.output);
+    assert.match(elsewhere.output, /used: check library-copies ran on another fingerprint/);
+    assert.doesNotMatch(elsewhere.output, /used: report: check library-copies ran on another fingerprint/);
+
+    const skipped = game();
+    skipped.evidence.checks[0].status = 'skip';
+    skipped.save();
+    const unknown = skipped.used('--stage', 'rough');
+    assert.equal(unknown.code, 1, unknown.output);
+    assert.match(unknown.output, /used: check library-copies skipped or unknown result status/);
+
+    const complete = game().used('--stage', 'rough');
+    assert.equal(complete.code, 0, complete.output);
+    assert.match(complete.output, /0 wiring problems/);
+});
+
+test('a missing result stays a note when the proof has no seal', () => {
+    const open = game();
+    rmSync(join(open.proof, 'seal.json'));
+    open.evidence.checks.pop();
+    open.save();
+    for (const stage of ['groundwork', 'rough']) {
+        const noted = open.used('--stage', stage);
+        assert.equal(noted.code, 0, noted.output);
+        assert.match(noted.output, /used: report: check live-10 did not run/);
+        assert.doesNotMatch(noted.output, /used: check live-10 did not run/);
+    }
+    const strict = open.used('--stage', 'strict');
+    assert.equal(strict.code, 1, strict.output);
+    assert.match(strict.output, /used: check live-10 did not run/);
+
+    const bare = game();
+    for (const name of readdirSync(bare.proof)) {
+        if (name !== 'runner.json') rmSync(join(bare.proof, name));
+    }
+    for (const stage of ['groundwork', 'rough']) {
+        const ordinary = bare.used('--stage', stage);
+        assert.equal(ordinary.code, 0, ordinary.output);
+        assert.match(ordinary.output, /used: report: check library-copies did not run/);
+        assert.doesNotMatch(ordinary.output, /used: check library-copies did not run/);
+    }
+});
+
+test('an unreadable seal is not treated as no seal', () => {
+    const broken = game();
+    broken.record('seal.json', 'not json');
+    for (const stage of ['groundwork', 'rough']) {
+        const refused = broken.used('--stage', stage);
+        assert.equal(refused.code, 1, refused.output);
+        assert.match(refused.output, /used: seal\.json cannot be read: .* invalid JSON/);
+        assert.match(refused.output, /used: check library-copies ran on another fingerprint/);
+        assert.doesNotMatch(refused.output, /used: report: check library-copies ran on another fingerprint/);
+    }
+});
+
+test('a seal that does not match a build is not treated as no seal', () => {
+    const wrong = game();
+    wrong.record('seal.json', { version: 1 });
+    for (const stage of ['groundwork', 'rough']) {
+        const refused = wrong.used('--stage', stage);
+        assert.equal(refused.code, 1, refused.output);
+        assert.match(refused.output, /used: seal\.json does not match a seal for this build: commit is not 40 hex characters/);
+        assert.match(refused.output, /used: check library-copies ran on another fingerprint/);
+        assert.doesNotMatch(refused.output, /used: report: check library-copies ran on another fingerprint/);
+    }
+
+    const moved = game();
+    moved.seal.site.fingerprint = '0'.repeat(64);
+    moved.record('seal.json', moved.seal);
+    const elsewhere = moved.used('--stage', 'rough');
+    assert.equal(elsewhere.code, 1, elsewhere.output);
+    assert.match(elsewhere.output, /used: check library-copies ran on another fingerprint/);
+    assert.doesNotMatch(elsewhere.output, /does not match a seal for this build/);
+});
+
+function waiver(g, check, overrides = {}) {
+    return {
+        check, fails: 'the copy list is short', why: 'this build may ship the short list',
+        by: 'Game Director', at: '18 Dec, about 5:15 AM', fingerprint: g.seal.site.fingerprint, ...overrides
+    };
+}
+
+test('a recorded fail on a sealed build blocks at rough', () => {
+    const g = game();
+    g.evidence.checks[0].status = 'fail';
+    g.save();
+    for (const stage of ['groundwork', 'rough']) {
+        const failed = g.used('--stage', stage);
+        assert.equal(failed.code, 1, failed.output);
+        assert.match(failed.output, /used: check library-copies failed/);
+        assert.doesNotMatch(failed.output, /used: report: check library-copies failed/);
+        assert.doesNotMatch(failed.output, /used: waived:/);
+        assert.match(failed.output, /used: 1 wiring problems, 0 waived/);
+    }
+});
+
+test('a waiver for this seal clears a graded fail and a graded miss', () => {
+    const failed = game();
+    failed.evidence.checks[0].status = 'fail';
+    failed.evidence.findings = [{ id: 'library-copies', severity: 'must fix', status: 'open' }];
+    failed.save();
+    failed.record('waivers.json', [waiver(failed, 'library-copies')]);
+    for (const stage of ['groundwork', 'rough', 'strict']) {
+        const cleared = failed.used('--stage', stage);
+        assert.equal(cleared.code, 0, cleared.output);
+        assert.match(cleared.output, /used: waived: check library-copies failed: the copy list is short\. Why: this build may ship the short list \(Game Director, 18 Dec, about 5:15 AM\)/);
+        assert.match(cleared.output, /used: 0 wiring problems, 1 waived/);
+        assert.doesNotMatch(cleared.output, /used: check library-copies failed/);
+    }
+
+    const missed = game();
+    missed.evidence.checks = missed.evidence.checks.filter(row => row.id !== 'live-10');
+    missed.evidence.findings = [{ id: 'live-10', severity: 'noticeable rough spot', status: 'open' }];
+    missed.save();
+    missed.record('waivers.json', [waiver(missed, 'live-10', { fails: 'it never ran', why: 'the live watch is not on this build' })]);
+    const open = missed.used('--stage', 'rough');
+    assert.equal(open.code, 0, open.output);
+    assert.match(open.output, /used: waived: check live-10 did not run: it never ran\. Why: the live watch is not on this build \(Game Director, 18 Dec, about 5:15 AM\)/);
+    assert.match(open.output, /used: 0 wiring problems, 1 waived/);
+    assert.doesNotMatch(open.output, /used: check live-10 did not run/);
+});
+
+test('a waiver from another build does not count', () => {
+    const g = game();
+    g.evidence.checks[0].status = 'fail';
+    g.evidence.findings = [{ id: 'library-copies', severity: 'must fix', status: 'open' }];
+    g.save();
+    g.record('waivers.json', [waiver(g, 'library-copies', { fingerprint: 'a'.repeat(64) })]);
+    const refused = g.used('--stage', 'rough');
+    assert.equal(refused.code, 1, refused.output);
+    assert.match(refused.output, /used: check library-copies failed/);
+    assert.match(refused.output, /used: waiver does not count: library-copies: fingerprint is not this seal's/);
+    assert.doesNotMatch(refused.output, /used: waived:/);
+    assert.match(refused.output, /used: 1 wiring problems, 0 waived/);
+});
+
+test('an ordinary gate with no seal still passes when a check failed', () => {
+    const g = game();
+    rmSync(join(g.proof, 'seal.json'));
+    g.evidence.checks[0].status = 'fail';
+    g.evidence.findings = [{ id: 'library-copies', severity: 'must fix', status: 'open' }];
+    g.save();
+    g.record('waivers.json', [waiver(g, 'library-copies')]);
+    for (const stage of ['groundwork', 'rough']) {
+        const ordinary = g.used('--stage', stage);
+        assert.equal(ordinary.code, 0, ordinary.output);
+        assert.match(ordinary.output, /used: report: check library-copies failed/);
+        assert.match(ordinary.output, /used: waiver does not count: library-copies: no seal for this build/);
+        assert.doesNotMatch(ordinary.output, /used: check library-copies failed/);
+        assert.doesNotMatch(ordinary.output, /used: waived:/);
+    }
+});
+
+test('a waiver cannot clear a check graded blocks play or confuses', () => {
+    for (const [severity, grade] of [['blocks play', 'blocks play'], ['blocks-play', 'blocks play'], ['confuses', 'confuses']]) {
+        const g = game();
+        g.evidence.checks[0].status = 'fail';
+        g.evidence.findings = [{ id: 'library-copies', severity, status: 'resolved', resolution: 'noted' }];
+        g.save();
+        g.record('waivers.json', [waiver(g, 'library-copies')]);
+        const refused = g.used('--stage', 'rough');
+        assert.equal(refused.code, 1, refused.output);
+        assert.match(refused.output, /used: check library-copies failed/);
+        assert.match(refused.output, new RegExp(`used: waiver does not count: library-copies: graded ${grade}`));
+        assert.doesNotMatch(refused.output, /used: waived:/);
+    }
+});
+
+test('a waiver with a field missing does not count', () => {
+    const g = game();
+    g.evidence.checks[0].status = 'fail';
+    g.evidence.findings = [{ id: 'library-copies', severity: 'must fix', status: 'open' }];
+    g.save();
+    const row = waiver(g, 'library-copies');
+    row.why = '   ';
+    g.record('waivers.json', [row]);
+    const refused = g.used('--stage', 'rough');
+    assert.equal(refused.code, 1, refused.output);
+    assert.match(refused.output, /used: check library-copies failed/);
+    assert.match(refused.output, /used: waiver does not count: library-copies: missing why/);
+    assert.doesNotMatch(refused.output, /used: waived:/);
+});
+
+test('a failed check with no grade cannot be waived', () => {
+    const g = game();
+    g.evidence.checks[0].status = 'fail';
+    g.save();
+    g.record('waivers.json', [waiver(g, 'library-copies')]);
+    const refused = g.used('--stage', 'rough');
+    assert.equal(refused.code, 1, refused.output);
+    assert.match(refused.output, /used: check library-copies failed/);
+    assert.match(refused.output, /used: waiver does not count: library-copies: has no grade/);
+    assert.doesNotMatch(refused.output, /used: waived:/);
+});
+
+test('an unreadable waivers file is not treated as no waiver', () => {
+    const broken = game();
+    broken.record('waivers.json', 'not json');
+    for (const stage of ['groundwork', 'rough']) {
+        const refused = broken.used('--stage', stage);
+        assert.equal(refused.code, 1, refused.output);
+        assert.match(refused.output, /used: waivers\.json cannot be read: .* invalid JSON/);
+        assert.doesNotMatch(refused.output, /used: report: waivers\.json cannot be read/);
+    }
+    const listed = game();
+    listed.record('waivers.json', { check: 'library-copies' });
+    const refused = listed.used('--stage', 'rough');
+    assert.equal(refused.code, 1, refused.output);
+    assert.match(refused.output, /used: waivers\.json is not a list/);
+    assert.doesNotMatch(refused.output, /used: report: waivers\.json is not a list/);
+
+    const open = game();
+    rmSync(join(open.proof, 'seal.json'));
+    open.record('waivers.json', '{');
+    const ordinary = open.used('--stage', 'rough');
+    assert.equal(ordinary.code, 0, ordinary.output);
+    assert.match(ordinary.output, /used: report: waivers\.json cannot be read: .* invalid JSON/);
+
+    const openList = game();
+    rmSync(join(openList.proof, 'seal.json'));
+    openList.record('waivers.json', { check: 'library-copies' });
+    const noted = openList.used('--stage', 'rough');
+    assert.equal(noted.code, 0, noted.output);
+    assert.match(noted.output, /used: report: waivers\.json is not a list/);
+});
+
+test('a seal.json that is a link is not treated as no seal', () => {
+    const dangling = game();
+    rmSync(join(dangling.proof, 'seal.json'));
+    symlinkSync('missing-seal.json', join(dangling.proof, 'seal.json'));
+    for (const stage of ['groundwork', 'rough']) {
+        const refused = dangling.used('--stage', stage);
+        assert.equal(refused.code, 1, refused.output);
+        assert.match(refused.output, /used: seal\.json cannot be read: .* symlink/);
+        assert.match(refused.output, /used: check library-copies ran on another fingerprint/);
+        assert.doesNotMatch(refused.output, /used: report: seal\.json cannot be read/);
+    }
+    const linked = game();
+    const real = join(linked.proof, 'seal.json');
+    renameSync(real, join(linked.proof, 'seal-real.json'));
+    symlinkSync('seal-real.json', real);
+    for (const stage of ['groundwork', 'rough']) {
+        const refused = linked.used('--stage', stage);
+        assert.equal(refused.code, 1, refused.output);
+        assert.match(refused.output, /used: seal\.json cannot be read: .* symlink/);
+        assert.doesNotMatch(refused.output, /used: 0 wiring problems/);
+    }
+});
+
+test('an unknown grade word refuses the waiver', () => {
+    const g = game();
+    g.evidence.checks[0].status = 'fail';
+    g.evidence.checks[0].grade = 'must fix';
+    g.evidence.findings = [{ id: 'library-copies', severity: 'blocks_play', status: 'open' }];
+    g.save();
+    g.record('waivers.json', [waiver(g, 'library-copies')]);
+    for (const stage of ['groundwork', 'rough', 'strict']) {
+        const refused = g.used('--stage', stage);
+        assert.equal(refused.code, 1, refused.output);
+        assert.match(refused.output, /used: waiver does not count: library-copies: unknown grade/);
+        assert.match(refused.output, /used: check library-copies failed/);
+        assert.doesNotMatch(refused.output, /used: waived:/);
+    }
+    const rowOnly = game();
+    rowOnly.evidence.checks[0].status = 'fail';
+    rowOnly.evidence.checks[0].grade = 'sort of bad';
+    rowOnly.save();
+    rowOnly.record('waivers.json', [waiver(rowOnly, 'library-copies')]);
+    const refused = rowOnly.used('--stage', 'rough');
+    assert.equal(refused.code, 1, refused.output);
+    assert.match(refused.output, /used: waiver does not count: library-copies: unknown grade/);
+    assert.doesNotMatch(refused.output, /has no grade/);
+});
+
+test('a check listed twice blocks on a sealed build', () => {
+    const g = game();
+    const extra = structuredClone(g.evidence.checks[0]);
+    extra.status = 'fail';
+    g.evidence.checks.push(extra);
+    g.save();
+    for (const stage of ['groundwork', 'rough', 'strict']) {
+        const refused = g.used('--stage', stage);
+        assert.equal(refused.code, 1, refused.output);
+        assert.match(refused.output, /used: check results repeats library-copies/);
+        assert.doesNotMatch(refused.output, /used: report: check results repeats library-copies/);
+    }
+});
+
+test('evidence stamped for another build blocks on a sealed build', () => {
+    const g = game();
+    g.evidence.fingerprint = '0'.repeat(64);
+    g.save();
+    for (const stage of ['groundwork', 'rough', 'strict']) {
+        const refused = g.used('--stage', stage);
+        assert.equal(refused.code, 1, refused.output);
+        assert.match(refused.output, /used: missing, unknown version or stale evidence for this seal/);
+        assert.doesNotMatch(refused.output, /used: report: missing, unknown version or stale evidence for this seal/);
+    }
+    const open = game();
+    rmSync(join(open.proof, 'seal.json'));
+    open.evidence.fingerprint = '0'.repeat(64);
+    open.save();
+    const noted = open.used('--stage', 'rough');
+    assert.equal(noted.code, 0, noted.output);
+    assert.match(noted.output, /used: report: missing, unknown version or stale evidence for this seal/);
 });
 
 test('groundwork and strict both reject a bad manifest even when the evidence version is wrong', () => {
@@ -236,7 +570,7 @@ function addPart(g, id, mark) {
 }
 const putStandards = g => g.put('standards/v1/manifest.json', g.standards);
 // The tool's whole output, so the planted fault is the only refusal.
-const only = message => new RegExp(`^used: 1 wiring problems\\nused: ${message}\\n$`);
+const only = message => new RegExp(`^used: 1 wiring problems, 0 waived\\nused: ${message}\\n$`);
 
 // Start from complete proof every time. No refusal can ride on an earlier plant.
 const plants = [

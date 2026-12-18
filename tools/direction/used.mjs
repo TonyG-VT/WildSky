@@ -339,28 +339,56 @@ function standards(read, checks, evidence, problem, sealedVersion) {
     keptOrPending(list(current.kept), rows, problem);
 }
 
-function results(checks, evidence, fingerprint, problem, failed) {
-    const rows = byId(evidence?.checks, 'check results', problem);
+// The word the waiver line uses. A recorded fail says "failed". No row says "did not run".
+// Any other blocked reason is printed as itself, so the line says what happened.
+function happened(blocked) {
+    if (blocked.some(message => message.endsWith(' failed'))) return 'failed';
+    if (blocked.some(message => message.endsWith(' did not run'))) return 'did not run';
+    return blocked[0].replace(/^check \S+ /, '');
+}
+
+function results(checks, evidence, fingerprint, problem, failSink, gap, cover) {
+    // A check listed twice is not a result. On a seal that blocks at every stage. With no
+    // seal it stays on the results section, a note until strict. An entry with no id stays there too.
+    const rows = byId(evidence?.checks, 'check results', message => {
+        if (gap && message.startsWith('check results repeats ')) gap(message);
+        else problem(message);
+    });
     for (const id of rows.keys()) if (!checks.has(id)) problem(`unregistered result ${id}`);
+    // No row, another build, an unknown status or an empty result is not a result on this build.
+    // `gap` is set only when the proof folder holds a seal (or a seal file that cannot stand in
+    // for "no seal"). That blocks at every stage. With no seal file, `problem` still applies, and
+    // that stays a note until strict.
+    // A recorded fail uses `failSink`. On a sealed build that list blocks at every stage. With no
+    // seal it stays a note until strict. `cover` holds check ids a waiver may clear. Maker, checker
+    // and watcher lines are not cleared.
+    const miss = gap || problem;
+    const waived = new Map();
     for (const [id, check] of checks) {
         const row = rows.get(id);
-        if (!row) {
-            problem(`check ${id} did not run`);
-            continue;
+        const blocked = [];
+        if (!row) blocked.push(`check ${id} did not run`);
+        else {
+            if (row.fingerprint !== fingerprint) blocked.push(`check ${id} ran on another fingerprint`);
+            if (!['pass', 'fail'].includes(row.status)) blocked.push(`check ${id} skipped or unknown result status`);
+            if (!hasResult(row.result)) blocked.push(`check ${id} returned nothing`);
+            if (!named(row.maker) || !named(row.checker)) {
+                problem(`check ${id} self-graded status unknown: missing maker or checker AI or job, or invalid name`);
+            } else if (same(row.maker, row.checker)) problem(`check ${id} self-graded`);
+            if (check.live) {
+                if (!named(row.watcher)) problem(`live check ${id} watcher self-graded status unknown: missing or invalid name`);
+                else if (!text(row.observation)) problem(`live check ${id} needs a watcher and observation`);
+                else if (named(row.maker) && same(row.maker, row.watcher)) problem(`live check ${id} watcher self-graded`);
+            }
+            if (row.status === 'fail') blocked.push(`check ${id} failed`);
         }
-        if (row.fingerprint !== fingerprint) problem(`check ${id} ran on another fingerprint`);
-        if (!['pass', 'fail'].includes(row.status)) problem(`check ${id} skipped or unknown result status`);
-        if (!hasResult(row.result)) problem(`check ${id} returned nothing`);
-        if (!named(row.maker) || !named(row.checker)) {
-            problem(`check ${id} self-graded status unknown: missing maker or checker AI or job, or invalid name`);
-        } else if (same(row.maker, row.checker)) problem(`check ${id} self-graded`);
-        if (check.live) {
-            if (!named(row.watcher)) problem(`live check ${id} watcher self-graded status unknown: missing or invalid name`);
-            else if (!text(row.observation)) problem(`live check ${id} needs a watcher and observation`);
-            else if (named(row.maker) && same(row.maker, row.watcher)) problem(`live check ${id} watcher self-graded`);
+        if (blocked.length && cover?.has(id)) waived.set(id, happened(blocked));
+        else for (const message of blocked) {
+            if (message.endsWith(' failed')) failSink.push(message);
+            else miss(message);
         }
-        if (row.status === 'fail') failed.push(`check ${id} failed`);
     }
+    return waived;
 }
 
 function coverage(evidence, fingerprint, dir, sha256, problem) {
@@ -489,6 +517,136 @@ function releaseStop(seal, options, problem) {
     return sealed || named ? scopeFor(sealed ? seal.stop : options.stop, problem) : null;
 }
 
+// No seal.json is an ordinary gate: a missing result stays a note until strict.
+// A file that is there but cannot be read, or that is not a seal for a build, is not that case.
+function sealShape(value) {
+    if (!object(value)) return 'not a JSON object';
+    if (value.version !== 1) return 'version is not 1';
+    if (!/^[a-f0-9]{40}$/.test(value.sourceCommit)) return 'commit is not 40 hex characters';
+    if (!text(value.sealedAt) || !(Date.parse(value.sealedAt) <= Date.now())) return 'time is missing or in the future';
+    if (!/^[a-f0-9]{64}$/.test(value.site?.fingerprint)) return 'fingerprint is missing or not 64 hex characters';
+    return '';
+}
+
+function sealStanding(file) {
+    // A link is a seal that cannot be read, broken or not. readFileSync would follow it and
+    // report a dangling link as a missing file, which is the ordinary "no seal" case.
+    const entry = lstatSync(file, { throwIfNoEntry: false });
+    if (!entry) return { kind: 'absent' };
+    if (entry.isSymbolicLink()) return { kind: 'unreadable', reason: 'symlink' };
+    let raw;
+    try { raw = readFileSync(file, 'utf8'); }
+    catch (error) {
+        return { kind: 'unreadable', reason: error?.code || error.message };
+    }
+    try {
+        const reason = sealShape(JSON.parse(raw));
+        return reason ? { kind: 'mismatch', reason } : { kind: 'sealed' };
+    } catch {
+        return { kind: 'unreadable', reason: 'invalid JSON' };
+    }
+}
+
+// Same fold as evidence.mjs findingsRecord and release.mjs checkFindings: the first hyphen only.
+const gradeWords = ['blocks play', 'confuses', 'must fix', 'noticeable rough spot'];
+function gradeWord(level) {
+    if (!text(level)) return '';
+    const grade = level.trim().toLowerCase().replace('-', ' ');
+    return gradeWords.includes(grade) ? grade : 'unknown';
+}
+function gradesFor(id, checks, findings) {
+    const grades = [];
+    let unknown = false;
+    const take = level => {
+        const grade = gradeWord(level);
+        if (!grade) return;
+        if (grade === 'unknown') unknown = true;
+        else grades.push(grade);
+    };
+    for (const finding of list(findings)) {
+        if (object(finding) && (finding.id === id || finding.check === id)) take(finding.severity);
+    }
+    for (const row of list(checks)) {
+        if (row?.id !== id) continue;
+        take(row.severity);
+        take(row.grade);
+        take(row.result?.severity);
+        take(row.result?.grade);
+    }
+    return { grades, unknown };
+}
+
+// waivers.json is a list. A row counts only for this seal, on a registered check, when the check
+// has a grade and none of those grades is blocks play, confuses or a word this step does not know.
+// A file that is missing changes nothing. A file that is there but cannot be read, or that is not
+// a list, is not "no waiver": it blocks when a seal file is present, and it is only a note when
+// there is no seal. `sink` is that destination.
+const waiverKeys = ['check', 'fails', 'why', 'by', 'at', 'fingerprint'];
+function waiversFor(file, checks, evidence, standing, fingerprint, sink) {
+    const eligible = new Map();
+    const notes = [];
+    let raw;
+    try { raw = readFileSync(file, 'utf8'); }
+    catch (error) {
+        if (error?.code === 'ENOENT') return { eligible, notes };
+        sink.push(`waivers.json cannot be read: ${file}: ${error?.code || error.message}`);
+        return { eligible, notes };
+    }
+    let value;
+    try { value = JSON.parse(raw); }
+    catch {
+        sink.push(`waivers.json cannot be read: ${file}: invalid JSON`);
+        return { eligible, notes };
+    }
+    if (!Array.isArray(value)) {
+        sink.push('waivers.json is not a list');
+        return { eligible, notes };
+    }
+    for (const row of value) {
+        const id = object(row) && text(row.check) ? row.check.trim() : '';
+        const note = reason => notes.push(id ? `waiver does not count: ${id}: ${reason}` : `waiver does not count: ${reason}`);
+        if (!object(row)) {
+            note('not an object');
+            continue;
+        }
+        const missing = waiverKeys.filter(key => !text(row[key]));
+        if (missing.length) {
+            note('missing ' + missing.join(', '));
+            continue;
+        }
+        if (!checks.has(id)) {
+            note('is not registered');
+            continue;
+        }
+        if (standing.kind !== 'sealed') {
+            note('no seal for this build');
+            continue;
+        }
+        if (row.fingerprint.trim() !== fingerprint) {
+            note("fingerprint is not this seal's");
+            continue;
+        }
+        const { grades, unknown } = gradesFor(id, evidence?.checks, evidence?.findings);
+        if (unknown) {
+            note('unknown grade');
+            continue;
+        }
+        const hard = grades.find(grade => grade === 'blocks play' || grade === 'confuses');
+        if (hard) {
+            note('graded ' + hard);
+            continue;
+        }
+        if (!grades.length) {
+            note('has no grade');
+            continue;
+        }
+        const rows = eligible.get(id) || [];
+        rows.push(row);
+        eligible.set(id, rows);
+    }
+    return { eligible, notes };
+}
+
 export async function audit(dir = proofDir(), stage = 'strict', options = {}) {
     const problems = [], failed = [], reports = [], deferred = [], standIns = [];
     // Route missing JSON and validation failures through the same section.
@@ -503,8 +661,10 @@ export async function audit(dir = proofDir(), stage = 'strict', options = {}) {
     }
     const sealCheck = section('seal');
     const evidenceCheck = section('evidence');
-    const seal = sealCheck.read(join(dir, 'seal.json'));
+    const sealFile = join(dir, 'seal.json');
+    const seal = sealCheck.read(sealFile);
     const evidence = evidenceCheck.read(join(dir, 'evidence.json'));
+    const standing = sealStanding(sealFile);
     const fingerprint = seal?.site?.fingerprint;
     const tools = await manifest();
     const { compareSite, sha256 } = tools;
@@ -516,7 +676,11 @@ export async function audit(dir = proofDir(), stage = 'strict', options = {}) {
         || !compareSite(seal.site, 'dist').ok) sealCheck.problem('dist does not match the sealed fingerprint');
     if (evidence?.version !== 1 || evidence.sourceCommit !== seal?.sourceCommit
         || evidence.fingerprint !== fingerprint || evidence.sealedAt !== seal?.sealedAt) {
-        evidenceCheck.problem('missing, unknown version or stale evidence for this seal');
+        const message = 'missing, unknown version or stale evidence for this seal';
+        // An evidence file that is present but stamped for another build blocks at every stage
+        // on a seal. A missing file stays on the evidence section, a note until strict.
+        if (object(evidence) && standing.kind !== 'absent' && !gates(stage, 'evidence')) problems.push(message);
+        else evidenceCheck.problem(message);
     }
     const storyCheck = section('story');
     const registryCheck = section('registry');
@@ -549,11 +713,36 @@ export async function audit(dir = proofDir(), stage = 'strict', options = {}) {
     markers(markerCheck.read, markerCheck.problem, section('firstStretchMarkers').problem);
     const checks = registry(registryCheck.read, registryCheck.problem);
     standards(standardsCheck.read, checks, evidence, standardsCheck.problem, section('standardsVersion').problem);
+    if (standing.kind === 'unreadable') problems.push(`seal.json cannot be read: ${sealFile}: ${standing.reason}`);
+    else if (standing.kind === 'mismatch') problems.push(`seal.json does not match a seal for this build: ${standing.reason}`);
     // release.mjs distinguishes a recorded failure from missing wiring.
-    results(checks, evidence, fingerprint, section('results').problem, gates(stage, 'results') ? failed : reports);
+    // A present seal makes a missing result, and a recorded fail, blocking before strict.
+    // Strict already blocks both, so the gap sink stays off there and the fail is not counted twice.
+    const blockGaps = standing.kind !== 'absent' && !gates(stage, 'results');
+    const sealedNow = standing.kind !== 'absent';
+    const failSink = sealedNow
+        ? (gates(stage, 'results') ? failed : problems)
+        : (gates(stage, 'results') ? failed : reports);
+    const waiverFile = join(dir, 'waivers.json');
+    // With no seal, an unreadable or non-list waiver file is a note. The ordinary gate still passes.
+    const waiverSink = standing.kind === 'absent' ? reports : problems;
+    const { eligible, notes: waiverNotes } = waiversFor(waiverFile, checks, evidence, standing, fingerprint, waiverSink);
+    const covered = results(checks, evidence, fingerprint, section('results').problem, failSink,
+        blockGaps ? message => problems.push(message) : null, new Set(eligible.keys()));
+    const waived = [];
+    for (const [id, rows] of eligible) {
+        const verb = covered.get(id);
+        if (!verb) {
+            waiverNotes.push(`waiver does not count: ${id}: did not fail`);
+            continue;
+        }
+        for (const row of rows) {
+            waived.push(`waived: check ${id} ${verb}: ${row.fails.trim()}. Why: ${row.why.trim()} (${row.by.trim()}, ${row.at.trim()})`);
+        }
+    }
     coverage(evidence, fingerprint, dir, sha256, section('coverage').problem);
     receipts(dir, receiptCheck.read, tools, receiptCheck.problem);
-    return { problems, failed, reports, seal, evidence, scope, deferred, standIns };
+    return { problems, failed, reports, seal, evidence, scope, deferred, standIns, waived, waiverNotes };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -567,11 +756,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             else if (flag === '--stop' && !Object.hasOwn(options, 'stop') && value !== undefined) options.stop = value;
             else throw new Error('usage: node tools/direction/used.mjs [--stage groundwork|rough|strict] [--stop STOP]');
         }
-        const { problems, failed, reports } = await audit(proofDir(), stage, options);
+        const { problems, failed, reports, waived, waiverNotes } = await audit(proofDir(), stage, options);
         for (const message of reports) console.log(`used: report: ${message}`);
+        for (const message of waiverNotes) console.log(`used: ${message}`);
+        for (const message of waived) console.log(`used: ${message}`);
         const blocking = [...problems, ...failed];
         for (const message of blocking) console.error(`used: ${message}`);
-        console.log(`used: ${blocking.length} wiring problems`);
+        console.log(`used: ${blocking.length} wiring problems, ${waived.length} waived`);
         process.exitCode = blocking.length ? 1 : 0;
     } catch (error) {
         console.error(`used: ${error.message}`);

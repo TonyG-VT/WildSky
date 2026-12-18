@@ -74,3 +74,78 @@ export function landingBlend(root: GraphNode) {
         },
     };
 }
+
+// The controller starts its arc on the key press. Spend the opening frames
+// loading the legs on the take-off surface, catching the same arc by its
+// summit. Nothing here changes horizontal travel, collisions or airtime.
+const ease = (t: number) => {
+    const x = Math.min(1, Math.max(0, t));
+    return x * x * (3 - 2 * x);
+};
+export function jumpTiming(phase: number, speed: number) {
+    const leap = ease(speed / 3.5);
+    const push = .105 - .04 * leap;
+    const spring = ease((phase - push) / .26);
+    const dip = ease(phase / (push * .64)) * (1 - ease((phase - push * .64) / .085));
+    const tuck = ease((phase - push - .045) / .29) * (1 - ease((phase - .59) / .38));
+    return { leap, spring, dip, tuck, loading: phase <= push };
+}
+
+export function jumpActing(rig: GraphNode) {
+    const waist = rig.findByName('Waist')!;
+    const legs = ['L_', 'R_'].map(prefix => {
+        const foot = rig.findByName(prefix + 'Foot')!;
+        return { foot, calf: foot.parent!, thigh: foot.parent!.parent!, bind: foot.getRotation().clone(),
+            arm: rig.findByName(prefix + 'Upperarm')!, elbow: rig.findByName(prefix + 'Forearm')! };
+    });
+    let floor = 0, speed = 0, lead = 0, recovery = 1;
+    const right = new Vec3(), forward = new Vec3();
+    function swing(node: GraphNode, angle: number) {
+        node.setRotation(new Quat().setFromAxisAngle(right, angle).mul(node.getRotation()));
+    }
+    // Set the angle from vertical in the plane of travel. Preserve the
+    // captured twist and the sideways separation of the knees.
+    function pitch(node: GraphNode, end: GraphNode, target: number, weight: number) {
+        const v = end.getPosition().clone().sub(node.getPosition());
+        const current = Math.atan2(v.dot(forward), -v.y) * 180 / Math.PI;
+        swing(node, (current - target) * weight);
+    }
+    return (dt: number, yaw: number, y: number, phase: number | undefined, pace: number,
+        grounded: boolean, takeoff: boolean, landing: boolean, leftDown: boolean) => {
+        right.set(Math.cos(yaw * Math.PI / 180), 0, -Math.sin(yaw * Math.PI / 180));
+        forward.set(-right.z, 0, right.x);
+        if (grounded) floor = y;
+        if (landing) recovery = 0;
+        recovery += dt;
+        if (phase === undefined) {
+            const absorb = grounded ? ease(recovery / .095) * (1 - ease((recovery - .095) / .24)) : 0;
+            if (absorb) swing(waist, 12 * absorb);
+            return { y, loading: false, depth: absorb * (.052 + .024 * ease(speed / 3.5)) };
+        }
+        if (takeoff) {
+            speed = pace;
+            lead = leftDown ? 1 : 0;
+            recovery = 1;
+        }
+        const { leap, spring, dip, tuck, loading } = jumpTiming(phase, speed);
+        const open = ease(phase / .17) * (1 - ease((phase - .68) / .32));
+        const gather = ease((phase - .68) / .32);
+        swing(waist, 13 * dip + (2 + 9 * leap) * tuck + 6 * gather);
+        for (const [i, leg] of legs.entries()) {
+            const high = i === lead;
+            const { arm, elbow, thigh, calf, foot, bind } = leg;
+            swing(arm, 22 * dip + open * (high ? 24 * leap - 12 : -25 - 27 * leap));
+            swing(elbow, -(high ? 7 : 24) * open);
+            if (loading) continue;
+            const lift = ease((phase - .06) / .15);
+            const knee = high ? 44 + 30 * leap : 23 - 39 * leap;
+            const shin = high ? -24 + 18 * leap : -40 - 30 * leap;
+            pitch(thigh, calf, 5 + knee * tuck + (high ? 12 : 0) * gather, lift);
+            pitch(calf, foot, -5 + shin * tuck - (high ? 0 : 12) * gather, lift);
+            const level = new Quat().setFromAxisAngle(Vec3.UP, yaw).mul(bind);
+            foot.setRotation(new Quat().slerp(foot.getRotation(), level, lift));
+            swing(foot, (high ? 8 : 24) * tuck);
+        }
+        return { y: floor + (y - floor) * spring, loading, depth: .049 * dip };
+    };
+}

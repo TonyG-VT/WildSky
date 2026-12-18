@@ -121,7 +121,7 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
             }
             const support = crossing ? 0.16 : stepping ? 0.25 : running || child.onStairs ? 0.105 : 0.155;
             const feet = [centred(footPhase), centred(footPhase - 0.5)];
-            const planted = feet.map(p => clip === 'idle' || Math.abs(p) <= support);
+            const planted = feet.map(p => child.grounded && (clip === 'idle' || Math.abs(p) <= support));
             const lean = travel && !back ? 5 * Math.max(-1, Math.min(1, yaw * speed / (120 * 3.5))) : 0;
             return {
                 clip, phase, feet, planted, support, lean, rate, back, yaw, crossing: !!crossing,

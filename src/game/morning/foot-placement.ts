@@ -427,7 +427,7 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
             stand.reset();
             return shift(dt, ground, Math.max(-0.02, Math.min(0.02, lift)));
         },
-        place(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, ground = child.position[1]) {
+        place(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, ground = child.position[1], depth = 0) {
             // A camera cut alone keeps both anchors. A saved start or a
             // return to footing must not reach back to a boot in another shot.
             const [x, y, z] = child.position;
@@ -439,7 +439,7 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
                 spine.setRotation(new Quat().setFromAxisAngle(forward, -gait.lean).mul(spine.getRotation()));
             const rest = stand.pose(dt, child, forward, gait.clip === 'idle');
             const need = Math.max(...legs.map(leg => leg.plan(dt, child, gait, floorAt, ground, rest)));
-            rig.translate(0, shift(dt, ground, -need), 0);
+            rig.translate(0, shift(dt, ground, -need - depth), 0);
             // A free boot travels about twice as fast as the child. Allow
             // for lifting over a riser as well as advancing along the path.
             const travel = dt * (3 + 1.9 * Math.hypot(child.velocity[0], child.velocity[2]));

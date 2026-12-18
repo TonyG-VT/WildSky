@@ -142,10 +142,16 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
                     // while long downhill plants fall outside the leg's arc.
                     const grade = Math.min(0.5, Math.abs(child.grade ?? 0));
                     span = Math.min(span, 1.8 - 1.65 * grade);
+                    // Above the capture's playback limit the short legs
+                    // need another step, not a longer reach past the hip.
+                    if (!running && !child.onStairs)
+                        span = Math.min(span, Math.max(1.08, 1.35 * stride.speed * stride.duration / stride.cycles));
                     footPhase += (back ? -1 : 1) * speed * dt / span;
                 } else if (stepping) footPhase = phase;
             }
-            const support = crossing ? 0.16 : stepping ? 0.25 : running || child.onStairs ? 0.105 : 0.155;
+            // On level walks the trailing foot pushes off only as its mate
+            // takes the weight. A run still has a flight between contacts.
+            const support = crossing ? 0.16 : stepping ? 0.25 : running || child.onStairs ? 0.105 : travel ? 0.25 : 0.155;
             const feet = [centred(footPhase), centred(footPhase - 0.5)];
             const planted = feet.map(p => child.grounded && (clip === 'idle' || Math.abs(p) <= support));
             const lean = travel && !back ? 5 * Math.max(-1, Math.min(1, yaw * speed / (120 * 3.5))) : 0;

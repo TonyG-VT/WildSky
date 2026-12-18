@@ -53,7 +53,8 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
     const bind = foot.getRotation().clone();
     const toe = foot.findByName(side ? 'R_ToeBase' : 'L_ToeBase'), toeBind = toe?.getLocalRotation().clone();
     const target = new Vec3(), heading = new Quat(), rotation = new Quat();
-    const contact = new Vec3(), previous = new Vec3();
+    const contact = new Vec3(), previous = new Vec3(), from = new Vec3();
+    let fromLift = 0;
     let moving = false;
     let locked = false, settling = 0, lift = 0, swingHeight = 0;
     let floor: Support | undefined, swingY: number | undefined;
@@ -110,6 +111,7 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
 
     return {
         joints: [thigh, calf, foot, ...(toe ? [toe] : [])],
+        get supporting() { return locked; },
         reset() {
             locked = false;
             moving = false;
@@ -117,7 +119,7 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
             swingY = undefined;
             settling = lift = swingHeight = 0;
         },
-        plan(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, drawn: number, rest: number) {
+        plan(dt: number, child: ChildPose, gait: Footwork, floorAt: Floor, drawn: number, rest: number, canStep: boolean) {
             const { support, span, clip, crossing } = gait;
             const signed = gait.feet[side] * (gait.back ? -1 : 1);
             // The support path travels backwards one stride per cycle. Blend
@@ -141,26 +143,28 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
                 next.x += child.tread.run * transfer - 0.04 * Math.sin(bearing);
                 next.z = Math.max(child.tread.z0, Math.min(child.tread.z1, next.z));
             }
-            // Hold the trailing toe low until the other foot lands on walks.
-            // Running keeps its short flight between the two support windows.
-            const rising = Math.sin(Math.PI * t) ** (turning || clip.includes('run') ? 2 : 4);
+            const arcPower = turning || clip.includes('run') ? 2 : child.onStairs ? 4 : 1;
+            const rising = Math.sin(Math.PI * t) ** arcPower;
             const swing = turning ? 0.055 : Math.min(0.15, speed * 0.047);
             swingHeight += (swing - swingHeight) * Math.min(1, dt / 0.055);
-            // Leave a planted foot fixed during braking and across clip changes.
-            // Bring a moving foot down over the same 150 ms as the stop blend.
+            // Finish the swing first. Only then can the supporting boot
+            // step back under the hip. Never drag a loaded heel home.
             if (clip !== 'idle') settling = 0;
-            else if (locked && Math.hypot(next.x - target.x, next.z - target.z) > 0.19) {
-                const rest = floorAt(next);
-                if (rest && Math.abs(rest.y - drawn) < 0.12) {
+            else if (!settling && moving && (!locked || canStep)) {
+                const offCentre = Math.hypot(next.x - target.x, next.z - target.z) > .055;
+                const home = offCentre && floorAt(next);
+                if ((!locked && lift > 0) || (home && Math.abs(home.y - drawn) < .12)) {
+                    from.copy(target);
+                    fromLift = lift;
                     locked = false;
-                    settling = 0.15;
+                    settling = .15;
                 }
-            } else if (!locked && lift > 0 && !settling) settling = 0.15;
+            }
             if (settling > 0) {
-                const w = Math.min(1, dt / settling);
-                next.lerp(target, next, w);
-                lift *= 1 - w;
                 settling = Math.max(0, settling - dt);
+                const u = 1 - settling / .15;
+                next.lerp(from, next, ease((u - .1) / .8));
+                lift = fromLift * (1 - ease(u)) + .04 * Math.sin(Math.PI * u);
                 gait.planted[side] = !settling;
             } else lift = clip === 'idle' ? 0 : rising * swingHeight;
             const planted = gait.planted[side];
@@ -284,6 +288,10 @@ function legFor(foot: GraphNode, soleHeight: number, side: number, rim: Vec3[]) 
                 // surface. Ease away from the actual plant at the same
                 // pace as the first forward movement of the boot.
                 target.y += (takeoffY - target.y) * toeOff;
+                // Leave room for the curved sole on the first and last
+                // moving frames. At normal speed the arc already clears it.
+                if (!planted && (settling || speed || turning) && !crossing)
+                    target.y = Math.max(target.y, swingY + ankle + Math.min(.014, dt * .84));
             }
             locked = planted;
             const hip = thigh.getPosition();
@@ -438,7 +446,8 @@ export function footPlacement(rig: GraphNode, feet: GraphNode[], heights: number
             if (spine && gait.lean)
                 spine.setRotation(new Quat().setFromAxisAngle(forward, -gait.lean).mul(spine.getRotation()));
             const rest = stand.pose(dt, child, forward, gait.clip === 'idle');
-            const need = Math.max(...legs.map(leg => leg.plan(dt, child, gait, floorAt, ground, rest)));
+            const need = Math.max(...legs.map((leg, i) =>
+                leg.plan(dt, child, gait, floorAt, ground, rest, !!legs[1 - i]?.supporting)));
             rig.translate(0, shift(dt, ground, -need - depth), 0);
             // A free boot travels about twice as fast as the child. Allow
             // for lifting over a riser as well as advancing along the path.

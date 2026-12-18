@@ -161,7 +161,8 @@ export function arc(from: View, to: View, feet: Point3, t: number): View {
 
 // Cover slow draws with several physics steps, a suddenly blocked shoulder,
 // or a shot interrupted part way through. Clamp the combined angular step.
-export function steady(previous: View, next: View, dt: number): View {
+export function steady(previous: View, goal: View, dt: number): View {
+    const next = goal instanceof CameraMove ? goal.step(previous,dt) : goal;
     const a = sub(previous.aim,previous.eye), b = sub(next.aim,next.eye);
     const yaw = turn(bearing(b)-bearing(a)), pitch = slope(b)-slope(a);
     const step = Math.min(9,235*dt), delta = Math.hypot(yaw,pitch);
@@ -187,19 +188,68 @@ export function inside(space: Space, eye: Point3, feet: Point3) {
     return hit.name ?? 'solid';
 }
 
-// A fixed composition can be clear at its authored mark and inside a
-// person when the player walks off it. Always check the actual picture.
+// A cut needs a safe endpoint immediately. A blend needs the path too.
+// Only the view fields are public, so a probe cannot get at physics.
+class CameraMove implements View {
+    eye: Point3;
+    aim: Point3;
+    fov: number;
+    #space: Space;
+    #feet: Point3;
+    #follow: boolean;
+
+    constructor(space: Space, feet: Point3, wanted: View, fallback: View, following: boolean) {
+        this.#space = space;
+        this.#feet = feet;
+        this.#follow = following;
+        const safe = this.adjust(wanted) ?? fallback;
+        this.eye = safe.eye;
+        this.aim = safe.aim;
+        this.fov = safe.fov;
+    }
+
+    private adjust(view: View): View | undefined {
+        const pivot = chest(this.#feet);
+        const reach = length(sub(view.eye,pivot));
+        if (reach < minArm) return;
+        const occupied = inside(this.#space,view.eye,this.#feet);
+        if (!occupied && !this.#follow) return view;
+        const hit = obstacle(this.#space,pivot,view.eye,.14);
+        if (!occupied && !hit.name) return view;
+        // A shoulder may be behind the helm rail or a coat. First look
+        // over it on the same bearing. Never swap sides on contact.
+        for (const rise of [.32,.72,1.25,1.9]) {
+            const eye: Point3 = [view.eye[0],view.eye[1]+rise,view.eye[2]];
+            if (!obstacle(this.#space,pivot,eye,.14).name && !inside(this.#space,eye,this.#feet))
+                return { ...view, eye };
+        }
+        const safe = hit.fraction*reach-.04;
+        if (!hit.name || safe < minArm) return;
+        const eye: Point3 = [...lerp3(pivot,view.eye,safe/reach)];
+        return { eye, aim:pivot, fov:Math.max(view.fov,Math.min(78,2*Math.atan(1.01/safe)/rad)) };
+    }
+
+    step(previous: View, dt: number): View {
+        const pivot = chest(this.#feet);
+        const pan = Math.abs(turn(bearing(sub(pivot,this.eye))-bearing(sub(pivot,previous.eye))));
+        const limit = Math.min(.78,14*dt);
+        const move = length(sub(previous.eye,this.eye));
+        const fraction = Math.min(1,limit/Math.max(.001,move),Math.min(8,210*dt)/Math.max(.01,pan));
+        const goal = { eye:this.eye, aim:this.aim, fov:this.fov };
+        const path = arc(previous,goal,this.#feet,fraction);
+        const safe = fraction === 1 ? goal : this.adjust(path) ?? goal;
+        const step = length(sub(safe.eye,previous.eye));
+        if (step <= limit) return safe;
+        // An obstacle can force a larger correction than one frame can
+        // travel. Validate the intermediate eye too, even on a long tick.
+        const eye: Point3 = [...lerp3(previous.eye,safe.eye,limit/step)];
+        if (length(sub(eye,pivot)) < minArm || inside(this.#space,eye,this.#feet)) return safe;
+        return { eye, aim:this.#follow ? pivot : path.aim, fov:path.fov };
+    }
+}
+
 export function clearView(space: Space, feet: Point3, wanted: View, fallback: View, following: boolean): View {
-    const pivot = chest(feet);
-    const reach = length(sub(wanted.eye,pivot));
-    if (reach < minArm || inside(space,wanted.eye,feet)) return fallback;
-    if (!following) return wanted;
-    const hit = obstacle(space,pivot,wanted.eye,.14);
-    if (!hit.name) return wanted;
-    const safe = hit.fraction*reach-.04;
-    if (safe < minArm) return fallback;
-    const eye: Point3 = [...lerp3(pivot,wanted.eye,safe/reach)];
-    return { eye, aim:pivot, fov:Math.max(wanted.fov,Math.min(78,2*Math.atan(1.01/safe)/rad)) };
+    return new CameraMove(space,feet,wanted,fallback,following);
 }
 
 // Query only on request. The caller gets a snapshot with no references

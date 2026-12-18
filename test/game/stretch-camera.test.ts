@@ -77,3 +77,19 @@ it('reports real cover separately from cropping and never lends a mutable pose t
     expect(cameraReading(deck,at,{...shot,aim:[-1,1.2,0]},16/9).inView).toBe(false);
     expect(cameraReading(deck,at,{...shot,eye:chest(at)},16/9).inside).toBe('child');
 });
+
+it('moves the eye and the look together when returning from Gale across the helm rail', () => {
+    const feet: Point3 = [-3.12,2.102,-1.47];
+    const pair = { eye:[-.04,3.86,-1.3] as Point3, aim:[-3.32,2.99,-.9] as Point3, fov:51 };
+    const home = followCamera().update(deck,feet,walkOrbit(request),1/60);
+    let previous = pair;
+    for (let frame=1;frame<=100;frame++) {
+        const k = Math.min(1,frame/36);
+        const desired = arc(pair,home,feet,k*k*(3-2*k));
+        const next = steady(previous,clearView(deck,feet,desired,home,true),1/60);
+        expect(length(sub(previous.eye,next.eye))).toBeLessThan(.6);
+        expect(inPicture(next,chest(feet),16/9)).toBe(true);
+        previous = next;
+    }
+    expect(length(sub(previous.eye,home.eye))).toBeLessThan(.01);
+});

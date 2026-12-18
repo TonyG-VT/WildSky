@@ -222,7 +222,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             const cue = game.scene.actions.tryTheRail.answer?.sound;
             if (cue) audio.cue(cue);
         }
-        if (queued && picture.ready) {
+        if (queued && game.due(picture.age)) {
             const { sound, entry } = queued;
             queued = undefined;
             audio.play(sound,entry);

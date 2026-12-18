@@ -376,3 +376,60 @@ it('has no Skip at the crates and points from the helm toward the bow throughout
     a.frame('bow');
     expect(a.tag()).toBe('islands.Rail');
 });
+
+// Same observation as the live browser while steering owns the camera.
+// Even a game minute against the wall never produces a settled picture.
+function movingFrame(tag: string, at: Point3, age: number): ArrivalFrame {
+    return { tag, at, near:true, input:true, busy:false, ready:false, reached:true, age,
+        w:{yaw:-107, moving:true, steering:true, skip:false, jump:false, mode:'walk',
+            frame:{child:{jumping:false}}} };
+}
+
+it('leaves Nose for Laugh after Skip against the wall even without a settled view', () => {
+    const { g, reach, tag, clock } = trip();
+    reach('rafi.Nose');
+    const wall: Point3 = [-1.461, .073, 5.881];
+    observe(g, movingFrame(tag(), wall, 1));
+    const before = g.run.event;
+    expect(g.act('skipTalk')).toBe(true);
+    expect(g.run.pending?.id).toBe('Laugh');
+    expect(g.ended(before)).toBe(false);
+    for (let second = 1; second <= 60 && tag() === 'rafi.Nose'; second++) {
+        clock.advance(1000);
+        observe(g, movingFrame(tag(), wall, second));
+    }
+    expect(tag()).toBe('rafi.Laugh');
+    expect(g.run.playing).toBe('2.11');
+});
+
+it.each(['walk','wall','return','skip each'] as const)('Rafi offers all three answers during %s', route => {
+    for (const answer of ['help','howMany','where']) {
+        const { g, tag, reach, clock, lines, end } = trip();
+        reach('rafi.Run');
+        const before = lines.length, started: string[] = [];
+        let event = '', age = 0, speaking = false;
+        for (let step = 0; step < 300 && tag() !== 'rafi.Choose'; step++) {
+            if (event !== g.run.event) { event = g.run.event; age = 0; speaking = false; }
+            clock.advance(200);
+            age += .2;
+            const x = route === 'return' ? Math.abs(step % 60 - 30) * .5 - 10 : 5 - step * .1;
+            const at: Point3 = route === 'wall' ? [-1.461,.073,5.881] : [x,0,13];
+            if (g.run.playing && !speaking && g.due(age)) {
+                started.push(g.run.playing);
+                speaking = true;
+            }
+            observe(g, movingFrame(tag(), at, age), !!g.run.playing && !speaking);
+            if (event !== g.run.event || !g.run.playing || !speaking) continue;
+            if (route === 'skip each') expect(g.act('skipTalk')).toBe(true);
+            else if (age >= g.scene.lines[g.run.playing].duration + 1) expect(end()).toBe(true);
+        }
+        expect(tag()).toBe('rafi.Choose');
+        expect(started).toEqual(['2.09','2.10','2.11','2.12','2.13']);
+        expect(lines.slice(before)).toEqual(started);
+        expect(g.actions).toEqual(expect.arrayContaining(['help','howMany','where']));
+        expect(g.act(answer)).toBe(true);
+        expect(g.run.beat).toBe('Say');
+        expect(g.act(answer)).toBe(false);
+        g.destroy();
+    }
+});

@@ -3,6 +3,7 @@
 import type { GameClock } from '../../library/rh-game-clock/index.ts';
 import type { Point3 } from '../core/child-pose.ts';
 import { stretchArrivals } from '../game/stretch-walk.ts';
+import type { Greeting } from './greeting.ts';
 import { catalog } from './bindings.ts';
 import { wayOn, type Way } from './way-on.ts';
 import type { Stage } from './runner.ts';
@@ -80,6 +81,14 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     let feedback: { id: string; end: End; retry: boolean } | undefined;
     const scene = () => scenes.get(story.current.replace('.', '/'))!;
     const beat = () => scene().beats.find(b => b.id === story.run.beat);
+    // The view may stay with the walker indefinitely. Give gestures and
+    // speech their authored lead on the beat clock, even during a wall push.
+    const pace = (scenes.get('ferry/greeting') as Greeting).paces.slow;
+    function due(age: number) {
+        const action = beat()?.animation;
+        const gesture = action === 'react' || action === 'turn' || action === 'point';
+        return age >= (gesture ? pace.gesture : pace.lead);
+    }
     const is = (key: string) => story.current === key;
     const start = (saved?: StretchSave) => {
         if (story.current) return false;
@@ -250,7 +259,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         return advanced;
     }
     return {
-        start, arrived, ended, route, mill, guide,
+        start, arrived, ended, route, mill, guide, due,
         walking(f: ArrivalFrame, queued: boolean) {
             if (feedback) return false;
             // A deck interaction radius is not the edge of earshot.
@@ -301,7 +310,7 @@ export interface ArrivalFrame {
 // Sample before any voice or camera wait. A safe crossing retires the
 // instructions for it, even when the child beat the speaker to the far side.
 export function observe(game: Play, f: ArrivalFrame, queued = false) {
-    const { at, w, tag, input, busy, ready, reached } = f;
+    const { at, w, tag, input, busy, reached } = f;
     const { run, scene, route } = game;
     const arrive = () => game.arrived(run.event);
     const act = (name: string) => game.act(name);
@@ -313,7 +322,7 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
         run.landEarly(run.event,true)) return;
     if (game.walking(f, queued) || queued) return;
     if (run.returning || run.pending) {
-        if (ready && !busy) arrive();
+        if (game.due(f.age)) arrive();
         return;
     }
     if (run.held) return;
@@ -358,5 +367,5 @@ export function observe(game: Play, f: ArrivalFrame, queued = false) {
         case 'alone.Come': if (!has('perches')) return; break;
         case 'ask.Go': if (!w.moving) return; break;
     }
-    if (ready && reached && !game.needsInput && !run.playing && run.upcoming?.trigger !== 'sound.ended') arrive();
+    if (game.due(f.age) && reached && !game.needsInput && !run.playing && run.upcoming?.trigger !== 'sound.ended') arrive();
 }

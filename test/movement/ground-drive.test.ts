@@ -6,7 +6,7 @@ import { angleBetween, headingOf } from '../../engine-tests/movement/src/math.mj
 import { GroundDrive, stickSpeed } from '../../src/game/morning/ground-drive.mjs';
 import { IslandWalk, type WalkFrame } from '../../src/game/morning/island-walk.mjs';
 import { sidewaysTurn } from '../../src/game/morning/touch-camera.mjs';
-import { stickAxes } from '../../src/game/morning/walk-input.ts';
+import { keyboardMove, shownCamera, stickAxes } from '../../src/game/morning/walk-input.ts';
 
 const dt = 1 / 60;
 const idle = { turn: 0, walk: 0, run: false, held: false, lookYaw: 0, lookPitch: 0, jump: false, distanceIndex: 0 };
@@ -93,7 +93,12 @@ it('keeps keyboard steering timing at rest and at both speeds', () => {
 it('does not store a run into a wall or on placement, reset or a change of input owner', () => {
     const { tick, walk, w } = floor();
     const wall = w.add(w.box([5, 1, 0.1]), { pos: [0, 1, 2], tag: 'wall' });
-    for (let i = 0; i < 80; i++) if (i < 60) tick(run); else expect(speed(tick(run))).toBeLessThan(0.001);
+    for (let i = 0; i < 80; i++) if (i < 60) tick(run);
+    else {
+        const stopped = tick(run);
+        expect(speed(stopped)).toBeLessThan(0.001);
+        expect(stopped.child.blocked).toBe('solid');
+    }
     w.setEnabled(wall, false);
     expect(speed(tick(run))).toBeCloseTo(0.3);
     for (let i = 0; i < 20; i++) tick(run);
@@ -117,10 +122,11 @@ it('sweeps the running hands throughout the blend back to a walk and clears it o
     };
     expect(sweepsArms(forward)).toBe(false);
     for (let i = 0; i < 12; i++) expect(sweepsArms(run)).toBe(true);
-    // Four braking ticks still exceed 1.81 m/s. The wider pose then takes 150 ms to fade.
-    for (let i = 0; i < 12; i++) expect(sweepsArms(forward)).toBe(true);
-    tick(forward);
+    // Shift up with W still held: the walk on this same step, not a run that brakes.
     expect(sweepsArms(forward)).toBe(false);
+    const walked = tick(forward);
+    expect(speed(walked)).toBeCloseTo(1.8);
+    expect(walked.child.runHeld).toBe(false);
     expect(sweepsArms(run)).toBe(true);
     walk.place([0, 0.01, 0], 0);
     expect(sweepsArms(forward)).toBe(false);
@@ -196,6 +202,36 @@ it('uses one eye for both bearings, observes the angular cutoff, and gives the l
     for (let i = 0; i < 160; i++) expect(tick({ ...left, held: true }).camera.yaw).toBeCloseTo(40);
     for (let i = 0; i < 120; i++) expect(tick(left).camera.yaw).toBeCloseTo(40);
     expect(tick(left).camera.yaw).toBeGreaterThan(40.9);
+});
+
+it('walks to screen right on D, and walks the frame the run key lifts', () => {
+    const right = keyboardMove(1, 0, false);
+    const { tick } = floor();
+    let moved = tick({ ...idle, stick: right! });
+    for (let i = 0; i < 40; i++) moved = tick({ ...idle, stick: right! });
+    // Camera starts behind him, looking down +Z. Screen right is -X.
+    expect(moved.child.position[0]).toBeLessThan(-0.5);
+    expect(Math.abs(moved.child.position[2])).toBeLessThan(0.35);
+    expect(speed(moved)).toBeCloseTo(1.8);
+    expect(moved.child.runHeld).toBe(false);
+
+    const { tick: go } = floor();
+    const running = keyboardMove(0, 1, true);
+    const walking = keyboardMove(0, 1, false);
+    for (let i = 0; i < 20; i++) go({ ...idle, stick: running! });
+    const step = go({ ...idle, stick: walking! });
+    expect(speed(step)).toBeCloseTo(1.8);
+    expect(step.child.runHeld).toBe(false);
+    expect(step.child.coasting).toBe(false);
+    const slowing = go({ ...idle });
+    expect(slowing.child.coasting).toBe(true);
+
+    const page = globalThis as { __game?: { camera: { state(): { eye: number[]; aim: number[] } | null } } };
+    page.__game = { camera: { state: () => ({ eye: [0, 2, -4], aim: [0, 1, 4] }) } };
+    expect(shownCamera(null)).toEqual({ pos: [0, 2, -4], look: [0, 1, 4] });
+    page.__game = { camera: { state: () => null } };
+    expect(shownCamera({ pos: [1, 0, 0], look: [0, 0, 1] })).toEqual({ pos: [1, 0, 0], look: [0, 0, 1] });
+    delete page.__game;
 });
 
 it('rearms a rescued horizontal stick only after release or reversal', () => {

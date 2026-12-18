@@ -68,10 +68,17 @@ export function groundGait(strides: { walk: Stride; run: Stride }) {
             const forward = child.facing * Math.PI / 180;
             const yaw = dt && facing !== undefined ? 360 * centred((child.facing - facing) / 360) / dt : 0;
             facing = child.facing;
-            const moving = speed > 0.001;
+            // A wall that ate the step is a stop, even if a little speed is left.
+            const blocked = !!child.blocked;
+            const moving = !blocked && speed > 0.001;
             const back = !touchMoving && x * Math.sin(forward) + z * Math.cos(forward) < -0.001;
-            // Roundoff at exactly 1.8 must not cause repeated gait changes.
-            running = running ? speed >= 1.8 - 1e-6 : speed >= 2.1 - 1e-6;
+            // Walk speed is 1.8. A run clip at that speed is the slow-motion run.
+            // Shift up (runHeld false) selects the walk on this same step.
+            // With no key reading, enter the run only once clearly above a walk
+            // and leave it before the speed can settle on the walk goal.
+            if (blocked || child.runHeld === false) running = false;
+            else if (child.runHeld === true) running = speed >= 2.05 - 1e-6;
+            else running = running ? speed >= 2.05 - 1e-6 : speed >= 2.4 - 1e-6;
             turningFor = !moving && child.grounded && Math.abs(yaw) > 25 ? turningFor + dt : 0;
             if (moving || !child.grounded || Math.abs(yaw) < 12) stepping = false;
             else if (!stepping && turningFor >= 0.1 - 1e-9) {

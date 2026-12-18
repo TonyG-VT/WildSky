@@ -563,9 +563,52 @@ export function reach(player: Entity, hand: 'L'|'R', target: Vec3) {
     return palm.getPosition().distance(target);
 }
 
+// A beat that restarts the squat clock drops the depth in one frame. Hold the
+// depth he had already reached until that squat comes back, or until it is over.
+type CrouchHold = { prev: number; held: number; holding: boolean; lowSince: number; last: number };
+const crouchHolds = new WeakMap<object, CrouchHold>();
+
+export function steadyCrouch(player: object, depth: number, now: number): number {
+    let hold = crouchHolds.get(player);
+    if (!hold) {
+        hold = { prev: depth, held: depth, holding: false, lowSince: -1, last: now };
+        crouchHolds.set(player, hold);
+        return depth;
+    }
+    if (now - hold.last > 0.45) {
+        hold.holding = false;
+        hold.lowSince = -1;
+        hold.prev = depth;
+        hold.last = now;
+        return depth;
+    }
+    hold.last = now;
+    if (!hold.holding && hold.prev >= 0.2 && hold.prev - depth > 0.12 && depth < hold.prev * 0.5) {
+        hold.holding = true;
+        hold.held = hold.prev;
+        hold.lowSince = depth < 0.05 ? now : -1;
+    }
+    hold.prev = depth;
+    if (!hold.holding) return depth;
+    if (Math.abs(depth - hold.held) <= 0.02) {
+        hold.holding = false;
+        hold.lowSince = -1;
+        return depth;
+    }
+    if (depth < 0.05) {
+        if (hold.lowSince < 0) hold.lowSince = now;
+        else if (now - hold.lowSince > 0.7) {
+            hold.holding = false;
+            return depth;
+        }
+    } else hold.lowSince = -1;
+    return hold.held;
+}
+
 // Lower the pelvis and bend each knee towards the child's toes. Keep both
 // ankle positions and orientations from the planted-foot pass of the walker.
-export function crouch(player: Entity, depth: number, shift = new Vec3()) {
+export function crouch(player: Entity, depth: number, shift = new Vec3(), now = performance.now() / 1000) {
+    depth = steadyCrouch(player, depth, now);
     const hip=player.findByName('Hip');
     if (!hip || (depth<=0 && !shift.lengthSq())) return;
     const feet=['L_Foot','R_Foot'].map(key=>player.findByName(key));

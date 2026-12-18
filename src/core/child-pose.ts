@@ -15,6 +15,20 @@ export interface ChildPose {
     jumping: boolean;
     mode: string;
     carried: { kind: string; id?: string; index?: number } | null;
+    /** True only while the keys or stick are asking for a run. Absent on older callers. */
+    runHeld?: boolean;
+    /** Set when a solid stops him, so the walk clip does not play in place. */
+    blocked?: string | null;
+    /** The ground body's name, for the footstep and the movement reading. */
+    surface?: string | null;
+    /** What he stands on, and the height of his feet. Absent when he is not on the ground. */
+    standsOn?: { name: string; height: number } | null;
+    /** A jump, climb, or mantle. A fall leaves this false. */
+    purposefulAir?: boolean;
+    /** Set on the step that put him back after a fall. */
+    rescue?: string | null;
+    /** Keys are up and the body is still sliding to a halt. No footsteps. */
+    coasting?: boolean;
 }
 let current: ChildPose | null = null;
 const listeners = new Set<(pose: ChildPose | null) => void>();

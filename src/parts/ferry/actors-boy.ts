@@ -8,8 +8,9 @@ import { groundGait } from '../../game/morning/ground-gait.ts';
 import type { MorningWorld } from '../../game/morning/island-world.mjs';
 import { meshPositions } from '../../game/morning/mesh-positions.ts';
 import { group, type Shapes } from '../../game/morning/props.ts';
+import { footDown, movementState, noteBoy } from '../../game/morning/movement-report.ts';
 import { soleContact } from '../../game/morning/sole-contact.ts';
-import { stepPool } from '../../game/morning/sounds.ts';
+import { footstepCue } from '../../game/morning/sounds.ts';
 import type { Shell } from '../../game/shell.ts';
 import type { ActorFrame } from './actors.ts';
 
@@ -75,15 +76,18 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
         }
     }
     anim.playing = false;
-    const soles = soleContact(rig, ['L_Foot', 'R_Foot'].map(name => body.findByName(name)!), meshes);
+    const feet = ['L_Foot', 'R_Foot'].map(name => body.findByName(name)!);
+    const soles = soleContact(rig, feet, meshes);
     const gait = groundGait({ walk: soles.measure(anim, 'walk'), run: soles.measure(anim, 'run') });
     const floor = footFloor(world);
     const land = landingBlend(rig);
     let playing = 'idle';
     let planted = [true, true];
+    const footAnchor: ({ x: number; z: number } | null)[] = [null, null];
     anim.baseLayer!.transition(playing, 0);
+    shell.hook('movement', { state: movementState });
 
-    function pose({ dt, frame, position, yaw, speed, gust }: ActorFrame) {
+    function pose({ dt, frame, position, yaw, gust }: ActorFrame) {
         const child = frame.child;
         soles.restore();
         // The shared foot solver uses world-space bones and probes. Temporarily
@@ -93,9 +97,11 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
         const work = gait.step(dt, child, frame.touchMoving);
         const { clip, time } = work;
         const travel = child.grounded && /walk|run/.test(clip);
-        if (travel && work.planted.some((on, foot) => on && !planted[foot])) {
-            void shell.cues.play(stepPool('wood', speed > 2));
-        }
+        const landing = playing === 'jump' && child.grounded && !child.jumping;
+        const cue = (travel || landing) ? footstepCue(clip, child.surface, {
+            blocked: !!child.blocked, coasting: !!child.coasting, landing,
+        }) : null;
+        if (cue && (landing || work.planted.some((on, foot) => on && !planted[foot]))) void shell.cues.play(cue);
         planted = travel ? [...work.planted] : [true, true];
         if (playing !== clip) {
             if (playing === 'jump') land.start();
@@ -108,6 +114,24 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
         anim.update(dt);
         land.apply(dt);
         soles.apply(dt, clip, position[1], frame.jumpPhase, child.grounded ? floor : undefined, child, work);
+        const slides = feet.map((foot, i) => {
+            const at = foot.getPosition();
+            if (!work.planted[i]) {
+                footAnchor[i] = null;
+                return 0;
+            }
+            const mark = footAnchor[i] ??= { x: at.x, z: at.z };
+            return Math.hypot(at.x - mark.x, at.z - mark.z);
+        });
+        const reading = work.planted.map((down, i) => ({ down, slideM: slides[i] ?? 0 }));
+        noteBoy({
+            id: 'Skywright', clip, rate: work.rate, footDown: footDown(reading), feet: reading,
+        }, {
+            standsOn: child.standsOn ?? null,
+            blocked: child.blocked ?? null,
+            purposefulAir: !!child.purposefulAir,
+            rescue: child.rescue ?? null,
+        });
         // Small recovery around the feet after the knot hits.
         const impact = (gust ?? -1) - 1.2;
         const recoil = impact >= 0 && impact < 0.7 ? Math.sin(impact * 9) * Math.exp(-impact * 5) : 0;

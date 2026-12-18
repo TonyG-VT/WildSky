@@ -13,6 +13,23 @@ export function stickAxes(dx: number, dy: number) {
     return { x: dx * scale, y: -dy * scale };
 }
 
+// Keys walk the way the camera is facing. Right on the keyboard is right on
+// the screen. 0.6 is a walk (1.8 m/s). A full push is a run, and only while
+// he is asked to go forward. Shift with a side key stays a walk.
+/** The picture the player is looking at, when the page reports one. Otherwise the walker's own camera. */
+export function shownCamera<T extends { pos: readonly number[]; look: readonly number[] } | null>(fallback: T): T | { pos: number[]; look: number[] } {
+    const shot = (globalThis as { __game?: { camera?: { state?: () => { eye?: number[]; aim?: number[] } | null } } }).__game?.camera?.state?.();
+    if (!shot?.eye || !shot?.aim) return fallback;
+    return { pos: shot.eye, look: shot.aim };
+}
+
+export function keyboardMove(right: number, forward: number, run: boolean) {
+    const len = Math.hypot(right, forward);
+    if (len < 1e-6) return null;
+    const mag = run && forward > 0 ? 1 : 0.6;
+    return { x: right / len * mag, y: forward / len * mag };
+}
+
 export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () => boolean) {
     const {stick, knob, jump: jumpButton} = pad;
     const keys = new Set<string>();
@@ -141,14 +158,17 @@ export function walkInput(canvas: HTMLCanvasElement, pad: WalkPad, paused: () =>
     return {
         read() {
             const key = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
-            const turn = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft');
-            const walk = key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown');
-            if (turn || walk) touchOrbit = false;
+            const right = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft');
+            const forward = key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown');
+            const run = forward > 0 && Boolean(key('ShiftLeft', 'ShiftRight'));
+            const keysMove = keyboardMove(right, forward, run);
+            if (keysMove) touchOrbit = false;
             const sample = {
                 ...(touchOrbit && { touchOrbit }),
-                turn, walk, run: walk > 0 && Boolean(key('ShiftLeft','ShiftRight')),
+                // The keys are a walk across the screen, not a turn in place.
+                turn: 0, walk: 0, run,
                 // A directional key takes control. Never add thumb and key axes.
-                ...(!turn && !walk && (sx || sy) ? { stick: { x: sx, y: sy } } : {}),
+                ...(keysMove ? { stick: keysMove } : (sx || sy) ? { stick: { x: sx, y: sy } } : {}),
                 ...(resetMotion && { resetMotion }),
                 jump: pendingJump, ...(action.read() && { action: true }), lookYaw, lookPitch, held: view?.dragging ?? false, distanceIndex,
             };

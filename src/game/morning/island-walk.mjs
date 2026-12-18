@@ -9,6 +9,7 @@ import { PIER } from '../../../engine-tests/greybox/src/layout.mjs';
 
 import { GroundDrive } from './ground-drive.mjs';
 import { TouchCamera } from './touch-camera.mjs';
+import { shownCamera } from './walk-input.ts';
 import { canJumpBack, nearbyExit, onRoute, routeToSafe } from './return-grid.mjs';
 
 const FOOTING_TIME = 0.12;
@@ -308,7 +309,7 @@ export class IslandWalk {
     step(dt, sample, carried) {
         this.respawned = false;
         const ch = this.child;
-        const control = this.drive.read(dt, ch, sample, this.turnRate, this.placement ? null : this.camera.pose);
+        const control = this.drive.read(dt, ch, sample, this.turnRate, this.placement ? null : shownCamera(this.camera.pose));
         this.turnRate = control.turnRate;
         if (dt > 0) {
             const previous = ch.pos.slice();
@@ -352,11 +353,21 @@ export class IslandWalk {
         }
         if (!liveView) this.touchCamera.follow(dt, this.camera, target, sample, this.drive.touch);
         const camera = liveView ?? this.camera.update(dt, target, sample);
+        let surface = null;
+        if (ch.grounded) {
+            const info = ch.groundId != null ? this.world.infoOf(ch.groundId) : null;
+            surface = info?.part || (ch.groundId != null ? this.world.tagOf(ch.groundId) : null) || 'ground';
+        }
         return {
             child: {position: ch.pos.slice(), velocity: this.velocity, facing,
                 grounded: ch.grounded, onStairs, grade,
                 ...(pier && pier.index >= -1 && { tread: { index: pier.index, ...tread } }),
-                jumping: this.jumping, mode: ch.mode, carried: carried ? {...carried} : null },
+                jumping: this.jumping, mode: ch.mode, carried: carried ? {...carried} : null,
+                runHeld: this.drive.runHeld, blocked: this.drive.obstruction, surface,
+                standsOn: surface ? { name: surface, height: ch.pos[1] } : null,
+                purposefulAir: this.jumping || ch.mode === 'climb' || ch.mode === 'mantle',
+                rescue: this.respawned ? 'return-to-footing' : null,
+                coasting: this.drive.coasting },
             // Match a single take-off and landing pose to the capsule's flight.
             jumpPhase: this.jumping ? Math.max(0, Math.min(1,
                 0.5 - ch.vel[1] / (2 * Math.sqrt(2 * ch.o.gravity * ch.o.jumpHeight)))) : undefined,

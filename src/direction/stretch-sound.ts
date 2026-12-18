@@ -1,6 +1,6 @@
 import type { ClipHandle } from '../../library/rh-game-clock/index.ts';
-import { BEDS_TOGETHER_LUFS, WALK_GLIDE_S } from '../audio/ambience.ts';
-import { CUES, ONE_SHOT_LUFS } from '../audio/cues.ts';
+import { bedLufs, BEDS_TOGETHER_LUFS, WALK_GLIDE_S } from '../audio/ambience.ts';
+import { createCues, type CuePlayer, ONE_SHOT_LUFS } from '../audio/cues.ts';
 import { canHear, LOOP_SPAN_MS, type SoundHandle } from '../audio/sound.ts';
 import { sourcePlayer, spatial, type Locate } from '../game/placed-sound.ts';
 import type { Shell } from '../game/shell.ts';
@@ -20,8 +20,10 @@ const temporaryFiles = import.meta.glob<string>('../../content/voice/temporary/*
     { query: '?url', import: 'default', eager: true });
 
 const files = new Map<string, string>();
+const ferry: Record<string, string[]> = {};
 for (const [path, url] of Object.entries(local)) {
     const key = path.split('/').pop()!.replace(/(-\d)?\.(ogg|wav)$/, '');
+    if (path.startsWith('../parts/ferry/')) (ferry[key] ??= []).push(url);
     if (path.startsWith('./effects/') || !files.has(key)) files.set(key, url);
 }
 
@@ -44,14 +46,13 @@ export function hasTemporarySound(scene: Scene) {
 // effects bus takes another 0.9 before the dip under speech.
 const momentary: Record<string, number> = {
     'cloth-brush': -18.3, 'hands-on-rail': -18.6, 'crate-climb': -23.9,
-    'screen-tap': -26, 'horn-pull': -23.2, 'ferry-rigging-loop': -18.3,
+    'ferry-rigging-loop': -18.3,
     'tangle-flight': -23.7, 'tangle-bonk': -20.5, 'ferry-level-settle': -18.6,
     'name-card-tap': -24.6, 'tassel-button-light': -18.3, 'windmill-jerk': -21.8,
     'ferry-tie-up': -22.9, 'ferry-gate-open': -21.6, 'gearling-snore': -16.5,
     'gearling-tap': -29, 'mark-01': -20.6, 'slate-number-write': -26,
-    'roof-gearling-thump': -26.2, 'town-rattle': -19.5, 'orin-clock-click': -24.4,
-    'bea-scale-wobble': -19.1, 'sail-jerk-close': -19.5, 'wood-jump': -19.9,
-    'wood-land': -20, 'rafi-run-up': -23.1
+    'roof-gearling-thump': -26.2, 'town-rattle': -19.5,
+    'bea-scale-wobble': -19.1, 'sail-jerk-close': -19.5, 'rafi-run-up': -23.1
 };
 function level(key: string, foreground: boolean) {
     const target = foreground ? -27.6 : -32;
@@ -62,13 +63,15 @@ function level(key: string, foreground: boolean) {
 // -23. Give the second layer on the approach room under the ferry.
 const integrated: Record<string, number> = {
     'wind-meadow': -30, 'market-before-open-loop': -27.7, 'dock-sky-loop': -22.9,
-    'sky-dawn-loop': -22.9, 'mill-broken-loop': -22.9
+    'sky-dawn-loop': -22.9
 };
 
 export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, ended: End, point?: Locate) {
     const { clock, sound } = shell;
     const voice = new Map<string, AudioBuffer>();
     const effects = new Map<string, AudioBuffer>();
+    const pools = new Map<string, CuePlayer>();
+    const cords = createCues(sound, clock, { seed: shell.params.seed, files: ferry, url: f => f });
     const urls = new Map<string, { url: string; into: Map<string, AudioBuffer> }>();
     for (const scene of scenes.values()) {
         if (!shell.params.bot) for (const line of Object.values(scene.lines)) {
@@ -80,8 +83,13 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
         }
         for (const [action, { cue }] of Object.entries((scene as Script).sounds)) {
             if (action === 'steps') continue;
-            const key = names[cue] ?? CUES[cue]?.pool ?? cue;
-            const url = files.get(key) ?? shell.cues.urls(key)[0];
+            const pool = shell.cues.urls(cue).length ? shell.cues : (ferry[cue]?.length ?? 0) > 1 ? cords : undefined;
+            if (pool) {
+                pools.set(cue, pool);
+                for (const url of pool.urls(cue)) urls.set(url, { url, into: effects });
+                continue;
+            }
+            const url = files.get(names[cue] ?? cue);
             if (!url) throw Error('No cue for ' + cue);
             urls.set(cue, { url, into: effects });
         }
@@ -95,10 +103,19 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
         into.set(key, data);
     }));
 
+    // Use the same last-take history and level as other game sounds. Scene
+    // clips stay on the scene clock for position, cancellation and ending.
+    function draw(cue: string) {
+        const pool = pools.get(cue);
+        const take = pool?.choose(cue);
+        const data = effects.get(take?.url ?? cue);
+        if (!data) throw Error('No loaded sound for ' + cue);
+        return { data, take, highpass: pool?.cue(cue)?.highpass };
+    }
     const player = sourcePlayer(shell);
     let scene: Script | undefined;
     let talking: ReturnType<typeof player.source> | undefined;
-    const beds = new Map<string, { row: Cue; clip?: ClipHandle; live?: SoundHandle | null }>();
+    const beds = new Map<string, { row: Cue; sound?: ReturnType<typeof draw>; clip?: ClipHandle; live?: SoundHandle | null }>();
     const locate = (id: string) => point?.(id) ?? scene?.cast[id];
     function route(data: AudioBuffer, origin: string, placed = true, speech = false) {
         const connect = placed ? spatial(shell, data, () => locate(origin) ?? locate('child'), speech) :
@@ -140,10 +157,11 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             if (bed.clip?.active && (!bed.clip.playing || bed.live)) continue;
             bed.clip?.cancel({ forever: true });
             const { origin, heard } = bed.row;
-            const data = effects.get(cue)!;
+            const { data, take } = bed.sound ??= draw(cue);
             const falls = cue === 'haven-falls-loop';
             const target = BEDS_TOGETHER_LUFS - (falls ? 4 : 0);
-            const gain = 10 ** ((target - (integrated[cue] ?? -23)) / 20);
+            const measured = take ? bedLufs(cue, take.file) : integrated[cue];
+            const gain = 10 ** ((target - (measured ?? -23)) / 20);
             bed.clip = clock.clip({
                 duration: LOOP_SPAN_MS,
                 play(ms, rate) {
@@ -187,12 +205,12 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             startBeds();
             return;
         }
-        const data = effects.get(key)!;
-        const gain = level(key, priority === 'foreground');
+        const { data, take, highpass } = draw(key);
+        const gain = take?.gain ?? level(key, priority === 'foreground');
         player.source({
             buffer: data, kind: 'sound', start: key === 'ring' ? .01 : 0,
             end: data.duration,
-            options: { what: key, gain, route: route(data, origin, heard.includes('3D')) },
+            options: { what: key, gain, highpass, route: route(data, origin, heard.includes('3D')) },
             finish() { if (event) ended(event, 'sound.ended'); }
         });
         if (key === 'ring') {

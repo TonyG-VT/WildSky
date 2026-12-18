@@ -169,8 +169,8 @@ export interface CuePlayOptions {
 
 export interface CuePlayer {
     play(command: string, options?: CuePlayOptions): Promise<SoundHandle | ClipHandle | null>;
-    /** The choice play() would make next, without playing (for tests). */
-    choose(command: string): { readonly file: string; readonly rate: number; readonly gain: number } | null;
+    /** Draw once, including the address, for callers that schedule a preloaded buffer themselves. */
+    choose(command: string): { readonly file: string; readonly url?: string; readonly rate: number; readonly gain: number } | null;
     /** A pool's web copies, by address, for beds that loop (src/audio/ambience.ts). */
     urls(pool: string): readonly string[];
     cue(command: string): Cue | undefined;
@@ -197,7 +197,7 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
     const misses: string[] = [];
     const miss = (why: string): void => { if (!misses.includes(why)) misses.push(why); };
 
-    function choose(command: string): { file: string; rate: number; gain: number } | null {
+    function choose(command: string) {
         const cue = table[command];
         const pool = cue ? files[cue.pool] ?? [] : [];
         if (!cue || pool.length === 0) return null;
@@ -208,7 +208,8 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
         const v = cue.vary === 'none' ? null : VARIETY[cue.vary];
         const cents = v ? rng.range(-v.cents, v.cents) : 0;
         const db = v && !cue.pool.startsWith('steps.') ? rng.range(-v.db, v.db) : 0;
-        return { file: pool[i]!, rate: 2 ** (cents / 1200), gain: cue.gain * 10 ** (db / 20) };
+        const file = pool[i]!;
+        return { file, url: url(file), rate: 2 ** (cents / 1200), gain: cue.gain * 10 ** (db / 20) };
     }
 
     return {
@@ -219,7 +220,7 @@ export function createCues(sound: Pick<Sound, 'play' | 'clip'>, clock: GameClock
             const cue = table[command];
             if (!cue) { miss(`${command}: no such cue`); return null; }
             const picked = choose(command);
-            const address = picked ? url(picked.file) : undefined;
+            const address = picked?.url;
             const pan = cue.pan && o.pan !== undefined ? Math.max(-MAX_PAN, Math.min(MAX_PAN, o.pan)) : 0;
             const gain = (picked?.gain ?? cue.gain) * (o.scale ?? 1);
             played.push({ command, file: picked?.file ?? null, rate: picked?.rate ?? 1, gain, pan, at: clock.now });

@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { GameClock } from '../../library/rh-game-clock/index.ts';
-import { createCues } from '../../src/audio/cues.ts';
+import { bedLufs } from '../../src/audio/ambience.ts';
+import { createCues, CUES, FILES } from '../../src/audio/cues.ts';
 import type { PlayOptions } from '../../src/audio/sound.ts';
 import { stretchSound } from '../../src/direction/audio.ts';
 import { loadPlay } from '../../src/direction/play.ts';
@@ -184,6 +185,52 @@ it('keeps rigging under the falls and horn, even on replay and when the first co
     expect(loops).toHaveLength(4);
     audio.destroy();
     expect(loops[3].stop).toHaveBeenCalledOnce();
+});
+
+it('draws the next pooled recording on use and holds the chosen background across a pause', async () => {
+    const { shell, clock, wake, started, recordings, loops } = harness();
+    const scenes = loadPlay();
+    const audio = await stretchSound(shell, scenes, vi.fn());
+    const tested = new Set<string>();
+    wake();
+    for (const scene of scenes.values()) {
+        const { sounds } = scene as typeof scene & { sounds: Record<string, { cue: string }> };
+        audio.play('quiet', { part: scene.part, visit: scene.visit } as Entry);
+        for (const [action, { cue }] of Object.entries(sounds)) {
+            if (action === 'steps' || CUES[cue]?.loop || tested.has(cue)) continue;
+            if (!FILES[cue] && cue !== 'horn-pull') continue;
+            tested.add(cue);
+            let last = '';
+            for (let i = 0; i < 20; i++) {
+                audio.cue(action);
+                const url = recordings.get(cue)!;
+                expect(url, cue).not.toBe(last);
+                last = url;
+                const play = started.at(-1)!;
+                expect(play.highpass).toBe(CUES[cue].highpass);
+                expect(Math.abs(20 * Math.log10(play.gain! / CUES[cue].gain))).toBeLessThanOrEqual(2);
+            }
+        }
+    }
+    expect([...tested].sort()).toEqual(['horn-pull', 'orin-clock-click', 'screen-tap', 'wood-jump', 'wood-land']);
+    let last = '';
+    const bed = 'town-morning-loop';
+    for (let i = 0; i < 12; i++) {
+        audio.play('quiet', { part: 'town', visit: 'walk' } as Entry);
+        clock.advance(50);
+        const url = recordings.get(bed)!;
+        expect(url).not.toBe(last);
+        last = url;
+        const file = FILES[bed].find(f => url.includes(f))!;
+        const gain = loops.filter(l => l.options.what === bed).at(-1)!.options.gain!;
+        expect(bedLufs(bed, file)! + 20 * Math.log10(gain)).toBeCloseTo(-40, 1);
+        clock.pause();
+        clock.resume();
+        clock.advance(20);
+        expect(recordings.get(bed)).toBe(url);
+        audio.play('quiet', { part: 'ferry', visit: 'dock' } as Entry);
+    }
+    audio.destroy();
 });
 
 it('starts the declared room sound on every saved entry and balances meadow wind against the dock', async () => {

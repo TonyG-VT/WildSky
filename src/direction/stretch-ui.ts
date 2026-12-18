@@ -9,6 +9,7 @@ import type { StageFrame } from '../game/stretch-stage.ts';
 import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
 import { lineSight, namedRadius, type Point } from '../game/stretch-signals.ts';
+import { namedPlace } from '../game/stretch-landmarks.ts';
 import { hasTemporarySound } from './audio.ts';
 import { captionWords, temporary } from './timing.ts';
 import type { Play } from './play.ts';
@@ -155,15 +156,16 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const spoken = id ? scene.lines[id] : undefined;
         const subject = spoken?.subject ?? null;
         let where: Point | null = null;
-        if (subject && scene.cast?.[subject]) {
+        const ship = shell.stage.app.root.findByName('horn.pull')?.parent;
+        const shipAt = ship?.getPosition();
+        const marked = namedPlace(subject, shipAt ? [shipAt.x, shipAt.y, shipAt.z] : null);
+        if (marked) where = [marked[0], marked[1], marked[2]];
+        else if (subject && scene.cast?.[subject]) {
             const local = scene.cast[subject];
-            if (scene.part === 'ferry') {
-                const ship = shell.stage.app.root.findByName('horn.pull')?.parent;
-                if (ship) {
-                    const world = ship.getWorldTransform().transformPoint(new Vec3(local[0], local[1], local[2]));
-                    where = [world.x, world.y, world.z];
-                }
-            } else where = [local[0], local[1], local[2]];
+            if (scene.part === 'ferry' && ship) {
+                const world = ship.getWorldTransform().transformPoint(new Vec3(local[0], local[1], local[2]));
+                where = [world.x, world.y, world.z];
+            } else if (scene.part !== 'ferry') where = [local[0], local[1], local[2]];
         }
         const camEntity = shell.stage.camera;
         const cam = camEntity.camera;

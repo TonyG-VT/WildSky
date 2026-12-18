@@ -1,0 +1,69 @@
+// Where a line's named place really is. The sheet's cast points for the
+// cloud, the islands, the falls and the mill ride on the ship, so Gale
+// points at empty sky while Haven comes up somewhere else. These places
+// stay in the world. The cloud sits on the straight line from the ship
+// to Haven, so the island is behind it for the whole approach.
+
+import { BUILT_FAR_ISLANDS, FALL, HAVEN } from '../core/sky/layout.ts';
+import type { V3 } from '../core/sky/vec.ts';
+
+/** Haven's skyline, not the ground at its middle. */
+export const HAVEN_AIM: V3 = [HAVEN.at[0], 18, HAVEN.at[2]];
+
+/** The mill's finial. Hill middle and height are HILL and MILL in layout.mjs. */
+export const MILL_AIM: V3 = [-86, 28, -48];
+
+/** The fall, just above the rim so the line looks at the water, not the cliff. */
+export const FALLS_AIM: V3 = [FALL.rim[0], FALL.rim[1] + 10, FALL.rim[2]];
+
+/** The old tree on the east rim (layout.mjs TREES). */
+export const TREE_AIM: V3 = [20, 8, -30];
+
+/** A point on the way from the ship to Haven. The island stays behind it. */
+export function cloudOnCourse(ship: V3): V3 {
+    const t = 0.58;
+    return [
+        ship[0] + (HAVEN_AIM[0] - ship[0]) * t,
+        Math.max(14, ship[1] * (1 - t) + HAVEN_AIM[1] * t) + 6,
+        ship[2] + (HAVEN_AIM[2] - ship[2]) * t,
+    ];
+}
+
+function islandAhead(ship: V3): V3 {
+    const hx = HAVEN_AIM[0] - ship[0];
+    const hz = HAVEN_AIM[2] - ship[2];
+    const hl = Math.hypot(hx, hz) || 1;
+    let best: V3 = HAVEN_AIM;
+    let bestDot = 0.15;
+    for (const isle of BUILT_FAR_ISLANDS) {
+        const dx = isle.at[0] - ship[0];
+        const dz = isle.at[2] - ship[2];
+        const dl = Math.hypot(dx, dz) || 1;
+        const align = (dx / dl) * (hx / hl) + (dz / dl) * (hz / hl);
+        if (align > bestDot) {
+            bestDot = align;
+            best = [isle.at[0], isle.at[1], isle.at[2]];
+        }
+    }
+    return best;
+}
+
+/**
+ * World position for a line's subject, or null when the name is someone
+ * or something that already lives on the deck or the street.
+ */
+export function namedPlace(name: string | null | undefined, ship?: V3 | null): V3 | null {
+    if (!name) return null;
+    if (name === 'approachHaven') return HAVEN_AIM;
+    if (name === 'approachFalls') return FALLS_AIM;
+    if (name === 'approachMill' || name === 'windmill') return MILL_AIM;
+    if (name === 'tree') return TREE_AIM;
+    if (!ship) return null;
+    if (name === 'cloud' || name === 'approachCloud') return cloudOnCourse(ship);
+    if (name === 'approachCloudTops') {
+        const cloud = cloudOnCourse(ship);
+        return [cloud[0], cloud[1] + 12, cloud[2]];
+    }
+    if (name === 'farIslands') return islandAhead(ship);
+    return null;
+}

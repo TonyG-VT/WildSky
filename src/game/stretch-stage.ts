@@ -1,4 +1,4 @@
-import { Entity, Vec3 } from 'playcanvas';
+import { CULLFACE_NONE, Entity, Vec3 } from 'playcanvas';
 import blocking from '../../content/story/blocking.json';
 import { smooth } from '../core/sky/vec.ts';
 import type { Point3 } from '../core/child-pose.ts';
@@ -24,6 +24,8 @@ import { pointCue, pointingArm } from './stretch-point.ts';
 import { hornGrip, hornPullTime, hornReplyYaw } from './stretch-horn.ts';
 import { stretchDock } from './stretch-dock.ts';
 import { stretchIsland } from './stretch-island.ts';
+import { cloudOnCourse, namedPlace } from './stretch-landmarks.ts';
+import type { V3 } from '../core/sky/vec.ts';
 
 export type { Mark };
 export type StageScene = Scene & { cast: Record<string, Point3>; view: View };
@@ -59,13 +61,30 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     const target = group(root,'Pointing target');
     const pointArm = standinArms({ gale, wheel, cloud: target });
     const mist = app.root.findByName('Ferry cloud bank')!.findByName('Mist') as Entity;
-    const cloud = mist.clone();
-    const mesh = cloud.render!.meshInstances[0];
+    // A cluster of soft crossed cards, in the world, not one flat slab on the ship.
+    // A single scaled plane reads as a cloud cut with scissors.
+    const cloud = new Entity('Gale cloud');
+    app.root.addChild(cloud);
+    const mesh = mist.render!.meshInstances[0];
     const material = mesh.material!.clone();
-    Object.assign(material,{ opacity: 1, emissiveIntensity: 1.24, alphaTest: .32 });
+    Object.assign(material, { opacity: 0.92, emissiveIntensity: 1.15, alphaTest: 0, depthWrite: false });
+    material.cull = CULLFACE_NONE;
     material.update();
-    mesh.material = material;
-    root.addChild(cloud);
+    const puffAt = [
+        [0, 0, 0, 0, 24, 15], [0, 0, 0, 90, 24, 15],
+        [7, 2, -5, 28, 16, 11], [7, 2, -5, 118, 16, 11],
+        [-8, -1, 6, 50, 18, 12], [-8, -1, 6, 140, 18, 12],
+        [1, 5, 7, 12, 12, 9], [1, 5, 7, 102, 12, 9],
+    ];
+    for (const [x, y, z, yaw, w, h] of puffAt) {
+        const card = mist.clone();
+        card.name = 'Puff';
+        card.render!.meshInstances[0].material = material;
+        card.setLocalPosition(x, y, z);
+        card.setLocalEulerAngles(90, yaw, 0);
+        card.setLocalScale(w, 1, h);
+        cloud.addChild(card);
+    }
     const knot = group(root,'Sky tangle');
     const make = shapes();
     const berth = stretchDock(root, boy, jacket, tassel, make);
@@ -290,6 +309,13 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const path = flight(cruise,holdBack);
         root.setPosition(...path.position);
         root.setRotation(...path.rotation);
+        const shipAt: V3 = [path.position[0], path.position[1], path.position[2]];
+        const worldMark = namedPlace(prompt.point ?? scene.lines[line]?.subject, shipAt);
+        const ahead = cloudOnCourse(shipAt);
+        const havenFlat = Math.hypot(shipAt[0] + 45.735, shipAt[2] + 6.497);
+        const cloudFlat = Math.hypot(ahead[0] + 45.735, ahead[2] + 6.497);
+        cloud.enabled = !onLand && havenFlat > cloudFlat + 20;
+        if (cloud.enabled) cloud.setPosition(ahead[0], ahead[1], ahead[2]);
         const tied = berth.draw(visit === 'dock' ? beat : '', age, dock, onLand);
         if (tag === 'dock.Gate' && tied.gate === 1 && !gateOpen) {
             walk.openGate();
@@ -357,7 +383,13 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             aim.y += shot.aim[1] - scene.cast.approachBakery[1];
             const local = root.getWorldTransform().clone().invert().transformPoint(aim);
             destination = { ...destination, aim:[local.x,local.y,local.z] };
-        } else if (detail === 'approachCloud') destination = { ...destination, aim:scene.cast.approachCloud };
+        }
+        // A landmark line looks at the place in the world, for the whole line,
+        // while this picture is the game's. A player who has the camera keeps it.
+        if (!onLand && !follow && worldMark && detail !== 'approachBakery') {
+            const local = root.getWorldTransform().clone().invert().transformPoint(new Vec3(worldMark[0], worldMark[1], worldMark[2]));
+            destination = { ...destination, aim:[local.x, local.y, local.z] };
+        }
         const desired = arc(from,destination,at,k);
         const safe = title ? desired : clearView(space,at,desired,rig,follow);
         view = cut ? safe : steady(view,safe,dt);
@@ -412,18 +444,12 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         }
         if (!onLand) {
             const named = prompt.point ?? scene.lines[line]?.subject;
-            const cloudAt = scene.cast.cloud ?? scene.cast.bigWind ?? scene.cast.approachCloud;
-            cloud.enabled = !!cloudAt;
-            if (cloudAt) {
-                const large = visit !== 'greeting';
-                cloud.setLocalPosition(...cloudAt);
-                cloud.setLocalScale(large ? 63 : 1.5, 1, large ? 22 : .72);
-                cloud.setLocalEulerAngles(90, large ? 18 : 93.35, 0);
-            }
             knot.enabled = !!scene.cast.tangle;
             if (knot.enabled) knot.setLocalPosition(...scene.cast.tangle);
             const look = named && scene.cast[named] || visit === 'greeting' && run.choice === '1.02' && scene.cast.cloud;
+            const pointed = namedPlace(named, shipAt) ?? (visit === 'greeting' && run.choice === '1.02' ? cloudOnCourse(shipAt) : null);
             if (named === 'horn') target.setPosition(actors.horn.getPosition());
+            else if (pointed) target.setPosition(pointed[0], pointed[1], pointed[2]);
             else if (look) target.setLocalPosition(...look);
             const turnTo = (captain?.yaw ?? 90) - 90;
             heading = move(heading, heading + turn(turnTo-heading), pace.turnDegPerSec * dt);

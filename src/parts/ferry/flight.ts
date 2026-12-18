@@ -20,11 +20,14 @@ export function flight({ time, gust, reveal, haven, mill, dock }: Pick<Ride, 'ti
     const hit = smooth(gust / 0.48) * (1 - smooth((gust - 0.48) / 2.35));
     const rock = smooth(mill / 0.8) * (1 - smooth((mill - 0.8) / 2.1));
     const sea = 1 - closing;
-    const roll = 0.95 * sea * Math.sin(time * 0.92) + 6 * hit - 2 * rock;
-    const pitch = 0.39 * sea * Math.sin(time * 1.11 + 1) + 1.5 * hit;
+    // The gust has to read from the deck: 6° of roll looked level. The
+    // peak is as the warning lands (gust 0.48) and it eases off over the
+    // next two seconds. People parented to the ship tip with it.
+    const roll = 0.95 * sea * Math.sin(time * 0.92) + 18 * hit - 2 * rock;
+    const pitch = 0.39 * sea * Math.sin(time * 1.11 + 1) + 6 * hit;
     const side = (yaw - 90) * Math.PI / 180;
     p[0] += 0.4 * hit * Math.sin(side);
-    p[1] += 0.09 * sea * Math.sin(time * 1.37) - hit * 0.12;
+    p[1] += 0.09 * sea * Math.sin(time * 1.37) - hit * 0.28;
     p[2] += 0.4 * hit * Math.cos(side);
-    return { position: p, rotation: ferryRot(yaw, roll, pitch), progress, gate: smooth((dock - DOCK_TIME + 1.5) / 1.1) };
+    return { position: p, rotation: ferryRot(yaw, roll, pitch), progress, roll, pitch, gate: smooth((dock - DOCK_TIME + 1.5) / 1.1) };
 }

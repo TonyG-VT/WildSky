@@ -77,7 +77,28 @@ export interface MixerReport {
     readonly music: number;
 }
 
+// Keep the existing started[] objects stable for the studio player. This
+// separate view reports actual Web Audio sources, including pause restarts.
+interface Playback {
+    serial: number;
+    id: string;
+    recording: string;
+    origin: string;
+    bus: Bus;
+    loop: boolean;
+    start: number;
+    stop: number | null;
+    level: number;
+    maxLevel: number;
+}
+
 export interface MixTaps {
+    /** Audio seconds. Levels are linear RMS, sampled when read and at source end. */
+    readonly playback?: (after?: number) => {
+        cursor: number;
+        active: Playback[];
+        ended: Playback[];
+    };
     readonly master: AudioNode;
     readonly voice: AudioNode;
     readonly effects: AudioNode;
@@ -225,6 +246,7 @@ export function createMixer(onError?: (message: string) => void): Mixer {
     let duck: GainNode | null = null;
     let effectsDuck: GainNode | null = null;
     let meter: AnalyserNode | null = null;
+    let compressor: DynamicsCompressorNode | null = null;
     /** The gain after the master that mutes or restores the whole output. */
     let output: GainNode | null = null;
     let muted = false;
@@ -242,6 +264,15 @@ export function createMixer(onError?: (message: string) => void): Mixer {
     const ready = new Map<string, number>();
     const loaded = new Map<string, Promise<AudioBuffer | null>>();
     const listeners: Array<() => void> = [];
+    const recordings = new WeakMap<AudioBuffer, string>();
+    const sounding = new Set<() => Playback>();
+    const ended: Playback[] = [];
+    let serial = 0, cursor = 0;
+    function playback(after = 0) {
+        const active = [...sounding].map(read => read()).filter(row => row.start <= (ctx?.currentTime ?? 0));
+        const count = Math.max(0, cursor - after);
+        return { cursor, active, ended: ended.slice(Math.max(0, ended.length - count)).map(row => ({ ...row })) };
+    }
     const started: Array<{ what: string; bus: Bus; at: number; highpass?: number }> = [];
     const text = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -272,6 +303,7 @@ export function createMixer(onError?: (message: string) => void): Mixer {
         const made = new Ctor({ latencyHint: 'interactive' });
         const master = masterChain(made);
         const limiter = master.input;
+        compressor = limiter as DynamicsCompressorNode;
         const analyser = made.createAnalyser();
         analyser.fftSize = 1024;
         const out = made.createGain();
@@ -341,7 +373,7 @@ export function createMixer(onError?: (message: string) => void): Mixer {
         onRunning(listener) { listeners.push(listener); },
         taps() {
             if (!output || !buses || !musicBuses || !effectsDuck || !duck) return null;
-            return { master: output, voice: buses.voice, effects: effectsDuck, music: musicBuses.beds, outdoors: buses.outdoors, beds: buses.beds, ducked: duck };
+            return { playback, master: output, voice: buses.voice, effects: effectsDuck, music: musicBuses.beds, outdoors: buses.outdoors, beds: buses.beds, ducked: duck };
         },
         suspend() {
             if (ctx && ctx.state === 'running') ctx.suspend().catch((err: unknown) => onError?.(`sound: ${text(err)}`));
@@ -357,7 +389,9 @@ export function createMixer(onError?: (message: string) => void): Mixer {
                     decoder ??= ctx ?? (Offline ? new Offline(2, 1, 48000) : null);
                     if (!decoder) return null;
                     // Decoding takes the bytes it is given, so it gets a copy: the bytes stay for another read.
-                    return await decoder.decodeAudioData(data.slice(0));
+                    const buffer = await decoder.decodeAudioData(data.slice(0));
+                    recordings.set(buffer, url.split(/[?#]/)[0]);
+                    return buffer;
                 } catch (err) {
                     onError?.(`sound: could not decode a recording: ${text(err)}`);
                     return null;
@@ -396,22 +430,62 @@ export function createMixer(onError?: (message: string) => void): Mixer {
             }
             const panner = options.pan !== undefined && typeof audio.createStereoPanner === 'function' ? audio.createStereoPanner() : null;
             const into = options.music === true && musicBuses ? musicBuses[options.bus] : buses[options.bus];
-            const disconnect = options.route?.(gain, into);
+            // Analysis nodes pass the signal through unchanged. Read after
+            // spatial placement, before it becomes inseparable from other
+            // sources. Apply the live bus and master controls below.
+            const probe = audio.createAnalyser();
+            probe.fftSize = 4096;
+            probe.connect(into);
+            const disconnect = options.route?.(gain, probe);
             if (panner && !disconnect) {
                 panner.pan.value = Math.max(-1, Math.min(1, options.pan ?? 0));
                 gain.connect(panner);
-                panner.connect(into);
+                panner.connect(probe);
             } else if (!disconnect) {
-                gain.connect(into);
+                gain.connect(probe);
             }
             const offset = Math.max(0, options.offset ?? 0);
             if (options.span !== undefined) source.start(now, offset, options.span);
             else source.start(now, options.loop ? offset % buffer.duration : Math.min(offset, Math.max(0, buffer.duration - 0.005)));
             started.push({ what: options.what ?? '', bus: options.bus, at: Math.round(now * 1000) / 1000, ...(filter ? { highpass: filter.frequency.value } : {}) });
             if (started.length > LOG_LIMIT) started.splice(0, started.length - LOG_LIMIT);
+            const id = options.what || recordings.get(buffer) || options.bus;
+            const origin = (options.route as { origin?: string } | undefined)?.origin ?? id;
+            const row: Playback = {
+                serial: ++serial, id, recording: recordings.get(buffer) ?? id, origin,
+                bus: options.bus, loop: source.loop, start: now, stop: null, level: 0, maxLevel: 0
+            };
+            const samples = new Float32Array(probe.fftSize);
+            const read = () => {
+                probe.getFloatTimeDomainData(samples);
+                let sum = 0;
+                for (const x of samples) sum += x * x;
+                const dip = options.bus === 'voice' ? 1 : options.bus === 'effects' ?
+                    effectsDuck!.gain.value : duck!.gain.value;
+                const outside = options.bus === 'outdoors' ? outdoorLevel!.gain.value : 1;
+                const music = options.music ? musicBuses![options.bus].gain.value : 1;
+                // The nonlinear master belongs to the whole mix. This is a
+                // source estimate. taps().master carries the exact sum.
+                row.level = Math.sqrt(sum / samples.length) * BUS_GAIN[options.bus] * dip * outside *
+                    music * output!.gain.value * fromDb(MASTER_TRIM_DB + (compressor?.reduction ?? 0));
+                row.maxLevel = Math.max(row.maxLevel, row.level);
+                return { ...row };
+            };
+            sounding.add(read);
+            let until = source.loop && options.span === undefined ? Infinity :
+                now + (options.span ?? Math.max(0, buffer.duration - offset)) / (options.rate ?? 1);
             let stopped = false;
             source.addEventListener('ended', () => {
                 stopped = true;
+                sounding.delete(read);
+                const stop = Math.min(until, audio.currentTime);
+                if (stop > now) {
+                    read();
+                    ended.push({ ...row, stop, level: 0 });
+                    cursor++;
+                    if (ended.length > LOG_LIMIT) ended.shift();
+                }
+                probe.disconnect();
                 gain.disconnect();
                 panner?.disconnect();
                 disconnect?.();
@@ -427,6 +501,7 @@ export function createMixer(onError?: (message: string) => void): Mixer {
                     gain.gain.cancelScheduledValues(t);
                     gain.gain.setValueAtTime(gain.gain.value, t);
                     gain.gain.linearRampToValueAtTime(0, t + fade);
+                    until = Math.min(until, t + fade);
                     try { source.stop(t + fade + 0.01); } catch { /* already stopped */ }
                 },
                 setGain(next, seconds = 0.5, at = 0) {

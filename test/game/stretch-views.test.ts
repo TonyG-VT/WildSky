@@ -40,7 +40,7 @@ it.each([
     ['ferry.horn', 'hornShoreView', '1.43', 'town', 2.8],
     ['town.orin', 'orinClock', '3.07', 'There', .88],
     ['town.detour', 'detourTwo', '3.06', 'roost', 5.04],
-    ['town.detour', 'detourTwo', '3.06-b', 'roost', 5.93238]
+    ['town.detour', 'detourTwo', '3.06-b', 'roost', 6.07395]
 ] as const)('frames %s %s line %s and cuts only at %s', (visit,name,take,word,at) => {
     const base = stage[visit].shots[name];
     const beat = base.byBeat?.Proud ?? base;

@@ -1,5 +1,7 @@
 import type { ClipHandle } from '../../library/rh-game-clock/index.ts';
-import { LOOP_SPAN_MS, type SoundHandle } from '../audio/sound.ts';
+import { BEDS_TOGETHER_LUFS, WALK_GLIDE_S } from '../audio/ambience.ts';
+import { CUES, KIND_GAIN, ONE_SHOT_LUFS, STEP_HIGHPASS } from '../audio/cues.ts';
+import { canHear, LOOP_SPAN_MS, type SoundHandle } from '../audio/sound.ts';
 import { sourcePlayer, spatial, type Locate } from '../game/placed-sound.ts';
 import type { Shell } from '../game/shell.ts';
 import { storyVoices } from '../ui/story-voices.ts';
@@ -20,28 +22,49 @@ const temporaryFiles = import.meta.glob<string>('../../content/voice/temporary/*
 const files = new Map<string, string>();
 for (const [path, url] of Object.entries(local)) {
     const key = path.split('/').pop()!.replace(/(-\d)?\.(ogg|wav)$/, '');
-    if (!files.has(key)) files.set(key, url);
+    if (path.startsWith('./effects/') || !files.has(key)) files.set(key, url);
 }
 
 // Names from sheet 25 and 01/lab/scenes/bell/parts/audio.ts, plus the
 // on-disk names of the game's surface and chalk recordings.
 const names: Record<string, string> = {
-    grab: 'grip', strain: 'try', ring: 'bell-03', 'slate-number-write': 'number-03',
+    'gearling-snore': 'snore', grab: 'grip', strain: 'try', ring: 'bell-03', 'slate-number-write': 'number-03',
     'grass-walk': 'steps.grass.walk', 'paving-walk': 'steps.paving.walk'
 };
-// Rough only. Each of these sounds is listed with its visit in STAND-INS.
-const substitutes: Record<string, string> = {
-    'cloth-brush': 'rope-slide', 'hands-on-rail': 'brace-tap', 'crate-climb': 'wood-land',
-    'ferry-level-settle': 'deck-lurch', 'name-card-tap': 'screen-tap', 'haven-falls-loop': 'wind-edge',
-    'shore-hello': 'town-morning-loop', 'ferry-gate-open': 'brake-release', 'dock-sky-loop': 'sky-dawn-loop',
-    'fall-rescue': 'tassel-unknot', 'grass-slide': 'grass-land', 'rafi-run-up': 'steps.grass.run',
-    'town-rattle': 'barrel-bang', 'market-before-open-loop': 'town-morning-loop',
-    'bea-scale-wobble': 'scale-too-heavy', 'sail-jerk-close': 'windmill-jerk', 'gearling-snore': 'snore'
-};
+// New recordings for sheet actions without a passed pool. Keep the preview
+// label until the owner hears them. Each uses its own cue as the file name.
+const auditions = new Set(['cloth-brush', 'hands-on-rail', 'haven-falls-loop', 'shore-hello', 'ferry-gate-open']);
 
 export function hasTemporarySound(scene: Scene) {
-    return Object.values((scene as Script).sounds).some(sound => !!substitutes[sound.cue]);
+    return Object.values((scene as Script).sounds).some(sound => auditions.has(sound.cue));
 }
+
+// Loudest 400 ms of the decoded files (LUFS, padded for short taps).
+// A sharp transient can hit the peak limit well below the pool target.
+// Match perceived levels within a role, with a ceiling on boosts. The
+// effects bus takes another 0.9 before the dip under speech.
+const momentary: Record<string, number> = {
+    'cloth-brush': -18.3, 'hands-on-rail': -18.6, 'crate-climb': -23.9,
+    'screen-tap': -26, 'horn-pull': -23.2, 'ferry-rigging-loop': -18.3,
+    'tangle-flight': -23.7, 'tangle-bonk': -20.5, 'ferry-level-settle': -18.6,
+    'name-card-tap': -24.6, 'tassel-button-light': -18.3, 'windmill-jerk': -21.8,
+    'ferry-tie-up': -22.9, 'ferry-gate-open': -21.6, 'gearling-snore': -16.5,
+    'gearling-tap': -29, 'mark-01': -20.6, 'slate-number-write': -26,
+    'roof-gearling-thump': -26.2, 'town-rattle': -19.5, 'orin-clock-click': -24.4,
+    'bea-scale-wobble': -19.1, 'sail-jerk-close': -19.5, 'wood-jump': -19.9,
+    'wood-land': -20, 'rafi-run-up': -23.1
+};
+function level(key: string, foreground: boolean) {
+    const target = foreground ? -27.6 : -32;
+    return Math.min(.85, 10 ** ((target - (momentary[key] ?? ONE_SHOT_LUFS)) / 20));
+}
+
+// Integrated LUFS, before the outdoor bus. A new finished bed defaults to
+// -23. Give the second layer on the approach room under the ferry.
+const integrated: Record<string, number> = {
+    'wind-meadow': -30, 'market-before-open-loop': -27.7, 'dock-sky-loop': -22.9,
+    'sky-dawn-loop': -22.9, 'mill-broken-loop': -22.9
+};
 
 export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, ended: End, point?: Locate) {
     const { clock, sound } = shell;
@@ -57,7 +80,7 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             urls.set(line.caption, { url, into: voice });
         }
         for (const { cue } of Object.values((scene as Script).sounds)) {
-            const key = substitutes[cue] ?? names[cue] ?? cue;
+            const key = names[cue] ?? CUES[cue]?.pool ?? cue;
             const url = files.get(key) ?? shell.cues.urls(key)[0];
             if (!url) throw Error('No cue for ' + cue);
             urls.set(cue, { url, into: effects });
@@ -75,29 +98,80 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
     const player = sourcePlayer(shell);
     let scene: Script | undefined;
     let talking: ReturnType<typeof player.source> | undefined;
-    let bed: ClipHandle | undefined, ambience: Cue | undefined;
+    const beds = new Map<string, { row: Cue; clip?: ClipHandle; live?: SoundHandle | null }>();
     const locate = (id: string) => point?.(id) ?? scene?.cast[id];
-    function route(data: AudioBuffer, origin: string, speech = false) {
-        return spatial(shell, data, () => locate(origin) ?? locate('child'), speech);
+    function route(data: AudioBuffer, origin: string, placed = true, speech = false) {
+        const connect = placed ? spatial(shell, data, () => locate(origin) ?? locate('child'), speech) :
+            (input: GainNode, bus: AudioNode) => { input.connect(bus); return () => {}; };
+        return Object.assign(connect, { origin });
     }
-    function startBed() {
-        if (!ambience || bed || !sound.running() || shell.params.bot) return;
-        const { cue, origin, heard } = ambience;
-        const data = effects.get(cue)!;
-        let live: SoundHandle | null = null;
-        bed = clock.clip({
-            duration: LOOP_SPAN_MS,
-            play(ms, rate) {
-                live = sound.start(data, 'sound', {
-                    bus: 'outdoors', what: cue, gain: .10, fadeIn: .25, loop: true, rate,
-                    route: heard.includes('3D') ? route(data, origin) : undefined,
-                    offset: (ms / 1000) % data.duration
-                });
-            },
-            stop() { live?.stop(.12); live = null; }
-        }, { onRewind: 'cancel' });
+    // Read the rendered page, including the restart dialog which temporarily
+    // replaces the normal caption card. Never expose nodes or live records.
+    const lines = new Map([...scenes.values()].flatMap(s => Object.values(s.lines).map(l => [l.caption, l] as const)));
+    shell.hook?.('stretchAudio', (after = 0) => {
+        const taps = sound.taps();
+        const playback = taps?.playback?.(after) ?? { cursor: 0, active: [], ended: [] };
+        const captions = [...document.querySelectorAll<HTMLElement>('.aw-caption[data-shown="true"], h2.aw-standin-heading')]
+            .filter(node => !node.closest('[hidden]') && node.getClientRects().length)
+            .map(node => {
+                const dialog = node.matches('h2.aw-standin-heading');
+                const line = dialog ? 'ui.new-confirm-n' : node.dataset.line;
+                const words = [...node.querySelectorAll<HTMLElement>(dialog ? 'span' : '.aw-w:not([hidden])')];
+                return { line, speaker: node.dataset.speaker ?? lines.get(line ?? '')?.speaker,
+                    text: words.map(word => word.textContent).join(' '),
+                    lit: words.findIndex(word => word.matches('.lit, .rough-speaking')) };
+            });
+        return { ...playback, captions, time: sound.audioTime(), master: sound.report().level };
+    });
+    // A bed belongs to the place, including a return in the middle of a
+    // conversation. Never wait for a particular beat to restart its air.
+    function settleBeds(rows: Cue[]) {
+        const wanted = new Map(rows.map(row => [row.cue, row]));
+        for (const [key, bed] of beds) if (!wanted.has(key)) {
+            beds.delete(key);
+            bed.clip?.cancel({ forever: true });
+        }
+        for (const [key, row] of wanted) if (!beds.has(key)) beds.set(key, { row });
+        startBeds();
     }
-    const off = clock.on('tick', startBed);
+    function startBeds() {
+        if (shell.params.bot || clock.paused || !sound.running() || !canHear(clock.speed)) return;
+        for (const [cue, bed] of beds) {
+            if (bed.clip?.active && (!bed.clip.playing || bed.live)) continue;
+            bed.clip?.cancel({ forever: true });
+            const { origin, heard } = bed.row;
+            const data = effects.get(cue)!;
+            const falls = cue === 'haven-falls-loop';
+            const target = BEDS_TOGETHER_LUFS - (falls ? 4 : 0);
+            const gain = 10 ** ((target - (integrated[cue] ?? -23)) / 20);
+            bed.clip = clock.clip({
+                duration: LOOP_SPAN_MS,
+                play(ms, rate) {
+                    bed.live?.stop();
+                    if (!canHear(rate)) { bed.live = null; return; }
+                    const live = sound.start(data, 'sound', {
+                        bus: 'outdoors', what: cue, gain, fadeIn: falls ? 2 : WALK_GLIDE_S, loop: true, rate,
+                        route: route(data, origin, heard.includes('3D')),
+                        offset: (ms / 1000) % data.duration,
+                        ended() { if (bed.live === live) bed.live = null; }
+                    });
+                    bed.live = live;
+                },
+                stop(reason) {
+                    bed.live?.stop(reason === 'cancelled' ? WALK_GLIDE_S : .025);
+                    bed.live = null;
+                }
+            }, { onRewind: 'cancel' });
+        }
+    }
+    const off = clock.on('tick', startBeds);
+    const leave = shell.places?.onChange(id => {
+        if (id !== 'start' && id !== 'direction.stretch') {
+            settleBeds([]);
+            player.cancel();
+            scene = undefined;
+        }
+    });
     function cue(id: string, event?: string) {
         const effect = scene?.sounds[id];
         if (!effect) {
@@ -106,28 +180,23 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
         }
         const { cue: key, origin, priority, heard } = effect;
         if (priority === 'bed') {
-            if (ambience?.cue !== key) {
-                bed?.cancel({ forever: true });
-                bed = undefined;
-                ambience = effect;
-            }
-            startBed();
+            if (!beds.has(key)) beds.set(key, { row: effect });
+            startBeds();
             return;
         }
         const data = effects.get(key)!;
-        const gain = key === 'ring' ? .66 : key === 'roof-gearling-thump' ? 1.6 :
-            id === 'steps' ? .095 : priority === 'foreground' ? .65 : .38;
+        const gain = id === 'steps' ? KIND_GAIN.step : level(key, priority === 'foreground');
         player.source({
             buffer: data, kind: 'sound', start: key === 'ring' ? .01 : 0,
-            end: key === 'shore-hello' ? Math.min(data.duration, 1.4) : data.duration,
-            options: { what: key, gain, highpass: id === 'steps' ? 160 : undefined,
-                route: heard.includes('3D') ? route(data, origin) : undefined },
+            end: data.duration,
+            options: { what: key, gain, highpass: id === 'steps' ? STEP_HIGHPASS : undefined,
+                route: route(data, origin, heard.includes('3D')) },
             finish() { if (event) ended(event, 'sound.ended'); }
         });
         if (key === 'ring') {
             const mark = effects.get('mark-01')!;
             player.source({ buffer: mark, kind: 'sound', start: 0, end: mark.duration,
-                options: { what: 'mark-01', gain: .3, route: route(mark, 'board') }, finish() {} });
+                options: { what: 'mark-01', gain: level('mark-01', false), route: route(mark, 'board') }, finish() {} });
         }
     }
     function play(action: string, entry: Entry) {
@@ -135,12 +204,9 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
         const next = scenes.get(entry.part + '/' + entry.visit) as Script;
         if (next !== scene || entry.cause === 'replay' || entry.kind === 'release') {
             player.cancel();
-            if (entry.cause === 'replay' || (ambience &&
-                !Object.values(next.sounds).some(row => row.cue === ambience!.cue))) {
-                bed?.cancel({ forever: true });
-                bed = ambience = undefined;
-            }
             scene = next;
+            settleBeds(next.part === 'pick' && entry.beat === 'Load' ? [] :
+                Object.values(next.sounds).filter(row => row.priority === 'bed'));
         }
         talking?.cancel();
         talking = undefined;
@@ -150,8 +216,7 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             if (!data && !shell.params.bot) throw Error('Unrecorded line cannot play ' + line.caption);
             talking = player.source({
                 buffer: data, start: voiceOffset(line), end: line.end, kind: 'voice',
-                options: { what: line.caption, duck: true, route: data && line.speaker !== 'voice'
-                    ? route(data, line.speaker, true) : undefined },
+                options: { what: line.caption, duck: true, route: data && route(data, line.speaker, line.speaker !== 'voice', true) },
                 finish() { talking = undefined; ended(entry.id, 'line.ended'); }
             });
             if (temporary(line)) return { standin: 'temporary voice ' + entry.line };
@@ -160,12 +225,12 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
                 b.trigger === 'sound.ended' && b.incoming.includes(entry.beat));
             cue(action, awaited ? entry.id : undefined);
             const name = next.sounds[action]?.cue;
-            if (substitutes[name]) return { standin: name };
+            if (auditions.has(name)) return { standin: name };
         }
         return undefined;
     }
     return {
         play, cue, position: () => talking?.position() ?? 0,
-        destroy() { off(); player.destroy(); bed?.cancel({ forever: true }); }
+        destroy() { off(); leave?.(); player.destroy(); settleBeds([]); }
     };
 }

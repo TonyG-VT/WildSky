@@ -26,7 +26,7 @@
   },
   "ui.new-confirm-n": {
     "file": "temporary/ui.new-confirm-n.ogg",
-    "sample": 3998,
+    "sample": 3979,
     "rate": 48000
   },
   "ui.start-over.01": {
@@ -181,7 +181,7 @@
   },
   "1.13-b": {
     "file": "temporary/1.13-b.ogg",
-    "sample": 3633,
+    "sample": 2978,
     "rate": 48000
   },
   "1.14": {
@@ -196,7 +196,7 @@
   },
   "1.15-b": {
     "file": "temporary/1.15-b.ogg",
-    "sample": 3626,
+    "sample": 7571,
     "rate": 48000
   },
   "1.16": {
@@ -221,7 +221,7 @@
   },
   "1.19-b": {
     "file": "temporary/1.19-b.ogg",
-    "sample": 3969,
+    "sample": 3989,
     "rate": 48000
   },
   "1.20": {
@@ -231,7 +231,7 @@
   },
   "1.20-b": {
     "file": "temporary/1.20-b.ogg",
-    "sample": 3739,
+    "sample": 6232,
     "rate": 48000
   },
   "1.21": {
@@ -241,12 +241,12 @@
   },
   "1.21-b": {
     "file": "temporary/1.21-b.ogg",
-    "sample": 3669,
+    "sample": 3868,
     "rate": 48000
   },
   "1.21-n": {
     "file": "temporary/1.21-n.ogg",
-    "sample": 3761,
+    "sample": 3111,
     "rate": 48000
   },
   "1.23": {
@@ -256,7 +256,7 @@
   },
   "1.23-b": {
     "file": "temporary/1.23-b.ogg",
-    "sample": 3791,
+    "sample": 2990,
     "rate": 48000
   },
   "1.24": {
@@ -271,7 +271,7 @@
   },
   "1.25-b": {
     "file": "temporary/1.25-b.ogg",
-    "sample": 3585,
+    "sample": 5990,
     "rate": 48000
   },
   "1.26": {
@@ -281,7 +281,7 @@
   },
   "1.26-b": {
     "file": "temporary/1.26-b.ogg",
-    "sample": 3627,
+    "sample": 6399,
     "rate": 48000
   },
   "1.27": {
@@ -411,7 +411,7 @@
   },
   "1.33-b": {
     "file": "temporary/1.33-b.ogg",
-    "sample": 3763,
+    "sample": 2968,
     "rate": 48000
   },
   "1.34": {
@@ -421,7 +421,7 @@
   },
   "1.34-b": {
     "file": "temporary/1.34-b.ogg",
-    "sample": 3622,
+    "sample": 3663,
     "rate": 48000
   },
   "1.35": {
@@ -466,7 +466,7 @@
   },
   "1.41-b": {
     "file": "temporary/1.41-b.ogg",
-    "sample": 3848,
+    "sample": 3928,
     "rate": 48000
   },
   "1.42": {
@@ -546,7 +546,7 @@
   },
   "2.09-b": {
     "file": "temporary/2.09-b.ogg",
-    "sample": 5799,
+    "sample": 6074,
     "rate": 48000
   },
   "2.10": {
@@ -561,7 +561,7 @@
   },
   "2.11-b": {
     "file": "temporary/2.11-b.ogg",
-    "sample": 5514,
+    "sample": 3799,
     "rate": 48000
   },
   "2.12": {
@@ -631,7 +631,7 @@
   },
   "3.01-b": {
     "file": "temporary/3.01-b.ogg",
-    "sample": 3775,
+    "sample": 3894,
     "rate": 48000
   },
   "3.02": {
@@ -666,7 +666,7 @@
   },
   "3.03-b": {
     "file": "temporary/3.03-b.ogg",
-    "sample": 3596,
+    "sample": 3854,
     "rate": 48000
   },
   "3.04": {
@@ -686,7 +686,7 @@
   },
   "3.06-b": {
     "file": "temporary/3.06-b.ogg",
-    "sample": 4284,
+    "sample": 4165,
     "rate": 48000
   },
   "4.02": {
@@ -696,7 +696,7 @@
   },
   "4.02-b": {
     "file": "temporary/4.02-b.ogg",
-    "sample": 3591,
+    "sample": 4302,
     "rate": 48000
   },
   "4.03": {
@@ -706,12 +706,12 @@
   },
   "4.03-b": {
     "file": "temporary/4.03-b.ogg",
-    "sample": 5513,
+    "sample": 4422,
     "rate": 48000
   },
   "4.04-n": {
     "file": "temporary/4.04-n.ogg",
-    "sample": 3661,
+    "sample": 2997,
     "rate": 48000
   },
   "4.04": {
@@ -736,7 +736,7 @@
   },
   "4.07-b": {
     "file": "temporary/4.07-b.ogg",
-    "sample": 3871,
+    "sample": 3984,
     "rate": 48000
   },
   "4.06.n1": {
@@ -816,7 +816,7 @@
   },
   "4.18-n": {
     "file": "temporary/4.18-n.ogg",
-    "sample": 3831,
+    "sample": 4002,
     "rate": 48000
   }
 }

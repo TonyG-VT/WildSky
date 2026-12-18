@@ -135,7 +135,13 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             run.activity(name);
             return true;
         }
-        if (is('way-in.gap') && ['fallShort', 'fallWhileTheyTalk', 'walkOffTheEdge'].includes(name)) {
+        if (name === 'fallWhileTheyTalk') {
+            // The walker already rescues the child. Never replace a live
+            // sentence with a catch and then restart the same sentence.
+            run.activity(name);
+            return true;
+        }
+        if (is('way-in.gap') && ['fallShort', 'walkOffTheEdge'].includes(name)) {
             const catches = story.checkpoint().facts.catches ?? 0;
             story.update({ catches: catches + 1 });
             return ringOrReply(name, '2.05' + 'abcdefgh'[catches % 8], row.resume);

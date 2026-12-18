@@ -53,8 +53,14 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     // that spot must never land on Help, Sound on or a return control.
     const bar = root.querySelector<HTMLElement>('.direction-bar')!;
     bar.style.paddingLeft = '6.5em';
+    let card: Entry | undefined;
     const audio = await stretchSound(shell, scenes, (id, kind) => {
-        if (active) game.ended(id,kind);
+        if (!active) return;
+        if (game.ended(id,kind) && card?.id === id && !game.run.playing) {
+            line = '';
+            ui.caption(sceneOf(card), { ...card, line:null });
+            card = undefined;
+        }
     }, stage.point);
     const position = () => queued ? 0 : audio.position();
     const sceneOf = (e: Entry) => scenes.get(e.part + '/' + e.visit)!;
@@ -75,6 +81,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             } else return audio.play(sound, entry);
         },
         caption(_, entry) {
+            card = entry;
             line = entry.line ? sceneOf(entry).lines[entry.line].caption : '';
             if (!queued) ui.caption(sceneOf(entry), entry);
             else ui.caption(sceneOf(entry), { ...entry, line:null });

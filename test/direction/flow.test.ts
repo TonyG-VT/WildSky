@@ -130,3 +130,36 @@ it('Skip and walking away cannot suspend Rafi or stop the next question after re
     b.reach('bell.Rest');
     expect(b.lines).toContain('4.07');
 });
+
+it.each(['end','skip'])('keeps the gap warning at the edge even after %s and reload', method => {
+    const a = trip();
+    a.reach('gap.Tell');
+    if (method === 'skip') a.g.act('skipTalk');
+    else a.end();
+    const b = trip(a.g.checkpoint());
+    b.frame([27,1,13]);
+    expect(b.tag()).toBe('gap.Tell');
+    expect(b.lines).toEqual([]);
+    b.frame('gap');
+    expect(b.tag()).toBe('gap.Warn');
+    const warning = b.g.run.event;
+    b.frame([20,-.45,13],true);
+    expect(b.g.act('fallWhileTheyTalk')).toBe(true);
+    expect(b.g.run.event).toBe(warning);
+    b.reach('gap.Ready');
+    expect(b.lines).toEqual(['2.02','2.03','2.04']);
+});
+
+it('three counting pulls do not tell Gale the big bell rang', () => {
+    const a = trip();
+    a.reach('bell.Rest');
+    expect(a.g.checkpoint().facts.bellRang).toBe(false);
+    expect(a.g.dock()).toBe(true);
+    expect(a.tag()).toBe('gale-again.TurnFirst');
+    const saved = a.g.checkpoint();
+    saved.facts.bellRang = true;
+    const b = trip(saved);
+    expect(b.tag()).toBe('gale-again.TurnAfterBell');
+    b.reach('gale-again.Toot');
+    expect(b.lines).toEqual(['2.08']);
+});

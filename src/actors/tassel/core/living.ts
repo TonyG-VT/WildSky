@@ -2,10 +2,11 @@
 // second, and it flies, looks, reacts and settles by itself. Nothing here loops: every sway, tilt, glance and blink
 // draws its own size and length. The keep-clear rules are part of how it picks a spot and how it flies there.
 import { aimOf, ballRotation, blinkAngle, blinkSeconds, lidRotation, limitAim } from './eyes.ts';
-import { bodyGap, CLEAR, faceGap, hold, inPicture, insideRail, overFace, railGap, trouble, type Around } from './keep-clear.ts';
+import { bodyGap, CLEAR, faceGap, hold, insideRail, outOf, railGap, route, straight, trouble, type Around, type Eye, type Frame } from './keep-clear.ts';
 import { curve, livingTail, type TailFeel } from './living-tail.ts';
 import { createRng, type Rng } from './rng.ts';
 import type { TasselRig } from './rules.ts';
+import { price, seat, type Wish } from './seat.ts';
 import { add, addScaled, clamp, cross, DEG, distance, dot, ease, length, lerp3, qinv, qmul, qrot, qrx, qry, qrz, scale, smoothstep, sub, unit, ZERO, type Q, type V3 } from './vec.ts';
 
 export interface Sight { readonly id: string; readonly at: V3 }
@@ -30,9 +31,14 @@ export interface LivingCue {
     readonly talking?: boolean;
     readonly wind: V3; readonly air: number;
     readonly around: Around;
+    /** The picture the camera is gliding to, when that isn't the one it is in, and what any picture keeps free of Tassel. */
+    readonly shot?: Eye; readonly frame?: Frame;
+    /** Whether nothing solid stands between a place and the player or the camera. */
+    readonly open?: (x: V3) => boolean;
     /** The floor it rests on, when it lies curled up. */
     readonly floor?: number;
-    readonly home: V3;
+    /** The player's head, and the way they face. */
+    readonly home: V3; readonly facing?: V3;
 }
 
 export interface LivingPose { p: V3; q: Q; turns: Q[]; ballL: Q; ballR: Q; lidL: Q; lidR: Q }
@@ -95,8 +101,11 @@ export class Living {
     private yaw = 0; private pitch = 0; private roll = 0; private turnV = 0; private pitchV = 0; private rollV = 0;
     private push: V3 = ZERO; private shown: V3 = ZERO; private shownV: V3 = ZERO;
     private offset: V3 = ZERO; private spot: V3 = ZERO; private whim: V3 = ZERO; private whimUntil = 0;
+    private wished: V3 = ZERO; private chosen = 0; private searched = -999; private movedAt = -999;
     private windUp = 0; private heading: V3 = ZERO; private flewAt = -999;
     private legs: V3[] = []; private legsOf: readonly V3[] | undefined;
+    /** The way round whatever stands in its way, and when to look for another. */
+    private round: V3[] = []; private routed = 0;
     private side = 1; private lean = 1; private leanHeld = 0;
     private reacting: { kind: Reaction; at: number; sign: number }[] = [];
     private looking: Sight = { id: 'ahead', at: [0, 1, 9] }; private lookAge = 99; private lookFrom = { yaw: 0, pitch: 0 }; private eye = { yaw: 0, pitch: 0 };
@@ -155,8 +164,12 @@ export class Living {
         this.cue = cue;
         const f = ++this.tick, rng = this.rng, mood = MOODS[cue.mood];
         const fresh = !this.placed || !!cue.cut;
+        // A new place to be is chosen for at once, with no loyalty to the old one.
+        const anew = fresh || !cue.keepUp && distance(cue.goal, this.wished) > .3;
+        this.wished = cue.goal;
         if (fresh) {
-            this.offset = this.clearOf(cue, cue.goal);
+            this.p = cue.goal;
+            this.offset = this.clearOf(cue, cue.goal, true);
             const from = this.offset;
             this.place(hold(cue.around, add(cue.goal, from), BEAD, [0, 1, 0]));
             this.offset = from;
@@ -177,12 +190,18 @@ export class Living {
 
         // A whim every few seconds: a little to one side, nearer, higher. It roams about its spot and never parks.
         if (f >= this.whimUntil) {
-            const a = rng.range(0, Math.PI * 2), r = rng.range(.05, .15) * mood.roam;
-            this.whim = [Math.cos(a) * r, rng.range(-.05, .085) * mood.roam, Math.sin(a) * r];
+            const eye = cue.shot ?? cue.around.eye, at = add(cue.goal, this.offset);
+            // None that would carry it off the picture, under a button, or up against anybody.
+            for (let go = 1; go > .2; go -= .25) {
+                const a = rng.range(0, Math.PI * 2), r = rng.range(.05, .15) * mood.roam * go;
+                this.whim = [Math.cos(a) * r, rng.range(-.05, .085) * mood.roam * go, Math.sin(a) * r];
+                const there = add(at, this.whim);
+                if ((!eye || !cue.frame || outOf(eye, cue.frame, there, BEAD) <= 0) && trouble(cue.around, there, BEAD) <= trouble(cue.around, at, BEAD)) break;
+            }
             this.whimUntil = f + Math.round(rng.range(78, 190));
         }
-        // Pick a spot that is clear of every face and body, and keep it until a clearly better one turns up.
-        if (f % 6 === 0 && !cue.carried) this.offset = this.clearOf(cue, cue.goal);
+        // Pick a good place in the picture, and keep it until it has gone bad or a clearly better one turns up.
+        if ((f % 6 === 0 || anew) && !cue.carried) this.offset = this.clearOf(cue, cue.goal, anew);
         this.spot = lerp3(this.spot, this.offset, fresh ? 1 : .09);
         if (cue.via !== this.legsOf) {
             this.legsOf = cue.via;
@@ -277,8 +296,16 @@ export class Living {
             if (distance(this.p, next) < .42 || distance(this.p, leaving) < distance(next, leaving)) this.legs.shift();
             else { goal = next; last = false; break; }
         }
-        const over = rest ? undefined : overFace(cue.around, this.p, goal, BEAD);
-        if (over) { goal = over; last = false; }
+        // A face, a body or the rail in the way: fly round by the shortest way there is, and straight on as soon as that is clear.
+        if (rest) this.round = [];
+        else {
+            while (this.round.length && (distance(this.p, this.round[0]!) < .1 || straight(cue.around, this.p, this.round[1] ?? goal, BEAD))) this.round.shift();
+            if (this.tick >= this.routed && [...this.round, goal].some((x, i, all) => !straight(cue.around, i ? all[i - 1]! : this.p, x, BEAD))) {
+                this.round = route(cue.around, this.p, goal, BEAD);
+                this.routed = this.tick + 12;
+            }
+            if (this.round.length) { goal = this.round[0]!; last = false; }
+        }
         const gap = sub(goal, this.p), far = length(gap), level = Math.hypot(gap[0], gap[2]);
         // Anticipate: a small dip away from where it is about to go.
         if (!this.windUp && far > .38 && speed < .3 && this.tick - this.flewAt > 45 && !cue.keepUp) {
@@ -315,39 +342,38 @@ export class Living {
     }
 
     /** Which way to turn to look at something, in degrees: only as far as its own face still shows in the picture, as an actor
-     *  on a stage does. Its eyes go the rest of the way. Something far behind the picture it simply turns to. */
-    private towards(cue: LivingCue, from: V3, to: V3): number {
-        const yaw = aimOf(sub(to, from)).yaw / DEG, eye = cue.around.eye;
+     *  on a stage does. Its eyes go the rest of the way. While it talks it is never turned more than about 40 degrees from the
+     *  camera. Otherwise something far behind the picture it simply turns to. */
+    private towards(cue: LivingCue, from: V3, to: V3, eye = cue.around.eye): number {
+        const yaw = aimOf(sub(to, from)).yaw / DEG;
         if (!eye || cue.mood === 'asleep') return yaw;
-        const off = wrap(aimOf(sub(eye.at, from)).yaw / DEG - yaw), far = Math.abs(off);
-        return yaw + Math.sign(off) * clamp(far - 60 + 16 * this.talk, 0, 38 + 14 * this.talk) * (1 - smoothstep(138, 176, far));
+        let off = wrap(aimOf(sub(eye.at, from)).yaw / DEG - yaw);
+        const far = Math.abs(off), talk = ease(this.talk);
+        // Nearly straight behind it, either way round is as near. It keeps to the way it is already turned.
+        if (far > 140 && talk > 0 && Math.sign(wrap(yaw + off - this.yaw)) !== Math.sign(off) && Math.abs(wrap(yaw + off - this.yaw)) < 90) off -= 360 * Math.sign(off);
+        const listening = .86 * Math.max(0, far - 50) * (1 - smoothstep(138, 176, far)), speaking = Math.max(0, Math.abs(off) - 38);
+        return yaw + Math.sign(off) * (listening + (speaking - listening) * talk);
     }
 
-    /** The nearest way off a goal that covers a face, meets a body or hangs over the rail. */
-    private clearOf(cue: LivingCue, goal: V3): V3 {
-        const around = cue.around, { rail, ...people } = around;
-        // The tail gives way to the rail by itself, so that weighs little. A face or a body behind it weighs a lot.
-        const hang = (p: V3) => trouble(people, p, .08) + (rail ? .2 * trouble({ faces: [], bodies: [], rail }, p, .08) : 0);
-        const look = this.towards(cue, goal, cue.look.at) * DEG;
-        const cost = (d: V3) => {
-            const x = add(goal, d);
-            let bad = 2.2 * (trouble(people, x, BEAD + .03) + (rail ? trouble({ faces: [], bodies: [], rail }, x, BEAD) : 0));
-            let left = 0, rightSide = 0;
-            for (const s of [.15, .29, .43]) {
-                left += hang(this.resting(x, look, -1, s));
-                rightSide += hang(this.resting(x, look, 1, s));
-            }
-            bad += .8 * Math.min(left, rightSide);
-            const seen = around.eye ? inPicture(around.eye, x) : 1;
-            return bad + length(d) * 1.1 + Math.max(0, .16 - seen) * (cue.talking ? 14 : 4) + .35 * distance(d, this.offset);
+    /** The nearest good place to a goal, as a way off it. */
+    private clearOf(cue: LivingCue, goal: V3, anew: boolean): V3 {
+        const eye = cue.shot ?? cue.around.eye;
+        // With the player out of the picture and nothing to say, it keeps with the player instead of hanging alone in the shot.
+        const alone = !cue.talking && !!eye && !!cue.frame && outOf(eye, cue.frame, cue.home, .1) > .02;
+        const w: Wish = {
+            goal, around: cue.around, r: BEAD, eye, frame: alone ? undefined : cue.frame, home: cue.home, facing: cue.facing, now: this.p, look: cue.look.at,
+            talking: !!cue.talking, open: cue.open, tail: (x, side, s) => this.resting(x, this.towards(cue, x, cue.look.at, eye) * DEG, side, s)
         };
-        const stay = cost(this.offset);
-        let best = ZERO, least = cost(ZERO);
-        if (least > .3 || stay > .3) for (const r of [.17, .34, .55, .8]) for (const y of [0, .26, -.2, .5]) for (let k = 0; k < 10; k++) {
-            const a = k * Math.PI / 5 + r, d: V3 = [Math.cos(a) * r, y, Math.sin(a) * r], c = cost(d);
-            if (c < least) { least = c; best = d; }
-        }
-        return least < stay - .22 ? best : this.offset;
+        const stay = price(w, add(goal, this.offset)), f = this.tick;
+        // Good enough, or just moved, or nothing has changed since the last look round.
+        if (!anew && (stay < .3 && length(this.offset) < .05 || stay < 2 && f - this.movedAt < 80 || stay < this.chosen + .2 && f - this.searched < 45)) return this.offset;
+        this.searched = f;
+        const [best, least] = seat(w);
+        this.chosen = Math.min(stay, least);
+        if (!anew && least > stay - .3) return this.offset;
+        this.movedAt = f;
+        this.chosen = least;
+        return sub(best, goal);
     }
 
     /** Roughly where the tail hangs `s` metres out when it looks along `yaw` and leans to `side`. */

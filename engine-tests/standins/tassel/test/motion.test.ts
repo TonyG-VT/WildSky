@@ -2,10 +2,12 @@
 // same inputs, showing the way by the direction's rule, the flick and the wiggle easing in and out without a jump.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { outOf, route, straight } from '../../../../src/actors/tassel/core/keep-clear.ts';
+import { Living } from '../../../../src/actors/tassel/core/living.ts';
 import { Mover } from '../../../../src/actors/tassel/core/mover.ts';
 import { TasselMotion, type TasselPose } from '../../../../src/actors/tassel/core/motion.ts';
 import { chainFrames } from '../../../../src/actors/tassel/core/tail.ts';
-import { DEG, distance, isFiniteQ, qangle, sub, type V3 } from '../../../../src/actors/tassel/core/vec.ts';
+import { DEG, distance, isFiniteQ, qangle, sub, unit, type V3 } from '../../../../src/actors/tassel/core/vec.ts';
 import { channel, keyAt, readGlb, rigOf } from '../node/glb.ts';
 
 const glb = readGlb();
@@ -146,5 +148,50 @@ test('the float never stops: the body is never still for a frame', () => {
     for (let i = 1; i < poses.length; i++) {
         const a = poses[i - 1]!.body, b = poses[i]!.body;
         assert.ok(distance(a.t, b.t) > 0 || qangle(a.r, b.r) > 0, `frame ${i} still`);
+    }
+});
+
+// The helm of the ferry as the stretch stages it (metres): the player and the captain at the wheel, the rail, and the picture
+// in which Tassel says its name for the first time.
+const helm = (() => {
+    const person = (id: string, head: V3, r: number, face: number) => ({ id, head, r, face });
+    const people = [person('child', [-3.158, 3.133, -1.511], .2, .175), person('gale', [-3.3985, 3.6041, -.0467], .27, .185)];
+    const at: V3 = [-1.9, 3.85, -1], forward = unit(sub([-2.72, 2.75, -1.8], at));
+    return {
+        home: people[0]!.head, frame: { edge: .05, areas: [[-.9, .38, -.6, .5], [.7, .31, .9, .5], [-.6, -.5, .6, -.36]] as [number, number, number, number][] },
+        eye: { at, forward, fov: 50 * DEG, aspect: 16 / 9 },
+        faces: people.map((p) => ({ id: p.id, at: p.head, r: p.face })),
+        bodies: people.flatMap((p) => [{ id: p.id, a: [p.head[0], 2.35, p.head[2]] as V3, b: [p.head[0], p.head[1] - .24, p.head[2]] as V3, r: p.r },
+            { id: p.id, a: p.head, b: p.head, r: p.face + .025 }]),
+        rail: [[-6.37, -2.02], [-2.66, -2.02], [-2.66, 2.02], [-6.37, 2.02]] as [number, number][]
+    };
+})();
+
+test('the way round a head or a body is clear all along, and the straight way is kept when it is clear', () => {
+    const { eye, faces, bodies, rail } = helm, around = { eye, faces, bodies, rail }, r = .142;
+    const corner: V3 = [-2.85, 3.16, -1.82];
+    for (const from of [[-2.9, 3.3, -.75], [-2.83, 2.94, -1.2], [-3.75, 3.1, -1.1], [-3.2, 3.75, -1.2]] as V3[]) {
+        const way = [from, ...route(around, from, corner, r), corner];
+        assert.ok(way.length > 2, 'the player stands in the way');
+        for (let i = 1; i < way.length; i++) assert.ok(straight(around, way[i - 1]!, way[i]!, r), `stretch ${i} from ${from}`);
+    }
+    assert.deepEqual(route(around, [-4.6, 3, -1.2], [-4.6, 3.2, .9], r), []);
+});
+
+test('it gets past the player to a corner of the rail, and everything stays in the picture and off faces', () => {
+    const { eye, faces, bodies, rail, home, frame } = helm, size = 1;
+    for (const seed of ['a', 'b', 'c']) {
+        const one = new Living(rig, size, seed), start: V3 = [-2.95, 3.3, -.75];
+        const cue = { goal: start, look: { id: 'child', at: home }, mood: 'happy' as const, wind: [0, 0, 0] as V3, air: .3, home, facing: [.94, 0, -.34] as V3, around: { eye, faces, bodies, rail }, shot: eye, frame };
+        one.step({ ...cue, cut: true });
+        let there = 0;
+        for (let i = 0; i < 300; i++) {
+            one.step({ ...cue, goal: [-2.85, 3.08, -1.82], talking: true });
+            const s = one.signals();
+            assert.equal(s.coversFace, null); assert.equal(s.insideBody, null); assert.equal(s.outsideRail, false);
+            if (!there && distance(s.body, [-2.85, 3.16, -1.82]) < .3) there = i;
+            if (i > 180) assert.ok(distance(s.body, [-2.85, 3.16, -1.82]) < .4 && outOf(eye, frame, s.body, .142) < .04, `${seed}, frame ${i}: ${s.body}`);
+        }
+        assert.ok(there > 0 && there < 150, `${seed} arrived at ${there}`);
     }
 });

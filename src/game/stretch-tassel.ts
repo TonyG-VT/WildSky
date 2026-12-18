@@ -2,7 +2,7 @@
 // wanted, what there is to look at and how it feels; Tassel itself (actors/tassel/core/living.ts) flies there, looks,
 // reacts and keeps off faces, bodies and the rail. Deck metres aboard, world metres ashore, as in the rest of the stage.
 import { Vec3, type Entity } from 'playcanvas';
-import type { Body, Face, LivingCue, Mood, Reaction, Ring, Sight, Signals, Tassel } from '../actors/tassel/index.ts';
+import type { Body, Eye, Face, Frame, LivingCue, Mood, Reaction, Ring, Sight, Signals, Tassel } from '../actors/tassel/index.ts';
 import { createRng } from '../actors/tassel/core/rng.ts';
 import { add, addScaled, clamp, distance, dot, ease, length, lerp3, scale, sub, unit, type V3 } from '../actors/tassel/core/vec.ts';
 import type { Scene } from '../direction/sheet.ts';
@@ -14,7 +14,10 @@ import type { Mark } from './stretch-walk.ts';
 export interface TasselFrame {
     dt: number; gust: number; onLand: boolean; cut: boolean;
     scene: Pick<Scene, 'lines'> & { cast: Record<string, unknown> }; tag: string; line: string | null | undefined; choice: string | null;
+    /** Where the player stands and faces, and the picture: the one drawn, and the one the camera is on its way to. */
     at: V3; view: View; space: Space;
+    /** The way the boy faces as drawn, and the picture the camera is gliding to. */
+    yaw?: number; destination?: View;
     /** Its place in this beat and the player's. Both are where things start, not where they must stay. */
     mark: Mark | undefined; home: Mark;
     /** The player is walking about, so Tassel keeps up with them and leaves its mark. */
@@ -107,6 +110,15 @@ function railAt(p: V3, front: number): Ring {
     }
     return [[-6.74, -2.32], ...main.map(([x, z]) => [x, -z] as const), ...[...main].reverse().map(([x, z]) => [x, z] as const), [-6.74, 2.32]];
 }
+/** What the picture keeps free of Tassel: a strip of 5% along each edge, Skip and Ask Tassel, the menu, and a caption of two
+ *  rows or the replies. The sizes are those in ferry.css, stretch.css, menu.css and card.css. In picture heights from the middle. */
+function frameOf(wide: number, high: number): Frame {
+    const text = clamp(.01 * wide, 12, 18), words = clamp(Math.min(.02 * wide, .037 * high), 18, 32);
+    const card = Math.min(.74 * wide, 990) / 2, top = Math.max(.034 * high, 14) + Math.max(2.6 * words + 2 * clamp(.0155 * high, 10, 18) + 8, 88);
+    const x = (px: number) => px / high - wide / high / 2, y = (px: number) => .5 - px / high;
+    return { edge: .05, areas: [[x(0), y(18 + 2.7 * text), x(22 + 14 * text), y(0)], [x(wide - 102), y(102), x(wide), y(0)],
+        [-card / high, -.5, card / high, top / high - .5]] };
+}
 const inCabin = ([x, y]: V3) => x < -2.5 && y < 1.9;
 /** Everything that stops a body, as in the camera's own test (stretch-camera.ts). */
 const SOLID = 1 | 2 | 8 | 16 | 32 | 64;
@@ -117,10 +129,12 @@ export function tasselCompanion(actors: { root: Entity; boy: Entity; gale: Entit
     const rng = createRng('stretch-tassel'), wind = weather('stretch-wind');
     const aboard = { child: actors.boy.findByName('Plain head') as Entity, gale: actors.gale.findByName('Plain head') as Entity };
     const heads = new Map<Entity, Entity | null>();
+    let rope: Entity | null = null, galeArms: Entity[][] | undefined;
     let here: V3 | undefined, land = false, tag = '', lineNow: string | null | undefined, lineFor = 0, choice: string | null = null;
     let wasAt: V3 | undefined, going: V3 = [0, 0, 0], side = 1, sideFor = 9, still = 0, hit = false;
     let markNow: Mark | undefined, via: readonly V3[] | undefined;
     let errand: { off: V3; until: number } | undefined, nextErrand = 4, clock = 0;
+    let frame: Frame | undefined, framed = '', slow = 0;
     let front = 0, way: Way | null = null, route: V3[] = [], stop = 0, waited = 0, fetching = 0, arrived = false, trip: readonly V3[] | undefined, ahead = 0;
 
     /** Where everybody's head and body are in this picture. */
@@ -138,12 +152,30 @@ export function tasselCompanion(actors: { root: Entity; boy: Entity; gale: Entit
             seen[id] = head;
         };
         person('child', local(f.onLand && f.island ? f.island.head : aboard.child), f.at, .175, .2);
-        if (!f.onLand) person('gale', local(aboard.gale), local(actors.gale), .185, .27);
-        else for (const [id, who] of Object.entries(f.island?.people ?? {})) {
+        if (!f.onLand) {
+            person('gale', local(aboard.gale), local(actors.gale), .185, .27);
+            // Her arms reach out to the wheel and point at things. They count as bodies, with room round the mitten so Tassel never looks held.
+            galeArms ??= ['Sleeve', 'Forearm', 'Glove'].map((name) => actors.gale.find('name', name) as Entity[]);
+            const [upper, fore, mitten] = galeArms;
+            for (let i = 0; i < mitten.length; i++) {
+                if (upper[i] && fore[i]) bodies.push({ id: 'gale', a: local(upper[i]), b: local(fore[i]), r: .1 });
+                if (fore[i]) bodies.push({ id: 'gale', a: local(fore[i]), b: local(mitten[i]), r: .15 });
+            }
+        } else for (const [id, who] of Object.entries(f.island?.people ?? {})) {
             if (!who.enabled) continue;
             if (!heads.has(who)) heads.set(who, who.findByName('head') as Entity | null);
             const head = heads.get(who), feet = local(who), size = who.getLocalScale().y;
             person(id, head ? local(head) : add(feet, [0, 1.24 * size, 0]), feet, .21 * size, .28 * size);
+        }
+        // The bell hangs between the player and the camera at the perches. Its rope, cone and post cut a face in two as well as a
+        // person would, so they count as bodies.
+        if (f.onLand && f.island && /^(arrive|bell|ask)\./.test(f.tag)) {
+            rope ??= f.island.head.root.findByName('Bell cord') as Entity | null;
+            if (rope) {
+                const [x, , z] = local(rope);
+                bodies.push({ id: 'bell', a: [x, .74, z], b: [x, 1.66, z], r: .03 }, { id: 'bell', a: [x, 1.86, z], b: [x, 1.98, z], r: .15 },
+                    { id: 'bell', a: [x - .3, 1.36, z], b: [x - .3, 2.1, z], r: .05 });
+            }
         }
         return { faces, bodies, seen };
     }
@@ -230,7 +262,8 @@ export function tasselCompanion(actors: { root: Entity; boy: Entity; gale: Entit
         const foot = alongRoute(stop), next = alongRoute(Math.min(total, stop + .4)), from = alongRoute(Math.max(0, stop - .5));
         const on = unit([next[0] - from[0], 0, next[2] - from[2]]), right: V3 = [-on[2], 0, on[0]];
         const goal = add(addScaled(foot, right, .3 * side), [0, stop >= total - .05 ? 1.36 : 1.24, 0]);
-        const waiting = !!here && distance(here, goal) < .75;
+        // The picture may hold it short of the place itself. Then it waits where it is.
+        const waiting = !!here && (distance(here, goal) < .75 || slow > .5);
         if (waiting) {
             const before = waited;
             waited += f.dt;
@@ -311,7 +344,12 @@ export function tasselCompanion(actors: { root: Entity; boy: Entity; gale: Entit
         else if (spoken) look = subject && lineFor > 1.3 && lineFor < 2.6 ? subject : sight(spoken.speaker) ?? player;
         const glances = [player, ...others, ...(subject ? [subject] : []), ...(shown ? [shown] : []), ...(leads ? [{ id: leads.who, at: leads.lookAt as V3 }] : [])];
 
-        const eyeAt = f.view.eye as V3, flying = !land && !f.gateOpen;
+        const flying = !land && !f.gateOpen, size = camera.camera?.system?.app?.graphicsDevice?.clientRect ?? { width: 0, height: 0 };
+        const eyeOf = (view: View): Eye => ({ at: view.eye as V3, forward: unit(sub(view.aim as V3, view.eye as V3)),
+            fov: view.fov * Math.PI / 180, aspect: camera.camera!.aspectRatio });
+        const shape = size.width + 'x' + size.height;
+        if (shape !== framed && size.height > 0) { framed = shape; frame = frameOf(size.width, size.height); }
+        const shot = eyeOf(f.destination ?? f.view), facing = (f.yaw ?? f.home.yaw) * Math.PI / 180, sees = (from: V3, to: V3) => !f.space.world.ray([...from], [...to], SOLID).hit;
         const cabin = !land && inCabin(here ?? goal);
         const air = wind(f.dt, cabin ? 'cabin' : land ? 'shore' : f.tag.startsWith('dock') ? 'calm' : 'deck');
         // The helm deck is railed across its front too. With the player up there it stays behind that rail, unless it shows the way
@@ -328,11 +366,14 @@ export function tasselCompanion(actors: { root: Entity; boy: Entity; gale: Entit
             // A new picture may find it somewhere else. It never jumps while the player is watching.
             cut,
             talking: spoken?.speaker === 'tassel', wind: air, air: clamp(length(air) / 2.6, .12, 1), home: head,
-            around: { faces, bodies, eye: { at: eyeAt, forward: unit(sub(f.view.aim as V3, eyeAt)), fov: f.view.fov * Math.PI / 180, aspect: camera.camera!.aspectRatio },
+            facing: [Math.sin(facing), 0, Math.cos(facing)], shot, ...(frame && { frame }),
+            open: (x) => sees(shot.at, x) && sees(head, x),
+            around: { faces, bodies, eye: eyeOf(f.view),
                 ...(rail && { rail }), ...(coming && { touch: 'child' }) },
         };
-        const pose = friend.live(cue, f.dt);
+        const pose = friend.live(cue, f.dt), was = here;
         here = pose.p;
+        slow = was && distance(was, here) < .006 * Math.max(1, f.dt * 60) ? slow + f.dt : 0;
         if (land) {
             friend.parts.root.setPosition(...pose.p);
             friend.parts.root.setRotation(...pose.q);

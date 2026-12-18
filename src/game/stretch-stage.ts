@@ -471,7 +471,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
                 island.call(tag === 'mara.Tell' && !released ? island.maraHead : undefined, dt, pace.lead);
             }
         }
-        friend.draw({ dt, gust, onLand, cut, scene, tag, line, choice:run.choice, at, view, space, island, gateOpen, roll:tied.roll,
+        friend.draw({ dt, gust, onLand, cut, scene, tag, line, choice:run.choice, at, yaw, view, destination, space, island, gateOpen, roll:tied.roll,
             mark:marks.tassel, home:row.child, helping:!!prompt.view, points:cue?.with === 'tail' ? cue.target : undefined,
             // An idle player can ask at a grip without first walking off its mark.
             loose:(free || input || !!shot.anchor || townHold || !!run.help.guidance) && !prompt.view });

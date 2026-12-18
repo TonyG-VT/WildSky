@@ -68,12 +68,31 @@ export function insideRail(ring: Ring, x: V3, r: number, margin: number): V3 {
     return p;
 }
 
-/** How far into the picture a point is: 1 in the middle, 0 at the edge, below 0 outside it or behind the camera. */
-export function inPicture(eye: Eye, x: V3): number {
+/** What the picture keeps free, in picture heights from its middle, right and up: a strip along every edge, and the game's own
+ *  buttons and caption as [left, bottom, right, top]. */
+export interface Frame { readonly edge: number; readonly areas: readonly (readonly [number, number, number, number])[] }
+
+/** How far a ball sticks out into what the picture keeps free, in picture heights. Zero or less when it is clear. */
+export function outOf(eye: Eye, frame: Frame, x: V3, r: number): number {
     const d = sub(x, eye.at), f = unit(eye.forward), z = dot(d, f);
-    if (z < .05) return -1;
-    const right = unit(cross(f, [0, 1, 0])), up = cross(right, f), tall = Math.tan(eye.fov / 2) * z;
-    return 1 - Math.max(Math.abs(dot(d, up)) / tall, Math.abs(dot(d, right)) / (tall * eye.aspect));
+    if (z < .1) return 2;
+    const right = unit(cross(f, [0, 1, 0])), k = 1 / (2 * Math.tan(eye.fov / 2) * z);
+    const a = dot(d, right) * k, b = dot(d, cross(right, f)) * k, R = r * k;
+    let out = Math.max(Math.abs(a) + R - (eye.aspect / 2 - frame.edge), Math.abs(b) + R - (.5 - frame.edge));
+    for (const [left, low, far, top] of frame.areas) out = Math.max(out, Math.min(a + R - left, far - (a - R), b + R - low, top - (b - R)));
+    return out;
+}
+
+/** The angle between a ball's edge and the nearest person in front of it, as the camera sees them. Infinity with nobody there. */
+export function hiddenBy(eye: Eye, around: Pick<Around, 'bodies'>, x: V3, r: number): number {
+    const d = sub(x, eye.at), far = length(d);
+    let gap = Infinity;
+    for (const { a, b, r: thick } of around.bodies) for (const t of [0, .33, .66, 1]) {
+        const h = sub(addScaled(a, sub(b, a), t), eye.at), near = length(h);
+        if (near >= far || near < .05) continue;
+        gap = Math.min(gap, Math.acos(cap(dot(h, d) / (near * far))) - Math.asin(at01(thick / near)) - Math.asin(at01(r / far)));
+    }
+    return gap;
 }
 
 export interface Around {
@@ -86,7 +105,7 @@ export interface Around {
 }
 
 /** Margins: the picture's in radians (about 8 pixels of 1080 at a 45 degree lens), the rest in metres. */
-export const CLEAR = { face: .007, soft: .035, body: .025, rail: .02 };
+export const CLEAR = { face: .007, soft: .035, body: .025, rail: .03 };
 
 /** The last word on one ball of Tassel: clear of every body and face, and inside the rail. */
 export function hold(around: Around, x: V3, r: number, hint: V3, face = CLEAR.face): V3 {
@@ -120,20 +139,68 @@ export function trouble(around: Around, x: V3, r: number): number {
     return bad;
 }
 
-/** Where to fly when a face is in the way: over the head in the picture, never across it. Undefined when the way is clear. */
-export function overFace(around: Around, from: V3, to: V3, r: number): V3 | undefined {
-    const eye = around.eye, long = distance(from, to);
-    if (!eye || long < .25) return undefined;
-    for (const face of around.faces) for (const t of [.15, .3, .45, .6, .75, .9]) {
-        const x = addScaled(from, sub(to, from), t);
-        if (faceGap(eye, face, x, r) >= CLEAR.face) continue;
-        const h = sub(face.at, eye.at), far = length(h), near = distance(x, eye.at), axis = cross(h, [0, 1, 0]);
-        if (length(axis) < .05 * far) return undefined;
-        const up = Math.asin(at01(face.r / far)) + Math.asin(at01(r / near)) + CLEAR.soft + .05;
-        const over = add(eye.at, scale(qrot(qaxis(unit(axis), up), unit(h)), near));
-        return distance(from, over) < .14 ? undefined : over;
+/** Whether a ball here breaks a rule, or as good as. */
+const blocked = (around: Around, x: V3, r: number): boolean =>
+    around.bodies.some((b) => b.id !== around.touch && bodyGap(b, x, r) < CLEAR.body + .004) ||
+    around.eye !== undefined && around.faces.some((f) => faceGap(around.eye!, f, x, r) < CLEAR.face + .003) ||
+    around.rail !== undefined && railGap(around.rail, x, r) < CLEAR.rail - .002;
+
+/** A straight stretch: its length, and a great deal more for every bit of it that breaks a rule. */
+function stretch(around: Around, a: V3, b: V3, r: number): number {
+    const far = distance(a, b), n = Math.max(1, Math.ceil(far / .1));
+    let bad = 0;
+    for (let k = 1; k <= n; k++) {
+        const x = addScaled(a, sub(b, a), k / n);
+        bad += blocked(around, x, r) ? 14 : Math.min(2, trouble(around, x, r));
     }
-    return undefined;
+    return far * (1 + bad / n);
+}
+
+/** Whether it can fly straight there. */
+export function straight(around: Around, a: V3, b: V3, r: number): boolean {
+    const n = Math.max(1, Math.ceil(distance(a, b) / .1));
+    for (let k = 1; k <= n; k++) if (blocked(around, addScaled(a, sub(b, a), k / n), r)) return false;
+    return true;
+}
+
+/** The way from one place to another past every face and body, and inside the rail: the places to fly through, none when the way
+ *  is clear. It joins up places round each head and body near the way, by the shortest way through them. */
+export function route(around: Around, from: V3, to: V3, r: number): V3[] {
+    if (straight(around, from, to, r)) return [];
+    const nodes: V3[] = [to], eye = around.eye, way = sub(to, from), long = dot(way, way) || 1;
+    const beside = (x: V3) => distance(x, addScaled(from, way, Math.max(0, Math.min(1, dot(sub(x, from), way) / long))));
+    const put = (wanted: V3) => {
+        const x = around.rail ? insideRail(around.rail, wanted, r, .03) : wanted;
+        if (!blocked(around, x, r)) nodes.push(x);
+    };
+    const turns = [0, 1, 2, 3, 4, 5, 6, 7].map((k): [number, number] => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
+    for (const b of around.bodies) if (b.id !== around.touch && Math.min(beside(b.a), beside(b.b)) < b.r + r + .5) {
+        const top = b.a[1] > b.b[1] ? b.a : b.b, out = b.r + r + .1;
+        put(add(top, [0, out, 0]));
+        for (const [c, s] of turns) { put(add(top, [c * out, 0, s * out])); put(add(top, [c * out * .74, out * .74, s * out * .74])); }
+    }
+    if (eye) for (const face of around.faces) if (beside(face.at) < 1.6) {
+        const h = sub(face.at, eye.at), far = length(h), ahead = unit(h), right = unit(cross(ahead, [0, 1, 0])), up = cross(right, ahead);
+        for (const near of [distance(from, eye.at), distance(to, eye.at)]) {
+            const wide = Math.asin(at01(face.r / far)) + Math.asin(at01(r / near)) + CLEAR.soft + .02;
+            for (const [c, s] of turns) put(add(eye.at, scale(add(scale(ahead, Math.cos(wide)), scale(add(scale(right, c), scale(up, s)), Math.sin(wide))), near)));
+        }
+    }
+    const cost = nodes.map((x) => stretch(around, from, x, r)), before = nodes.map(() => -1), done = nodes.map(() => false);
+    for (;;) {
+        let at = -1, least = Infinity;
+        nodes.forEach((x, i) => { const all = cost[i]! + distance(x, to); if (!done[i] && all < least) { least = all; at = i; } });
+        if (at <= 0) break;
+        done[at] = true;
+        nodes.forEach((x, i) => {
+            if (done[i] || cost[at]! + distance(nodes[at]!, x) >= cost[i]!) return;
+            const all = cost[at]! + stretch(around, nodes[at]!, x, r);
+            if (all < cost[i]!) { cost[i] = all; before[i] = at; }
+        });
+    }
+    const path: V3[] = [];
+    for (let i = before[0]!; i >= 0; i = before[i]!) path.unshift(nodes[i]!);
+    return path;
 }
 
 export const along = (a: V3, dir: V3, s: number): V3 => add(a, scale(dir, s));

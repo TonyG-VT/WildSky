@@ -18,7 +18,7 @@ import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
 import { atHelm, markWalk, followMark, type Mark } from './stretch-walk.ts';
-import { anchorView, horizon, lineShot, reminderView, type View, type Shot, type Block } from './stretch-views.ts';
+import { anchorView, handoff, horizon, lineShot, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
 import { hornGrip, hornPullTime, hornReplyYaw } from './stretch-horn.ts';
 import { stretchDock } from './stretch-dock.ts';
@@ -273,7 +273,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const prompt = reminder.update(dt,help,at[1] < 1,run.help.wantsLine(400),
             run.helpLine ? scene.lines[run.helpLine] : undefined,seconds,w.steering,pace.lead);
         const line = run.helpLine ?? take;
-        const outgoing = run.held || run.upcoming ? undefined : shot;
+        const outgoing = handoff(block,shot,run);
         const nextView = prompt.view?.shot ?? lineShot(base,held,take,scene.lines[take],seconds,outgoing);
         if (nextView !== shot) setShot(nextView, !!help || held === base && !!base.byBeat?.[beat]);
         const marks = prompt.view?.marks ?? row;
@@ -338,7 +338,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             from = view;
             follow = steering;
             blendTime = 0;
-            blendLength = block.shots.follow?.in ?? .59;
+            blendLength = transitionTime(steering,shot,block.shots.follow);
         }
         blendTime += dt;
         const k = blendLength ? smooth(blendTime / blendLength) : 1;

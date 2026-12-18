@@ -1,4 +1,5 @@
 import type { Point3 } from '../core/child-pose.ts';
+import type { Runner } from '../direction/runner.ts';
 import type { Line } from '../direction/sheet.ts';
 import { captionWords } from '../direction/timing.ts';
 import type { Mark } from './stretch-walk.ts';
@@ -38,10 +39,22 @@ export function wordTime(line: Line, word: string) {
     throw Error('Missing shot word ' + word + ' in ' + line.caption);
 }
 
+export function handoff(block: Block, shot: Shot, run: Pick<Runner, 'held'|'upcoming'>) {
+    if (run.held) return;
+    // A ferry arrival can replace the insert on the very next draw.
+    const next = run.upcoming;
+    if (!next || (block.frame === 'ferry' && next.trigger === 'actor.arrived')) return shot;
+}
+
+export function transitionTime(steering: boolean, shot: Shot, release: Shot | undefined) {
+    // Rejoining a staged shot uses its own entrance, even when release is a cut.
+    return steering ? release?.in ?? .59 : shot.in;
+}
+
 export function lineShot(base: Shot, beat: Shot, id: string, line: Line | undefined, seconds: number,
     outgoing?: Shot) {
     const first = line && (base.byLine?.[line.caption] ?? base.byLine?.[id]);
-    // On the last beat the voice clock can reset before the next visit draws.
+    // The voice clock can reset before the next shot draws.
     // Keep its close-up through that handoff instead of replaying the opening.
     if (outgoing && outgoing === first?.insert) return outgoing;
     if (!first || seconds >= line!.end) return beat;

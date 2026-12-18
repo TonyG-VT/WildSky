@@ -1,7 +1,8 @@
-body.rough-title .aw-start { justify-content: space-between; padding: 9vh 2vw 10vh; background: linear-gradient(#22304c38,transparent 38%,transparent 72%,#19283c75); }
-body.rough-title .aw-start .aw-dawn { display:none; }
-body.rough-title .aw-start-name { font-size: clamp(65px,9vw,154px); }
-body.rough-title .aw-start-actions { padding: 12px 24px; border-radius: 5em; background: #12253f73; }
+/* Keep the deck behind Start for its entire fade, including after Dawn begins. */
+body:has(.rough-stretch) .aw-start { justify-content: space-between; padding: 9vh 2vw 10vh; background: linear-gradient(#22304c38,transparent 38%,transparent 72%,#19283c75); }
+body:has(.rough-stretch) .aw-start .aw-dawn { display:none; }
+body:has(.rough-stretch) .aw-start-name { font-size: clamp(65px,9vw,154px); }
+body:has(.rough-stretch) .aw-start-actions { padding: 12px 24px; border-radius: 5em; background: #12253f73; }
 body.rough-title .rough-stretch .morning-ui { display:none; }
 .rough-preview { display:none; }
 body.rough-title .rough-preview {

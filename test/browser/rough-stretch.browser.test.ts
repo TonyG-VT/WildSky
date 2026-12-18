@@ -24,6 +24,8 @@ it('plays from Start, commits one reply on one press and comes back to the live 
         await page.locator('.aw-start-go').click();
         await beat(page,'Dawn');
         expect(await page.locator('.rough-preview').isVisible()).toBe(false);
+        // Start fades for 300 ms. Its hidden artwork must stay hidden throughout.
+        expect(await page.locator('.aw-start .aw-dawn').evaluate(el => getComputedStyle(el).display)).toBe('none');
         expect(await page.locator('.rough-mark').innerText()).toContain('stand-in');
         // The title must not switch off the ferry's daylight driver.
         expect(await game(page,'g => g.sky.time()')).toMatchObject({

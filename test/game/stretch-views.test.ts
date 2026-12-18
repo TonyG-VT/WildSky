@@ -3,7 +3,7 @@ import blocks from '../../content/story/blocking.json';
 import { loadPlay } from '../../src/direction/play.ts';
 import { flight, hornDistance } from '../../src/parts/ferry/flight.ts';
 import { BERTH } from '../../engine-tests/greybox/src/ferry.mjs';
-import { anchorView, horizon, lineShot, reminderView, type Block } from '../../src/game/stretch-views.ts';
+import { anchorView, handoff, horizon, lineShot, reminderView, transitionTime, type Block } from '../../src/game/stretch-views.ts';
 
 const stage = blocks as unknown as Record<string, Block>;
 const scenes = loadPlay();
@@ -63,6 +63,25 @@ it.each(['1.38','1.40'])('does not flash the start of %s between its insert and 
     expect(lineShot(base, base, id, line, 0)).toBe(base.byLine![id]);
     const dock = stage['ferry.horn'].shots.overDeck;
     expect(lineShot(dock, dock, '', undefined, 0, last)).toBe(dock);
+});
+
+it('keeps 1.43 on the people until In takes the camera, but frees it on interruption', () => {
+    const block = stage['ferry.horn'];
+    const base = block.shots.hornShoreView;
+    const close = base.byLine!['1.43'].insert!;
+    const line = scenes.get('ferry/horn')!.lines['1.43'];
+    const after = scenes.get('ferry/horn')!.beats.find(b => b.id === 'In')!;
+    const outgoing = handoff(block, close, { held: null, upcoming: after });
+    expect(lineShot(base, base, '1.43', line, 0, outgoing)).toBe(close);
+    expect(handoff(block, close, { held: 'skip', upcoming: undefined })).toBeUndefined();
+    expect(handoff(stage['town.orin'], close, { held: null, upcoming: after })).toBeUndefined();
+});
+
+it('uses the incoming islands glide after steering and the release duration when steering resumes', () => {
+    const { islandsView, follow } = stage['ferry.islands'].shots;
+    expect(transitionTime(false, islandsView, follow)).toBe(islandsView.in);
+    expect(transitionTime(true, islandsView, follow)).toBe(follow.in);
+    expect(transitionTime(false, { ...islandsView, in: .59 }, { ...follow, in: 0 })).toBe(.59);
 });
 
 it('keeps the 04 live eye and azimuth and frames both the child and the horizon at the stairs', () => {

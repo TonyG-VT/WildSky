@@ -38,6 +38,26 @@ function bodyHit(a: Point3, b: Point3, body: Body, margin: number) {
     return enter < Math.min(1,last,Math.max(bottom,top)) ? enter : 1;
 }
 
+// ferry.tethers has no physics shape. Measure the end rings of each
+// rope on the visible ferry. Shearing by height turns the slanted rope
+// into a vertical cylinder for the same finite segment test as a coat.
+const ropes = [-1,1].flatMap(side => [
+    [-5.4,-10.054,5.643,1.787],[-4.5,-8.119,5.619,2.067],
+    [-3.7,-5.998,5.586,2.092],[-2.85,-3.891,5.563,1.848]
+].map(([x,top,y,z]) => {
+    const height = y-1.267, dx = (top-x)/height, dz = side*(z-2.46)/height;
+    const rope: Body = { name:'balloon rope', feet:[x,1.267,side*2.46], height, radius:.033 };
+    const shear = ([u,h,v]: Point3): Point3 => [u-dx*(h-1.267),h,v-dz*(h-1.267)];
+    return (a: Point3, b: Point3, radius: number) => bodyHit(shear(a),shear(b),rope,radius*1.2);
+}));
+function ropeHit(a: Point3, b: Point3, radius: number) {
+    if (Math.min(a[0],b[0]) > -2.5 || Math.max(a[1],b[1]) < 1 ||
+        Math.max(Math.abs(a[2]),Math.abs(b[2])) < 1.5) return 1;
+    let fraction = 1;
+    for (const hit of ropes) fraction = Math.min(fraction,hit(a,b,radius));
+    return fraction;
+}
+
 function obstacle(space: Space, a: Point3, b: Point3, radius: number) {
     const {world,deck,bodies} = space;
     const cast = (mask: number) => radius ? world.sweepSphere(a,b,radius,mask) : world.ray(a,b,mask);
@@ -45,6 +65,11 @@ function obstacle(space: Space, a: Point3, b: Point3, radius: number) {
     let fraction = hit.fraction;
     let name = hit.hit ? world.infoOf(hit.id)?.part ?? world.tagOf(hit.id) ?? 'solid' : null;
     if (deck) {
+        const rope = ropeHit(a,b,radius);
+        if (rope < fraction) {
+            fraction = rope;
+            name = 'balloon rope';
+        }
         const edge = cast(guard);
         if (edge.hit && edge.fraction < fraction) {
             const part = world.infoOf(edge.id)?.part ?? 'rail';
@@ -209,6 +234,8 @@ export function inside(space: Space, eye: Point3, feet: Point3) {
     const body = [{ name:'child', feet, height:1.46, radius:.29 }, ...space.bodies]
         .find(b=>bodyHit(eye,eye,b,.06) === 0);
     if (body) return body.name;
+    if (space.deck && ropeHit(eye,eye,.08) === 0) return 'balloon rope';
+    if (space.deck && eye[1] > 3.8 && space.world.depth(eye,.16,.32,32) > .001) return 'balloon';
     if (space.world.depth(eye,.075,.15,solid) <= .001) return null;
     const hit = obstacle(space,chest(feet),eye,.08);
     return hit.name ?? 'solid';
@@ -242,12 +269,25 @@ class CameraMove implements View {
         if (!occupied && !this.#follow) return view;
         const hit = obstacle(this.#space,pivot,view.eye,.14);
         if (!occupied && !hit.name) return view;
-        // A shoulder may be behind the helm rail or a coat. First look
-        // over it on the same bearing. Never swap sides on contact.
-        for (const rise of [.32,.72,1.25,1.9]) {
-            const eye: Point3 = [view.eye[0],view.eye[1]+rise,view.eye[2]];
-            if (!obstacle(this.#space,pivot,eye,.14).name && !inside(this.#space,eye,this.#feet))
-                return { ...view, eye };
+        // Follow the lower surface of the balloon. A fixed vertical
+        // offset would make the lens bounce each time contact resumed.
+        const direction = occupied === 'balloon' ? -1 : 1;
+        const raised = (h: number): Point3 => [view.eye[0],view.eye[1]+direction*h,view.eye[2]];
+        const clear = (eye: Point3) => !inside(this.#space,eye,this.#feet) &&
+            (!this.#follow || !obstacle(this.#space,pivot,eye,.14).name);
+        let low = 0;
+        for (const height of [.32,.72,1.25,1.9]) {
+            if (clear(raised(height))) {
+                let high = height;
+                for (let i=0; i<6; i++) {
+                    const mid = (low+high)/2;
+                    if (clear(raised(mid))) high = mid;
+                    else low = mid;
+                }
+                const eye = raised(high);
+                return { ...view, eye, aim:this.#follow ? pivot : view.aim };
+            }
+            low = height;
         }
         const safe = hit.fraction*reach-.04;
         if (!hit.name || safe < minArm) return;

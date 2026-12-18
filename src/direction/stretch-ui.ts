@@ -9,6 +9,7 @@ import { replies } from '../parts/ferry/lines-pictures.ts';
 import { el, picture } from '../ui/dom.ts';
 import { hasTemporarySound } from './audio.ts';
 import { captionWords, temporary } from './timing.ts';
+import { controlGuide } from './stretch-guide.ts';
 import { wayOn } from './way-on.ts';
 import type { Play } from './play.ts';
 import type { Entry } from './runner.ts';
@@ -28,6 +29,17 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
     choices.setAttribute('role', 'group');
     const tasks = el('div','rough-actions');
     const hints = el('div','rough-guide');
+    const guide = controlGuide(matchMedia('(pointer: coarse)').matches);
+    const pointer = (e: PointerEvent) => guide.select(e.pointerType);
+    const keyboard = () => guide.select('keyboard');
+    window.addEventListener('pointerdown',pointer,true);
+    window.addEventListener('keydown',keyboard,true);
+    const menuGuide = el('p','rough-menu-guide');
+    const menuOpen = shell.events.on('menu-open', () => {
+        menuGuide.textContent = guide.text;
+        document.querySelector('.aw-menu-card')?.append(menuGuide);
+    });
+    const menuClose = shell.events.on('menu-close', () => menuGuide.remove());
     const buttons = el('div','rough-buttons');
     bar.append(badge, buttons);
     choices.hidden = hints.hidden = true;
@@ -122,6 +134,9 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const plan = state.plan;
         if (plan) draw(plan, at > 0 ? plan.screens[0].tokens.findIndex(t =>
             t.start !== null && t.end !== null && at >= t.start && at < t.end) : -1);
+        const text = guide.step(frame.tag, frame.at, frame.w.moving && !frame.busy, frame.w.looking);
+        if (hints.textContent !== text) hints.textContent = text;
+        hints.hidden = !text;
         const available = game.actions;
         // Speech and pointing are independent. A return from a save may
         // have heard every line and still need the way to the next place.
@@ -130,7 +145,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         const next = !arrived || game.done || run.pending || command === 'choose' ? null :
             wayOn(game.checkpoint(), run.beat, { held:run.held, playing:run.playing, at:frame.at });
         run.help.aim(next, game.reminder, (id, asked) => {
-            if (command === 'choose' || run.pending || run.playing || run.held) return false;
+            if (!guide.permits(id) || command === 'choose' || run.pending || run.playing || run.held) return false;
             const heard = run.checkpoint().heard;
             if (scene.visit === 'gap' && !(asked && run.beat === 'Ready' && heard.includes('2.02'))) return false;
             return !heard.includes(id) && !(scene.visit === 'bell' && run.beat === 'Decide');
@@ -157,7 +172,7 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
         signature = key;
         keys.clear();
         choices.dataset.kind = scene.visit === 'name' ? 'name' : 'reply';
-        for (const part of [buttons,choices,tasks,hints]) part.replaceChildren();
+        for (const part of [buttons,choices,tasks]) part.replaceChildren();
         const cast = Object.keys((scene as Scene & { actors:Record<string,unknown> }).actors)
             .filter(id => id in names).map(id => names[id as keyof typeof names]).join(', ');
         const details = [cast, 'head', 'motion', hasTemporarySound(scene) ? 'sound' : '', scene.part === 'roost' ? 'Gearlings, slate, bell' :
@@ -195,12 +210,8 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
                 button(tasks,name,labels[name],press,keyboard);
             }
         }
-        if (frame.tag === 'aboard.Stand') {
-            const touch = matchMedia('(any-pointer: coarse)').matches;
-            for (const id of (touch ? ['0.11'] : ['0.09','0.10'])) hints.append(el('div','',scene.lines[id].text));
-        }
         choices.hidden = !choices.childElementCount;
-        hints.hidden = !hints.childElementCount;
+
     }
     function captions() {
         const settings = shell.settings.current();
@@ -213,7 +224,12 @@ export function stretchUI(shell: Shell, root: HTMLElement, current: () => Play, 
     }
     return { caption, captions, input, update, confirmation, clear() {
         pats.forEach(p => p.hidden = true);
+        guide.reset();
         keys.clear(); signature = ''; choices.hidden = hints.hidden = true;
         buttons.replaceChildren(); tasks.replaceChildren(); draw(null,-1);
-    }, destroy() { document.title = tab; off(); card.destroy(); window.removeEventListener('keydown',keydown,true); } };
+    }, destroy() {
+        menuOpen(); menuClose(); menuGuide.remove();
+        window.removeEventListener('pointerdown',pointer,true);
+        window.removeEventListener('keydown',keyboard,true);
+        document.title = tab; off(); card.destroy(); window.removeEventListener('keydown',keydown,true); } };
 }

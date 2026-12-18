@@ -37,9 +37,9 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     let activity: Activity = {};
     let destination: Way | null = null, guiding: Way | null = null;
     let allowLine = (_line: string, _asked: boolean) => true;
-    function nextLineId(asked: boolean) {
-        const id = lines[level];
-        return id && allowLine(id, asked) ? id : null;
+    function nextLineId(asked: boolean): string | null {
+        // In particular, the keyboard and stick reminders are alternatives.
+        return lines.filter(id => allowLine(id, asked))[level] ?? null;
     }
     function blocked(asked = false) {
         const a = activity;

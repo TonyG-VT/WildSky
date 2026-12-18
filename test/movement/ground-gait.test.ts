@@ -29,8 +29,8 @@ describe('ground gait', () => {
         const gait = groundGait({ walk, run });
         let phase = 0;
         for (const [speed, name] of [
-            [0.1, 'walk'], [1.4, 'walk'], [2.09, 'walk'], [2.1, 'run'], [3.5, 'run'],
-            [2, 'run'], [1.8, 'run'], [1.799, 'walk'], [-1.8, 'walk_back'],
+            [0.1, 'walk'], [1.4, 'walk'], [2.39, 'walk'], [2.4, 'run'], [3.5, 'run'],
+            [2.05, 'run'], [2.049, 'walk'], [1.8, 'walk'], [-1.8, 'walk_back'],
         ] as const) {
             const step = gait.step(dt, pose(speed));
             const stride = name === 'run' ? run : walk;
@@ -49,6 +49,13 @@ describe('ground gait', () => {
         expect(gait.step(dt, pose()).clip).toBe('idle');
         gait.reset();
         expect(gait.step(dt, pose()).phase).toBe(0);
+        // Shift up selects the walk on this step, even while the body is still fast.
+        // A walk speed never keeps the run clip. A wall is a stop, not a stride.
+        expect(gait.step(dt, { ...pose(3.4), runHeld: false }).clip).toBe('walk');
+        expect(gait.step(dt, { ...pose(1.8), runHeld: true }).clip).toBe('walk');
+        expect(gait.step(dt, { ...pose(3.4), runHeld: true }).clip).toBe('run');
+        expect(gait.step(dt, { ...pose(1.2), blocked: 'solid' }).clip).toBe('idle');
+        expect(gait.step(dt, { ...pose(1.2), blocked: 'solid' }).planted).toEqual([true, true]);
     });
 
     it.each([-1, 1])('steps after a sustained turn, alternating every 45° in direction %s', sign => {

@@ -19,6 +19,9 @@ export class GroundDrive {
     touch = false;
     direction = 0;
     blocked = null;
+    runHeld = false;
+    obstruction = null;
+    coasting = false;
 
     // A held stick must rearm after a fall too, including a horizontal push.
     block(sample) {
@@ -49,8 +52,18 @@ export class GroundDrive {
             else this.direction = bearing;
         }
         if (this.blocked) goal = 0;
+        // Shift (or a stick) coming down from a run: walk on this same step,
+        // at the walk's own speed. A ramp would keep the run clip in between.
+        const wantRun = Math.abs(goal) > 2.05;
+        if (this.runHeld && !wantRun && Math.abs(goal) > 0.05 && Math.abs(this.speed) > 1.8) {
+            this.speed = Math.sign(this.speed || goal) * 1.8;
+            // The run's wider hands would otherwise linger for the stop blend.
+            child.armUntil = 0;
+        }
+        this.runHeld = wantRun;
         const grounded = child.mode === 'ground' && !child.task;
         this.speed = grounded ? rampSpeed(this.speed, goal, dt) : 0;
+        this.coasting = grounded && Math.abs(goal) < 0.05 && Math.abs(this.speed) > 0.05;
         const pace = grounded ? this.speed : goal;
         const climb = this.blocked ? 0 : intent.y;
         const control = turnAndWalk(dt, child, { ...sample, walk: climb }, touch ? 0 : rate, pace,
@@ -82,13 +95,18 @@ export class GroundDrive {
         // Only carry the part of a step that actually got through. In
         // particular, a stationary capsule stores no run against a wall.
         this.slide = null;
+        const actual = Math.hypot(velocity[0], velocity[2]);
+        const wanted = Math.abs(this.speed);
+        // Head-on into a wall or rail: the step did not happen. A slide along
+        // it keeps most of the speed and is not a stop.
+        this.obstruction = child.mode === 'ground' && !child.task && !this.airborne &&
+            wanted > 0.15 && actual < wanted * 0.25 ? 'solid' : null;
         if (child.mode !== 'ground' || child.task) this.speed = 0;
         else if (this.airborne) {
             // Landing inherits achieved horizontal speed. Air steering stays with the capsule.
             const a = (this.touch ? this.direction : child.yaw) * Math.PI / 180;
             this.speed = clamp(velocity[0] * Math.sin(a) + velocity[2] * Math.cos(a), this.touch ? 0 : -1.8, 3.5);
         } else {
-            const actual = Math.hypot(velocity[0], velocity[2]);
             if (actual + 1e-4 < Math.abs(this.speed)) {
                 if (actual >= 1e-4) this.slide = [velocity[0], velocity[2]];
                 this.speed = actual < 1e-4 ? 0 : Math.sign(this.speed) * actual;

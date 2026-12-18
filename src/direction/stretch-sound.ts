@@ -100,9 +100,29 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
     let talking: ReturnType<typeof player.source> | undefined;
     const beds = new Map<string, { row: Cue; clip?: ClipHandle; live?: SoundHandle | null }>();
     const locate = (id: string) => point?.(id) ?? scene?.cast[id];
-    function route(data: AudioBuffer, origin: string, speech = false) {
-        return spatial(shell, data, () => locate(origin) ?? locate('child'), speech);
+    function route(data: AudioBuffer, origin: string, placed = true, speech = false) {
+        const connect = placed ? spatial(shell, data, () => locate(origin) ?? locate('child'), speech) :
+            (input: GainNode, bus: AudioNode) => { input.connect(bus); return () => {}; };
+        return Object.assign(connect, { origin });
     }
+    // Read the rendered page, including the restart dialog which temporarily
+    // replaces the normal caption card. Never expose nodes or live records.
+    const lines = new Map([...scenes.values()].flatMap(s => Object.values(s.lines).map(l => [l.caption, l] as const)));
+    shell.hook?.('stretchAudio', (after = 0) => {
+        const taps = sound.taps();
+        const playback = taps?.playback?.(after) ?? { cursor: 0, active: [], ended: [] };
+        const captions = [...document.querySelectorAll<HTMLElement>('.aw-caption[data-shown="true"], h2.aw-standin-heading')]
+            .filter(node => !node.closest('[hidden]') && node.getClientRects().length)
+            .map(node => {
+                const dialog = node.matches('h2.aw-standin-heading');
+                const line = dialog ? 'ui.new-confirm-n' : node.dataset.line;
+                const words = [...node.querySelectorAll<HTMLElement>(dialog ? 'span' : '.aw-w:not([hidden])')];
+                return { line, speaker: node.dataset.speaker ?? lines.get(line ?? '')?.speaker,
+                    text: words.map(word => word.textContent).join(' '),
+                    lit: words.findIndex(word => word.matches('.lit, .rough-speaking')) };
+            });
+        return { ...playback, captions, time: sound.audioTime(), master: sound.report().level };
+    });
     // A bed belongs to the place, including a return in the middle of a
     // conversation. Never wait for a particular beat to restart its air.
     function settleBeds(rows: Cue[]) {
@@ -131,7 +151,7 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
                     if (!canHear(rate)) { bed.live = null; return; }
                     const live = sound.start(data, 'sound', {
                         bus: 'outdoors', what: cue, gain, fadeIn: falls ? 2 : WALK_GLIDE_S, loop: true, rate,
-                        route: heard.includes('3D') ? route(data, origin) : undefined,
+                        route: route(data, origin, heard.includes('3D')),
                         offset: (ms / 1000) % data.duration,
                         ended() { if (bed.live === live) bed.live = null; }
                     });
@@ -170,7 +190,7 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             buffer: data, kind: 'sound', start: key === 'ring' ? .01 : 0,
             end: data.duration,
             options: { what: key, gain, highpass: id === 'steps' ? STEP_HIGHPASS : undefined,
-                route: heard.includes('3D') ? route(data, origin) : undefined },
+                route: route(data, origin, heard.includes('3D')) },
             finish() { if (event) ended(event, 'sound.ended'); }
         });
         if (key === 'ring') {
@@ -196,8 +216,7 @@ export async function stretchSound(shell: Shell, scenes: Map<string, Scene>, end
             if (!data && !shell.params.bot) throw Error('Unrecorded line cannot play ' + line.caption);
             talking = player.source({
                 buffer: data, start: voiceOffset(line), end: line.end, kind: 'voice',
-                options: { what: line.caption, duck: true, route: data && line.speaker !== 'voice'
-                    ? route(data, line.speaker, true) : undefined },
+                options: { what: line.caption, duck: true, route: data && route(data, line.speaker, line.speaker !== 'voice', true) },
                 finish() { talking = undefined; ended(entry.id, 'line.ended'); }
             });
             if (temporary(line)) return { standin: 'temporary voice ' + entry.line };

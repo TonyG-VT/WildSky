@@ -29,7 +29,7 @@ import { pageFullScreen } from './page/full-screen.ts';
 import { installHooks, type GameHooks } from './page/hooks.ts';
 import { pageSettingStore } from './page/settings-store.ts';
 import { GraphicsError, webgpuAdapter } from './stage/boot.ts';
-import { raiseCover, type Cover } from './stage/cover.ts';
+import { guardLoadingInput, raiseCover, whileOpening, type Cover } from './stage/cover.ts';
 import { recoverDevice, type DeviceRecovery } from './stage/device-recovery.ts';
 import { askAgain, MOST_REOPENS, reopenPage, reopenWhenBack, takeReopened, waitMs } from './page/gpu-reopen.ts';
 import { removeFreshFromAddress } from './page/retry.ts';
@@ -60,6 +60,7 @@ function showLoadingWords(id: 'loading' | 'loading.save-blocked'): void {
     if (loadingWords) loadingWords.textContent = id === 'loading' ? STAND_IN_WORDS.loading : words(id);
 }
 showLoadingWords('loading');
+guardLoadingInput(document.getElementById('aw-loading'));
 
 // Until the game is up, the hooks say only whether it is ready, its errors and any plain message showing.
 const early = { version: 1, ready: false, errors, build: BUILD, problem: () => problemShown() };
@@ -295,7 +296,7 @@ async function start(): Promise<void> {
             canContinue: () => runStart?.canContinue() ?? false,
             onNewGame: async () => {
                 sound.wake();
-                if (runStart) await runOrSay('story-run', () => runStart!.newGame());
+                if (runStart) await runOrSay('story-run', () => whileOpening(() => runStart!.newGame()));
             },
             onKeepPlaying: async () => {
                 sound.wake();

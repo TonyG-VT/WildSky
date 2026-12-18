@@ -18,7 +18,7 @@
            (src/ui/ui.css, .aw-start-name), and goes when the start screen can take a tap. Made from
            Riverheart's loading page (build/b9-10, index.html). */
         #aw-loading { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center;
-            justify-content: center; gap: 5vh; box-sizing: border-box; background: #1b1f24; color: #FFF8EA; pointer-events: none;
+            justify-content: center; gap: 5vh; box-sizing: border-box; background: #1b1f24; color: #FFF8EA; pointer-events: auto;
             -webkit-font-smoothing: antialiased; opacity: 1; transition: opacity 0.3s ease; }
         .aw-loading-name { margin: 0; font-size: clamp(64px, 10vw, 168px); font-weight: 800; letter-spacing: 0.01em; line-height: 1;
             background: linear-gradient(180deg, #FFF3D2 0%, #F2C45A 55%, #C98E34 100%);
@@ -76,6 +76,16 @@
         // the game's own cover does.
         (function () {
             var page = document.getElementById('aw-loading');
+            // A direction can be down before the game module even arrives on reload.
+            var early = new AbortController(), held = new Set();
+            var options = { signal: early.signal };
+            window.addEventListener('keydown', function (e) {
+                if (!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey &&
+                    /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) held.add(e.code);
+            }, options);
+            window.addEventListener('keyup', function (e) { held.delete(e.code); }, options);
+            window.addEventListener('blur', function () { held.clear(); }, options);
+            page.takeWalkKeys = function () { early.abort(); return held; };
             function done() {
                 if (document.querySelector('.aw-problem')) return true;
                 var game = window.__game;
@@ -89,6 +99,7 @@
                 if (!done()) { requestAnimationFrame(look); return; }
                 page.addEventListener('transitionend', gone);
                 setTimeout(gone, 600);
+                page.style.pointerEvents = 'none';
                 page.style.opacity = '0';
             }
             requestAnimationFrame(look);

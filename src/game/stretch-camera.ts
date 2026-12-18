@@ -87,7 +87,10 @@ function obstacle(space: Space, a: Point3, b: Point3, radius: number) {
         if (t < fraction) {
             // An actor can lean into the boy. Allow the camera to leave
             // an overlapping margin, never to travel through the actor.
-            if (t === 0 && dot(sub(a,body.feet),sub(b,a)) >= 0) continue;
+            // Moving up a coat is still inside it. Only the horizontal
+            // distance to its axis tells us which shoulder is outside.
+            if (t === 0 && (a[0]-body.feet[0])*(b[0]-a[0]) +
+                (a[2]-body.feet[2])*(b[2]-a[2]) >= 0) continue;
             fraction = t;
             name = body.name;
         }

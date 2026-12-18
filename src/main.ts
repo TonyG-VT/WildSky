@@ -19,6 +19,7 @@ import { readParams } from './core/params.ts';
 import { START_PLACE, createPlaces } from './core/places.ts';
 import { createSafeSpots } from './core/safe-spot.ts';
 import { createSettings } from './core/settings.ts';
+import { STAND_IN_WORDS } from './core/words.ts';
 import { createRecoveryPlan, LOOP_GUARD_MS } from './core/device-plan.ts';
 import { mountGame } from './game/index.ts';
 import { openPlayerSave, openPlayerStore } from './game/save.ts';
@@ -56,7 +57,7 @@ const text = (err: unknown): string => (err instanceof Error ? err.message : Str
 const onError = (message: string): void => { errors.push(message); };
 const loadingWords = document.getElementById('aw-loading-words');
 function showLoadingWords(id: 'loading' | 'loading.save-blocked'): void {
-    if (loadingWords) loadingWords.textContent = words(id);
+    if (loadingWords) loadingWords.textContent = id === 'loading' ? STAND_IN_WORDS.loading : words(id);
 }
 showLoadingWords('loading');
 

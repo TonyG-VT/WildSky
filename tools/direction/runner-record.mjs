@@ -21,9 +21,10 @@ export function record() {
     const sheets = [...scenes.values()].map(({ part, visit }) =>
         ({ part, visit, bindings: Object.keys(catalog[part][visit].beats) }));
 
-    // These branches cannot coexist in a single save. Start at the title
-    // each time and reach them through the player's own choices and walks.
-    function walk(route, index) {
+    // The first three routes start at the title. Rehearse the later big-bell
+    // return separately, without crediting the counting pulls for it.
+    let dockSave;
+    function walk(route, index, saved) {
         const clock = new GameClock();
         const stops = new Set();
         const seenParts = new Set();
@@ -51,7 +52,12 @@ export function record() {
                     if (once('orin')) return game.act('stopByOrin');
                     if (once('bea')) return game.act('stopByBea');
                 }
-                if (here === 'roost.bell/Rest' && once('afterBell')) return game.dock();
+                if (here === 'roost.bell/Rest' && once('afterBell')) {
+                    assert.equal(game.checkpoint().facts.bellRang, false);
+                    if (!game.dock()) return false;
+                    dockSave = game.checkpoint();
+                    return true;
+                }
             }
             if (route === 'roost-first' && here === 'town.walk/Street') return game.act('goToTheRoost');
             if (route === 'alone' && here === 'way-in.rafi/Run')
@@ -65,17 +71,23 @@ export function record() {
             assert.ok(action, 'Missing productive action at ' + here);
             return game.act(action);
         }
-        assert.ok(game.start());
+        assert.ok(game.start(saved));
+        if (saved) {
+            assert.ok(game.arrived(game.run.event));
+            assert.equal(game.current + '/' + game.run.beat, 'way-in.gale-again/TurnAfterBell');
+        }
         while (!game.done) {
             assert.ok(++draw < 500 && next(), 'Blocked at ' + game.current + '/' + game.run.beat + ' on ' + route);
             clock.advance(1);
         }
-        assert.deepEqual([...seenParts], parts, 'Part order on ' + route);
+        assert.deepEqual([...seenParts], saved ? ['way-in', 'roost'] : parts, 'Part order on ' + route);
         game.destroy();
     }
     walk('together', 0);
     walk('roost-first', 1);
     walk('alone', 2);
+    assert.ok(dockSave);
+    walk('saved-big-bell', 1, { ...dockSave, facts: { ...dockSave.facts, bellRang: true } });
     const fired = new Set(events.map(e => [e.part, e.visit, e.beat].join('/')));
     for (const { part, visit, bindings } of sheets) for (const id of bindings) {
         const name = [part, visit, id].join('/');

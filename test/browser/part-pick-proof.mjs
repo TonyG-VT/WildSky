@@ -29,7 +29,7 @@ async function test(tier) {
             if (!out || !high) return;
             await page.screenshot({ path: join(out, id + '.png'), animations: 'disabled' });
         }
-        assert.equal(await page.locator('#aw-loading-words').textContent(), 'Getting the ferry ready');
+        assert.equal(await page.locator('#aw-loading-words').textContent(), 'Loading…');
         await shot('0.02-loading');
         await ready(page);
         assert.equal(await read(() => window.__game.device().isWebGPU), high);

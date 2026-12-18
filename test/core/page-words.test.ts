@@ -13,7 +13,7 @@ const html = readFileSync(fileURLToPath(new URL('../../index.html', import.meta.
 
 describe("index.html's own words", () => {
     it('say the same as the game does', () => {
-        expect(html).toContain('<span class="aw-loading-mark">stand-in · labels</span>');
+        expect(html).not.toContain('stand-in · labels');
         expect(html).toContain(`data-aw-word="loading" class="aw-loading-words" id="aw-loading-words">${STAND_IN_WORDS['loading']}</p>`);
         expect(html).toContain(`data-aw-word="title.name" class="aw-loading-name">${STAND_IN_WORDS['title.name']}</div>`);
         expect(html).toContain(`data-aw-word="problem.load">${STAND_IN_WORDS['problem.load']}</p>`);
@@ -40,7 +40,7 @@ describe('the joined story-room screen words', () => {
         expect(wordsFor('grownups.ask', { 'screen.gate.question': 'Find {number}.' }, { number: 'four' })).toBe('Find four.');
     });
 
-    it('puts the authored loading and retry text into the HTML that can show before the game script loads', async () => {
+    it('keeps loading neutral until the save opens and uses the authored error and retry text', async () => {
         const root = mkdtempSync(join(tmpdir(), 'aw-page-words-'));
         try {
             mkdirSync(join(root, 'content/lines'), { recursive: true });
@@ -59,7 +59,8 @@ describe('the joined story-room screen words', () => {
             if (!built || !('output' in built)) throw new Error('Vite produced no bundle');
             const page = built.output.find((item) => item.type === 'asset' && item.fileName === 'index.html');
             if (!page || page.type !== 'asset') throw new Error('Vite produced no index.html');
-            expect(page.source).toContain('>Getting the ferry ready</p>');
+            expect(page.source).toContain(`>${STAND_IN_WORDS.loading}</p>`);
+            expect(page.source).not.toContain('Getting the ferry ready');
             expect(page.source).toContain('>The ferry &lt;couldn’t&gt; load.</p>');
             expect(page.source).toContain('>Try once more</button>');
         } finally {

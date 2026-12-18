@@ -33,7 +33,9 @@ export default defineConfig({
             if (!existsSync(file)) return html;
             const written = screenOverrides(JSON.parse(readFileSync(file, 'utf8')));
             return html.replace(/(<[a-z]+ data-aw-word="([\w.-]+)"[^>]*>)[^<]*/g, (_, tag: string, id: WordId) => {
-                const text = wordsFor(id, written).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+                // A saved player may be ashore. The browser hasn't opened the save yet.
+                const text = wordsFor(id, id === 'loading' ? undefined : written)
+                    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
                 return tag + text;
             });
         }

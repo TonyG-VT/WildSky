@@ -36,10 +36,11 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     let quietUntil = 0, nextLine = 0, nextTap = 0, cameraUntil = 0;
     let activity: Activity = {};
     let destination: Way | null = null, guiding: Way | null = null;
+    let stageAimed = false;
     let allowLine = (_line: string, _asked: boolean) => true;
-    function nextLineId(asked: boolean) {
-        const id = lines[level];
-        return id && allowLine(id, asked) ? id : null;
+    function nextLineId(asked: boolean): string | null {
+        // In particular, the keyboard and stick reminders are alternatives.
+        return lines.filter(id => allowLine(id, asked))[level] ?? null;
     }
     function blocked(asked = false) {
         const a = activity;
@@ -92,14 +93,15 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
     function offer() {
         const threshold = timings.stuck_no_progress_s[independent ? 'independent_and_above' : 'below_independent'];
         const mismatched = misses >= timings.stuck_mismatches;
-        if (!destination && !lines.length) return;
+        if (!destination && (stageAimed || !lines.length)) return;
         if (offered || accepted || blocked() || (!mismatched && clock.now - changed < threshold * 1000)) return;
         offered = true;
         // Only the instant the stuck offer fires can borrow the view. The
         // offer itself can outlast the shot or wait for a manual look back.
         cameraUntil = !mismatched && activity.cameraIdle && activity.targetVisible === false
             ? clock.now + timings.camera_help_max_s * 1000 : 0;
-        send({ cause: mismatched ? 'mismatches' : 'stuck', level: 'attention', line: null });
+        send({ cause: mismatched ? 'mismatches' : 'stuck', level: 'attention', line: null,
+            ...(destination && { way:destination }) });
     }
     function reset() {
         act();
@@ -112,6 +114,7 @@ export function helpSystem(clock: GameClock, lines: string[], send: (cue: Cue) =
         // The stage reads guidance on its own game tick. A line ending
         // does not recall Tassel. Changing beat or declining help does.
         aim(way: Way | null, reminder: Way | null, lineAllowed: typeof allowLine) {
+            stageAimed = true;
             if (way && !active) ask();
             destination = way;
             allowLine = lineAllowed;

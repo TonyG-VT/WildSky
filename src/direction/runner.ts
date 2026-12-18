@@ -54,6 +54,7 @@ export interface Entry {
     choice: string | null;
     line: string | null;
     level?: Cue['level'];
+    way?: Cue['way'];
     keepClip?: boolean;
 }
 type Application = { channel: Channel; action: string; event: string; standin?: string };
@@ -169,7 +170,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
         dispatch(entry('help.end', 'clear', null), { sound: 'quiet', caption: row!.caption });
     }
     const help = helpSystem(clock, helpLines(scene), cue => {
-        if (!row || held || closed || playing || pending) return;
+        if (!row || (held && !cue.way) || closed || playing || pending) return;
         // A reply waits in silence. Walk reminders only restore an unheard
         // prompt. At the correct count Rafi waits for the chalk press.
         // 2.04 can only be requested at the edge after the warning.
@@ -177,7 +178,8 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
             (row.id !== 'Ready' || !heard.has('2.02') || cue.cause !== 'request')) return;
         if (cue.line && (row.input === 'choose' || heard.has(cue.line) ||
             (scene.visit === 'bell' && row.id === 'Decide'))) return;
-        const e = { ...entry('help', cue.cause, cue.line), level: cue.level };
+        const e = { ...entry('help', cue.cause, cue.line), level: cue.level,
+            ...(cue.way && { way:structuredClone(cue.way) }) };
         if (cue.line) reminder = e;
         dispatch(e, cue.line ? { sound: cue.line, caption: 'line' } : {});
     }, endHelp);

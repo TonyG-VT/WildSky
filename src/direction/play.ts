@@ -108,6 +108,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
                 if (['keepPlaying', 'newGame', 'startOver', 'cancel'].includes(name)) return !!options.resume;
             }
             if (is('roost.bell')) {
+                if (name === 'takeRopeEarly') return !takeRope;
                 if (name === 'doneTooMany') return count() > 3;
                 if (name === 'done') return count() === 3;
             }

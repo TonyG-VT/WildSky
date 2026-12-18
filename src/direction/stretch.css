@@ -1,4 +1,7 @@
-/* Keep the deck behind Start for its entire fade, including after Dawn begins. */
+/* Let the new picture take over as soon as the outgoing controls go inert. */
+body:has(.rough-stretch) :is(.aw-start,.aw-menu)[data-shown="false"] { transition:none; visibility:hidden; }
+body:has(.aw-menu[data-shown="true"]) :is(.rough-guide,.rough-preview,.rough-mark,.aw-start) { visibility:hidden; }
+body:has(.rough-stretch) canvas:focus { outline:none; }
 body:has(.rough-stretch) .aw-start { justify-content: space-between; padding: 9vh 2vw 10vh; background: linear-gradient(#22304c38,transparent 38%,transparent 72%,#19283c75); }
 body:has(.rough-stretch) .aw-start .aw-dawn { display:none; }
 body:has(.rough-stretch) .aw-start-name { font-size: clamp(65px,9vw,154px); }
@@ -12,16 +15,25 @@ body.rough-title .rough-preview {
 }
 .rough-stretch { pointer-events:none; }
 .rough-stretch .direction-bar { top: max(14px,env(safe-area-inset-top)); }
+body:not(.rough-title) .rough-stretch .direction-bar .rough-mark { display:none; }
 .rough-stretch .direction-bar .rough-mark { font-size: clamp(11px,.8vw,15px); font-weight: 550; background: #142e3db8; }
 .rough-stretch .rough-buttons, .rough-actions { display:flex; gap:.6rem; }
 .rough-stretch .direction-bar button span { font-size:inherit; padding:0; background:none; }
 .rough-stretch kbd { font: inherit; font-size:.85em; margin-right:.55em; color:#ffdc85; }
 .rough-stretch .greeting-replies kbd {color:#754b31}
 .rough-stretch .greeting-replies .ferry-card { justify-content:center; }
-.rough-stretch .rough-actions { position:fixed; right:6%; bottom:29%; z-index:26; flex-direction:column; }
+.rough-stretch .rough-actions button { position:fixed; transform:translate(-50%,-50%); z-index:26; white-space:nowrap; }
+.rough-actions button:not([data-edge])::before {
+    content:""; position:absolute; top:50%; left:calc(50% + var(--grip));
+    width:44px; height:44px; border-radius:50%; transform:translate(-50%,-50%);
+}
+.rough-actions button[data-edge]::after {
+    content:""; position:absolute; top:50%; right:.45em; width:.45em; height:.45em;
+    border:solid #ffdc85; border-width:3px 3px 0 0; transform:translateY(-50%) rotate(calc(var(--bearing) + 45deg));
+}
 .rough-actions button { pointer-events:auto; border:3px solid #ecc27c; border-radius:40px; padding:.8em 1.2em; background:#163746; color:#fff4d6; font:700 clamp(17px,1.4vw,24px) system-ui; box-shadow:0 4px 16px #281a2352; cursor:pointer; }
 .rough-actions button:hover { background:#225766; }
-.rough-guide { position:fixed; z-index:24; left:50%; transform:translateX(-50%); bottom:5%; color:#2c2019; padding:16px 28px; border:3px solid #b28b55; border-radius:16px; background:#fff3d9; width:min(62vw,750px); text-align:center; font:600 clamp(16px,1.45vw,25px)/1.35 system-ui; text-wrap:balance; }
+.rough-guide { position:fixed; z-index:24; left:50%; transform:translateX(-50%); top:max(76px,9vh); color:#2c2019; padding:12px 22px; border:3px solid #b28b55; border-radius:16px; background:#fff3d9; width:min(68vw,860px); text-align:center; font:600 clamp(15px,1.25vw,23px)/1.35 system-ui; text-wrap:balance; }
 body.rough-title .rough-stretch .direction-bar { left: calc(96px + env(safe-area-inset-left)); }
 .aw-restart .rough-speaking { background: #ffda83; border-radius: .14em; }
 .rough-pat { position:fixed; z-index:21; transform:translate(-50%, -50%); width:clamp(42px,4vw,80px); aspect-ratio:1; padding:0; border:none; background:none; pointer-events:auto; cursor:pointer; border-radius:50%; }
@@ -34,3 +46,19 @@ body.rough-title .rough-stretch .direction-bar { left: calc(96px + env(safe-area
 .rough-stretch .direction-bar .rough-ask[data-read=true] { transform:translateX(-50%) scale(1.25); }
 
 .rough-stretch .direction-bar .rough-ask span { color:inherit; }
+
+.rough-menu-guide {
+    grid-column: 1 / -1; margin: 0; padding: .65em 1em; border-radius: 16px;
+    background: #fff3d9; color: #2c2019; font: 600 clamp(16px,1.2vw,21px)/1.35 system-ui;
+}
+@media (min-width: 661px) {
+    .aw-menu-card:has(.rough-menu-guide):not(:has(.aw-menu-quit[hidden])) .aw-menu-column { display: contents; }
+    .aw-menu-card:has(.rough-menu-guide):not(:has(.aw-menu-quit[hidden])) :is(.aw-menu-sound,.aw-slider,.aw-menu-read-aloud) { grid-column: 1; }
+    .aw-menu-card:has(.rough-menu-guide):not(:has(.aw-menu-quit[hidden])) .aw-menu-captions { grid-area: 3 / 2; }
+    .aw-menu-card:has(.rough-menu-guide):not(:has(.aw-menu-quit[hidden])) .aw-menu-big-captions { grid-area: 4 / 2; }
+    .aw-menu-card:has(.rough-menu-guide):not(:has(.aw-menu-quit[hidden])) .aw-menu-full-screen { grid-area: 5 / 2; }
+    .aw-menu-card:has(.rough-menu-guide):not(:has(.aw-menu-quit[hidden])) .aw-menu-safe-spot { grid-area: 6 / 2; }
+    .aw-menu-card:has(.rough-menu-guide):not(:has(.aw-menu-quit[hidden])) .aw-menu-quit { grid-area: 7 / 2; }
+    .aw-menu-card:has(.rough-menu-guide):has(.aw-menu-safe-spot[hidden]) .aw-menu-quit { grid-area: 6 / 2; }
+    .aw-menu-card:has(.rough-menu-guide):has(.aw-menu-safe-spot[hidden]) .aw-menu-lock { grid-area: 7 / 2; align-self: center; }
+}

@@ -189,6 +189,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         if (!run.beat && run.returning) game.arrived(run.event);
         if (!run.beat) return;
         const event = run.event;
+        stage.lead(run.help.guidance);
         picture = stage.draw(dt/1000,position(),run,game.count);
         moving = picture.w.moving;
         if (!picture.busy && game.current !== 'pick.title') {
@@ -230,7 +231,8 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             choice:game.run.choice, position:position(), line, ms:clock.now, count:game.count, done:game.done,
             at:picture?.at, yaw:picture?.w.yaw, moving, ready:picture?.ready, view:picture?.view, actions:game.actions,
             steering:picture?.w.steering, follow:picture?.follow }),
-        tassel: () => stage.companion(),
+        // Positions and gaze can refer to live joints and story targets.
+        tassel: () => structuredClone(stage.companion()),
         events: events.read, subscribe: events.subscribe, checkpoint: () => game.checkpoint()
     });
 }

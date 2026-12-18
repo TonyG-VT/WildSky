@@ -472,7 +472,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         }
         friend.draw({ dt, gust, onLand, cut, scene, tag, line, choice:run.choice, at, view, space, island, gateOpen, roll:tied.roll,
             mark:marks.tassel, home:row.child, helping:!!prompt.view, points:cue?.with === 'tail' ? cue.target : undefined,
-            loose:(free || input || !!shot.anchor || townHold) && !prompt.view });
+            // An idle player can ask at a grip without first walking off its mark.
+            loose:(free || input || !!shot.anchor || townHold || !!run.help.guidance) && !prompt.view });
         const busy = !child.grounded || child.jumping || w.mode === 'mantle' || w.mode === 'climb';
         const framed = k >= 1 && settledYaw &&
             (!onLand || free || released || !galePath.active && !tasselPath.active && !rafiPath.active);

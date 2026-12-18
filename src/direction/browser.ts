@@ -167,6 +167,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         if (picture.tag === 'dock.Gate' && picture.reached) footing = undefined;
         if (game.run === run && run.event === event) observe(game, picture, !!queued);
         if (game.run.beat) {
+            game.guide(picture);
             ui.update(picture,position());
             const skip = bar.querySelector<HTMLElement>('[data-action^="skip"],[data-action="interrupt"]');
             if (skip && !skip.style.position) Object.assign(skip.style, { position:'absolute', left:'0' });
@@ -176,7 +177,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
     // from each visit, including the first entry after a saved return.
     shell.hook('captions', () => active ? ui.captions() : shell.captions.state());
     shell.hook('direction', {
-        saveState,
+        saveState, reminder: () => structuredClone(game.reminder),
         state: () => ({ current:game.current, beat:game.run.beat, event:game.run.event, held:game.run.held,
             choice:game.run.choice, position:position(), line, ms:clock.now, count:game.count, done:game.done,
             at:picture?.at, yaw:picture?.w.yaw, moving, ready:picture?.ready, view:picture?.view, actions:game.actions,

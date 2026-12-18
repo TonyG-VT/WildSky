@@ -163,3 +163,32 @@ it('three counting pulls do not tell Gale the big bell rang', () => {
     b.reach('gale-again.Toot');
     expect(b.lines).toEqual(['2.08']);
 });
+
+it('offers one live destination when idle, walking away, skipping or resuming and clears on arrival', () => {
+    const sample = (x: number, moving = false) => ({ at:[x,0,0], busy:false, w:{moving} } as ArrivalFrame);
+    for (const why of ['idle','away','skip','reload']) {
+        const a = trip();
+        a.reach('job.Tell');
+        if (why === 'skip') expect(a.g.act('skipTalk')).toBe(true);
+        a.reach('job.Explore');
+        const { g, frame, clock } = why === 'reload' ? trip(a.g.checkpoint()) : a;
+        g.guide(sample(0));
+        if (why === 'idle') {
+            clock.advance(59999);
+            g.guide(sample(0));
+            expect(g.reminder).toBeNull();
+            clock.advance(1);
+            g.guide(sample(0));
+        }
+        if (why === 'away') {
+            expect(g.reminder).toBeNull();
+            g.guide(sample(-2.3,true));
+        }
+        expect(g.reminder?.who,why).toBe('bow');
+        const first = g.reminder;
+        g.guide(sample(0));
+        expect(g.reminder).toBe(first);
+        frame('bow');
+        expect(g.reminder).toBeNull();
+    }
+});

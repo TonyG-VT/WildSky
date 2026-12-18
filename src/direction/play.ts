@@ -4,6 +4,7 @@ import type { GameClock } from '../../library/rh-game-clock/index.ts';
 import type { Point3 } from '../core/child-pose.ts';
 import { stretchArrivals } from '../game/stretch-walk.ts';
 import { catalog } from './bindings.ts';
+import { wayOn, type Way } from './way-on.ts';
 import type { Stage } from './runner.ts';
 import { loadScenes, type Scene } from './sheet.ts';
 import { firstStretch, type StretchSave } from './stretch.ts';
@@ -34,6 +35,29 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     let story = create();
     const route = stretchArrivals();
     let done = false, takeRope = false;
+    // A reminder belongs to one live event. Carry a request across a
+    // transition only until the first place the player can act on it.
+    let requested = false, quietSince = clock.now, closest = Infinity;
+    let guidedEvent = '', reminder: Way | null = null;
+    function guide(frame: ArrivalFrame) {
+        const run = story.run;
+        if (run.event !== guidedEvent) {
+            guidedEvent = run.event;
+            closest = Infinity;
+            quietSince = clock.now;
+            reminder = null;
+        }
+        if (frame.w.moving || frame.busy || run.playing) quietSince = clock.now;
+        if (done || reminder || frame.busy || run.playing || run.pending || !run.beat) return;
+        const next = wayOn(story.checkpoint(), run.beat, { held: run.held, at: frame.at });
+        if (!next) return;
+        const d = Math.hypot(next.place[0]-frame.at[0], next.place[2]-frame.at[2]);
+        closest = Math.min(closest, d);
+        if (requested || d-closest >= 2 || clock.now-quietSince >= 60000) {
+            reminder = next;
+            requested = false;
+        }
+    }
     let earlyJump = '';
     let feedback: { id: string; end: End; retry: boolean } | undefined;
     const scene = () => scenes.get(story.current.replace('.', '/'))!;
@@ -41,6 +65,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
     const is = (key: string) => story.current === key;
     const start = (saved?: StretchSave) => {
         if (story.current) return false;
+        requested = !!saved;
         return saved ? story.reload(saved) : story.visit('pick.title');
     };
 
@@ -102,6 +127,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         if (event === 'back') return run.back();
         if (event === 'skip') {
             if (!run.skipLine(name)) return false;
+            requested = true;
             if (name === 'skipAnswer') story.update({ approachCut: true });
             return true;
         }
@@ -112,6 +138,7 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
             if (!restored.reload(options.resume)) { restored.destroy(); return false; }
             story.destroy();
             story = restored;
+            requested = true;
             return true;
         }
         if (name === 'reachTheHorn') return story.revisit('ferry.early-horn');
@@ -198,7 +225,8 @@ export function play(scenes: Map<string, Scene>, clock: GameClock, stage: Stage,
         return advanced;
     }
     return {
-        start, act, arrived, ended, route, mill,
+        start, act, arrived, ended, route, mill, guide,
+        get reminder() { return !done && guidedEvent === story.run.event ? reminder : null; },
         get current() { return story.current; },
         get scene() { return scene(); },
         get beat() { return beat(); },

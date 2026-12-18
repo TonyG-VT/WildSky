@@ -255,3 +255,25 @@ it('cannot climb the tether by adding another lift on every frame at the stern',
         }
     }
 });
+
+it('does not count a glimpse over the side wall or through the horn as seeing the boy', () => {
+    const cases: [Point3,Point3,string][] = [
+        [[-2.092,.002,-1.976],[.92,.482,-3.863],'wall.rail.port.3'],
+        [[1.181,.002,.605],[-.275,.951,1.514],'wall.horn'],
+        [[1.262,.002,-.083],[-.349,.762,1.376],'wall.step.inner']
+    ];
+    for (const [feet,eye,part] of cases) {
+        const hidden = {eye,aim:chest(feet),fov:59};
+        const state = cameraReading(deck,feet,hidden,16/9);
+        expect(state.behind).toBe(part);
+        expect(state.covered).toBeGreaterThan(.9);
+        expect(state.inView).toBe(false);
+        const orbit = followCamera();
+        let view = hidden;
+        for (let i=0; i<30; i++) {
+            const goal = orbit.update(deck,feet,walkOrbit({...request,behind:-57,tilt:-21}),1/60);
+            view = steady(view,clearView(deck,feet,goal,goal,true),1/60);
+        }
+        expect(cameraReading(deck,feet,view,16/9).inView).toBe(true);
+    }
+});

@@ -204,3 +204,20 @@ it('slides around the outside of the balloon coming back from the islands', () =
     }
     expect(length(sub(view.eye,rig.eye))).toBeLessThan(.01);
 });
+
+it('finds the free shoulder when the boy stands right beside a friend at the bell', () => {
+    // Move the pair clear of other scenery for the body-only case.
+    const feet: Point3 = [50-2.6554,.0246,.8262];
+    const space = { ...deck, deck:false, bodies:[{ name:'rafi', feet:[50-2.43,.098,.64] as Point3, height:1.58, radius:.28 }] };
+    const orbit = followCamera();
+    let previous: ReturnType<typeof steady> | undefined, worst = 0, hidden = 0;
+    for (let i=0; i<120; i++) {
+        const desired = orbit.update(space,feet,walkOrbit({...request,behind:-80.82}),1/60);
+        const goal = clearView(space,feet,desired,desired,true);
+        const next = previous ? steady(previous,goal,1/60) : goal;
+        hidden = cameraReading(space,feet,next,16/9).inView ? 0 : hidden+1;
+        worst = Math.max(worst,hidden);
+        previous = next;
+    }
+    expect(worst).toBeLessThan(30);
+});

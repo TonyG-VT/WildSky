@@ -242,3 +242,16 @@ it('gets out of the cabin past the jamb when the boy changes direction in the do
         expect(worst, String(behind)).toBeLessThan(30);
     }
 });
+
+it('cannot climb the tether by adding another lift on every frame at the stern', () => {
+    const feet: Point3 = [-5.441,2.102,-1.6748];
+    for (const behind of [-40,0,45,90,150]) {
+        let view = { eye:[-4.891,5.594,-2.574] as Point3, aim:chest(feet), fov:70 };
+        const orbit = followCamera();
+        for (let f=0; f<100; f++) {
+            const rig = orbit.update(deck,feet,walkOrbit({...request,behind}),1/60);
+            view = steady(view,clearView(deck,feet,rig,rig,true),1/60);
+            expect(length(sub(view.eye,chest(feet)))).toBeLessThan(4.5);
+        }
+    }
+});

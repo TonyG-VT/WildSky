@@ -319,7 +319,12 @@ class CameraMove implements View {
         const fraction = Math.min(1,limit/Math.max(.001,move),Math.min(8,210*dt)/Math.max(.01,pan));
         const goal = { eye:this.eye, aim:this.aim, fov:this.fov };
         const path = arc(previous,goal,this.#feet,fraction);
-        const safe = fraction === 1 ? goal : this.adjust(path) ?? goal;
+        const adjusted = fraction === 1 ? goal : this.adjust(path);
+        // A lift on an intermediate point mustn't lengthen the orbit.
+        // Otherwise each new step starts from the previous lift and the
+        // eye can climb a rope indefinitely while the player stands still.
+        const span = Math.max(length(sub(previous.eye,pivot)),length(sub(goal.eye,pivot)));
+        const safe = adjusted && length(sub(adjusted.eye,pivot)) <= span+.0001 ? adjusted : goal;
         // The player can round a door faster than the lens. Aiming
         // straight at the requested shoulder then traps the eye on the
         // wrong side of the jamb. Seek a point seen from both sides.

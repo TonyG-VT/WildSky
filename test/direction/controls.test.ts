@@ -243,3 +243,89 @@ it('uses the active Skip action’s letter from the sheet', async () => {
     expect(run.held).toBe('skip');
     destroy();
 });
+
+// Dispatch to the real stretch controls. The browser's default button
+// activation is represented by dispatchEvent returning true.
+vi.mock('../../src/direction/stretch-signs.ts', () => ({ propSigns: () => () => {} }));
+async function stretchButtons(touch = false) {
+    const { stretchUI } = await vi.importActual<{
+        stretchUI(shell:unknown, root:unknown, game:() => unknown, contact:() => void): {
+            input(command:string):void; update(frame:unknown, time:number):void; destroy():void;
+        };
+    }>('../../src/direction/stretch-ui.ts');
+    const win = new EventTarget();
+    const jump = vi.fn();
+    const nodes: Node[] = [];
+    class Node {
+        className = '';
+        hidden = false;
+        isConnected = true;
+        dataset: Record<string,string> = {};
+        textContent = '';
+        children: Node[] = [];
+        constructor(readonly tag:string) { nodes.push(this); }
+        setAttribute() {}
+        remove() {}
+        append(...children:Node[]) { this.children.push(...children); }
+        replaceChildren() { this.children = []; }
+        matches(selector:string) { return selector === '.' + this.className; }
+        closest() { return null; }
+        querySelector(selector:string) { return selector.includes('morning-jump') ? { click:jump } : null; }
+        querySelectorAll() { return nodes.filter(n => n.tag === 'kbd'); }
+    }
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('document', { title:'', createElement:(tag:string) => new Node(tag) });
+    vi.stubGlobal('HTMLElement', Node);
+    vi.stubGlobal('HTMLButtonElement', Node);
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    vi.stubGlobal('matchMedia', () => ({ matches:touch }));
+    const clock = new GameClock();
+    const shell = { clock, params:{ bot:true }, settings:{ current:() => ({}), onChange:() => () => {} },
+        events:{ on:() => () => {} }, stage:{ app:{ root:{ findByName() {} } }, camera:{} } };
+    const scene = { part:'ferry', visit:'early-horn', lines:{}, actions:{
+        pull:{ event:'use', devices:{ keyboard:'E' } }, skip:{ event:'skip', devices:{ keyboard:'K' }, outcome:{} }
+    } };
+    const game = { current:'ferry.early-horn', scene, actions:['pull','skip'], run:{ pending:true, help:{ aim() {} } } };
+    const ui = stretchUI(shell, new Node('div'), () => game, () => {});
+    const frame = { tag:'early-horn.Ready1', at:[0,0,0], w:{}, perches:[] };
+    ui.update(frame,0);
+    const key = (code:string, focus:string, repeat = false) => {
+        const button = new Node('button');
+        button.className = focus;
+        const e = Object.assign(new Event('keydown', { cancelable:true }), { code, repeat });
+        Object.defineProperty(e, 'target', { value:button });
+        return win.dispatchEvent(e);
+    };
+    const labels = () => nodes.filter(n => n.tag === 'button' && n.children.length)
+        .map(n => n.children.filter(c => !c.hidden).map(c => c.textContent).join(' '));
+    return { win, key, clock, jump, ui, labels };
+}
+
+it.each(['aw-menu-button', 'help', 'rough-pat', 'ferry-card'])('Space cannot click a focused %s, Enter still can', async focus => {
+    const { ui, key, jump } = await stretchButtons();
+    if (focus === 'ferry-card') ui.input('choose');
+    expect(key('Space', focus)).toBe(false);
+    expect(key('Space', focus, true)).toBe(false);
+    expect(key('Enter', focus)).toBe(true);
+    expect(jump).toHaveBeenCalledTimes(1);
+    ui.destroy();
+});
+
+it('Space neither presses a menu choice nor queues a jump while paused', async () => {
+    const { ui, clock, key, jump } = await stretchButtons();
+    clock.pause('menu');
+    expect(key('Space','aw-menu-resume')).toBe(false);
+    expect(key('Enter','aw-menu-resume')).toBe(true);
+    expect(jump).not.toHaveBeenCalled();
+    ui.destroy();
+});
+
+it('omits key hints for touch and keeps the same buttons usable when switching devices', async () => {
+    const { ui, labels, key, win } = await stretchButtons(true);
+    expect(labels()).toEqual(['Pull','Skip']);
+    key('Tab','help');
+    expect(labels()).toEqual(['E Pull','K Skip']);
+    win.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType:'touch' }));
+    expect(labels()).toEqual(['Pull','Skip']);
+    ui.destroy();
+});

@@ -1,7 +1,7 @@
 // Where Tassel sits in the picture: head and tail inside it, off the game's buttons and the caption, behind nobody and in
 // front of nobody's face, on the side the player faces. The mark or the spot beside the player is the wish. This keeps the
 // wish while it is good and otherwise finds the nearest good place. Plain geometry, like keep-clear.ts.
-import { hiddenBy, insideRail, outOf, trouble, type Around, type Eye, type Frame } from './keep-clear.ts';
+import { hiddenBy, insideRail, outOf, trouble, type Around, type Eye, type Face, type Frame } from './keep-clear.ts';
 import { add, addScaled, clamp, cross, distance, dot, length, scale, smoothstep, sub, unit, type V3 } from './vec.ts';
 
 export interface Wish {
@@ -11,8 +11,9 @@ export interface Wish {
     /** The player's head, the way they face, and where Tassel is now. */
     readonly home: V3; readonly facing?: V3 | undefined; readonly now: V3;
     readonly look: V3; readonly talking: boolean;
-    /** Roughly where its tail hangs, `s` metres out, from a place: to the left (-1) or the right (1). */
-    readonly tail: (x: V3, side: number, s: number) => V3;
+    /** Roughly where its tail hangs, `s` metres out, from a place: to the left (-1), the right (1) or straight back (0), and
+     *  with `calm`, as if there were no wind. */
+    readonly tail: (x: V3, side: number, s: number, calm?: boolean) => V3;
     /** Whether nothing solid stands between a place and the player or the camera. */
     readonly open?: ((x: V3) => boolean) | undefined;
 }
@@ -35,7 +36,18 @@ function head(w: Wish, x: V3): number {
     return bad;
 }
 
-/** The tail gives way to the rail by itself, so that weighs little. The picture's edge, a face or a body behind it weighs a lot. */
+/** The angle between a ball's edge and the nearest head in front of it, as the camera sees them. Infinity with none there. */
+function headGap(eye: Eye, faces: readonly Face[], x: V3, r: number): number {
+    const d = sub(x, eye.at), far = length(d);
+    return faces.reduce((gap, f) => {
+        const h = sub(f.at, eye.at), near = length(h);
+        return near >= far || near < .05 ? gap : Math.min(gap, angle(h, d) - Math.asin(clamp(f.r / near, 0, 1)) - Math.asin(clamp(r / far, 0, 1)));
+    }, Infinity);
+}
+
+/** The tail gives way to the rail by itself, so that weighs little. The picture's edge, a face or a body behind it weighs a lot.
+ *  A head in front of it weighs a lot too: seen from the camera the tail lies over it. The wind takes the tail round less than
+ *  the guess above says, so the tail straight back, level or hanging, has to keep clear air round every head as well. */
 function tail(w: Wish, x: V3): number {
     const { rail, ...others } = w.around, people: Around = { ...others, ...(w.eye && { eye: w.eye }) };
     const hang = (side: number) => [.15, .29, .43].reduce((sum, s) => {
@@ -43,7 +55,12 @@ function tail(w: Wish, x: V3): number {
         return sum + trouble(people, p, .06) + (rail ? .05 * Math.min(2, trouble({ faces: [], bodies: [], rail }, p, .05)) : 0) +
             (w.eye && w.frame ? worse(outOf(w.eye, w.frame, p, .05), .6, 4) : 0) + (w.eye ? worse(-hiddenBy(w.eye, w.around, p, .03), .3, 1) : 0);
     }, 0);
-    return .8 * Math.min(hang(-1), hang(1));
+    const eye = w.eye, clear = (p: V3) => eye ? worse(.05 - headGap(eye, w.around.faces, p, .05), .9, 8) : 0;
+    const back = [.15, .29, .43].reduce((sum, s) => {
+        const p = w.tail(x, 0, s, true);
+        return sum + clear(p) + clear([p[0], x[1], p[2]]);
+    }, 0);
+    return .8 * Math.min(hang(-1), hang(1)) + .8 * back;
 }
 
 /** What is wrong with a place. Below about .3 it is a good one. */

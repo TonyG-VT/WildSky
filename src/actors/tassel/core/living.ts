@@ -362,7 +362,7 @@ export class Living {
         const alone = !cue.talking && !!eye && !!cue.frame && outOf(eye, cue.frame, cue.home, .1) > .02;
         const w: Wish = {
             goal, around: cue.around, r: BEAD, eye, frame: alone ? undefined : cue.frame, home: cue.home, facing: cue.facing, now: this.p, look: cue.look.at,
-            talking: !!cue.talking, open: cue.open, tail: (x, side, s) => this.resting(x, this.towards(cue, x, cue.look.at, eye) * DEG, side, s)
+            talking: !!cue.talking, open: cue.open, tail: (x, side, s, calm) => this.resting(x, this.towards(cue, x, cue.look.at, eye) * DEG, side, s, calm)
         };
         const stay = price(w, add(goal, this.offset)), f = this.tick;
         // Good enough, or just moved, or nothing has changed since the last look round.
@@ -376,9 +376,9 @@ export class Living {
         return sub(best, goal);
     }
 
-    /** Roughly where the tail hangs `s` metres out when it looks along `yaw` and leans to `side`. */
-    private resting(x: V3, yaw: number, side: number, s: number): V3 {
-        const a = yaw + side * (14 + 46 * s) * DEG, level = .12 + s * .86, w = this.cue.wind;
+    /** Roughly where the tail hangs `s` metres out when it looks along `yaw` and leans to `side`, in the wind or, `calm`, in none. */
+    private resting(x: V3, yaw: number, side: number, s: number, calm = false): V3 {
+        const a = yaw + side * (14 + 46 * s) * DEG, level = .12 + s * .86, w: V3 = calm ? [0, 0, 0] : this.cue.wind;
         // The wind takes it as well: about half the way round in a light one, nearly all of it in a strong one.
         const x0 = -Math.sin(a) + w[0] * .7, z0 = -Math.cos(a) + w[2] * .7, n = Math.hypot(x0, z0) || 1;
         return [x[0] + x0 / n * level, x[1] - s * .46 / (1 + Math.hypot(w[0], w[2]) * .5), x[2] + z0 / n * level];

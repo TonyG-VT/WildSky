@@ -15,6 +15,26 @@ const card = vi.hoisted(() => vi.fn((_source: ReadingSpeaker) => ({
 vi.mock('../../src/captions/card.ts', () => ({ mountCaptionCard: card }));
 afterEach(() => vi.unstubAllGlobals());
 
+it('shows loading on the first press only and restores the title controls after a failed resume', async () => {
+    // As in staging.test, only the game project supplies the deck's JS declarations.
+    const { openSaved } = await vi.importActual<{
+        openSaved(status: { hidden:boolean }, resume: () => Promise<void>): Promise<void>;
+    }>('../../src/direction/stretch-ui.ts');
+    const status = { hidden:true };
+    let release!: () => void;
+    const resume = vi.fn(() => new Promise<void>(resolve => { release = resolve; }));
+    const playing = openSaved(status, resume);
+    expect(status.hidden).toBe(false);
+    await openSaved(status, resume);
+    expect(resume).toHaveBeenCalledTimes(1);
+    expect(status.hidden).toBe(false);
+    release();
+    await playing;
+    expect(status.hidden).toBe(true);
+    await expect(openSaved(status, async () => { throw Error('retry'); })).rejects.toThrow('retry');
+    expect(status.hidden).toBe(true);
+});
+
 it.each([
     ['?fresh=1&place=direction.ferry', 'reload', false],
     ['?fresh=1&place=direction.ferry', 'navigate', true],

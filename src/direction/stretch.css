@@ -6,6 +6,12 @@ body:has(.rough-stretch) .aw-start { justify-content: space-between; padding: 9v
 body:has(.rough-stretch) .aw-start .aw-dawn { display:none; }
 body:has(.rough-stretch) .aw-start-name { font-size: clamp(65px,9vw,154px); }
 body:has(.rough-stretch) .aw-start-actions { padding: 12px 24px; border-radius: 5em; background: #12253f73; }
+body:has(.rough-loading:not([hidden])) :is(.aw-start,.rough-preview,.rough-mark,.aw-menu-button) { display:none; }
+.rough-loading:not([hidden]) {
+    position:fixed; inset:0; z-index:37; display:grid; place-items:center; margin:0;
+    pointer-events:auto; cursor:progress; background:#142e3d; color:#fff4d6;
+    font:700 clamp(26px,3vw,52px)/1.3 system-ui,sans-serif;
+}
 body.rough-title .rough-stretch .morning-ui { display:none; }
 .rough-preview { display:none; }
 body.rough-title .rough-preview {

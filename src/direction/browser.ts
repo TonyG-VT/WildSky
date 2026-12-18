@@ -173,7 +173,8 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         await places.go(id);
     }
     places.add({id, enter() { document.body.classList.remove('rough-title'); }});
-    shell.startActions({ active:true, canContinue: () => !!read(), newGame:() => begin(false), keepPlaying:() => begin(true) });
+    shell.startActions({ active:true, canContinue: () => !!read(), newGame:() => begin(false),
+        keepPlaying:() => ui.keepPlaying(() => begin(true)) });
     places.onChange(place => {
         if (place === 'start' && game.current && game.current !== 'pick.title') title();
         active = place === 'start' || place === id;

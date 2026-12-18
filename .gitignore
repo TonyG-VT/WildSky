@@ -29,9 +29,3 @@ __pycache__/
 # A clip the game uses is tracked once it's fitted to our characters.
 art/anim/source/mocaponline/
 art/anim/source/actorcore/
-
-# Game-specific display models. See engine-tests/greybox/data/ground-models.json.
-/art/3d/greybox/ground/*/*.glb
-/art/3d/greybox/water-v13/*.glb
-/art/3d/greybox/water-v13/water-pieces-v13.json
-/art/3d/m1/world/islands.glb

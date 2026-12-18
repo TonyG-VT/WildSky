@@ -1,8 +1,0 @@
-{
-  "note": "A child speaker (kid) and a grown-up (guide). The child list applies only when the rules list kid in checks.childSpeakers.",
-  "lines": [
-    { "id": "kid.01", "speaker": "kid", "text": "I used a strategy." },
-    { "id": "kid.02", "speaker": "kid", "text": "I just knew." },
-    { "id": "kid.03", "speaker": "guide", "text": "Use a strategy." }
-  ]
-}

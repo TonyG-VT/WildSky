@@ -1,0 +1,2152 @@
+{
+ "piece": "square-v38",
+ "collection": "AW_SQUARE",
+ "coordinates": "Game X/Y/Z in metres; Y is height. The asset is in the layout frame.",
+ "floor": {
+  "name": "square.market.floor.collision",
+  "boundary_paths_xyz": [
+   [
+    [
+     -85.5821,
+     0.015,
+     15.0604
+    ],
+    [
+     -85.5821,
+     0.015,
+     14.8115
+    ],
+    [
+     -85.3325,
+     0.015,
+     14.8115
+    ],
+    [
+     -85.3325,
+     0.015,
+     14.0647
+    ],
+    [
+     -85.0829,
+     0.015,
+     14.0647
+    ],
+    [
+     -85.0829,
+     0.015,
+     13.318
+    ],
+    [
+     -84.5837,
+     0.015,
+     13.318
+    ],
+    [
+     -84.5837,
+     0.015,
+     13.0691
+    ],
+    [
+     -84.3341,
+     0.015,
+     13.0691
+    ],
+    [
+     -84.3341,
+     0.015,
+     12.8201
+    ],
+    [
+     -83.3358,
+     0.015,
+     12.8201
+    ],
+    [
+     -83.3358,
+     0.015,
+     13.0691
+    ],
+    [
+     -83.0862,
+     0.015,
+     13.0691
+    ],
+    [
+     -83.0862,
+     0.015,
+     12.8201
+    ],
+    [
+     -82.587,
+     0.015,
+     12.8201
+    ],
+    [
+     -82.587,
+     0.015,
+     13.0691
+    ],
+    [
+     -82.0878,
+     0.015,
+     13.0691
+    ],
+    [
+     -82.0878,
+     0.015,
+     12.5712
+    ],
+    [
+     -82.3374,
+     0.015,
+     12.5712
+    ],
+    [
+     -82.3374,
+     0.015,
+     12.3223
+    ],
+    [
+     -82.587,
+     0.015,
+     12.3223
+    ],
+    [
+     -82.587,
+     0.015,
+     12.0734
+    ],
+    [
+     -82.8366,
+     0.015,
+     12.0734
+    ],
+    [
+     -82.8366,
+     0.015,
+     11.3266
+    ],
+    [
+     -82.3374,
+     0.015,
+     11.3266
+    ],
+    [
+     -82.3374,
+     0.015,
+     6.3482
+    ],
+    [
+     -82.587,
+     0.015,
+     6.3482
+    ],
+    [
+     -82.587,
+     0.015,
+     3.3612
+    ],
+    [
+     -82.3374,
+     0.015,
+     3.3612
+    ],
+    [
+     -82.3374,
+     0.015,
+     3.1122
+    ],
+    [
+     -82.0878,
+     0.015,
+     3.1122
+    ],
+    [
+     -82.0878,
+     0.015,
+     2.6144
+    ],
+    [
+     -81.8382,
+     0.015,
+     2.6144
+    ],
+    [
+     -81.8382,
+     0.015,
+     2.3655
+    ],
+    [
+     -81.5886,
+     0.015,
+     2.3655
+    ],
+    [
+     -81.5886,
+     0.015,
+     2.1165
+    ],
+    [
+     -81.3391,
+     0.015,
+     2.1165
+    ],
+    [
+     -81.3391,
+     0.015,
+     1.8676
+    ],
+    [
+     -80.8399,
+     0.015,
+     1.8676
+    ],
+    [
+     -80.8399,
+     0.015,
+     1.6187
+    ],
+    [
+     -80.3407,
+     0.015,
+     1.6187
+    ],
+    [
+     -80.3407,
+     0.015,
+     1.3698
+    ],
+    [
+     -79.3424,
+     0.015,
+     1.3698
+    ],
+    [
+     -79.3424,
+     0.015,
+     1.1209
+    ],
+    [
+     -79.0928,
+     0.015,
+     1.1209
+    ],
+    [
+     -79.0928,
+     0.015,
+     0.623
+    ],
+    [
+     -78.8432,
+     0.015,
+     0.623
+    ],
+    [
+     -78.8432,
+     0.015,
+     0.3741
+    ],
+    [
+     -78.5936,
+     0.015,
+     0.3741
+    ],
+    [
+     -78.5936,
+     0.015,
+     0.1252
+    ],
+    [
+     -78.344,
+     0.015,
+     0.1252
+    ],
+    [
+     -78.344,
+     0.015,
+     -0.1237
+    ],
+    [
+     -78.0944,
+     0.015,
+     -0.1237
+    ],
+    [
+     -78.0944,
+     0.015,
+     -0.3727
+    ],
+    [
+     -77.8448,
+     0.015,
+     -0.3727
+    ],
+    [
+     -77.8448,
+     0.015,
+     -0.6216
+    ],
+    [
+     -77.3456,
+     0.015,
+     -0.6216
+    ],
+    [
+     -77.3456,
+     0.015,
+     -0.8705
+    ],
+    [
+     -76.8465,
+     0.015,
+     -0.8705
+    ],
+    [
+     -76.8465,
+     0.015,
+     -1.1194
+    ],
+    [
+     -76.5969,
+     0.015,
+     -1.1194
+    ],
+    [
+     -76.5969,
+     0.015,
+     -1.6173
+    ],
+    [
+     -76.3473,
+     0.015,
+     -1.6173
+    ],
+    [
+     -76.3473,
+     0.015,
+     -1.8662
+    ],
+    [
+     -76.0977,
+     0.015,
+     -1.8662
+    ],
+    [
+     -76.0977,
+     0.015,
+     -2.364
+    ],
+    [
+     -75.8481,
+     0.015,
+     -2.364
+    ],
+    [
+     -75.8481,
+     0.015,
+     -2.6129
+    ],
+    [
+     -75.5985,
+     0.015,
+     -2.6129
+    ],
+    [
+     -75.5985,
+     0.015,
+     -3.3597
+    ],
+    [
+     -75.3489,
+     0.015,
+     -3.3597
+    ],
+    [
+     -75.3489,
+     0.0091,
+     -3.6086
+    ],
+    [
+     -75.3489,
+     0.0093,
+     -3.8576
+    ],
+    [
+     -75.0993,
+     0.0093,
+     -3.8576
+    ],
+    [
+     -75.0993,
+     0.0091,
+     -4.3554
+    ],
+    [
+     -74.8498,
+     0.0089,
+     -4.3554
+    ],
+    [
+     -74.8498,
+     0.0087,
+     -4.6043
+    ],
+    [
+     -74.8498,
+     0.008,
+     -4.8532
+    ],
+    [
+     -74.8498,
+     0.0072,
+     -5.1022
+    ],
+    [
+     -74.6002,
+     0.0074,
+     -5.1022
+    ],
+    [
+     -74.6002,
+     0.0072,
+     -5.3511
+    ],
+    [
+     -74.3506,
+     0.0081,
+     -5.3511
+    ],
+    [
+     -74.3506,
+     0.0082,
+     -5.6
+    ],
+    [
+     -74.101,
+     0.0088,
+     -5.6
+    ],
+    [
+     -73.8514,
+     0.0088,
+     -5.6
+    ],
+    [
+     -73.6018,
+     0.0081,
+     -5.6
+    ],
+    [
+     -73.3522,
+     0.0042,
+     -5.6
+    ],
+    [
+     -73.1026,
+     0.015,
+     -5.6
+    ],
+    [
+     -71.8547,
+     0.015,
+     -5.6
+    ],
+    [
+     -71.8547,
+     0.015,
+     -5.3511
+    ],
+    [
+     -71.6051,
+     0.015,
+     -5.3511
+    ],
+    [
+     -71.6051,
+     0.015,
+     -4.8532
+    ],
+    [
+     -71.3555,
+     0.015,
+     -4.8532
+    ],
+    [
+     -71.3555,
+     0.015,
+     -3.8576
+    ],
+    [
+     -71.6051,
+     0.015,
+     -3.8576
+    ],
+    [
+     -71.6051,
+     0.015,
+     -2.8619
+    ],
+    [
+     -71.8547,
+     0.015,
+     -2.8619
+    ],
+    [
+     -71.8547,
+     0.015,
+     -2.6129
+    ],
+    [
+     -72.1043,
+     0.015,
+     -2.6129
+    ],
+    [
+     -72.1043,
+     0.015,
+     -1.8662
+    ],
+    [
+     -72.3539,
+     0.015,
+     -1.8662
+    ],
+    [
+     -72.3539,
+     0.015,
+     -1.3683
+    ],
+    [
+     -72.6035,
+     0.015,
+     -1.3683
+    ],
+    [
+     -72.6035,
+     0.015,
+     -1.1194
+    ],
+    [
+     -70.8564,
+     0.015,
+     -1.1194
+    ],
+    [
+     -70.8564,
+     0.015,
+     -0.8705
+    ],
+    [
+     -68.45,
+     0.015,
+     -0.8705
+    ],
+    [
+     -68.3605,
+     0.0075,
+     -0.8705
+    ],
+    [
+     -59.6249,
+     0.0072,
+     -0.8705
+    ],
+    [
+     -59.55,
+     0.015,
+     -0.8705
+    ],
+    [
+     -57.6282,
+     0.015,
+     -0.8705
+    ],
+    [
+     -57.6282,
+     0.015,
+     -1.1194
+    ],
+    [
+     -57.129,
+     0.015,
+     -1.1194
+    ],
+    [
+     -57.129,
+     0.015,
+     -0.8705
+    ],
+    [
+     -53.1356,
+     0.015,
+     -0.8705
+    ],
+    [
+     -53.1356,
+     0.015,
+     -1.1194
+    ],
+    [
+     -52.1372,
+     0.015,
+     -1.1194
+    ],
+    [
+     -52.1372,
+     0.015,
+     -0.8705
+    ],
+    [
+     -50.6397,
+     0.015,
+     -0.8705
+    ],
+    [
+     -50.6397,
+     0.015,
+     -0.6216
+    ],
+    [
+     -50.3901,
+     0.015,
+     -0.6216
+    ],
+    [
+     -50.3901,
+     0.015,
+     -0.59
+    ],
+    [
+     -50.1405,
+     0.015,
+     -0.59
+    ],
+    [
+     -50.1405,
+     0.015,
+     -0.3727
+    ],
+    [
+     -49.8909,
+     0.015,
+     -0.3727
+    ],
+    [
+     -49.8909,
+     0.015,
+     -0.1237
+    ],
+    [
+     -49.6414,
+     0.015,
+     -0.1237
+    ],
+    [
+     -49.6414,
+     0.015,
+     0.1252
+    ],
+    [
+     -49.3918,
+     0.015,
+     0.1252
+    ],
+    [
+     -49.3918,
+     0.015,
+     0.3741
+    ],
+    [
+     -49.1422,
+     0.015,
+     0.3741
+    ],
+    [
+     -49.1422,
+     0.015,
+     0.623
+    ],
+    [
+     -48.8926,
+     0.015,
+     0.623
+    ],
+    [
+     -48.8926,
+     0.015,
+     1.6187
+    ],
+    [
+     -48.643,
+     0.015,
+     1.6187
+    ],
+    [
+     -48.643,
+     0.015,
+     4.1079
+    ],
+    [
+     -48.3934,
+     0.015,
+     4.1079
+    ],
+    [
+     -48.3934,
+     0.015,
+     5.3525
+    ],
+    [
+     -48.643,
+     0.015,
+     5.3525
+    ],
+    [
+     -48.643,
+     0.015,
+     5.6014
+    ],
+    [
+     -48.3934,
+     0.015,
+     5.6014
+    ],
+    [
+     -48.3934,
+     0.015,
+     7.8417
+    ],
+    [
+     -48.1438,
+     0.015,
+     7.8417
+    ],
+    [
+     -48.1438,
+     0.015,
+     8.0906
+    ],
+    [
+     -45.8975,
+     0.015,
+     8.0906
+    ],
+    [
+     -45.8975,
+     0.015,
+     7.8417
+    ],
+    [
+     -44.8992,
+     0.015,
+     7.8417
+    ],
+    [
+     -44.8992,
+     0.015,
+     7.5928
+    ],
+    [
+     -44.4,
+     0.015,
+     7.5928
+    ],
+    [
+     -44.4,
+     0.015,
+     11.8245
+    ],
+    [
+     -46.1471,
+     0.015,
+     11.8245
+    ],
+    [
+     -46.1471,
+     0.015,
+     11.5755
+    ],
+    [
+     -46.3967,
+     0.015,
+     11.5755
+    ],
+    [
+     -46.3967,
+     0.015,
+     11.8245
+    ],
+    [
+     -47.3951,
+     0.015,
+     11.8245
+    ],
+    [
+     -47.3951,
+     0.015,
+     11.5755
+    ],
+    [
+     -48.643,
+     0.015,
+     11.5755
+    ],
+    [
+     -48.643,
+     0.015,
+     16.554
+    ],
+    [
+     -48.3934,
+     0.015,
+     16.554
+    ],
+    [
+     -48.3934,
+     0.015,
+     23.2748
+    ],
+    [
+     -48.643,
+     0.015,
+     23.2748
+    ],
+    [
+     -48.643,
+     0.015,
+     23.7727
+    ],
+    [
+     -48.8926,
+     0.015,
+     23.7727
+    ],
+    [
+     -48.8926,
+     0.015,
+     24.0216
+    ],
+    [
+     -49.1422,
+     0.015,
+     24.0216
+    ],
+    [
+     -49.1422,
+     0.015,
+     24.2705
+    ],
+    [
+     -49.3918,
+     0.015,
+     24.2705
+    ],
+    [
+     -49.3918,
+     0.015,
+     24.5194
+    ],
+    [
+     -49.6414,
+     0.015,
+     24.5194
+    ],
+    [
+     -49.6414,
+     0.015,
+     25.0173
+    ],
+    [
+     -49.8909,
+     0.015,
+     25.0173
+    ],
+    [
+     -49.8909,
+     0.015,
+     25.2662
+    ],
+    [
+     -50.3901,
+     0.015,
+     25.2662
+    ],
+    [
+     -50.3901,
+     0.015,
+     25.5151
+    ],
+    [
+     -52.6364,
+     0.015,
+     25.5151
+    ],
+    [
+     -52.6364,
+     0.015,
+     25.764
+    ],
+    [
+     -52.886,
+     0.015,
+     25.764
+    ],
+    [
+     -52.886,
+     0.015,
+     25.5151
+    ],
+    [
+     -57.8778,
+     0.015,
+     25.5151
+    ],
+    [
+     -57.8778,
+     0.015,
+     25.764
+    ],
+    [
+     -58.6265,
+     0.015,
+     25.764
+    ],
+    [
+     -58.6265,
+     0.015,
+     25.5151
+    ],
+    [
+     -59.8745,
+     0.015,
+     25.5151
+    ],
+    [
+     -59.8745,
+     0.015,
+     25.764
+    ],
+    [
+     -60.8728,
+     0.015,
+     25.764
+    ],
+    [
+     -60.8728,
+     0.015,
+     26.5108
+    ],
+    [
+     -61.1224,
+     0.015,
+     26.5108
+    ],
+    [
+     -61.1224,
+     0.015,
+     26.9
+    ],
+    [
+     -61.1224,
+     0.0081,
+     26.92
+    ],
+    [
+     -61.1224,
+     0.0081,
+     27.0086
+    ],
+    [
+     -60.8728,
+     0.0078,
+     27.0086
+    ],
+    [
+     -60.8728,
+     0.008,
+     27.2576
+    ],
+    [
+     -61.1224,
+     0.0081,
+     27.2576
+    ],
+    [
+     -61.1224,
+     0.0079,
+     27.5065
+    ],
+    [
+     -64.6166,
+     0.007,
+     27.5065
+    ],
+    [
+     -64.6166,
+     0.007,
+     27.0086
+    ],
+    [
+     -64.8662,
+     0.0065,
+     27.0086
+    ],
+    [
+     -64.8662,
+     0.0063,
+     26.92
+    ],
+    [
+     -64.8662,
+     0.015,
+     26.9
+    ],
+    [
+     -64.8662,
+     0.015,
+     25.5151
+    ],
+    [
+     -73.1026,
+     0.015,
+     25.5151
+    ],
+    [
+     -73.1026,
+     0.015,
+     25.764
+    ],
+    [
+     -74.101,
+     0.015,
+     25.764
+    ],
+    [
+     -74.101,
+     0.015,
+     25.5151
+    ],
+    [
+     -75.3489,
+     0.015,
+     25.5151
+    ],
+    [
+     -75.3489,
+     0.015,
+     25.764
+    ],
+    [
+     -76.0977,
+     0.015,
+     25.764
+    ],
+    [
+     -76.0977,
+     0.015,
+     25.5151
+    ],
+    [
+     -76.8465,
+     0.015,
+     25.5151
+    ],
+    [
+     -76.8465,
+     0.015,
+     25.2662
+    ],
+    [
+     -77.3456,
+     0.015,
+     25.2662
+    ],
+    [
+     -77.3456,
+     0.015,
+     25.0173
+    ],
+    [
+     -78.0944,
+     0.015,
+     25.0173
+    ],
+    [
+     -78.0944,
+     0.015,
+     24.7683
+    ],
+    [
+     -78.344,
+     0.015,
+     24.7683
+    ],
+    [
+     -78.344,
+     0.015,
+     24.5194
+    ],
+    [
+     -78.5936,
+     0.015,
+     24.5194
+    ],
+    [
+     -78.5936,
+     0.015,
+     24.2705
+    ],
+    [
+     -78.8432,
+     0.015,
+     24.2705
+    ],
+    [
+     -78.8432,
+     0.015,
+     24.0216
+    ],
+    [
+     -79.0928,
+     0.015,
+     24.0216
+    ],
+    [
+     -79.0928,
+     0.015,
+     23.5237
+    ],
+    [
+     -79.3424,
+     0.015,
+     23.5237
+    ],
+    [
+     -79.3424,
+     0.015,
+     23.2748
+    ],
+    [
+     -79.5919,
+     0.015,
+     23.2748
+    ],
+    [
+     -79.5919,
+     0.015,
+     22.5281
+    ],
+    [
+     -79.3424,
+     0.015,
+     22.5281
+    ],
+    [
+     -79.3424,
+     0.015,
+     22.2791
+    ],
+    [
+     -79.5919,
+     0.015,
+     22.2791
+    ],
+    [
+     -79.5919,
+     0.015,
+     21.5324
+    ],
+    [
+     -79.3424,
+     0.015,
+     21.5324
+    ],
+    [
+     -79.3424,
+     0.015,
+     21.0345
+    ],
+    [
+     -79.5919,
+     0.015,
+     21.0345
+    ],
+    [
+     -79.5919,
+     0.015,
+     20.7856
+    ],
+    [
+     -79.3424,
+     0.015,
+     20.7856
+    ],
+    [
+     -79.3424,
+     0.015,
+     20.2878
+    ],
+    [
+     -79.5919,
+     0.015,
+     20.2878
+    ],
+    [
+     -79.5919,
+     0.015,
+     20.0388
+    ],
+    [
+     -79.3424,
+     0.015,
+     20.0388
+    ],
+    [
+     -79.3424,
+     0.015,
+     19.7899
+    ],
+    [
+     -79.5919,
+     0.015,
+     19.7899
+    ],
+    [
+     -79.5919,
+     0.015,
+     18.5453
+    ],
+    [
+     -79.3424,
+     0.015,
+     18.5453
+    ],
+    [
+     -79.3424,
+     0.015,
+     17.7986
+    ],
+    [
+     -79.5919,
+     0.015,
+     17.7986
+    ],
+    [
+     -79.5919,
+     0.015,
+     16.8029
+    ],
+    [
+     -79.8415,
+     0.015,
+     16.8029
+    ],
+    [
+     -79.8415,
+     0.015,
+     16.554
+    ],
+    [
+     -82.0878,
+     0.015,
+     16.554
+    ],
+    [
+     -82.0878,
+     0.015,
+     16.305
+    ],
+    [
+     -83.3358,
+     0.015,
+     16.305
+    ],
+    [
+     -83.3358,
+     0.015,
+     16.554
+    ],
+    [
+     -83.5854,
+     0.015,
+     16.554
+    ],
+    [
+     -83.5854,
+     0.015,
+     16.305
+    ],
+    [
+     -84.3341,
+     0.015,
+     16.305
+    ],
+    [
+     -84.3341,
+     0.015,
+     16.0561
+    ],
+    [
+     -84.8333,
+     0.015,
+     16.0561
+    ],
+    [
+     -84.8333,
+     0.015,
+     15.8072
+    ],
+    [
+     -85.0829,
+     0.015,
+     15.8072
+    ],
+    [
+     -85.0829,
+     0.015,
+     15.5583
+    ],
+    [
+     -85.3325,
+     0.015,
+     15.5583
+    ],
+    [
+     -85.3325,
+     0.015,
+     15.0604
+    ],
+    [
+     -85.5821,
+     0.015,
+     15.0604
+    ]
+   ]
+  ],
+  "reference": "Use the embedded floor triangles as the surface. Fine edging stones sit on the continuous foot surface. At the exterior boundary hand off to the island or neighboring threshold without a curb.",
+  "island_visual_clearance": "Inside the visible bed, cut the old grey terrain or keep it below the local rendered bed (around -0.02 m in the square); the boundary polylines are the authored support extent. Do not cut a rectangle across the doors."
+ },
+ "static": "Import the world-transformed triangles of each mesh collision_shape=mesh. Making one convex hull per material would block all spaces between stalls.",
+ "moving": "Keep section transforms under moving_owner when animating the lesson beam, pans, bucket or winch. The current triangle extractor seats them in the rest pose.",
+ "shaft": "A bounded guard protects the mouth below the coping. The open space above the roof is clear.",
+ "drop_behaviour": "The v19 geometry and existing well guard are retained. No v20 climbing stock or new roof route is present. Step-off and drop policy are unchanged.",
+ "source_note": "Change 7. Stock beside and behind stalls, with its own matching walking surfaces. All remaining shapes and the floor match v34.",
+ "shapes": [
+  {
+   "node": "square.market.floor.collision",
+   "source": "SQ_paving_sand",
+   "shape": "mesh",
+   "tag": "ground",
+   "moving_owner": null,
+   "triangles": 312
+  },
+  {
+   "node": "square.solid.bea-stall-awning.collision",
+   "source": "SQ_bea_stall_awning",
+   "shape": "mesh",
+   "tag": "roof",
+   "moving_owner": null,
+   "triangles": 251
+  },
+  {
+   "node": "square.solid.bea-stall-brass.collision",
+   "source": "SQ_bea_stall_brass",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 63
+  },
+  {
+   "node": "square.solid.bea-stall-burlap.collision",
+   "source": "SQ_bea_stall_burlap",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 2080
+  },
+  {
+   "node": "square.solid.bea-stall-cloth.collision",
+   "source": "SQ_bea_stall_cloth",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 2348
+  },
+  {
+   "node": "square.solid.bea-stall-earth.collision",
+   "source": "SQ_bea_stall_earth",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 88
+  },
+  {
+   "node": "square.solid.bea-stall-glaze.collision",
+   "source": "SQ_bea_stall_glaze",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 318
+  },
+  {
+   "node": "square.solid.bea-stall-mottle.collision",
+   "source": "SQ_bea_stall_mottle",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 2353
+  },
+  {
+   "node": "square.solid.bea-stall-plant.collision",
+   "source": "SQ_bea_stall_plant",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 26
+  },
+  {
+   "node": "square.solid.bea-stall-rope.collision",
+   "source": "SQ_bea_stall_rope",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 679
+  },
+  {
+   "node": "square.solid.bea-stall-stone.collision",
+   "source": "SQ_bea_stall_stone",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 630
+  },
+  {
+   "node": "square.solid.bea-stall-terracotta.collision",
+   "source": "SQ_bea_stall_terracotta",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 130
+  },
+  {
+   "node": "square.solid.bea-stall-wicker.collision",
+   "source": "SQ_bea_stall_wicker",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 3628
+  },
+  {
+   "node": "square.solid.bea-stall-wood-crate.collision",
+   "source": "SQ_bea_stall_wood_crate",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 3043
+  },
+  {
+   "node": "square.solid.bea-stall-wood-hewn.collision",
+   "source": "SQ_bea_stall_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 216
+  },
+  {
+   "node": "square.solid.bea-stall-wood-stall.collision",
+   "source": "SQ_bea_stall_wood_stall",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 450
+  },
+  {
+   "node": "square.solid.bell-cart-brass.collision",
+   "source": "SQ_bell_cart_brass",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 337
+  },
+  {
+   "node": "square.solid.bell-cart-iron.collision",
+   "source": "SQ_bell_cart_iron",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 311
+  },
+  {
+   "node": "square.solid.bell-cart-rope.collision",
+   "source": "SQ_bell_cart_rope",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 208
+  },
+  {
+   "node": "square.solid.bell-cart-straw.collision",
+   "source": "SQ_bell_cart_straw",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 100
+  },
+  {
+   "node": "square.solid.bell-cart-wood-crate.collision",
+   "source": "SQ_bell_cart_wood_crate",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 292
+  },
+  {
+   "node": "square.solid.bell-cart-wood-hewn.collision",
+   "source": "SQ_bell_cart_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 296
+  },
+  {
+   "node": "square.solid.bell-cart-wood-planks.collision",
+   "source": "SQ_bell_cart_wood_planks",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 368
+  },
+  {
+   "node": "square.solid.dressing-brass.collision",
+   "source": "SQ_dressing_brass",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 422
+  },
+  {
+   "node": "square.solid.dressing-earth.collision",
+   "source": "SQ_dressing_earth",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 280
+  },
+  {
+   "node": "square.solid.dressing-glow.collision",
+   "source": "SQ_dressing_glow",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 124
+  },
+  {
+   "node": "square.solid.dressing-iron.collision",
+   "source": "SQ_dressing_iron",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1598
+  },
+  {
+   "node": "square.solid.dressing-plant.collision",
+   "source": "SQ_dressing_plant",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 236
+  },
+  {
+   "node": "square.solid.dressing-rope.collision",
+   "source": "SQ_dressing_rope",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 2235
+  },
+  {
+   "node": "square.solid.dressing-stone.collision",
+   "source": "SQ_dressing_stone",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 394
+  },
+  {
+   "node": "square.solid.dressing-terracotta.collision",
+   "source": "SQ_dressing_terracotta",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 364
+  },
+  {
+   "node": "square.solid.dressing-wicker.collision",
+   "source": "SQ_dressing_wicker",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 5233
+  },
+  {
+   "node": "square.solid.dressing-wood-crate.collision",
+   "source": "SQ_dressing_wood_crate",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 6176
+  },
+  {
+   "node": "square.solid.dressing-wood-hewn.collision",
+   "source": "SQ_dressing_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 306
+  },
+  {
+   "node": "square.solid.dressing-wood-planks.collision",
+   "source": "SQ_dressing_wood_planks",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 144
+  },
+  {
+   "node": "square.solid.market-awning.collision",
+   "source": "SQ_market_awning",
+   "shape": "mesh",
+   "tag": "roof",
+   "moving_owner": null,
+   "triangles": 918
+  },
+  {
+   "node": "square.solid.market-brass.collision",
+   "source": "SQ_market_brass",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 290
+  },
+  {
+   "node": "square.solid.market-burlap.collision",
+   "source": "SQ_market_burlap",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1961
+  },
+  {
+   "node": "square.solid.market-canvas.collision",
+   "source": "SQ_market_canvas",
+   "shape": "mesh",
+   "tag": "roof",
+   "moving_owner": null,
+   "triangles": 2105
+  },
+  {
+   "node": "square.solid.market-cloth.collision",
+   "source": "SQ_market_cloth",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1004
+  },
+  {
+   "node": "square.solid.market-earth.collision",
+   "source": "SQ_market_earth",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 144
+  },
+  {
+   "node": "square.solid.market-glaze.collision",
+   "source": "SQ_market_glaze",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 3611
+  },
+  {
+   "node": "square.solid.market-grain.collision",
+   "source": "SQ_market_grain",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 272
+  },
+  {
+   "node": "square.solid.market-iron.collision",
+   "source": "SQ_market_iron",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1674
+  },
+  {
+   "node": "square.solid.market-mottle.collision",
+   "source": "SQ_market_mottle",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 4430
+  },
+  {
+   "node": "square.solid.market-plant.collision",
+   "source": "SQ_market_plant",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 409
+  },
+  {
+   "node": "square.solid.market-rope.collision",
+   "source": "SQ_market_rope",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1597
+  },
+  {
+   "node": "square.solid.market-slate.collision",
+   "source": "SQ_market_slate",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 214
+  },
+  {
+   "node": "square.solid.market-stone.collision",
+   "source": "SQ_market_stone",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 48
+  },
+  {
+   "node": "square.solid.market-straw.collision",
+   "source": "SQ_market_straw",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 384
+  },
+  {
+   "node": "square.solid.market-terracotta.collision",
+   "source": "SQ_market_terracotta",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 473
+  },
+  {
+   "node": "square.solid.market-tin.collision",
+   "source": "SQ_market_tin",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1049
+  },
+  {
+   "node": "square.solid.market-wicker.collision",
+   "source": "SQ_market_wicker",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 9170
+  },
+  {
+   "node": "square.solid.market-wood-crate.collision",
+   "source": "SQ_market_wood_crate",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 7661
+  },
+  {
+   "node": "square.solid.market-wood-hewn.collision",
+   "source": "SQ_market_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 2718
+  },
+  {
+   "node": "square.solid.market-wood-planks.collision",
+   "source": "SQ_market_wood_planks",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 193
+  },
+  {
+   "node": "square.solid.market-wood-stall.collision",
+   "source": "SQ_market_wood_stall",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 9950
+  },
+  {
+   "node": "square.solid.scale-beam-parts-brass-scale.collision",
+   "source": "SQ_scale_beam_parts_brass_scale",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_scale_beam",
+   "triangles": 257
+  },
+  {
+   "node": "square.solid.scale-pan-east-parts-brass-scale.collision",
+   "source": "SQ_scale_pan_east_parts_brass_scale",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_scale_pan_east",
+   "triangles": 357
+  },
+  {
+   "node": "square.solid.scale-pan-east-parts-burlap.collision",
+   "source": "SQ_scale_pan_east_parts_burlap",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_scale_pan_east",
+   "triangles": 187
+  },
+  {
+   "node": "square.solid.scale-pan-west-parts-brass-scale.collision",
+   "source": "SQ_scale_pan_west_parts_brass_scale",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_scale_pan_west",
+   "triangles": 349
+  },
+  {
+   "node": "square.solid.scale-pan-west-parts-burlap.collision",
+   "source": "SQ_scale_pan_west_parts_burlap",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_scale_pan_west",
+   "triangles": 201
+  },
+  {
+   "node": "square.solid.scale-post-brass-scale.collision",
+   "source": "SQ_scale_post_brass_scale",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 84
+  },
+  {
+   "node": "square.solid.scale-post-wood-hewn.collision",
+   "source": "SQ_scale_post_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 128
+  },
+  {
+   "node": "square.solid.stall-cloth-awning.collision",
+   "source": "SQ_stall_cloth_awning",
+   "shape": "mesh",
+   "tag": "roof",
+   "moving_owner": null,
+   "triangles": 307
+  },
+  {
+   "node": "square.solid.stall-cloth-brass.collision",
+   "source": "SQ_stall_cloth_brass",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 200
+  },
+  {
+   "node": "square.solid.stall-cloth-burlap.collision",
+   "source": "SQ_stall_cloth_burlap",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1070
+  },
+  {
+   "node": "square.solid.stall-cloth-cloth.collision",
+   "source": "SQ_stall_cloth_cloth",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1056
+  },
+  {
+   "node": "square.solid.stall-cloth-iron.collision",
+   "source": "SQ_stall_cloth_iron",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 200
+  },
+  {
+   "node": "square.solid.stall-cloth-rope.collision",
+   "source": "SQ_stall_cloth_rope",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 232
+  },
+  {
+   "node": "square.solid.stall-cloth-wicker.collision",
+   "source": "SQ_stall_cloth_wicker",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 223
+  },
+  {
+   "node": "square.solid.stall-cloth-wood-crate.collision",
+   "source": "SQ_stall_cloth_wood_crate",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 116
+  },
+  {
+   "node": "square.solid.stall-cloth-wood-hewn.collision",
+   "source": "SQ_stall_cloth_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 332
+  },
+  {
+   "node": "square.solid.stall-cloth-wood-planks.collision",
+   "source": "SQ_stall_cloth_wood_planks",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 535
+  },
+  {
+   "node": "square.solid.stall-cloth-wood-stall.collision",
+   "source": "SQ_stall_cloth_wood_stall",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 109
+  },
+  {
+   "node": "square.solid.stall-flower-awning.collision",
+   "source": "SQ_stall_flower_awning",
+   "shape": "mesh",
+   "tag": "roof",
+   "moving_owner": null,
+   "triangles": 223
+  },
+  {
+   "node": "square.solid.stall-flower-brass.collision",
+   "source": "SQ_stall_flower_brass",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 178
+  },
+  {
+   "node": "square.solid.stall-flower-earth.collision",
+   "source": "SQ_stall_flower_earth",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 170
+  },
+  {
+   "node": "square.solid.stall-flower-glaze.collision",
+   "source": "SQ_stall_flower_glaze",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 316
+  },
+  {
+   "node": "square.solid.stall-flower-plant.collision",
+   "source": "SQ_stall_flower_plant",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 133
+  },
+  {
+   "node": "square.solid.stall-flower-terracotta.collision",
+   "source": "SQ_stall_flower_terracotta",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 531
+  },
+  {
+   "node": "square.solid.stall-flower-tin.collision",
+   "source": "SQ_stall_flower_tin",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 224
+  },
+  {
+   "node": "square.solid.stall-flower-wood-hewn.collision",
+   "source": "SQ_stall_flower_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 395
+  },
+  {
+   "node": "square.solid.stall-flower-wood-planks.collision",
+   "source": "SQ_stall_flower_wood_planks",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 449
+  },
+  {
+   "node": "square.solid.stall-flower-wood-stall.collision",
+   "source": "SQ_stall_flower_wood_stall",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 128
+  },
+  {
+   "node": "square.solid.well-brass.collision",
+   "source": "SQ_well_brass",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 104
+  },
+  {
+   "node": "square.solid.well-bucket-parts-iron.collision",
+   "source": "SQ_well_bucket_parts_iron",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_well_bucket",
+   "triangles": 160
+  },
+  {
+   "node": "square.solid.well-bucket-parts-rope.collision",
+   "source": "SQ_well_bucket_parts_rope",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_well_bucket",
+   "triangles": 62
+  },
+  {
+   "node": "square.solid.well-bucket-parts-wood-hewn.collision",
+   "source": "SQ_well_bucket_parts_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_well_bucket",
+   "triangles": 2
+  },
+  {
+   "node": "square.solid.well-bucket-parts-wood-planks.collision",
+   "source": "SQ_well_bucket_parts_wood_planks",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_well_bucket",
+   "triangles": 52
+  },
+  {
+   "node": "square.solid.well-earth.collision",
+   "source": "SQ_well_earth",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 54
+  },
+  {
+   "node": "square.solid.well-iron.collision",
+   "source": "SQ_well_iron",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 57
+  },
+  {
+   "node": "square.solid.well-plant.collision",
+   "source": "SQ_well_plant",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 340
+  },
+  {
+   "node": "square.solid.well-stone.collision",
+   "source": "SQ_well_stone",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1407
+  },
+  {
+   "node": "square.solid.well-terracotta.collision",
+   "source": "SQ_well_terracotta",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 1716
+  },
+  {
+   "node": "square.solid.well-tin.collision",
+   "source": "SQ_well_tin",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 140
+  },
+  {
+   "node": "square.solid.well-winch-parts-iron.collision",
+   "source": "SQ_well_winch_parts_iron",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_well_winch",
+   "triangles": 204
+  },
+  {
+   "node": "square.solid.well-winch-parts-rope.collision",
+   "source": "SQ_well_winch_parts_rope",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_well_winch",
+   "triangles": 388
+  },
+  {
+   "node": "square.solid.well-winch-parts-wood-hewn.collision",
+   "source": "SQ_well_winch_parts_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": "SQ_well_winch",
+   "triangles": 356
+  },
+  {
+   "node": "square.solid.well-wood-hewn.collision",
+   "source": "SQ_well_wood_hewn",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 352
+  },
+  {
+   "node": "square.solid.well-wood-planks.collision",
+   "source": "SQ_well_wood_planks",
+   "shape": "mesh",
+   "tag": "wall",
+   "moving_owner": null,
+   "triangles": 284
+  },
+  {
+   "node": "square.well.keep-out.collision",
+   "source": null,
+   "shape": "hull",
+   "tag": "keep-out",
+   "moving_owner": null,
+   "triangles": 44
+  }
+ ]
+}

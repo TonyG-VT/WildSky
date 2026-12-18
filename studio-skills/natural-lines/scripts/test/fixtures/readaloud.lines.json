@@ -1,8 +1,0 @@
-{
-  "note": "Slots filled from each line's example values, then from --values. r.03 has words at one level only.",
-  "lines": [
-    { "id": "r.01", "speaker": "guide", "intent": "talk", "example": { "start": 3, "end": 6 }, "levels": { "short": { "text": ["{start} on the boat.", "{start..end}."] }, "long": { "text": "{start} are on the boat. {start..end}." } } },
-    { "id": "r.02", "speaker": "guide", "everyLevel": { "text": "Hello, {name}." } },
-    { "id": "r.03", "speaker": "helper", "levels": { "long": { "text": "Only the long level has words here." } } }
-  ]
-}

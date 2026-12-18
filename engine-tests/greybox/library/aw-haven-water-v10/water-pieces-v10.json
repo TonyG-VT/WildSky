@@ -1,0 +1,11636 @@
+{
+ "job": "w1-water",
+ "tag": "v10",
+ "frame": "glTF as the layout: +X east, +Y up, +Z south; metres; origin anchor.roost (Blender X, Z, -Y)",
+ "how": {
+  "water": "for each entry of tiers.<tier>.water: water.add(kind, meshInstances of node, () => ({ x: flow[0], z: flow[1], centre, rim, drop }), look merged over WATER_LOOK[kind]), then meshInstance.drawBucket = 127 - layer (a lower bucket draws later: foam patches over their pool, falls over both). Show the two flume nodes only when the loader instantiates their requires_pair windmill-v2 (or a surveyed equivalent all the way to the pool). Their default hidden flag supports the solo page and windmill-v1. The paired Blender master and master GLB show both nodes. rim and drop are what the game's fall wants (lifted so short falls are white from the lip); rim_real and drop_real are the true ones.",
+  "vertex_data": "every water mesh also carries, for a shader that wants them: COLOR_0 = (foam 0..1, depth/1.2 m, distance to the bank/1 m, speed/4 m/s; plain numbers, not colours), TEXCOORD_0 = metres along and across the stream, TEXCOORD_1 = flow x speed in metres a second (Blender X, Y: glTF x, -z). The game's water today uses none of them.",
+  "spring": "the beads loop on the game clock: each bead's path_xyz_scale is its place and size at 24 evenly spaced times over loop_seconds (a closed loop); spring.glow is an additive soft disc over the eye (COLOR_0 alpha falls to nothing at its rim).",
+  "mist": "each mist.NNN is an upright square, 2 m wide at scale 1, to be turned to the camera every frame and drawn unlit with a soft broken alpha that fades to nothing at its rim (the judging page turns and flips each puff's picture so overlaps never repeat). Strength: 0.45 full, 0.25 thin, 0.15 faint; fade out as the camera comes within about 2.5 radii. role: drop (along the rim fall), bank (the big ones over the cloud sea; shade 1 = an underside about a third darker and cooler, the top lit), brink (over the lip).",
+  "spray": "tiers.<tier>.spray: puffs with no node, drawn in the mist's batch after all the water. Each loops on the game clock: t = frac(time / period + phase), e = 1 - (1 - t)^2 (thrown up fast, then hangs); it rises rise x e metres from pos, drifts drift x e (x, z), and swells from 0.6 (band) or 0.7 (plume) to 1.4 x radius with e. Strength: peak x (t / 0.1 up to t 0.1, then held to t 0.35, then (1 - u)^1.5 with u running 0 to 1 over the rest) for the band; the plume fades in to t 0.2 and holds to t 0.4. It fades to nothing where it meets the water (floor, over 0.3 m for the band and 0.6 m for the plume, or over 'fade' metres where a puff gives it), as the camera comes within 1 to 3 radii, and far off (spray_fade: the band between its two distances, the plume between its own).",
+  "foam": "water.foam.N (kind pool, centre = where fall N lands: its churn), water.foam.N.trail (kind stream; the foam that drifts off downstream) and water.foam.stones.B (kind stream; foam round the stones, B = flow direction in 45 degree steps) are thin layers lying just over their water; the iPad's water.lite.foam holds all three. Each carries white (churn, trail, stones or all): it is white water, foam alone with no water body under it, for a white shader (the proposal in the water lane's page-v10/water-plus.ts and page-v10/main.ts: applyPlus with WHITE_LOOK_PLUS draws boils shaded as rounded domes, lace at its edges, grey-blue gaps where boils meet, and grain), lit by its own sheen [sky in its gaps, its own light, body light, dawn factor]. In COLOR_0, red carries foam coverage. At the big fall only, green ranges from 0.5 to 1 and records distance from the sloping impact line downstream: clamp((green - 0.5) * 12, 0, 6) metres. Other white meshes keep green at 0.3. Blue below 0.5 means churn, and blue at or above 0.5 means drifted foam. Alpha carries brightness. Draw order: the churn and the stone rings at layer 1, after the pools and before the falls (a fall's sheet that writes depth hides any white drawn after it); the trails at 3, after the falls. Without the white shader, the game's water material draws them with their look (foamAmount 1 or under: its shader does not clamp foam).",
+  "stone_tones": "the river stones, pebbles and crossings each carry their own tone (warm grey, cool grey or buff, 0.85-1.12 bright) multiplied into COLOR_0, so a shared rock texture does not repeat alike.",
+  "plants": "plants.<kind>: one mesh per kind, colours per point in COLOR_0; COLOR_0 alpha = height along the plant (0 foot .. 1 tip), for wind in a shader.",
+  "shadows": "the reeds (plants.reed), the river stones (stones.river) and the crossings cast the sun's shadow; the small plants, the cobbles, the water, the mist and the spring's light do not (each caster is drawn once more per shadow cascade).",
+  "collisions": "crossing.*.collision nodes are the walk-on shapes of the stepping stones and the clapper bridge (extras: collision_shape, top, bottom, radius or size); hide them when drawing."
+ },
+ "tiers": {
+  "high": {
+   "file": "water-game-v10.glb",
+   "bytes": 3960264,
+   "triangles": {
+    "water": 103812,
+    "stones": 55102,
+    "crossings": 14778,
+    "collision": 372,
+    "plants": 135056,
+    "spring": 712,
+    "mist": 70
+   },
+   "triangles_total": 309902,
+   "draws": {
+    "water": 46,
+    "stones": 2,
+    "crossings": 13,
+    "plants": 7,
+    "spring": 19,
+    "mist": 35,
+    "spray_puffs": 164,
+    "page_batches": {
+     "mist_and_spray": 1,
+     "beads": 1,
+     "spring_glow": 1
+    }
+   },
+   "water": [
+    {
+     "node": "water.meadow",
+     "kind": "stream",
+     "flow": [
+      0.9503,
+      -0.3114
+     ],
+     "look": {
+      "foamAmount": 0.2,
+      "ripple": 0.38,
+      "scale": 1.4,
+      "speed": 1.1,
+      "deep": "#4a90a4",
+      "shallow": "#8cc6cd"
+     },
+     "layer": 0
+    },
+    {
+     "node": "water.pool",
+     "kind": "pool",
+     "flow": [
+      0.7957,
+      0.6057
+     ],
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0"
+     },
+     "layer": 0,
+     "centre": [
+      -83.9,
+      -76.2
+     ]
+    },
+    {
+     "node": "water.tail",
+     "kind": "stream",
+     "flow": [
+      0.9008,
+      -0.4342
+     ],
+     "look": {
+      "foamAmount": 0.55,
+      "ripple": 0.45,
+      "scale": 0.8,
+      "speed": 1.6,
+      "deep": "#4a90a4",
+      "shallow": "#8cc6cd"
+     },
+     "layer": 0
+    },
+    {
+     "node": "water.ledge-0",
+     "kind": "pool",
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0",
+      "foamAmount": 1.0,
+      "ripple": 0.34,
+      "scale": 1.1,
+      "speed": 0.6
+     },
+     "flow": [
+      0.9981,
+      0.0615
+     ],
+     "layer": 0,
+     "centre": [
+      -76.851,
+      -74.745
+     ]
+    },
+    {
+     "node": "water.ledge-1",
+     "kind": "pool",
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0",
+      "foamAmount": 1.0,
+      "ripple": 0.34,
+      "scale": 1.1,
+      "speed": 0.6
+     },
+     "flow": [
+      0.8756,
+      0.483
+     ],
+     "layer": 0,
+     "centre": [
+      -73.394,
+      -75.626
+     ]
+    },
+    {
+     "node": "water.ledge-2",
+     "kind": "pool",
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0",
+      "foamAmount": 1.0,
+      "ripple": 0.34,
+      "scale": 1.1,
+      "speed": 0.6
+     },
+     "flow": [
+      0.9521,
+      0.3056
+     ],
+     "layer": 0,
+     "centre": [
+      -71.622,
+      -71.712
+     ]
+    },
+    {
+     "node": "water.ledge-3",
+     "kind": "pool",
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0",
+      "foamAmount": 1.0,
+      "ripple": 0.34,
+      "scale": 1.1,
+      "speed": 0.6
+     },
+     "flow": [
+      0.9699,
+      -0.2435
+     ],
+     "layer": 0,
+     "centre": [
+      -68.723,
+      -71.584
+     ]
+    },
+    {
+     "node": "water.ledge-4",
+     "kind": "pool",
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0",
+      "foamAmount": 1.0,
+      "ripple": 0.34,
+      "scale": 1.1,
+      "speed": 0.6
+     },
+     "flow": [
+      0.967,
+      -0.2548
+     ],
+     "layer": 0,
+     "centre": [
+      -67.471,
+      -73.399
+     ]
+    },
+    {
+     "node": "water.ledge-5",
+     "kind": "pool",
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0",
+      "foamAmount": 1.0,
+      "ripple": 0.34,
+      "scale": 1.1,
+      "speed": 0.6
+     },
+     "flow": [
+      0.8793,
+      0.4763
+     ],
+     "layer": 0,
+     "centre": [
+      -60.868,
+      -74.504
+     ]
+    },
+    {
+     "node": "water.ledge-6",
+     "kind": "pool",
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0",
+      "foamAmount": 1.0,
+      "ripple": 0.34,
+      "scale": 1.1,
+      "speed": 0.6
+     },
+     "flow": [
+      0.7465,
+      0.6653
+     ],
+     "layer": 0,
+     "centre": [
+      -57.982,
+      -74.038
+     ]
+    },
+    {
+     "node": "water.ledge-7",
+     "kind": "pool",
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0",
+      "foamAmount": 1.0,
+      "ripple": 0.34,
+      "scale": 1.1,
+      "speed": 0.6
+     },
+     "flow": [
+      0.9534,
+      0.3016
+     ],
+     "layer": 0,
+     "centre": [
+      -56.063,
+      -71.422
+     ]
+    },
+    {
+     "node": "water.fall.0.tongues",
+     "kind": "fall",
+     "flow": [
+      0.9992,
+      -0.04
+     ],
+     "rim": 31.33,
+     "drop": 22.6912,
+     "rim_real": 19.33,
+     "drop_real": 2.182,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.177
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.0",
+     "kind": "pool",
+     "flow": [
+      0.9992,
+      -0.04
+     ],
+     "centre": [
+      -76.851,
+      -74.745
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.15,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     },
+     "layer": 1,
+     "sheen": [
+      0.5,
+      1.05,
+      0.8,
+      1.08
+     ],
+     "white": "churn"
+    },
+    {
+     "node": "water.foam.0.trail",
+     "kind": "stream",
+     "flow": [
+      0.9842,
+      0.1773
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.45,
+      "scale": 0.45,
+      "foamAmount": 1.0,
+      "speed": 0.7
+     },
+     "layer": 3,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "trail"
+    },
+    {
+     "node": "water.fall.1.tongues",
+     "kind": "fall",
+     "flow": [
+      0.907,
+      0.4211
+     ],
+     "rim": 29.148,
+     "drop": 22.9904,
+     "rim_real": 17.148,
+     "drop_real": 2.369,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.166
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.1",
+     "kind": "pool",
+     "flow": [
+      0.907,
+      0.4211
+     ],
+     "centre": [
+      -73.394,
+      -75.626
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.15,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     },
+     "layer": 1,
+     "sheen": [
+      0.5,
+      1.05,
+      0.8,
+      1.08
+     ],
+     "white": "churn"
+    },
+    {
+     "node": "water.foam.1.trail",
+     "kind": "stream",
+     "flow": [
+      0.9207,
+      0.3902
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.45,
+      "scale": 0.45,
+      "foamAmount": 1.0,
+      "speed": 0.7
+     },
+     "layer": 3,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "trail"
+    },
+    {
+     "node": "water.fall.2.tongues",
+     "kind": "fall",
+     "flow": [
+      0.9311,
+      0.3648
+     ],
+     "rim": 26.779,
+     "drop": 22.2352,
+     "rim_real": 14.779,
+     "drop_real": 1.897,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.194
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.2",
+     "kind": "pool",
+     "flow": [
+      0.9311,
+      0.3648
+     ],
+     "centre": [
+      -71.622,
+      -71.712
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.15,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     },
+     "layer": 1,
+     "sheen": [
+      0.5,
+      1.05,
+      0.8,
+      1.08
+     ],
+     "white": "churn"
+    },
+    {
+     "node": "water.foam.2.trail",
+     "kind": "stream",
+     "flow": [
+      0.9311,
+      0.3648
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.45,
+      "scale": 0.45,
+      "foamAmount": 1.0,
+      "speed": 0.7
+     },
+     "layer": 3,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "trail"
+    },
+    {
+     "node": "water.fall.3.tongues",
+     "kind": "fall",
+     "flow": [
+      0.9939,
+      0.1106
+     ],
+     "rim": 24.882,
+     "drop": 23.1136,
+     "rim_real": 12.882,
+     "drop_real": 2.446,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.162
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.3",
+     "kind": "pool",
+     "flow": [
+      0.9939,
+      0.1106
+     ],
+     "centre": [
+      -68.723,
+      -71.584
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.15,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     },
+     "layer": 1,
+     "sheen": [
+      0.5,
+      1.05,
+      0.8,
+      1.08
+     ],
+     "white": "churn"
+    },
+    {
+     "node": "water.foam.3.trail",
+     "kind": "stream",
+     "flow": [
+      0.9939,
+      0.1106
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.45,
+      "scale": 0.45,
+      "foamAmount": 1.0,
+      "speed": 0.7
+     },
+     "layer": 3,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "trail"
+    },
+    {
+     "node": "water.fall.4.tongues",
+     "kind": "fall",
+     "flow": [
+      0.845,
+      -0.5347
+     ],
+     "rim": 22.436,
+     "drop": 21.384,
+     "rim_real": 10.436,
+     "drop_real": 1.365,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.227
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.4",
+     "kind": "pool",
+     "flow": [
+      0.845,
+      -0.5347
+     ],
+     "centre": [
+      -67.471,
+      -73.399
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.15,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     },
+     "layer": 1,
+     "sheen": [
+      0.5,
+      1.05,
+      0.8,
+      1.08
+     ],
+     "white": "churn"
+    },
+    {
+     "node": "water.foam.4.trail",
+     "kind": "stream",
+     "flow": [
+      0.9616,
+      -0.2745
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.45,
+      "scale": 0.45,
+      "foamAmount": 1.0,
+      "speed": 0.7
+     },
+     "layer": 3,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "trail"
+    },
+    {
+     "node": "water.fall.5.tongues",
+     "kind": "fall",
+     "flow": [
+      0.9823,
+      0.1875
+     ],
+     "rim": 11.071,
+     "drop": 4.2272,
+     "rim_real": 9.071,
+     "drop_real": 0.642,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 0.9
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.5",
+     "kind": "pool",
+     "flow": [
+      0.9823,
+      0.1875
+     ],
+     "centre": [
+      -60.868,
+      -74.504
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.15,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     },
+     "layer": 1,
+     "sheen": [
+      0.5,
+      1.05,
+      0.8,
+      1.08
+     ],
+     "white": "churn"
+    },
+    {
+     "node": "water.foam.5.trail",
+     "kind": "stream",
+     "flow": [
+      0.9823,
+      0.1875
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.45,
+      "scale": 0.45,
+      "foamAmount": 1.0,
+      "speed": 0.7
+     },
+     "layer": 3,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "trail"
+    },
+    {
+     "node": "water.fall.6.tongues",
+     "kind": "fall",
+     "flow": [
+      0.8336,
+      0.5524
+     ],
+     "rim": 20.429,
+     "drop": 22.832,
+     "rim_real": 8.429,
+     "drop_real": 2.27,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.172
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.6",
+     "kind": "pool",
+     "flow": [
+      0.8336,
+      0.5524
+     ],
+     "centre": [
+      -57.982,
+      -74.038
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.15,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     },
+     "layer": 1,
+     "sheen": [
+      0.5,
+      1.05,
+      0.8,
+      1.08
+     ],
+     "white": "churn"
+    },
+    {
+     "node": "water.foam.6.trail",
+     "kind": "stream",
+     "flow": [
+      0.7434,
+      0.6689
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.45,
+      "scale": 0.45,
+      "foamAmount": 1.0,
+      "speed": 0.7
+     },
+     "layer": 3,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "trail"
+    },
+    {
+     "node": "water.fall.7.tongues",
+     "kind": "fall",
+     "flow": [
+      0.7529,
+      0.6582
+     ],
+     "rim": 18.159,
+     "drop": 22.3392,
+     "rim_real": 6.159,
+     "drop_real": 1.962,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.19
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.7",
+     "kind": "pool",
+     "flow": [
+      0.7529,
+      0.6582
+     ],
+     "centre": [
+      -56.063,
+      -71.422
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.15,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     },
+     "layer": 1,
+     "sheen": [
+      0.5,
+      1.05,
+      0.8,
+      1.08
+     ],
+     "white": "churn"
+    },
+    {
+     "node": "water.foam.7.trail",
+     "kind": "stream",
+     "flow": [
+      0.9541,
+      0.2994
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.45,
+      "scale": 0.45,
+      "foamAmount": 1.0,
+      "speed": 0.7
+     },
+     "layer": 3,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "trail"
+    },
+    {
+     "node": "water.fall.8.tongues",
+     "kind": "fall",
+     "flow": [
+      0.999,
+      -0.0452
+     ],
+     "rim": 16.197,
+     "drop": 25.9152,
+     "rim_real": 4.197,
+     "drop_real": 4.197,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.07
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.8",
+     "kind": "pool",
+     "flow": [
+      0.999,
+      -0.0452
+     ],
+     "centre": [
+      -52.742,
+      -70.132
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.15,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     },
+     "layer": 1,
+     "sheen": [
+      0.2,
+      1.07,
+      0.8,
+      0.75
+     ],
+     "white": "churn"
+    },
+    {
+     "node": "water.foam.8.trail",
+     "kind": "stream",
+     "flow": [
+      0.9452,
+      0.3264
+     ],
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.45,
+      "scale": 0.45,
+      "foamAmount": 1.0,
+      "speed": 0.7
+     },
+     "layer": 3,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "trail"
+    },
+    {
+     "node": "water.fall.rim",
+     "kind": "fall",
+     "flow": [
+      0.8558,
+      -0.5174
+     ],
+     "rim": 13.55,
+     "drop": 144.0,
+     "rim_real": -0.45,
+     "drop_real": 130.0,
+     "look": {
+      "opacity": 0.16,
+      "speed": 7.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 1.5
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.fall.rim.veil",
+     "kind": "fall",
+     "flow": [
+      0.8558,
+      -0.5174
+     ],
+     "rim": 13.55,
+     "drop": 144.0,
+     "rim_real": -0.45,
+     "drop_real": 130.0,
+     "look": {
+      "opacity": 0.1,
+      "foamAmount": 0.8,
+      "speed": 6.0,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 1.5
+     },
+     "layer": 2
+    },
+    {
+     "node": "water.foam.stones.0",
+     "kind": "stream",
+     "flow": [
+      0.9992,
+      0.041
+     ],
+     "look": {
+      "deep": "#d2e5eb",
+      "shallow": "#f4fafb",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.5,
+      "scale": 0.4,
+      "foamAmount": 0.95,
+      "speed": 1.1
+     },
+     "layer": 1,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "stones"
+    },
+    {
+     "node": "water.foam.stones.1",
+     "kind": "stream",
+     "flow": [
+      0.8206,
+      -0.5716
+     ],
+     "look": {
+      "deep": "#d2e5eb",
+      "shallow": "#f4fafb",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.5,
+      "scale": 0.4,
+      "foamAmount": 0.95,
+      "speed": 1.09
+     },
+     "layer": 1,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "stones"
+    },
+    {
+     "node": "water.foam.stones.7",
+     "kind": "stream",
+     "flow": [
+      0.8688,
+      0.4952
+     ],
+     "look": {
+      "deep": "#d2e5eb",
+      "shallow": "#f4fafb",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.5,
+      "scale": 0.4,
+      "foamAmount": 0.95,
+      "speed": 1.1
+     },
+     "layer": 1,
+     "sheen": [
+      0.9,
+      0.9,
+      0.8,
+      1.25
+     ],
+     "white": "stones"
+    },
+    {
+     "node": "water.mill.flume-water",
+     "kind": "stream",
+     "look": {
+      "deep": "#4a90a4",
+      "shallow": "#8cc6cd",
+      "foamAmount": 0.12,
+      "ripple": 0.25,
+      "scale": 0.6,
+      "speed": 1.3
+     },
+     "flow": [
+      0.0,
+      1.0
+     ],
+     "requires_pair": "windmill-v2",
+     "hidden": true,
+     "waits_for": "show when windmill-v2 or its measured compatible trough is instantiated",
+     "layer": 0
+    },
+    {
+     "node": "water.mill.flume-pour",
+     "kind": "fall",
+     "flow": [
+      0.0,
+      1.0
+     ],
+     "rim": 31.015,
+     "drop": 20.0,
+     "rim_real": 19.015,
+     "drop_real": 0.5,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.25
+     },
+     "requires_pair": "windmill-v2",
+     "hidden": true,
+     "waits_for": "show when windmill-v2 or its measured compatible trough is instantiated",
+     "layer": 2
+    },
+    {
+     "node": "water.mill.wheel-spill",
+     "kind": "fall",
+     "flow": [
+      0.0,
+      -1.0
+     ],
+     "rim": 27.3,
+     "drop": 25.584,
+     "rim_real": 15.3,
+     "drop_real": 3.99,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.08
+     },
+     "layer": 2
+    }
+   ],
+   "crossings": [
+    {
+     "node": "crossing.step.00",
+     "top": 0.055,
+     "proposed": false
+    },
+    {
+     "node": "crossing.step.01",
+     "top": 0.094,
+     "proposed": false
+    },
+    {
+     "node": "crossing.step.02",
+     "top": 0.075,
+     "proposed": false
+    },
+    {
+     "node": "crossing.step.03",
+     "top": 0.095,
+     "proposed": false
+    },
+    {
+     "node": "crossing.step.04",
+     "top": 0.095,
+     "proposed": false
+    },
+    {
+     "node": "crossing.step.05",
+     "top": 0.095,
+     "proposed": false
+    },
+    {
+     "node": "crossing.step.06",
+     "top": 0.093,
+     "proposed": false
+    },
+    {
+     "node": "crossing.step.07",
+     "top": 0.095,
+     "proposed": false
+    },
+    {
+     "node": "crossing.step.08",
+     "top": 0.085,
+     "proposed": false
+    },
+    {
+     "node": "crossing.step.09",
+     "top": 0.045,
+     "proposed": false
+    },
+    {
+     "node": "crossing.clapper.slab",
+     "top": 0.43,
+     "proposed": true
+    },
+    {
+     "node": "crossing.clapper.pier.north",
+     "top": 0.29,
+     "proposed": true
+    },
+    {
+     "node": "crossing.clapper.pier.south",
+     "top": 0.29,
+     "proposed": true
+    }
+   ],
+   "collisions": [
+    {
+     "node": "crossing.step.00.collision",
+     "shape": "prism10",
+     "top": 0.055,
+     "bottom": -0.207,
+     "centre": [
+      -42.488,
+      -0.076,
+      -67.895
+     ],
+     "radius": 0.308
+    },
+    {
+     "node": "crossing.step.01.collision",
+     "shape": "prism10",
+     "top": 0.094,
+     "bottom": -0.251,
+     "centre": [
+      -42.235,
+      -0.079,
+      -67.294
+     ],
+     "radius": 0.22
+    },
+    {
+     "node": "crossing.step.02.collision",
+     "shape": "prism10",
+     "top": 0.075,
+     "bottom": -0.325,
+     "centre": [
+      -42.151,
+      -0.125,
+      -66.564
+     ],
+     "radius": 0.279
+    },
+    {
+     "node": "crossing.step.03.collision",
+     "shape": "prism10",
+     "top": 0.095,
+     "bottom": -0.381,
+     "centre": [
+      -41.675,
+      -0.143,
+      -65.843
+     ],
+     "radius": 0.385
+    },
+    {
+     "node": "crossing.step.04.collision",
+     "shape": "prism10",
+     "top": 0.095,
+     "bottom": -0.345,
+     "centre": [
+      -41.243,
+      -0.125,
+      -65.184
+     ],
+     "radius": 0.195
+    },
+    {
+     "node": "crossing.step.05.collision",
+     "shape": "prism10",
+     "top": 0.095,
+     "bottom": -0.325,
+     "centre": [
+      -41.179,
+      -0.115,
+      -64.532
+     ],
+     "radius": 0.304
+    },
+    {
+     "node": "crossing.step.06.collision",
+     "shape": "prism10",
+     "top": 0.093,
+     "bottom": -0.282,
+     "centre": [
+      -40.871,
+      -0.094,
+      -63.809
+     ],
+     "radius": 0.24
+    },
+    {
+     "node": "crossing.step.07.collision",
+     "shape": "prism10",
+     "top": 0.095,
+     "bottom": -0.315,
+     "centre": [
+      -40.374,
+      -0.11,
+      -63.16
+     ],
+     "radius": 0.384
+    },
+    {
+     "node": "crossing.step.08.collision",
+     "shape": "prism10",
+     "top": 0.085,
+     "bottom": -0.234,
+     "centre": [
+      -40.116,
+      -0.074,
+      -62.339
+     ],
+     "radius": 0.23
+    },
+    {
+     "node": "crossing.step.09.collision",
+     "shape": "prism10",
+     "top": 0.045,
+     "bottom": -0.176,
+     "centre": [
+      -39.97,
+      -0.065,
+      -61.628
+     ],
+     "radius": 0.309
+    },
+    {
+     "node": "crossing.clapper.slab.collision",
+     "shape": "box",
+     "top": 0.43,
+     "bottom": 0.28,
+     "centre": [
+      -50.09,
+      0.355,
+      -60.86
+     ],
+     "radius": 0.0
+    }
+   ],
+   "spring": {
+    "eye": [
+     -83.9,
+     -76.2
+    ],
+    "water_y": 19.33,
+    "floor_y": 17.74,
+    "loop_seconds": 6.0,
+    "beads": [
+     {
+      "node": "spring.bead.00",
+      "path_xyz_scale": [
+       [
+        -84.041,
+        19.047,
+        -75.542,
+        0.0417
+       ],
+       [
+        -84.001,
+        19.16,
+        -75.463,
+        0.0439
+       ],
+       [
+        -83.946,
+        19.272,
+        -75.457,
+        0.0461
+       ],
+       [
+        -83.891,
+        19.382,
+        -75.552,
+        0.0338
+       ],
+       [
+        -83.854,
+        19.491,
+        -75.677,
+        0.0053
+       ],
+       [
+        -84.43,
+        18.146,
+        -75.616,
+        0.0262
+       ],
+       [
+        -84.411,
+        18.297,
+        -75.544,
+        0.0284
+       ],
+       [
+        -84.4,
+        18.434,
+        -75.449,
+        0.0306
+       ],
+       [
+        -84.342,
+        18.565,
+        -75.413,
+        0.0328
+       ],
+       [
+        -84.241,
+        18.691,
+        -75.469,
+        0.035
+       ],
+       [
+        -84.142,
+        18.812,
+        -75.561,
+        0.0372
+       ],
+       [
+        -84.078,
+        18.931,
+        -75.596,
+        0.0395
+       ],
+       [
+        -84.041,
+        19.047,
+        -75.542,
+        0.0417
+       ],
+       [
+        -84.001,
+        19.16,
+        -75.463,
+        0.0439
+       ],
+       [
+        -83.946,
+        19.272,
+        -75.457,
+        0.0461
+       ],
+       [
+        -83.891,
+        19.382,
+        -75.552,
+        0.0338
+       ],
+       [
+        -83.854,
+        19.491,
+        -75.677,
+        0.0053
+       ],
+       [
+        -84.43,
+        18.146,
+        -75.616,
+        0.0262
+       ],
+       [
+        -84.411,
+        18.297,
+        -75.544,
+        0.0284
+       ],
+       [
+        -84.4,
+        18.434,
+        -75.449,
+        0.0306
+       ],
+       [
+        -84.342,
+        18.565,
+        -75.413,
+        0.0328
+       ],
+       [
+        -84.241,
+        18.691,
+        -75.469,
+        0.035
+       ],
+       [
+        -84.142,
+        18.812,
+        -75.561,
+        0.0372
+       ],
+       [
+        -84.078,
+        18.931,
+        -75.596,
+        0.0395
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.01",
+      "path_xyz_scale": [
+       [
+        -84.41,
+        19.043,
+        -75.702,
+        0.0411
+       ],
+       [
+        -84.417,
+        19.1,
+        -75.657,
+        0.0422
+       ],
+       [
+        -84.418,
+        19.156,
+        -75.613,
+        0.0433
+       ],
+       [
+        -84.405,
+        19.213,
+        -75.583,
+        0.0444
+       ],
+       [
+        -84.375,
+        19.268,
+        -75.572,
+        0.0454
+       ],
+       [
+        -84.33,
+        19.324,
+        -75.585,
+        0.0465
+       ],
+       [
+        -84.276,
+        19.378,
+        -75.617,
+        0.0344
+       ],
+       [
+        -84.22,
+        19.433,
+        -75.66,
+        0.0207
+       ],
+       [
+        -84.171,
+        19.487,
+        -75.702,
+        0.0063
+       ],
+       [
+        -84.743,
+        18.054,
+        -76.02,
+        0.0148
+       ],
+       [
+        -84.718,
+        18.14,
+        -75.993,
+        0.0258
+       ],
+       [
+        -84.718,
+        18.218,
+        -75.96,
+        0.0269
+       ],
+       [
+        -84.736,
+        18.291,
+        -75.92,
+        0.028
+       ],
+       [
+        -84.76,
+        18.362,
+        -75.876,
+        0.0291
+       ],
+       [
+        -84.777,
+        18.43,
+        -75.831,
+        0.0301
+       ],
+       [
+        -84.776,
+        18.496,
+        -75.792,
+        0.0312
+       ],
+       [
+        -84.751,
+        18.56,
+        -75.765,
+        0.0323
+       ],
+       [
+        -84.702,
+        18.624,
+        -75.751,
+        0.0334
+       ],
+       [
+        -84.636,
+        18.686,
+        -75.751,
+        0.0345
+       ],
+       [
+        -84.564,
+        18.747,
+        -75.76,
+        0.0356
+       ],
+       [
+        -84.498,
+        18.808,
+        -75.771,
+        0.0367
+       ],
+       [
+        -84.447,
+        18.868,
+        -75.775,
+        0.0378
+       ],
+       [
+        -84.417,
+        18.926,
+        -75.766,
+        0.0389
+       ],
+       [
+        -84.407,
+        18.985,
+        -75.741,
+        0.04
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.02",
+      "path_xyz_scale": [
+       [
+        -83.648,
+        18.504,
+        -76.513,
+        0.0305
+       ],
+       [
+        -83.642,
+        18.569,
+        -76.546,
+        0.0315
+       ],
+       [
+        -83.631,
+        18.632,
+        -76.591,
+        0.0326
+       ],
+       [
+        -83.623,
+        18.694,
+        -76.636,
+        0.0337
+       ],
+       [
+        -83.626,
+        18.755,
+        -76.67,
+        0.0347
+       ],
+       [
+        -83.642,
+        18.816,
+        -76.683,
+        0.0358
+       ],
+       [
+        -83.67,
+        18.875,
+        -76.672,
+        0.0369
+       ],
+       [
+        -83.706,
+        18.934,
+        -76.638,
+        0.0379
+       ],
+       [
+        -83.744,
+        18.992,
+        -76.591,
+        0.039
+       ],
+       [
+        -83.778,
+        19.05,
+        -76.542,
+        0.04
+       ],
+       [
+        -83.804,
+        19.107,
+        -76.506,
+        0.0411
+       ],
+       [
+        -83.821,
+        19.164,
+        -76.49,
+        0.0422
+       ],
+       [
+        -83.83,
+        19.22,
+        -76.5,
+        0.0432
+       ],
+       [
+        -83.836,
+        19.276,
+        -76.531,
+        0.0443
+       ],
+       [
+        -83.842,
+        19.331,
+        -76.576,
+        0.0444
+       ],
+       [
+        -83.851,
+        19.386,
+        -76.619,
+        0.0317
+       ],
+       [
+        -83.865,
+        19.44,
+        -76.648,
+        0.0183
+       ],
+       [
+        -83.881,
+        19.494,
+        -76.653,
+        0.0042
+       ],
+       [
+        -83.414,
+        18.066,
+        -76.583,
+        0.0178
+       ],
+       [
+        -83.463,
+        18.151,
+        -76.572,
+        0.0252
+       ],
+       [
+        -83.52,
+        18.228,
+        -76.548,
+        0.0262
+       ],
+       [
+        -83.574,
+        18.301,
+        -76.522,
+        0.0273
+       ],
+       [
+        -83.616,
+        18.371,
+        -76.502,
+        0.0284
+       ],
+       [
+        -83.641,
+        18.438,
+        -76.498,
+        0.0294
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.03",
+      "path_xyz_scale": [
+       [
+        -83.046,
+        18.274,
+        -75.838,
+        0.0168
+       ],
+       [
+        -83.093,
+        18.345,
+        -75.893,
+        0.0174
+       ],
+       [
+        -83.142,
+        18.413,
+        -75.944,
+        0.0181
+       ],
+       [
+        -83.181,
+        18.48,
+        -75.987,
+        0.0187
+       ],
+       [
+        -83.2,
+        18.545,
+        -76.021,
+        0.0194
+       ],
+       [
+        -83.193,
+        18.608,
+        -76.047,
+        0.0201
+       ],
+       [
+        -83.165,
+        18.671,
+        -76.07,
+        0.0207
+       ],
+       [
+        -83.125,
+        18.732,
+        -76.092,
+        0.0214
+       ],
+       [
+        -83.085,
+        18.793,
+        -76.118,
+        0.0221
+       ],
+       [
+        -83.059,
+        18.853,
+        -76.147,
+        0.0227
+       ],
+       [
+        -83.058,
+        18.912,
+        -76.178,
+        0.0234
+       ],
+       [
+        -83.084,
+        18.971,
+        -76.21,
+        0.024
+       ],
+       [
+        -83.135,
+        19.028,
+        -76.238,
+        0.0247
+       ],
+       [
+        -83.2,
+        19.086,
+        -76.261,
+        0.0254
+       ],
+       [
+        -83.266,
+        19.143,
+        -76.279,
+        0.026
+       ],
+       [
+        -83.319,
+        19.199,
+        -76.295,
+        0.0267
+       ],
+       [
+        -83.349,
+        19.255,
+        -76.311,
+        0.0273
+       ],
+       [
+        -83.354,
+        19.31,
+        -76.332,
+        0.028
+       ],
+       [
+        -83.337,
+        19.365,
+        -76.358,
+        0.0228
+       ],
+       [
+        -83.309,
+        19.42,
+        -76.391,
+        0.0146
+       ],
+       [
+        -83.282,
+        19.474,
+        -76.425,
+        0.006
+       ],
+       [
+        -83.026,
+        18.03,
+        -75.707,
+        0.0051
+       ],
+       [
+        -83.008,
+        18.12,
+        -75.74,
+        0.0154
+       ],
+       [
+        -83.015,
+        18.199,
+        -75.785,
+        0.0161
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.04",
+      "path_xyz_scale": [
+       [
+        -83.958,
+        18.557,
+        -77.088,
+        0.0343
+       ],
+       [
+        -83.995,
+        18.621,
+        -77.122,
+        0.0354
+       ],
+       [
+        -84.034,
+        18.683,
+        -77.149,
+        0.0366
+       ],
+       [
+        -84.072,
+        18.744,
+        -77.159,
+        0.0378
+       ],
+       [
+        -84.106,
+        18.805,
+        -77.142,
+        0.0389
+       ],
+       [
+        -84.132,
+        18.865,
+        -77.099,
+        0.0401
+       ],
+       [
+        -84.15,
+        18.924,
+        -77.035,
+        0.0412
+       ],
+       [
+        -84.159,
+        18.982,
+        -76.962,
+        0.0424
+       ],
+       [
+        -84.165,
+        19.04,
+        -76.894,
+        0.0436
+       ],
+       [
+        -84.173,
+        19.097,
+        -76.841,
+        0.0447
+       ],
+       [
+        -84.188,
+        19.154,
+        -76.812,
+        0.0459
+       ],
+       [
+        -84.214,
+        19.21,
+        -76.805,
+        0.047
+       ],
+       [
+        -84.249,
+        19.266,
+        -76.816,
+        0.0482
+       ],
+       [
+        -84.291,
+        19.321,
+        -76.834,
+        0.0494
+       ],
+       [
+        -84.332,
+        19.376,
+        -76.845,
+        0.0372
+       ],
+       [
+        -84.365,
+        19.43,
+        -76.841,
+        0.0226
+       ],
+       [
+        -84.383,
+        19.485,
+        -76.816,
+        0.0074
+       ],
+       [
+        -83.682,
+        18.049,
+        -77.289,
+        0.0144
+       ],
+       [
+        -83.732,
+        18.136,
+        -77.241,
+        0.0273
+       ],
+       [
+        -83.78,
+        18.214,
+        -77.18,
+        0.0285
+       ],
+       [
+        -83.822,
+        18.288,
+        -77.121,
+        0.0296
+       ],
+       [
+        -83.859,
+        18.358,
+        -77.078,
+        0.0308
+       ],
+       [
+        -83.892,
+        18.426,
+        -77.058,
+        0.032
+       ],
+       [
+        -83.924,
+        18.493,
+        -77.063,
+        0.0331
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.05",
+      "path_xyz_scale": [
+       [
+        -84.186,
+        19.433,
+        -76.693,
+        0.0186
+       ],
+       [
+        -84.215,
+        19.488,
+        -76.699,
+        0.0056
+       ],
+       [
+        -83.614,
+        18.055,
+        -77.126,
+        0.0136
+       ],
+       [
+        -83.64,
+        18.141,
+        -77.171,
+        0.0233
+       ],
+       [
+        -83.671,
+        18.219,
+        -77.204,
+        0.0243
+       ],
+       [
+        -83.708,
+        18.292,
+        -77.215,
+        0.0253
+       ],
+       [
+        -83.75,
+        18.362,
+        -77.197,
+        0.0263
+       ],
+       [
+        -83.793,
+        18.43,
+        -77.154,
+        0.0273
+       ],
+       [
+        -83.834,
+        18.496,
+        -77.094,
+        0.0282
+       ],
+       [
+        -83.869,
+        18.561,
+        -77.031,
+        0.0292
+       ],
+       [
+        -83.901,
+        18.624,
+        -76.978,
+        0.0302
+       ],
+       [
+        -83.929,
+        18.687,
+        -76.946,
+        0.0312
+       ],
+       [
+        -83.956,
+        18.748,
+        -76.94,
+        0.0322
+       ],
+       [
+        -83.986,
+        18.808,
+        -76.958,
+        0.0332
+       ],
+       [
+        -84.02,
+        18.868,
+        -76.988,
+        0.0342
+       ],
+       [
+        -84.056,
+        18.927,
+        -77.019,
+        0.0352
+       ],
+       [
+        -84.092,
+        18.985,
+        -77.036,
+        0.0361
+       ],
+       [
+        -84.124,
+        19.043,
+        -77.031,
+        0.0371
+       ],
+       [
+        -84.148,
+        19.1,
+        -76.998,
+        0.0381
+       ],
+       [
+        -84.161,
+        19.157,
+        -76.943,
+        0.0391
+       ],
+       [
+        -84.166,
+        19.213,
+        -76.873,
+        0.0401
+       ],
+       [
+        -84.165,
+        19.269,
+        -76.803,
+        0.0411
+       ],
+       [
+        -84.164,
+        19.324,
+        -76.745,
+        0.0421
+       ],
+       [
+        -84.17,
+        19.379,
+        -76.707,
+        0.031
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.06",
+      "path_xyz_scale": [
+       [
+        -84.723,
+        18.538,
+        -76.422,
+        0.0215
+       ],
+       [
+        -84.764,
+        18.602,
+        -76.399,
+        0.0222
+       ],
+       [
+        -84.806,
+        18.665,
+        -76.373,
+        0.0229
+       ],
+       [
+        -84.836,
+        18.726,
+        -76.342,
+        0.0237
+       ],
+       [
+        -84.844,
+        18.787,
+        -76.307,
+        0.0244
+       ],
+       [
+        -84.823,
+        18.847,
+        -76.27,
+        0.0251
+       ],
+       [
+        -84.776,
+        18.906,
+        -76.234,
+        0.0259
+       ],
+       [
+        -84.713,
+        18.965,
+        -76.201,
+        0.0266
+       ],
+       [
+        -84.647,
+        19.023,
+        -76.173,
+        0.0274
+       ],
+       [
+        -84.592,
+        19.08,
+        -76.149,
+        0.0281
+       ],
+       [
+        -84.557,
+        19.137,
+        -76.126,
+        0.0288
+       ],
+       [
+        -84.549,
+        19.193,
+        -76.103,
+        0.0296
+       ],
+       [
+        -84.563,
+        19.249,
+        -76.075,
+        0.0303
+       ],
+       [
+        -84.591,
+        19.305,
+        -76.043,
+        0.031
+       ],
+       [
+        -84.619,
+        19.36,
+        -76.007,
+        0.0262
+       ],
+       [
+        -84.635,
+        19.414,
+        -75.973,
+        0.0171
+       ],
+       [
+        -84.628,
+        19.469,
+        -75.945,
+        0.0076
+       ],
+       [
+        -84.854,
+        18.02,
+        -76.754,
+        0.004
+       ],
+       [
+        -84.832,
+        18.112,
+        -76.695,
+        0.0171
+       ],
+       [
+        -84.792,
+        18.192,
+        -76.632,
+        0.0178
+       ],
+       [
+        -84.748,
+        18.267,
+        -76.572,
+        0.0185
+       ],
+       [
+        -84.71,
+        18.338,
+        -76.52,
+        0.0193
+       ],
+       [
+        -84.692,
+        18.406,
+        -76.479,
+        0.02
+       ],
+       [
+        -84.696,
+        18.473,
+        -76.447,
+        0.0207
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.07",
+      "path_xyz_scale": [
+       [
+        -84.091,
+        18.141,
+        -76.037,
+        0.0242
+       ],
+       [
+        -84.086,
+        18.219,
+        -76.029,
+        0.0252
+       ],
+       [
+        -84.061,
+        18.292,
+        -76.04,
+        0.0262
+       ],
+       [
+        -84.024,
+        18.362,
+        -76.067,
+        0.0272
+       ],
+       [
+        -83.984,
+        18.43,
+        -76.103,
+        0.0283
+       ],
+       [
+        -83.949,
+        18.496,
+        -76.138,
+        0.0293
+       ],
+       [
+        -83.929,
+        18.561,
+        -76.162,
+        0.0303
+       ],
+       [
+        -83.924,
+        18.624,
+        -76.165,
+        0.0313
+       ],
+       [
+        -83.934,
+        18.687,
+        -76.147,
+        0.0324
+       ],
+       [
+        -83.952,
+        18.748,
+        -76.11,
+        0.0334
+       ],
+       [
+        -83.972,
+        18.808,
+        -76.065,
+        0.0344
+       ],
+       [
+        -83.986,
+        18.868,
+        -76.023,
+        0.0354
+       ],
+       [
+        -83.99,
+        18.927,
+        -75.996,
+        0.0365
+       ],
+       [
+        -83.982,
+        18.985,
+        -75.991,
+        0.0375
+       ],
+       [
+        -83.966,
+        19.043,
+        -76.012,
+        0.0385
+       ],
+       [
+        -83.946,
+        19.1,
+        -76.053,
+        0.0395
+       ],
+       [
+        -83.926,
+        19.157,
+        -76.104,
+        0.0406
+       ],
+       [
+        -83.911,
+        19.213,
+        -76.15,
+        0.0416
+       ],
+       [
+        -83.904,
+        19.269,
+        -76.181,
+        0.0426
+       ],
+       [
+        -83.902,
+        19.324,
+        -76.186,
+        0.0436
+       ],
+       [
+        -83.904,
+        19.379,
+        -76.165,
+        0.0321
+       ],
+       [
+        -83.906,
+        19.433,
+        -76.125,
+        0.0192
+       ],
+       [
+        -83.905,
+        19.488,
+        -76.075,
+        0.0058
+       ],
+       [
+        -84.076,
+        18.055,
+        -76.06,
+        0.0141
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.08",
+      "path_xyz_scale": [
+       [
+        -83.84,
+        19.444,
+        -76.106,
+        0.02
+       ],
+       [
+        -83.816,
+        19.498,
+        -76.079,
+        0.0037
+       ],
+       [
+        -83.975,
+        18.073,
+        -75.915,
+        0.0229
+       ],
+       [
+        -83.973,
+        18.157,
+        -75.869,
+        0.0293
+       ],
+       [
+        -83.966,
+        18.233,
+        -75.838,
+        0.0305
+       ],
+       [
+        -83.953,
+        18.306,
+        -75.831,
+        0.0318
+       ],
+       [
+        -83.937,
+        18.376,
+        -75.851,
+        0.033
+       ],
+       [
+        -83.921,
+        18.443,
+        -75.894,
+        0.0342
+       ],
+       [
+        -83.908,
+        18.509,
+        -75.949,
+        0.0355
+       ],
+       [
+        -83.899,
+        18.574,
+        -76.001,
+        0.0367
+       ],
+       [
+        -83.893,
+        18.637,
+        -76.039,
+        0.0379
+       ],
+       [
+        -83.888,
+        18.699,
+        -76.052,
+        0.0392
+       ],
+       [
+        -83.881,
+        18.76,
+        -76.039,
+        0.0404
+       ],
+       [
+        -83.869,
+        18.82,
+        -76.005,
+        0.0416
+       ],
+       [
+        -83.853,
+        18.88,
+        -75.96,
+        0.0429
+       ],
+       [
+        -83.834,
+        18.939,
+        -75.919,
+        0.0441
+       ],
+       [
+        -83.815,
+        18.997,
+        -75.894,
+        0.0453
+       ],
+       [
+        -83.803,
+        19.054,
+        -75.893,
+        0.0466
+       ],
+       [
+        -83.799,
+        19.111,
+        -75.917,
+        0.0478
+       ],
+       [
+        -83.804,
+        19.168,
+        -75.962,
+        0.049
+       ],
+       [
+        -83.818,
+        19.224,
+        -76.016,
+        0.0503
+       ],
+       [
+        -83.835,
+        19.28,
+        -76.067,
+        0.0515
+       ],
+       [
+        -83.847,
+        19.335,
+        -76.102,
+        0.0505
+       ],
+       [
+        -83.85,
+        19.39,
+        -76.116,
+        0.0356
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.09",
+      "path_xyz_scale": [
+       [
+        -84.448,
+        18.637,
+        -76.547,
+        0.0288
+       ],
+       [
+        -84.48,
+        18.699,
+        -76.538,
+        0.0297
+       ],
+       [
+        -84.492,
+        18.76,
+        -76.515,
+        0.0306
+       ],
+       [
+        -84.478,
+        18.821,
+        -76.481,
+        0.0316
+       ],
+       [
+        -84.442,
+        18.88,
+        -76.439,
+        0.0325
+       ],
+       [
+        -84.394,
+        18.939,
+        -76.396,
+        0.0334
+       ],
+       [
+        -84.346,
+        18.997,
+        -76.358,
+        0.0344
+       ],
+       [
+        -84.311,
+        19.055,
+        -76.328,
+        0.0353
+       ],
+       [
+        -84.298,
+        19.112,
+        -76.308,
+        0.0362
+       ],
+       [
+        -84.309,
+        19.168,
+        -76.295,
+        0.0372
+       ],
+       [
+        -84.342,
+        19.224,
+        -76.285,
+        0.0381
+       ],
+       [
+        -84.386,
+        19.28,
+        -76.275,
+        0.039
+       ],
+       [
+        -84.427,
+        19.335,
+        -76.261,
+        0.0382
+       ],
+       [
+        -84.451,
+        19.39,
+        -76.243,
+        0.0269
+       ],
+       [
+        -84.451,
+        19.445,
+        -76.222,
+        0.0151
+       ],
+       [
+        -84.424,
+        19.499,
+        -76.201,
+        0.0027
+       ],
+       [
+        -84.361,
+        18.073,
+        -76.741,
+        0.0175
+       ],
+       [
+        -84.34,
+        18.157,
+        -76.679,
+        0.0222
+       ],
+       [
+        -84.317,
+        18.234,
+        -76.62,
+        0.0232
+       ],
+       [
+        -84.301,
+        18.306,
+        -76.575,
+        0.0241
+       ],
+       [
+        -84.301,
+        18.376,
+        -76.548,
+        0.025
+       ],
+       [
+        -84.32,
+        18.444,
+        -76.538,
+        0.026
+       ],
+       [
+        -84.356,
+        18.51,
+        -76.54,
+        0.0269
+       ],
+       [
+        -84.403,
+        18.574,
+        -76.546,
+        0.0278
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.10",
+      "path_xyz_scale": [
+       [
+        -83.538,
+        18.604,
+        -76.208,
+        0.0219
+       ],
+       [
+        -83.498,
+        18.667,
+        -76.224,
+        0.0226
+       ],
+       [
+        -83.477,
+        18.728,
+        -76.242,
+        0.0233
+       ],
+       [
+        -83.482,
+        18.789,
+        -76.257,
+        0.024
+       ],
+       [
+        -83.513,
+        18.849,
+        -76.268,
+        0.0247
+       ],
+       [
+        -83.564,
+        18.908,
+        -76.272,
+        0.0255
+       ],
+       [
+        -83.622,
+        18.967,
+        -76.27,
+        0.0262
+       ],
+       [
+        -83.675,
+        19.025,
+        -76.266,
+        0.0269
+       ],
+       [
+        -83.709,
+        19.082,
+        -76.264,
+        0.0276
+       ],
+       [
+        -83.72,
+        19.139,
+        -76.268,
+        0.0284
+       ],
+       [
+        -83.706,
+        19.195,
+        -76.282,
+        0.0291
+       ],
+       [
+        -83.675,
+        19.251,
+        -76.305,
+        0.0298
+       ],
+       [
+        -83.638,
+        19.306,
+        -76.334,
+        0.0305
+       ],
+       [
+        -83.608,
+        19.361,
+        -76.364,
+        0.0254
+       ],
+       [
+        -83.595,
+        19.416,
+        -76.386,
+        0.0165
+       ],
+       [
+        -83.605,
+        19.47,
+        -76.396,
+        0.0072
+       ],
+       [
+        -83.457,
+        18.023,
+        -76.074,
+        0.0044
+       ],
+       [
+        -83.5,
+        18.115,
+        -76.102,
+        0.0168
+       ],
+       [
+        -83.553,
+        18.194,
+        -76.129,
+        0.0175
+       ],
+       [
+        -83.601,
+        18.269,
+        -76.151,
+        0.0182
+       ],
+       [
+        -83.633,
+        18.34,
+        -76.166,
+        0.019
+       ],
+       [
+        -83.641,
+        18.409,
+        -76.177,
+        0.0197
+       ],
+       [
+        -83.622,
+        18.475,
+        -76.186,
+        0.0204
+       ],
+       [
+        -83.584,
+        18.54,
+        -76.196,
+        0.0211
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.11",
+      "path_xyz_scale": [
+       [
+        -84.373,
+        18.96,
+        -76.39,
+        0.0395
+       ],
+       [
+        -84.388,
+        19.018,
+        -76.375,
+        0.0406
+       ],
+       [
+        -84.422,
+        19.076,
+        -76.365,
+        0.0417
+       ],
+       [
+        -84.466,
+        19.133,
+        -76.356,
+        0.0428
+       ],
+       [
+        -84.508,
+        19.189,
+        -76.343,
+        0.0439
+       ],
+       [
+        -84.533,
+        19.245,
+        -76.324,
+        0.045
+       ],
+       [
+        -84.533,
+        19.3,
+        -76.3,
+        0.0461
+       ],
+       [
+        -84.506,
+        19.355,
+        -76.273,
+        0.0399
+       ],
+       [
+        -84.457,
+        19.41,
+        -76.246,
+        0.0265
+       ],
+       [
+        -84.396,
+        19.464,
+        -76.222,
+        0.0124
+       ],
+       [
+        -84.335,
+        18.011,
+        -76.756,
+        0.0039
+       ],
+       [
+        -84.328,
+        18.105,
+        -76.706,
+        0.0253
+       ],
+       [
+        -84.334,
+        18.186,
+        -76.676,
+        0.0264
+       ],
+       [
+        -84.357,
+        18.261,
+        -76.665,
+        0.0275
+       ],
+       [
+        -84.396,
+        18.332,
+        -76.668,
+        0.0286
+       ],
+       [
+        -84.443,
+        18.401,
+        -76.675,
+        0.0297
+       ],
+       [
+        -84.489,
+        18.468,
+        -76.678,
+        0.0308
+       ],
+       [
+        -84.523,
+        18.533,
+        -76.668,
+        0.0319
+       ],
+       [
+        -84.537,
+        18.597,
+        -76.642,
+        0.033
+       ],
+       [
+        -84.528,
+        18.66,
+        -76.601,
+        0.034
+       ],
+       [
+        -84.497,
+        18.722,
+        -76.551,
+        0.0351
+       ],
+       [
+        -84.455,
+        18.782,
+        -76.499,
+        0.0362
+       ],
+       [
+        -84.413,
+        18.842,
+        -76.452,
+        0.0373
+       ],
+       [
+        -84.382,
+        18.902,
+        -76.415,
+        0.0384
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.12",
+      "path_xyz_scale": [
+       [
+        -83.541,
+        18.598,
+        -76.633,
+        0.0295
+       ],
+       [
+        -83.534,
+        18.66,
+        -76.677,
+        0.0305
+       ],
+       [
+        -83.539,
+        18.722,
+        -76.709,
+        0.0314
+       ],
+       [
+        -83.559,
+        18.783,
+        -76.721,
+        0.0324
+       ],
+       [
+        -83.594,
+        18.843,
+        -76.709,
+        0.0334
+       ],
+       [
+        -83.637,
+        18.902,
+        -76.676,
+        0.0344
+       ],
+       [
+        -83.682,
+        18.961,
+        -76.631,
+        0.0353
+       ],
+       [
+        -83.723,
+        19.019,
+        -76.587,
+        0.0363
+       ],
+       [
+        -83.753,
+        19.076,
+        -76.556,
+        0.0373
+       ],
+       [
+        -83.772,
+        19.133,
+        -76.546,
+        0.0383
+       ],
+       [
+        -83.782,
+        19.189,
+        -76.561,
+        0.0393
+       ],
+       [
+        -83.787,
+        19.245,
+        -76.595,
+        0.0402
+       ],
+       [
+        -83.791,
+        19.301,
+        -76.64,
+        0.0412
+       ],
+       [
+        -83.8,
+        19.356,
+        -76.682,
+        0.0357
+       ],
+       [
+        -83.814,
+        19.41,
+        -76.708,
+        0.0237
+       ],
+       [
+        -83.834,
+        19.465,
+        -76.709,
+        0.011
+       ],
+       [
+        -83.312,
+        18.011,
+        -76.585,
+        0.0036
+       ],
+       [
+        -83.367,
+        18.106,
+        -76.577,
+        0.0226
+       ],
+       [
+        -83.43,
+        18.186,
+        -76.56,
+        0.0236
+       ],
+       [
+        -83.487,
+        18.261,
+        -76.541,
+        0.0246
+       ],
+       [
+        -83.531,
+        18.333,
+        -76.529,
+        0.0256
+       ],
+       [
+        -83.555,
+        18.401,
+        -76.532,
+        0.0266
+       ],
+       [
+        -83.561,
+        18.468,
+        -76.552,
+        0.0275
+       ],
+       [
+        -83.553,
+        18.534,
+        -76.588,
+        0.0285
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.13",
+      "path_xyz_scale": [
+       [
+        -83.264,
+        18.546,
+        -76.071,
+        0.0226
+       ],
+       [
+        -83.221,
+        18.609,
+        -76.088,
+        0.0233
+       ],
+       [
+        -83.18,
+        18.672,
+        -76.109,
+        0.0241
+       ],
+       [
+        -83.152,
+        18.734,
+        -76.134,
+        0.0249
+       ],
+       [
+        -83.149,
+        18.794,
+        -76.162,
+        0.0256
+       ],
+       [
+        -83.173,
+        18.854,
+        -76.19,
+        0.0264
+       ],
+       [
+        -83.222,
+        18.913,
+        -76.216,
+        0.0272
+       ],
+       [
+        -83.284,
+        18.972,
+        -76.238,
+        0.0279
+       ],
+       [
+        -83.347,
+        19.029,
+        -76.255,
+        0.0287
+       ],
+       [
+        -83.397,
+        19.087,
+        -76.269,
+        0.0295
+       ],
+       [
+        -83.423,
+        19.144,
+        -76.284,
+        0.0302
+       ],
+       [
+        -83.424,
+        19.2,
+        -76.302,
+        0.031
+       ],
+       [
+        -83.404,
+        19.256,
+        -76.326,
+        0.0318
+       ],
+       [
+        -83.372,
+        19.311,
+        -76.356,
+        0.0326
+       ],
+       [
+        -83.341,
+        19.366,
+        -76.388,
+        0.0263
+       ],
+       [
+        -83.326,
+        19.421,
+        -76.417,
+        0.0168
+       ],
+       [
+        -83.333,
+        19.475,
+        -76.439,
+        0.0068
+       ],
+       [
+        -83.127,
+        18.032,
+        -75.814,
+        0.0062
+       ],
+       [
+        -83.157,
+        18.122,
+        -75.863,
+        0.0179
+       ],
+       [
+        -83.202,
+        18.201,
+        -75.915,
+        0.0187
+       ],
+       [
+        -83.25,
+        18.275,
+        -75.962,
+        0.0195
+       ],
+       [
+        -83.286,
+        18.346,
+        -76.001,
+        0.0203
+       ],
+       [
+        -83.303,
+        18.414,
+        -76.031,
+        0.021
+       ],
+       [
+        -83.294,
+        18.481,
+        -76.053,
+        0.0218
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.14",
+      "path_xyz_scale": [
+       [
+        -83.923,
+        19.411,
+        -76.282,
+        0.0299
+       ],
+       [
+        -83.778,
+        18.012,
+        -76.4,
+        0.0048
+       ],
+       [
+        -83.751,
+        18.187,
+        -76.489,
+        0.03
+       ],
+       [
+        -83.762,
+        18.333,
+        -76.528,
+        0.0325
+       ],
+       [
+        -83.809,
+        18.469,
+        -76.472,
+        0.0349
+       ],
+       [
+        -83.856,
+        18.598,
+        -76.374,
+        0.0374
+       ],
+       [
+        -83.877,
+        18.722,
+        -76.331,
+        0.0399
+       ],
+       [
+        -83.881,
+        18.843,
+        -76.385,
+        0.0424
+       ],
+       [
+        -83.893,
+        18.961,
+        -76.477,
+        0.0449
+       ],
+       [
+        -83.915,
+        19.076,
+        -76.507,
+        0.0474
+       ],
+       [
+        -83.93,
+        19.19,
+        -76.437,
+        0.0498
+       ],
+       [
+        -83.926,
+        19.301,
+        -76.329,
+        0.0523
+       ],
+       [
+        -83.923,
+        19.411,
+        -76.282,
+        0.0299
+       ],
+       [
+        -83.778,
+        18.012,
+        -76.4,
+        0.0048
+       ],
+       [
+        -83.751,
+        18.187,
+        -76.489,
+        0.03
+       ],
+       [
+        -83.762,
+        18.333,
+        -76.528,
+        0.0325
+       ],
+       [
+        -83.809,
+        18.469,
+        -76.472,
+        0.0349
+       ],
+       [
+        -83.856,
+        18.598,
+        -76.374,
+        0.0374
+       ],
+       [
+        -83.877,
+        18.722,
+        -76.331,
+        0.0399
+       ],
+       [
+        -83.881,
+        18.843,
+        -76.385,
+        0.0424
+       ],
+       [
+        -83.893,
+        18.961,
+        -76.477,
+        0.0449
+       ],
+       [
+        -83.915,
+        19.076,
+        -76.507,
+        0.0474
+       ],
+       [
+        -83.93,
+        19.19,
+        -76.437,
+        0.0498
+       ],
+       [
+        -83.926,
+        19.301,
+        -76.329,
+        0.0523
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.15",
+      "path_xyz_scale": [
+       [
+        -83.215,
+        18.769,
+        -76.679,
+        0.026
+       ],
+       [
+        -83.278,
+        18.829,
+        -76.67,
+        0.0268
+       ],
+       [
+        -83.347,
+        18.889,
+        -76.652,
+        0.0276
+       ],
+       [
+        -83.408,
+        18.948,
+        -76.633,
+        0.0284
+       ],
+       [
+        -83.455,
+        19.006,
+        -76.623,
+        0.0292
+       ],
+       [
+        -83.482,
+        19.063,
+        -76.628,
+        0.03
+       ],
+       [
+        -83.492,
+        19.12,
+        -76.651,
+        0.0308
+       ],
+       [
+        -83.489,
+        19.177,
+        -76.689,
+        0.0316
+       ],
+       [
+        -83.484,
+        19.233,
+        -76.735,
+        0.0324
+       ],
+       [
+        -83.485,
+        19.288,
+        -76.777,
+        0.0332
+       ],
+       [
+        -83.499,
+        19.343,
+        -76.804,
+        0.031
+       ],
+       [
+        -83.528,
+        19.398,
+        -76.81,
+        0.0213
+       ],
+       [
+        -83.569,
+        19.453,
+        -76.791,
+        0.0113
+       ],
+       [
+        -83.617,
+        19.507,
+        -76.753,
+        0.0007
+       ],
+       [
+        -83.051,
+        18.086,
+        -76.403,
+        0.0177
+       ],
+       [
+        -83.116,
+        18.169,
+        -76.419,
+        0.0189
+       ],
+       [
+        -83.164,
+        18.245,
+        -76.436,
+        0.0197
+       ],
+       [
+        -83.188,
+        18.317,
+        -76.458,
+        0.0205
+       ],
+       [
+        -83.189,
+        18.386,
+        -76.488,
+        0.0213
+       ],
+       [
+        -83.173,
+        18.454,
+        -76.527,
+        0.0221
+       ],
+       [
+        -83.151,
+        18.519,
+        -76.571,
+        0.0229
+       ],
+       [
+        -83.136,
+        18.583,
+        -76.615,
+        0.0237
+       ],
+       [
+        -83.14,
+        18.646,
+        -76.651,
+        0.0245
+       ],
+       [
+        -83.166,
+        18.708,
+        -76.673,
+        0.0253
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.16",
+      "path_xyz_scale": [
+       [
+        -84.145,
+        19.445,
+        -76.246,
+        0.0199
+       ],
+       [
+        -84.165,
+        18.074,
+        -76.624,
+        0.0234
+       ],
+       [
+        -84.236,
+        18.234,
+        -76.657,
+        0.0307
+       ],
+       [
+        -84.253,
+        18.377,
+        -76.612,
+        0.0331
+       ],
+       [
+        -84.208,
+        18.51,
+        -76.509,
+        0.0356
+       ],
+       [
+        -84.158,
+        18.638,
+        -76.423,
+        0.0381
+       ],
+       [
+        -84.171,
+        18.761,
+        -76.4,
+        0.0406
+       ],
+       [
+        -84.25,
+        18.881,
+        -76.42,
+        0.043
+       ],
+       [
+        -84.324,
+        18.998,
+        -76.425,
+        0.0455
+       ],
+       [
+        -84.317,
+        19.112,
+        -76.382,
+        0.048
+       ],
+       [
+        -84.23,
+        19.225,
+        -76.316,
+        0.0505
+       ],
+       [
+        -84.146,
+        19.336,
+        -76.266,
+        0.0505
+       ],
+       [
+        -84.145,
+        19.445,
+        -76.246,
+        0.0199
+       ],
+       [
+        -84.165,
+        18.074,
+        -76.624,
+        0.0234
+       ],
+       [
+        -84.236,
+        18.234,
+        -76.657,
+        0.0307
+       ],
+       [
+        -84.253,
+        18.377,
+        -76.612,
+        0.0331
+       ],
+       [
+        -84.208,
+        18.51,
+        -76.509,
+        0.0356
+       ],
+       [
+        -84.158,
+        18.638,
+        -76.423,
+        0.0381
+       ],
+       [
+        -84.171,
+        18.761,
+        -76.4,
+        0.0406
+       ],
+       [
+        -84.25,
+        18.881,
+        -76.42,
+        0.043
+       ],
+       [
+        -84.324,
+        18.998,
+        -76.425,
+        0.0455
+       ],
+       [
+        -84.317,
+        19.112,
+        -76.382,
+        0.048
+       ],
+       [
+        -84.23,
+        19.225,
+        -76.316,
+        0.0505
+       ],
+       [
+        -84.146,
+        19.336,
+        -76.266,
+        0.0505
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.17",
+      "path_xyz_scale": [
+       [
+        -84.256,
+        18.647,
+        -75.394,
+        0.0193
+       ],
+       [
+        -84.23,
+        18.709,
+        -75.369,
+        0.02
+       ],
+       [
+        -84.195,
+        18.77,
+        -75.368,
+        0.0206
+       ],
+       [
+        -84.152,
+        18.83,
+        -75.394,
+        0.0212
+       ],
+       [
+        -84.107,
+        18.89,
+        -75.44,
+        0.0218
+       ],
+       [
+        -84.063,
+        18.949,
+        -75.497,
+        0.0225
+       ],
+       [
+        -84.026,
+        19.007,
+        -75.549,
+        0.0231
+       ],
+       [
+        -83.995,
+        19.064,
+        -75.586,
+        0.0237
+       ],
+       [
+        -83.97,
+        19.121,
+        -75.598,
+        0.0243
+       ],
+       [
+        -83.948,
+        19.178,
+        -75.585,
+        0.025
+       ],
+       [
+        -83.926,
+        19.234,
+        -75.554,
+        0.0256
+       ],
+       [
+        -83.902,
+        19.289,
+        -75.515,
+        0.0262
+       ],
+       [
+        -83.875,
+        19.344,
+        -75.483,
+        0.0243
+       ],
+       [
+        -83.848,
+        19.399,
+        -75.471,
+        0.0167
+       ],
+       [
+        -83.822,
+        19.453,
+        -75.485,
+        0.0088
+       ],
+       [
+        -83.8,
+        19.507,
+        -75.526,
+        0.0004
+       ],
+       [
+        -84.524,
+        18.088,
+        -75.482,
+        0.0142
+       ],
+       [
+        -84.456,
+        18.17,
+        -75.51,
+        0.015
+       ],
+       [
+        -84.394,
+        18.246,
+        -75.538,
+        0.0156
+       ],
+       [
+        -84.345,
+        18.318,
+        -75.553,
+        0.0162
+       ],
+       [
+        -84.313,
+        18.387,
+        -75.55,
+        0.0168
+       ],
+       [
+        -84.293,
+        18.455,
+        -75.526,
+        0.0175
+       ],
+       [
+        -84.282,
+        18.52,
+        -75.485,
+        0.0181
+       ],
+       [
+        -84.272,
+        18.584,
+        -75.437,
+        0.0187
+       ]
+      ]
+     }
+    ],
+    "glow_node": "spring.glow",
+    "glow_radius": 2.3
+   },
+   "mist": [
+    {
+     "node": "mist.000",
+     "pos": [
+      -28.964,
+      -8.487,
+      -77.625
+     ],
+     "radius": 1.33,
+     "squash": 0.935,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.001",
+     "pos": [
+      -28.882,
+      -11.848,
+      -78.965
+     ],
+     "radius": 1.559,
+     "squash": 0.902,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.002",
+     "pos": [
+      -27.815,
+      -16.265,
+      -77.94
+     ],
+     "radius": 1.847,
+     "squash": 0.657,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.003",
+     "pos": [
+      -27.512,
+      -21.209,
+      -78.26
+     ],
+     "radius": 2.168,
+     "squash": 1.05,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.004",
+     "pos": [
+      -27.664,
+      -26.202,
+      -76.497
+     ],
+     "radius": 2.514,
+     "squash": 0.937,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.005",
+     "pos": [
+      -27.378,
+      -33.088,
+      -77.84
+     ],
+     "radius": 2.881,
+     "squash": 1.078,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.006",
+     "pos": [
+      -25.552,
+      -36.166,
+      -77.116
+     ],
+     "radius": 3.266,
+     "squash": 0.723,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.007",
+     "pos": [
+      -23.365,
+      -44.607,
+      -72.562
+     ],
+     "radius": 3.666,
+     "squash": 0.785,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.008",
+     "pos": [
+      -24.507,
+      -47.337,
+      -72.487
+     ],
+     "radius": 4.081,
+     "squash": 0.699,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.009",
+     "pos": [
+      -28.157,
+      -52.847,
+      -77.76
+     ],
+     "radius": 4.508,
+     "squash": 0.601,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.010",
+     "pos": [
+      -27.685,
+      -62.889,
+      -77.922
+     ],
+     "radius": 4.948,
+     "squash": 0.761,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.011",
+     "pos": [
+      -29.742,
+      -65.989,
+      -80.409
+     ],
+     "radius": 5.399,
+     "squash": 0.773,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.012",
+     "pos": [
+      -22.585,
+      -70.07,
+      -72.968
+     ],
+     "radius": 5.86,
+     "squash": 0.674,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.013",
+     "pos": [
+      -26.459,
+      -77.835,
+      -76.492
+     ],
+     "radius": 6.331,
+     "squash": 0.698,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.014",
+     "pos": [
+      -28.329,
+      -85.431,
+      -82.254
+     ],
+     "radius": 6.812,
+     "squash": 0.82,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.015",
+     "pos": [
+      -27.179,
+      -92.856,
+      -79.332
+     ],
+     "radius": 7.301,
+     "squash": 1.11,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.016",
+     "pos": [
+      -26.473,
+      -100.632,
+      -77.362
+     ],
+     "radius": 7.798,
+     "squash": 0.607,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.017",
+     "pos": [
+      -23.086,
+      -102.18,
+      -73.314
+     ],
+     "radius": 8.304,
+     "squash": 0.738,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.018",
+     "pos": [
+      -30.297,
+      -105.722,
+      -81.922
+     ],
+     "radius": 8.817,
+     "squash": 0.859,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.019",
+     "pos": [
+      -25.78,
+      -119.165,
+      -74.748
+     ],
+     "radius": 9.338,
+     "squash": 0.748,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.020",
+     "pos": [
+      -27.762,
+      -121.236,
+      -80.579
+     ],
+     "radius": 9.865,
+     "squash": 1.048,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.021",
+     "pos": [
+      -30.268,
+      -131.221,
+      -83.641
+     ],
+     "radius": 10.4,
+     "squash": 0.709,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.022",
+     "pos": [
+      -16.463,
+      -127.455,
+      -69.952
+     ],
+     "radius": 13.058,
+     "squash": 0.37,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.023",
+     "pos": [
+      -13.814,
+      -133.716,
+      -87.653
+     ],
+     "radius": 9.76,
+     "squash": 0.354,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.024",
+     "pos": [
+      -29.165,
+      -120.134,
+      -58.135
+     ],
+     "radius": 9.469,
+     "squash": 0.337,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.025",
+     "pos": [
+      -19.129,
+      -122.41,
+      -82.452
+     ],
+     "radius": 10.056,
+     "squash": 0.295,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.026",
+     "pos": [
+      -26.614,
+      -127.107,
+      -77.304
+     ],
+     "radius": 12.727,
+     "squash": 0.279,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.027",
+     "pos": [
+      -14.212,
+      -125.319,
+      -93.809
+     ],
+     "radius": 12.323,
+     "squash": 0.334,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.028",
+     "pos": [
+      -21.524,
+      -120.294,
+      -93.149
+     ],
+     "radius": 13.362,
+     "squash": 0.296,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.029",
+     "pos": [
+      -13.895,
+      -125.467,
+      -62.138
+     ],
+     "radius": 12.774,
+     "squash": 0.331,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.030",
+     "pos": [
+      -27.778,
+      0.111,
+      -74.878
+     ],
+     "radius": 1.445,
+     "squash": 0.758,
+     "thin": false,
+     "faint": true,
+     "role": "brink",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.031",
+     "pos": [
+      -28.435,
+      0.186,
+      -74.716
+     ],
+     "radius": 1.39,
+     "squash": 0.898,
+     "thin": false,
+     "faint": true,
+     "role": "brink",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.032",
+     "pos": [
+      -28.619,
+      0.501,
+      -76.532
+     ],
+     "radius": 1.57,
+     "squash": 0.651,
+     "thin": false,
+     "faint": true,
+     "role": "brink",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.033",
+     "pos": [
+      -28.217,
+      1.106,
+      -73.788
+     ],
+     "radius": 1.601,
+     "squash": 0.897,
+     "thin": false,
+     "faint": true,
+     "role": "brink",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.034",
+     "pos": [
+      -28.307,
+      -0.103,
+      -75.892
+     ],
+     "radius": 1.129,
+     "squash": 0.647,
+     "thin": false,
+     "faint": true,
+     "role": "brink",
+     "shade": 0.0
+    }
+   ],
+   "spray": [
+    {
+     "pos": [
+      -76.577,
+      17.149,
+      -72.69
+     ],
+     "radius": 0.332,
+     "period": 1.144,
+     "rise": 0.037,
+     "phase": 0.223,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.398
+    },
+    {
+     "pos": [
+      -76.655,
+      17.165,
+      -72.907
+     ],
+     "radius": 0.285,
+     "period": 1.032,
+     "rise": 0.047,
+     "phase": 0.079,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.458
+    },
+    {
+     "pos": [
+      -76.632,
+      17.151,
+      -73.026
+     ],
+     "radius": 0.403,
+     "period": 1.513,
+     "rise": 0.072,
+     "phase": 0.808,
+     "fall": 0,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.46
+    },
+    {
+     "pos": [
+      -76.985,
+      17.173,
+      -73.819
+     ],
+     "radius": 0.384,
+     "period": 1.021,
+     "rise": 0.076,
+     "phase": 0.761,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.415
+    },
+    {
+     "pos": [
+      -76.821,
+      17.2,
+      -74.016
+     ],
+     "radius": 0.359,
+     "period": 1.393,
+     "rise": 0.063,
+     "phase": 0.983,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.405
+    },
+    {
+     "pos": [
+      -76.839,
+      17.163,
+      -74.223
+     ],
+     "radius": 0.34,
+     "period": 1.041,
+     "rise": 0.06,
+     "phase": 0.907,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.421
+    },
+    {
+     "pos": [
+      -76.617,
+      17.207,
+      -74.454
+     ],
+     "radius": 0.497,
+     "period": 1.513,
+     "rise": 0.044,
+     "phase": 0.821,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.331
+    },
+    {
+     "pos": [
+      -76.443,
+      17.168,
+      -74.681
+     ],
+     "radius": 0.213,
+     "period": 1.233,
+     "rise": 0.033,
+     "phase": 0.451,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.409
+    },
+    {
+     "pos": [
+      -76.923,
+      17.204,
+      -75.114
+     ],
+     "radius": 0.472,
+     "period": 1.552,
+     "rise": 0.071,
+     "phase": 0.994,
+     "fall": 0,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.343
+    },
+    {
+     "pos": [
+      -76.88,
+      17.184,
+      -75.374
+     ],
+     "radius": 0.299,
+     "period": 1.395,
+     "rise": 0.075,
+     "phase": 0.528,
+     "fall": 0,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.426
+    },
+    {
+     "pos": [
+      -76.759,
+      17.2,
+      -75.645
+     ],
+     "radius": 0.287,
+     "period": 1.392,
+     "rise": 0.062,
+     "phase": 0.07,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.405
+    },
+    {
+     "pos": [
+      -77.081,
+      17.152,
+      -76.428
+     ],
+     "radius": 0.317,
+     "period": 1.116,
+     "rise": 0.07,
+     "phase": 0.247,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.472
+    },
+    {
+     "pos": [
+      -76.909,
+      17.188,
+      -76.782
+     ],
+     "radius": 0.296,
+     "period": 1.597,
+     "rise": 0.056,
+     "phase": 0.345,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.376
+    },
+    {
+     "pos": [
+      -77.153,
+      17.157,
+      -77.081
+     ],
+     "radius": 0.251,
+     "period": 1.199,
+     "rise": 0.044,
+     "phase": 0.929,
+     "fall": 0,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.477
+    },
+    {
+     "pos": [
+      -76.528,
+      17.217,
+      -75.286
+     ],
+     "radius": 0.305,
+     "period": 3.731,
+     "rise": 0.114,
+     "phase": 0.908,
+     "fall": 0,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.177,
+      -0.007
+     ],
+     "floor": 17.148,
+     "squash": 0.378
+    },
+    {
+     "pos": [
+      -73.732,
+      14.813,
+      -71.475
+     ],
+     "radius": 0.28,
+     "period": 1.256,
+     "rise": 0.076,
+     "phase": 0.089,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.462
+    },
+    {
+     "pos": [
+      -75.014,
+      14.782,
+      -71.689
+     ],
+     "radius": 0.365,
+     "period": 1.378,
+     "rise": 0.042,
+     "phase": 0.892,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.34
+    },
+    {
+     "pos": [
+      -74.819,
+      14.802,
+      -71.908
+     ],
+     "radius": 0.272,
+     "period": 1.292,
+     "rise": 0.06,
+     "phase": 0.789,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.471
+    },
+    {
+     "pos": [
+      -74.756,
+      14.783,
+      -72.152
+     ],
+     "radius": 0.436,
+     "period": 0.954,
+     "rise": 0.033,
+     "phase": 0.748,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.335
+    },
+    {
+     "pos": [
+      -74.658,
+      14.806,
+      -72.37
+     ],
+     "radius": 0.346,
+     "period": 1.217,
+     "rise": 0.034,
+     "phase": 0.22,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.478
+    },
+    {
+     "pos": [
+      -74.572,
+      14.78,
+      -72.711
+     ],
+     "radius": 0.442,
+     "period": 1.534,
+     "rise": 0.042,
+     "phase": 0.043,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.469
+    },
+    {
+     "pos": [
+      -74.412,
+      14.782,
+      -72.808
+     ],
+     "radius": 0.342,
+     "period": 1.259,
+     "rise": 0.039,
+     "phase": 0.194,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.382
+    },
+    {
+     "pos": [
+      -74.883,
+      14.811,
+      -72.998
+     ],
+     "radius": 0.266,
+     "period": 1.59,
+     "rise": 0.06,
+     "phase": 0.805,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.358
+    },
+    {
+     "pos": [
+      -74.657,
+      14.788,
+      -73.226
+     ],
+     "radius": 0.369,
+     "period": 1.331,
+     "rise": 0.042,
+     "phase": 0.232,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.433
+    },
+    {
+     "pos": [
+      -74.765,
+      14.829,
+      -74.138
+     ],
+     "radius": 0.311,
+     "period": 1.574,
+     "rise": 0.079,
+     "phase": 0.871,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.404
+    },
+    {
+     "pos": [
+      -73.873,
+      14.822,
+      -74.867
+     ],
+     "radius": 0.31,
+     "period": 1.435,
+     "rise": 0.036,
+     "phase": 0.786,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.355
+    },
+    {
+     "pos": [
+      -73.715,
+      14.822,
+      -75.037
+     ],
+     "radius": 0.306,
+     "period": 1.201,
+     "rise": 0.052,
+     "phase": 0.273,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.493
+    },
+    {
+     "pos": [
+      -73.757,
+      14.792,
+      -75.372
+     ],
+     "radius": 0.368,
+     "period": 1.21,
+     "rise": 0.052,
+     "phase": 0.839,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.451
+    },
+    {
+     "pos": [
+      -73.409,
+      14.813,
+      -75.645
+     ],
+     "radius": 0.428,
+     "period": 1.454,
+     "rise": 0.051,
+     "phase": 0.858,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.414
+    },
+    {
+     "pos": [
+      -72.968,
+      14.834,
+      -75.71
+     ],
+     "radius": 0.296,
+     "period": 0.991,
+     "rise": 0.059,
+     "phase": 0.253,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.475
+    },
+    {
+     "pos": [
+      -72.72,
+      14.797,
+      -75.947
+     ],
+     "radius": 0.439,
+     "period": 1.237,
+     "rise": 0.038,
+     "phase": 0.537,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.405
+    },
+    {
+     "pos": [
+      -72.361,
+      14.818,
+      -76.039
+     ],
+     "radius": 0.258,
+     "period": 1.468,
+     "rise": 0.038,
+     "phase": 0.17,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.449
+    },
+    {
+     "pos": [
+      -74.527,
+      14.881,
+      -73.83
+     ],
+     "radius": 0.315,
+     "period": 3.721,
+     "rise": 0.088,
+     "phase": 0.575,
+     "fall": 1,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.122,
+      0.057
+     ],
+     "floor": 14.779,
+     "squash": 0.428
+    },
+    {
+     "pos": [
+      -70.74,
+      12.884,
+      -70.251
+     ],
+     "radius": 0.259,
+     "period": 1.121,
+     "rise": 0.057,
+     "phase": 0.038,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.423
+    },
+    {
+     "pos": [
+      -71.625,
+      12.91,
+      -70.376
+     ],
+     "radius": 0.237,
+     "period": 1.405,
+     "rise": 0.059,
+     "phase": 0.631,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.344
+    },
+    {
+     "pos": [
+      -71.548,
+      12.906,
+      -70.685
+     ],
+     "radius": 0.228,
+     "period": 1.319,
+     "rise": 0.049,
+     "phase": 0.607,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.482
+    },
+    {
+     "pos": [
+      -71.364,
+      12.911,
+      -70.81
+     ],
+     "radius": 0.275,
+     "period": 1.469,
+     "rise": 0.063,
+     "phase": 0.336,
+     "fall": 2,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.488
+    },
+    {
+     "pos": [
+      -71.351,
+      12.939,
+      -71.181
+     ],
+     "radius": 0.22,
+     "period": 1.174,
+     "rise": 0.037,
+     "phase": 0.148,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.379
+    },
+    {
+     "pos": [
+      -71.16,
+      12.904,
+      -71.372
+     ],
+     "radius": 0.276,
+     "period": 1.274,
+     "rise": 0.073,
+     "phase": 0.753,
+     "fall": 2,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.491
+    },
+    {
+     "pos": [
+      -72.025,
+      12.898,
+      -71.395
+     ],
+     "radius": 0.269,
+     "period": 1.059,
+     "rise": 0.077,
+     "phase": 0.387,
+     "fall": 2,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.459
+    },
+    {
+     "pos": [
+      -71.84,
+      12.903,
+      -71.593
+     ],
+     "radius": 0.261,
+     "period": 1.583,
+     "rise": 0.032,
+     "phase": 0.043,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.459
+    },
+    {
+     "pos": [
+      -71.758,
+      12.886,
+      -71.929
+     ],
+     "radius": 0.193,
+     "period": 1.535,
+     "rise": 0.052,
+     "phase": 0.055,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.447
+    },
+    {
+     "pos": [
+      -71.636,
+      12.927,
+      -72.114
+     ],
+     "radius": 0.272,
+     "period": 1.086,
+     "rise": 0.045,
+     "phase": 0.933,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.35
+    },
+    {
+     "pos": [
+      -71.51,
+      12.889,
+      -72.51
+     ],
+     "radius": 0.353,
+     "period": 1.557,
+     "rise": 0.039,
+     "phase": 0.967,
+     "fall": 2,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.41
+    },
+    {
+     "pos": [
+      -71.358,
+      12.9,
+      -72.735
+     ],
+     "radius": 0.233,
+     "period": 1.072,
+     "rise": 0.069,
+     "phase": 0.296,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.453
+    },
+    {
+     "pos": [
+      -71.359,
+      12.901,
+      -73.065
+     ],
+     "radius": 0.218,
+     "period": 1.088,
+     "rise": 0.046,
+     "phase": 0.627,
+     "fall": 2,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.4
+    },
+    {
+     "pos": [
+      -71.179,
+      12.911,
+      -73.286
+     ],
+     "radius": 0.251,
+     "period": 0.949,
+     "rise": 0.058,
+     "phase": 0.499,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.373
+    },
+    {
+     "pos": [
+      -70.143,
+      12.919,
+      -74.127
+     ],
+     "radius": 0.301,
+     "period": 1.175,
+     "rise": 0.063,
+     "phase": 0.823,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.33
+    },
+    {
+     "pos": [
+      -70.162,
+      12.94,
+      -74.381
+     ],
+     "radius": 0.365,
+     "period": 1.088,
+     "rise": 0.041,
+     "phase": 0.539,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.434
+    },
+    {
+     "pos": [
+      -69.915,
+      12.887,
+      -74.385
+     ],
+     "radius": 0.26,
+     "period": 1.013,
+     "rise": 0.038,
+     "phase": 0.143,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.396
+    },
+    {
+     "pos": [
+      -69.502,
+      12.931,
+      -74.398
+     ],
+     "radius": 0.23,
+     "period": 1.296,
+     "rise": 0.057,
+     "phase": 0.263,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.494
+    },
+    {
+     "pos": [
+      -69.332,
+      12.934,
+      -74.671
+     ],
+     "radius": 0.333,
+     "period": 1.597,
+     "rise": 0.042,
+     "phase": 0.621,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.361
+    },
+    {
+     "pos": [
+      -71.284,
+      12.95,
+      -72.133
+     ],
+     "radius": 0.41,
+     "period": 3.421,
+     "rise": 0.1,
+     "phase": 0.253,
+     "fall": 2,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.165,
+      0.065
+     ],
+     "floor": 12.882,
+     "squash": 0.393
+    },
+    {
+     "pos": [
+      -69.016,
+      10.437,
+      -70.312
+     ],
+     "radius": 0.301,
+     "period": 1.131,
+     "rise": 0.055,
+     "phase": 0.064,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.375
+    },
+    {
+     "pos": [
+      -69.175,
+      10.463,
+      -70.462
+     ],
+     "radius": 0.314,
+     "period": 1.598,
+     "rise": 0.062,
+     "phase": 0.537,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.422
+    },
+    {
+     "pos": [
+      -68.867,
+      10.491,
+      -70.536
+     ],
+     "radius": 0.486,
+     "period": 1.561,
+     "rise": 0.049,
+     "phase": 0.628,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.45
+    },
+    {
+     "pos": [
+      -68.564,
+      10.459,
+      -70.877
+     ],
+     "radius": 0.242,
+     "period": 1.012,
+     "rise": 0.044,
+     "phase": 0.511,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.426
+    },
+    {
+     "pos": [
+      -68.705,
+      10.457,
+      -71.185
+     ],
+     "radius": 0.454,
+     "period": 1.46,
+     "rise": 0.07,
+     "phase": 0.725,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.349
+    },
+    {
+     "pos": [
+      -68.386,
+      10.481,
+      -71.53
+     ],
+     "radius": 0.39,
+     "period": 1.494,
+     "rise": 0.07,
+     "phase": 0.711,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.412
+    },
+    {
+     "pos": [
+      -68.562,
+      10.475,
+      -71.902
+     ],
+     "radius": 0.267,
+     "period": 1.414,
+     "rise": 0.041,
+     "phase": 0.218,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.417
+    },
+    {
+     "pos": [
+      -68.572,
+      10.478,
+      -72.149
+     ],
+     "radius": 0.322,
+     "period": 0.921,
+     "rise": 0.075,
+     "phase": 0.754,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.441
+    },
+    {
+     "pos": [
+      -68.589,
+      10.44,
+      -72.405
+     ],
+     "radius": 0.303,
+     "period": 1.337,
+     "rise": 0.036,
+     "phase": 0.535,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.409
+    },
+    {
+     "pos": [
+      -68.575,
+      10.454,
+      -72.657
+     ],
+     "radius": 0.326,
+     "period": 1.299,
+     "rise": 0.045,
+     "phase": 0.606,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.414
+    },
+    {
+     "pos": [
+      -68.612,
+      10.476,
+      -72.825
+     ],
+     "radius": 0.409,
+     "period": 1.288,
+     "rise": 0.06,
+     "phase": 0.17,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.447
+    },
+    {
+     "pos": [
+      -68.132,
+      10.449,
+      -73.616
+     ],
+     "radius": 0.377,
+     "period": 1.48,
+     "rise": 0.062,
+     "phase": 0.58,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.457
+    },
+    {
+     "pos": [
+      -67.624,
+      10.462,
+      -73.836
+     ],
+     "radius": 0.293,
+     "period": 1.359,
+     "rise": 0.069,
+     "phase": 0.766,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.416
+    },
+    {
+     "pos": [
+      -67.578,
+      10.472,
+      -74.045
+     ],
+     "radius": 0.45,
+     "period": 1.423,
+     "rise": 0.038,
+     "phase": 0.525,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.462
+    },
+    {
+     "pos": [
+      -67.642,
+      10.492,
+      -74.395
+     ],
+     "radius": 0.339,
+     "period": 1.527,
+     "rise": 0.042,
+     "phase": 0.702,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.425
+    },
+    {
+     "pos": [
+      -68.312,
+      10.491,
+      -72.735
+     ],
+     "radius": 0.39,
+     "period": 3.675,
+     "rise": 0.111,
+     "phase": 0.077,
+     "fall": 3,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.152,
+      0.017
+     ],
+     "floor": 10.436,
+     "squash": 0.366
+    },
+    {
+     "pos": [
+      -66.443,
+      9.113,
+      -71.366
+     ],
+     "radius": 0.202,
+     "period": 1.476,
+     "rise": 0.076,
+     "phase": 0.823,
+     "fall": 4,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.352
+    },
+    {
+     "pos": [
+      -66.675,
+      9.129,
+      -71.547
+     ],
+     "radius": 0.154,
+     "period": 1.487,
+     "rise": 0.06,
+     "phase": 0.316,
+     "fall": 4,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.339
+    },
+    {
+     "pos": [
+      -67.082,
+      9.093,
+      -72.87
+     ],
+     "radius": 0.198,
+     "period": 1.426,
+     "rise": 0.053,
+     "phase": 0.675,
+     "fall": 4,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.339
+    },
+    {
+     "pos": [
+      -67.265,
+      9.106,
+      -73.147
+     ],
+     "radius": 0.219,
+     "period": 1.31,
+     "rise": 0.036,
+     "phase": 0.271,
+     "fall": 4,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.358
+    },
+    {
+     "pos": [
+      -67.402,
+      9.074,
+      -73.514
+     ],
+     "radius": 0.238,
+     "period": 1.326,
+     "rise": 0.062,
+     "phase": 0.908,
+     "fall": 4,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.359
+    },
+    {
+     "pos": [
+      -67.542,
+      9.118,
+      -73.702
+     ],
+     "radius": 0.16,
+     "period": 1.411,
+     "rise": 0.074,
+     "phase": 0.299,
+     "fall": 4,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.42
+    },
+    {
+     "pos": [
+      -67.516,
+      9.116,
+      -73.975
+     ],
+     "radius": 0.258,
+     "period": 1.364,
+     "rise": 0.078,
+     "phase": 0.191,
+     "fall": 4,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.398
+    },
+    {
+     "pos": [
+      -67.577,
+      9.114,
+      -75.267
+     ],
+     "radius": 0.269,
+     "period": 1.165,
+     "rise": 0.061,
+     "phase": 0.289,
+     "fall": 4,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.376
+    },
+    {
+     "pos": [
+      -62.294,
+      8.447,
+      -71.958
+     ],
+     "radius": 0.175,
+     "period": 1.202,
+     "rise": 0.054,
+     "phase": 0.138,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.332
+    },
+    {
+     "pos": [
+      -62.27,
+      8.482,
+      -72.142
+     ],
+     "radius": 0.201,
+     "period": 1.458,
+     "rise": 0.043,
+     "phase": 0.576,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.354
+    },
+    {
+     "pos": [
+      -62.416,
+      8.445,
+      -72.445
+     ],
+     "radius": 0.172,
+     "period": 1.533,
+     "rise": 0.053,
+     "phase": 0.71,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.476
+    },
+    {
+     "pos": [
+      -62.238,
+      8.43,
+      -72.654
+     ],
+     "radius": 0.17,
+     "period": 0.978,
+     "rise": 0.052,
+     "phase": 0.453,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.433
+    },
+    {
+     "pos": [
+      -62.292,
+      8.473,
+      -73.004
+     ],
+     "radius": 0.189,
+     "period": 1.542,
+     "rise": 0.074,
+     "phase": 0.448,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.343
+    },
+    {
+     "pos": [
+      -62.239,
+      8.437,
+      -73.228
+     ],
+     "radius": 0.248,
+     "period": 1.171,
+     "rise": 0.063,
+     "phase": 0.327,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.392
+    },
+    {
+     "pos": [
+      -61.616,
+      8.455,
+      -73.315
+     ],
+     "radius": 0.221,
+     "period": 1.446,
+     "rise": 0.054,
+     "phase": 0.545,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.373
+    },
+    {
+     "pos": [
+      -61.571,
+      8.473,
+      -73.59
+     ],
+     "radius": 0.188,
+     "period": 1.3,
+     "rise": 0.078,
+     "phase": 0.329,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.357
+    },
+    {
+     "pos": [
+      -61.552,
+      8.435,
+      -73.954
+     ],
+     "radius": 0.176,
+     "period": 1.437,
+     "rise": 0.062,
+     "phase": 0.416,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.352
+    },
+    {
+     "pos": [
+      -61.609,
+      8.434,
+      -74.221
+     ],
+     "radius": 0.139,
+     "period": 1.393,
+     "rise": 0.039,
+     "phase": 0.602,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.388
+    },
+    {
+     "pos": [
+      -60.903,
+      8.447,
+      -74.19
+     ],
+     "radius": 0.195,
+     "period": 1.041,
+     "rise": 0.079,
+     "phase": 0.303,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.4
+    },
+    {
+     "pos": [
+      -60.914,
+      8.476,
+      -74.513
+     ],
+     "radius": 0.196,
+     "period": 1.104,
+     "rise": 0.038,
+     "phase": 0.761,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.467
+    },
+    {
+     "pos": [
+      -60.805,
+      8.481,
+      -74.822
+     ],
+     "radius": 0.192,
+     "period": 1.408,
+     "rise": 0.075,
+     "phase": 0.997,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.465
+    },
+    {
+     "pos": [
+      -60.747,
+      8.442,
+      -75.083
+     ],
+     "radius": 0.135,
+     "period": 1.34,
+     "rise": 0.036,
+     "phase": 0.458,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.48
+    },
+    {
+     "pos": [
+      -60.187,
+      8.481,
+      -74.646
+     ],
+     "radius": 0.205,
+     "period": 1.36,
+     "rise": 0.03,
+     "phase": 0.205,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.361
+    },
+    {
+     "pos": [
+      -60.128,
+      8.475,
+      -75.002
+     ],
+     "radius": 0.219,
+     "period": 1.375,
+     "rise": 0.077,
+     "phase": 0.924,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.356
+    },
+    {
+     "pos": [
+      -59.904,
+      8.461,
+      -75.177
+     ],
+     "radius": 0.182,
+     "period": 1.507,
+     "rise": 0.076,
+     "phase": 0.824,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.39
+    },
+    {
+     "pos": [
+      -59.952,
+      8.453,
+      -75.469
+     ],
+     "radius": 0.162,
+     "period": 1.055,
+     "rise": 0.065,
+     "phase": 0.707,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.378
+    },
+    {
+     "pos": [
+      -59.923,
+      8.453,
+      -75.739
+     ],
+     "radius": 0.198,
+     "period": 1.581,
+     "rise": 0.062,
+     "phase": 0.123,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.376
+    },
+    {
+     "pos": [
+      -59.916,
+      8.464,
+      -76.032
+     ],
+     "radius": 0.166,
+     "period": 1.423,
+     "rise": 0.06,
+     "phase": 0.709,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.36
+    },
+    {
+     "pos": [
+      -59.803,
+      8.475,
+      -76.266
+     ],
+     "radius": 0.219,
+     "period": 1.253,
+     "rise": 0.073,
+     "phase": 0.044,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.451
+    },
+    {
+     "pos": [
+      -58.626,
+      8.459,
+      -75.86
+     ],
+     "radius": 0.174,
+     "period": 1.385,
+     "rise": 0.074,
+     "phase": 0.993,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.48
+    },
+    {
+     "pos": [
+      -58.524,
+      8.443,
+      -76.081
+     ],
+     "radius": 0.237,
+     "period": 1.123,
+     "rise": 0.044,
+     "phase": 0.773,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.338,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.453
+    },
+    {
+     "pos": [
+      -58.58,
+      8.466,
+      -76.259
+     ],
+     "radius": 0.18,
+     "period": 1.517,
+     "rise": 0.055,
+     "phase": 0.202,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.366
+    },
+    {
+     "pos": [
+      -58.608,
+      8.442,
+      -76.566
+     ],
+     "radius": 0.223,
+     "period": 1.301,
+     "rise": 0.052,
+     "phase": 0.564,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.203,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.335
+    },
+    {
+     "pos": [
+      -61.094,
+      6.202,
+      -71.383
+     ],
+     "radius": 0.389,
+     "period": 1.296,
+     "rise": 0.077,
+     "phase": 0.535,
+     "fall": 6,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.346
+    },
+    {
+     "pos": [
+      -60.862,
+      6.193,
+      -71.584
+     ],
+     "radius": 0.327,
+     "period": 1.228,
+     "rise": 0.053,
+     "phase": 0.045,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.474
+    },
+    {
+     "pos": [
+      -61.107,
+      6.168,
+      -71.602
+     ],
+     "radius": 0.305,
+     "period": 1.034,
+     "rise": 0.041,
+     "phase": 0.942,
+     "fall": 6,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.452
+    },
+    {
+     "pos": [
+      -60.821,
+      6.181,
+      -71.882
+     ],
+     "radius": 0.268,
+     "period": 1.094,
+     "rise": 0.061,
+     "phase": 0.724,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.372
+    },
+    {
+     "pos": [
+      -60.161,
+      6.205,
+      -72.217
+     ],
+     "radius": 0.387,
+     "period": 1.552,
+     "rise": 0.077,
+     "phase": 0.128,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.369
+    },
+    {
+     "pos": [
+      -60.091,
+      6.172,
+      -72.407
+     ],
+     "radius": 0.311,
+     "period": 1.255,
+     "rise": 0.051,
+     "phase": 0.771,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.355
+    },
+    {
+     "pos": [
+      -59.418,
+      6.211,
+      -72.293
+     ],
+     "radius": 0.424,
+     "period": 0.986,
+     "rise": 0.075,
+     "phase": 0.779,
+     "fall": 6,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.41
+    },
+    {
+     "pos": [
+      -58.588,
+      6.169,
+      -72.854
+     ],
+     "radius": 0.401,
+     "period": 1.195,
+     "rise": 0.038,
+     "phase": 0.443,
+     "fall": 6,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.351
+    },
+    {
+     "pos": [
+      -58.142,
+      6.159,
+      -73.669
+     ],
+     "radius": 0.36,
+     "period": 1.023,
+     "rise": 0.078,
+     "phase": 0.74,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.404
+    },
+    {
+     "pos": [
+      -58.013,
+      6.166,
+      -73.912
+     ],
+     "radius": 0.384,
+     "period": 1.169,
+     "rise": 0.06,
+     "phase": 0.69,
+     "fall": 6,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.428
+    },
+    {
+     "pos": [
+      -57.562,
+      6.199,
+      -74.012
+     ],
+     "radius": 0.466,
+     "period": 1.592,
+     "rise": 0.066,
+     "phase": 0.271,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.353
+    },
+    {
+     "pos": [
+      -57.479,
+      6.193,
+      -74.208
+     ],
+     "radius": 0.327,
+     "period": 0.953,
+     "rise": 0.063,
+     "phase": 0.391,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.335
+    },
+    {
+     "pos": [
+      -59.047,
+      6.227,
+      -72.403
+     ],
+     "radius": 0.329,
+     "period": 3.148,
+     "rise": 0.097,
+     "phase": 0.262,
+     "fall": 6,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.102,
+      0.068
+     ],
+     "floor": 6.159,
+     "squash": 0.369
+    },
+    {
+     "pos": [
+      -58.653,
+      4.248,
+      -69.054
+     ],
+     "radius": 0.276,
+     "period": 1.159,
+     "rise": 0.071,
+     "phase": 0.829,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.493
+    },
+    {
+     "pos": [
+      -58.585,
+      4.233,
+      -69.264
+     ],
+     "radius": 0.378,
+     "period": 1.532,
+     "rise": 0.07,
+     "phase": 0.857,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.458
+    },
+    {
+     "pos": [
+      -58.363,
+      4.214,
+      -69.484
+     ],
+     "radius": 0.338,
+     "period": 0.956,
+     "rise": 0.078,
+     "phase": 0.146,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.436
+    },
+    {
+     "pos": [
+      -58.501,
+      4.217,
+      -69.745
+     ],
+     "radius": 0.33,
+     "period": 1.145,
+     "rise": 0.033,
+     "phase": 0.013,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.33
+    },
+    {
+     "pos": [
+      -58.28,
+      4.233,
+      -69.71
+     ],
+     "radius": 0.224,
+     "period": 0.92,
+     "rise": 0.036,
+     "phase": 0.219,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.395
+    },
+    {
+     "pos": [
+      -58.115,
+      4.232,
+      -69.908
+     ],
+     "radius": 0.291,
+     "period": 1.417,
+     "rise": 0.046,
+     "phase": 0.119,
+     "fall": 7,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.494
+    },
+    {
+     "pos": [
+      -57.321,
+      4.256,
+      -70.418
+     ],
+     "radius": 0.396,
+     "period": 1.404,
+     "rise": 0.061,
+     "phase": 0.676,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.383
+    },
+    {
+     "pos": [
+      -56.939,
+      4.211,
+      -70.503
+     ],
+     "radius": 0.367,
+     "period": 1.448,
+     "rise": 0.05,
+     "phase": 0.529,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.353
+    },
+    {
+     "pos": [
+      -56.769,
+      4.225,
+      -70.78
+     ],
+     "radius": 0.192,
+     "period": 0.963,
+     "rise": 0.066,
+     "phase": 0.918,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.443
+    },
+    {
+     "pos": [
+      -56.396,
+      4.2,
+      -70.982
+     ],
+     "radius": 0.247,
+     "period": 1.161,
+     "rise": 0.063,
+     "phase": 0.66,
+     "fall": 7,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.394
+    },
+    {
+     "pos": [
+      -56.009,
+      4.203,
+      -71.339
+     ],
+     "radius": 0.372,
+     "period": 1.497,
+     "rise": 0.032,
+     "phase": 0.024,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.341
+    },
+    {
+     "pos": [
+      -55.543,
+      4.227,
+      -71.588
+     ],
+     "radius": 0.242,
+     "period": 1.201,
+     "rise": 0.032,
+     "phase": 0.159,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.479
+    },
+    {
+     "pos": [
+      -55.255,
+      4.228,
+      -71.783
+     ],
+     "radius": 0.329,
+     "period": 1.299,
+     "rise": 0.048,
+     "phase": 0.071,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.432
+    },
+    {
+     "pos": [
+      -55.12,
+      4.23,
+      -71.917
+     ],
+     "radius": 0.227,
+     "period": 0.926,
+     "rise": 0.051,
+     "phase": 0.76,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.413,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.445
+    },
+    {
+     "pos": [
+      -54.946,
+      4.199,
+      -72.251
+     ],
+     "radius": 0.187,
+     "period": 0.953,
+     "rise": 0.034,
+     "phase": 0.756,
+     "fall": 7,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.247,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.335
+    },
+    {
+     "pos": [
+      -56.09,
+      4.268,
+      -70.794
+     ],
+     "radius": 0.438,
+     "period": 3.275,
+     "rise": 0.062,
+     "phase": 0.591,
+     "fall": 7,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.11,
+      0.096
+     ],
+     "floor": 4.197,
+     "squash": 0.447
+    },
+    {
+     "pos": [
+      -52.716,
+      0.106,
+      -68.097
+     ],
+     "radius": 0.505,
+     "period": 1.67,
+     "rise": 0.055,
+     "phase": 0.839,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.09,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.436
+    },
+    {
+     "pos": [
+      -52.74,
+      0.073,
+      -68.571
+     ],
+     "radius": 0.683,
+     "period": 1.244,
+     "rise": 0.13,
+     "phase": 0.567,
+     "fall": 8,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.15,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.372
+    },
+    {
+     "pos": [
+      -52.068,
+      0.08,
+      -69.164
+     ],
+     "radius": 0.829,
+     "period": 1.914,
+     "rise": 0.119,
+     "phase": 0.795,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.09,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.353
+    },
+    {
+     "pos": [
+      -51.941,
+      0.099,
+      -69.483
+     ],
+     "radius": 0.836,
+     "period": 1.651,
+     "rise": 0.118,
+     "phase": 0.399,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.09,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.416
+    },
+    {
+     "pos": [
+      -52.637,
+      0.086,
+      -70.056
+     ],
+     "radius": 0.466,
+     "period": 1.552,
+     "rise": 0.084,
+     "phase": 0.537,
+     "fall": 8,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.15,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.422
+    },
+    {
+     "pos": [
+      -52.042,
+      0.112,
+      -70.49
+     ],
+     "radius": 0.618,
+     "period": 1.503,
+     "rise": 0.106,
+     "phase": 0.203,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.09,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.343
+    },
+    {
+     "pos": [
+      -52.068,
+      0.117,
+      -70.961
+     ],
+     "radius": 0.792,
+     "period": 1.846,
+     "rise": 0.058,
+     "phase": 0.45,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.09,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.358
+    },
+    {
+     "pos": [
+      -52.283,
+      0.052,
+      -71.309
+     ],
+     "radius": 0.426,
+     "period": 1.985,
+     "rise": 0.102,
+     "phase": 0.492,
+     "fall": 8,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.15,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.352
+    },
+    {
+     "pos": [
+      -51.994,
+      0.055,
+      -71.923
+     ],
+     "radius": 0.553,
+     "period": 1.884,
+     "rise": 0.119,
+     "phase": 0.823,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.09,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.428
+    },
+    {
+     "pos": [
+      -51.544,
+      0.111,
+      -72.403
+     ],
+     "radius": 0.606,
+     "period": 1.248,
+     "rise": 0.076,
+     "phase": 0.652,
+     "fall": 8,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.15,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.445
+    },
+    {
+     "pos": [
+      -51.721,
+      0.081,
+      -72.698
+     ],
+     "radius": 0.41,
+     "period": 1.791,
+     "rise": 0.073,
+     "phase": 0.905,
+     "fall": 8,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.15,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.432
+    },
+    {
+     "pos": [
+      -52.891,
+      0.236,
+      -67.154
+     ],
+     "radius": 0.671,
+     "period": 3.611,
+     "rise": 0.102,
+     "phase": 0.45,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.806,
+      1.064
+     ],
+     "floor": 0.0,
+     "squash": 0.457,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.933,
+      0.171,
+      -67.765
+     ],
+     "radius": 0.495,
+     "period": 4.759,
+     "rise": 0.12,
+     "phase": 0.953,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.75,
+      1.031
+     ],
+     "floor": 0.0,
+     "squash": 0.488,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.929,
+      0.246,
+      -68.034
+     ],
+     "radius": 0.538,
+     "period": 3.494,
+     "rise": 0.122,
+     "phase": 0.481,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.428,
+      0.841
+     ],
+     "floor": 0.0,
+     "squash": 0.442,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.999,
+      0.196,
+      -68.407
+     ],
+     "radius": 0.613,
+     "period": 4.297,
+     "rise": 0.135,
+     "phase": 0.356,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.71,
+      1.007
+     ],
+     "floor": 0.0,
+     "squash": 0.412,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.266,
+      0.164,
+      -69.064
+     ],
+     "radius": 0.49,
+     "period": 4.329,
+     "rise": 0.093,
+     "phase": 0.028,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      2.083,
+      1.227
+     ],
+     "floor": 0.0,
+     "squash": 0.351,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.264,
+      0.231,
+      -69.351
+     ],
+     "radius": 0.59,
+     "period": 4.746,
+     "rise": 0.096,
+     "phase": 0.004,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      2.071,
+      1.22
+     ],
+     "floor": 0.0,
+     "squash": 0.371,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.509,
+      0.221,
+      -69.829
+     ],
+     "radius": 0.613,
+     "period": 4.682,
+     "rise": 0.121,
+     "phase": 0.294,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.53,
+      0.902
+     ],
+     "floor": 0.0,
+     "squash": 0.462,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.646,
+      0.208,
+      -70.313
+     ],
+     "radius": 0.456,
+     "period": 3.917,
+     "rise": 0.137,
+     "phase": 0.219,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.534,
+      0.904
+     ],
+     "floor": 0.0,
+     "squash": 0.422,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.384,
+      0.253,
+      -70.694
+     ],
+     "radius": 0.803,
+     "period": 3.988,
+     "rise": 0.071,
+     "phase": 0.572,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.851,
+      1.09
+     ],
+     "floor": 0.0,
+     "squash": 0.367,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.54,
+      0.144,
+      -71.166
+     ],
+     "radius": 0.648,
+     "period": 4.572,
+     "rise": 0.056,
+     "phase": 0.317,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.459,
+      0.86
+     ],
+     "floor": 0.0,
+     "squash": 0.422,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.193,
+      0.286,
+      -71.656
+     ],
+     "radius": 0.451,
+     "period": 3.875,
+     "rise": 0.064,
+     "phase": 0.281,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      2.056,
+      1.211
+     ],
+     "floor": 0.0,
+     "squash": 0.458,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -51.8,
+      0.317,
+      -72.076
+     ],
+     "radius": 0.639,
+     "period": 3.689,
+     "rise": 0.105,
+     "phase": 0.372,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.436,
+      0.846
+     ],
+     "floor": 0.0,
+     "squash": 0.392,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -51.827,
+      0.282,
+      -72.492
+     ],
+     "radius": 0.601,
+     "period": 3.987,
+     "rise": 0.118,
+     "phase": 0.801,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.895,
+      1.116
+     ],
+     "floor": 0.0,
+     "squash": 0.441,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -51.865,
+      0.195,
+      -72.888
+     ],
+     "radius": 0.719,
+     "period": 3.933,
+     "rise": 0.093,
+     "phase": 0.007,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.964,
+      1.157
+     ],
+     "floor": 0.0,
+     "squash": 0.358,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -51.872,
+      0.26,
+      -73.374
+     ],
+     "radius": 0.483,
+     "period": 3.122,
+     "rise": 0.077,
+     "phase": 0.785,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.38,
+     "drift": [
+      1.487,
+      0.876
+     ],
+     "floor": 0.0,
+     "squash": 0.465,
+     "fade": 0.12
+    },
+    {
+     "pos": [
+      -52.662,
+      1.302,
+      -67.42
+     ],
+     "radius": 0.722,
+     "period": 5.547,
+     "rise": 0.096,
+     "phase": 0.72,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.15,
+     "drift": [
+      0.82,
+      0.483
+     ],
+     "floor": 0.0,
+     "squash": 0.357
+    },
+    {
+     "pos": [
+      -52.716,
+      1.394,
+      -68.164
+     ],
+     "radius": 0.53,
+     "period": 4.365,
+     "rise": 0.116,
+     "phase": 0.392,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.15,
+     "drift": [
+      0.952,
+      0.561
+     ],
+     "floor": 0.0,
+     "squash": 0.397
+    },
+    {
+     "pos": [
+      -52.006,
+      1.338,
+      -69.193
+     ],
+     "radius": 0.491,
+     "period": 4.947,
+     "rise": 0.057,
+     "phase": 0.905,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.15,
+     "drift": [
+      0.839,
+      0.494
+     ],
+     "floor": 0.0,
+     "squash": 0.42
+    },
+    {
+     "pos": [
+      -52.106,
+      1.389,
+      -70.233
+     ],
+     "radius": 0.882,
+     "period": 4.645,
+     "rise": 0.061,
+     "phase": 0.754,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.15,
+     "drift": [
+      0.924,
+      0.544
+     ],
+     "floor": 0.0,
+     "squash": 0.375
+    },
+    {
+     "pos": [
+      -52.289,
+      1.228,
+      -71.039
+     ],
+     "radius": 0.609,
+     "period": 5.423,
+     "rise": 0.086,
+     "phase": 0.961,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.15,
+     "drift": [
+      0.826,
+      0.486
+     ],
+     "floor": 0.0,
+     "squash": 0.321
+    },
+    {
+     "pos": [
+      -51.557,
+      1.362,
+      -71.935
+     ],
+     "radius": 0.955,
+     "period": 4.224,
+     "rise": 0.127,
+     "phase": 0.218,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.15,
+     "drift": [
+      0.557,
+      0.328
+     ],
+     "floor": 0.0,
+     "squash": 0.41
+    },
+    {
+     "pos": [
+      -51.619,
+      1.308,
+      -73.029
+     ],
+     "radius": 0.892,
+     "period": 5.783,
+     "rise": 0.091,
+     "phase": 0.945,
+     "fall": 8,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.15,
+     "drift": [
+      0.967,
+      0.57
+     ],
+     "floor": 0.0,
+     "squash": 0.36
+    }
+   ],
+   "spray_fade": {
+    "band": [
+     40,
+     60
+    ],
+    "plume": [
+     90,
+     140
+    ]
+   },
+   "source_bytes": 12504664
+  },
+  "lite": {
+   "file": "water-game-lite-v10.glb",
+   "bytes": 1414428,
+   "triangles": {
+    "water": 51190,
+    "stones": 26328,
+    "collision": 372,
+    "crossings": 8858,
+    "plants": 26042,
+    "spring": 532,
+    "mist": 24
+   },
+   "triangles_total": 113346,
+   "draws": {
+    "water": 10,
+    "stones": 2,
+    "crossings": 1,
+    "plants": 7,
+    "spring": 10,
+    "mist": 12,
+    "spray_puffs": 77,
+    "page_batches": {
+     "mist_and_spray": 1,
+     "beads": 1,
+     "spring_glow": 1
+    }
+   },
+   "water": [
+    {
+     "node": "water.lite.pool",
+     "kind": "pool",
+     "flow": [
+      0.7957,
+      0.6057
+     ],
+     "layer": 0,
+     "look": {
+      "deep": "#4792a8",
+      "shallow": "#90cbd0"
+     },
+     "centre": [
+      -83.9,
+      -76.2
+     ]
+    },
+    {
+     "node": "water.lite.ledges",
+     "kind": "pool",
+     "flow": [
+      0.9714,
+      0.2375
+     ],
+     "layer": 0,
+     "look": {
+      "foamAmount": 0.85,
+      "ripple": 0.22,
+      "scale": 1.1,
+      "speed": 0.6,
+      "deep": "#4792a8",
+      "shallow": "#90cbd0"
+     },
+     "centre": [
+      -56.063,
+      -71.422
+     ]
+    },
+    {
+     "node": "water.lite.meadow",
+     "kind": "stream",
+     "flow": [
+      0.9503,
+      -0.3114
+     ],
+     "layer": 0,
+     "look": {
+      "foamAmount": 0.2,
+      "ripple": 0.38,
+      "scale": 1.4,
+      "speed": 1.1,
+      "deep": "#4a90a4",
+      "shallow": "#8cc6cd"
+     }
+    },
+    {
+     "node": "water.lite.tail",
+     "kind": "stream",
+     "flow": [
+      0.9008,
+      -0.4342
+     ],
+     "layer": 0,
+     "look": {
+      "foamAmount": 0.55,
+      "ripple": 0.45,
+      "scale": 0.8,
+      "speed": 1.6,
+      "deep": "#4a90a4",
+      "shallow": "#8cc6cd"
+     }
+    },
+    {
+     "node": "water.lite.falls",
+     "kind": "fall",
+     "flow": [
+      0.9978,
+      0.0669
+     ],
+     "layer": 2,
+     "rim": 31.33,
+     "drop": 90.0,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6
+     }
+    },
+    {
+     "node": "water.lite.sheets",
+     "kind": "fall",
+     "flow": [
+      0.9823,
+      0.1875
+     ],
+     "layer": 2,
+     "rim": 11.071,
+     "drop": 4.227,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 0.9
+     }
+    },
+    {
+     "node": "water.lite.fall.rim",
+     "kind": "fall",
+     "flow": [
+      0.8558,
+      -0.5174
+     ],
+     "layer": 2,
+     "rim": 13.55,
+     "drop": 144.0,
+     "look": {
+      "opacity": 0.16,
+      "speed": 7.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 1.5
+     }
+    },
+    {
+     "node": "water.lite.foam",
+     "kind": "stream",
+     "flow": [
+      0.9866,
+      0.1633
+     ],
+     "layer": 1,
+     "sheen": [
+      0.2,
+      1.1,
+      0.8,
+      0.9
+     ],
+     "white": "all",
+     "look": {
+      "deep": "#dfeaee",
+      "shallow": "#ffffff",
+      "foam": "#ffffff",
+      "opacity": 0.3,
+      "gloss": 0.3,
+      "ripple": 0.75,
+      "scale": 0.5,
+      "foamAmount": 1.0,
+      "speed": 0.8
+     }
+    },
+    {
+     "node": "water.mill.flume-water",
+     "kind": "stream",
+     "look": {
+      "deep": "#4a90a4",
+      "shallow": "#8cc6cd",
+      "foamAmount": 0.12,
+      "ripple": 0.25,
+      "scale": 0.6,
+      "speed": 1.3
+     },
+     "flow": [
+      0.0,
+      1.0
+     ],
+     "requires_pair": "windmill-v2",
+     "hidden": true,
+     "waits_for": "show when windmill-v2 or its measured compatible trough is instantiated",
+     "layer": 0
+    },
+    {
+     "node": "water.mill.flume-pour",
+     "kind": "fall",
+     "flow": [
+      0.0,
+      1.0
+     ],
+     "rim": 31.015,
+     "drop": 20.0,
+     "rim_real": 19.015,
+     "drop_real": 0.5,
+     "look": {
+      "opacity": 0.2,
+      "speed": 4.5,
+      "deep": "#c3dbe6",
+      "shallow": "#e6f1f5",
+      "scale": 0.42,
+      "ripple": 0.6,
+      "foamAmount": 1.25
+     },
+     "requires_pair": "windmill-v2",
+     "hidden": true,
+     "waits_for": "show when windmill-v2 or its measured compatible trough is instantiated",
+     "layer": 2
+    }
+   ],
+   "crossings": [
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.00",
+     "top": 0.055,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.01",
+     "top": 0.094,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.02",
+     "top": 0.075,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.03",
+     "top": 0.095,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.04",
+     "top": 0.095,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.05",
+     "top": 0.095,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.06",
+     "top": 0.093,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.07",
+     "top": 0.095,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.08",
+     "top": 0.085,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.step.09",
+     "top": 0.045,
+     "proposed": false
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.clapper.slab",
+     "top": 0.43,
+     "proposed": true
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.clapper.pier.north",
+     "top": 0.29,
+     "proposed": true
+    },
+    {
+     "node": "crossing.stones",
+     "part": "crossing.clapper.pier.south",
+     "top": 0.29,
+     "proposed": true
+    }
+   ],
+   "collisions": [
+    {
+     "node": "crossing.step.00.collision",
+     "shape": "prism10",
+     "top": 0.055,
+     "bottom": -0.207,
+     "centre": [
+      -42.488,
+      -0.076,
+      -67.895
+     ],
+     "radius": 0.308
+    },
+    {
+     "node": "crossing.step.01.collision",
+     "shape": "prism10",
+     "top": 0.094,
+     "bottom": -0.251,
+     "centre": [
+      -42.235,
+      -0.079,
+      -67.294
+     ],
+     "radius": 0.22
+    },
+    {
+     "node": "crossing.step.02.collision",
+     "shape": "prism10",
+     "top": 0.075,
+     "bottom": -0.325,
+     "centre": [
+      -42.151,
+      -0.125,
+      -66.564
+     ],
+     "radius": 0.279
+    },
+    {
+     "node": "crossing.step.03.collision",
+     "shape": "prism10",
+     "top": 0.095,
+     "bottom": -0.381,
+     "centre": [
+      -41.675,
+      -0.143,
+      -65.843
+     ],
+     "radius": 0.385
+    },
+    {
+     "node": "crossing.step.04.collision",
+     "shape": "prism10",
+     "top": 0.095,
+     "bottom": -0.345,
+     "centre": [
+      -41.243,
+      -0.125,
+      -65.184
+     ],
+     "radius": 0.195
+    },
+    {
+     "node": "crossing.step.05.collision",
+     "shape": "prism10",
+     "top": 0.095,
+     "bottom": -0.325,
+     "centre": [
+      -41.179,
+      -0.115,
+      -64.532
+     ],
+     "radius": 0.304
+    },
+    {
+     "node": "crossing.step.06.collision",
+     "shape": "prism10",
+     "top": 0.093,
+     "bottom": -0.282,
+     "centre": [
+      -40.871,
+      -0.094,
+      -63.809
+     ],
+     "radius": 0.24
+    },
+    {
+     "node": "crossing.step.07.collision",
+     "shape": "prism10",
+     "top": 0.095,
+     "bottom": -0.315,
+     "centre": [
+      -40.374,
+      -0.11,
+      -63.16
+     ],
+     "radius": 0.384
+    },
+    {
+     "node": "crossing.step.08.collision",
+     "shape": "prism10",
+     "top": 0.085,
+     "bottom": -0.234,
+     "centre": [
+      -40.116,
+      -0.074,
+      -62.339
+     ],
+     "radius": 0.23
+    },
+    {
+     "node": "crossing.step.09.collision",
+     "shape": "prism10",
+     "top": 0.045,
+     "bottom": -0.176,
+     "centre": [
+      -39.97,
+      -0.065,
+      -61.628
+     ],
+     "radius": 0.309
+    },
+    {
+     "node": "crossing.clapper.slab.collision",
+     "shape": "box",
+     "top": 0.43,
+     "bottom": 0.28,
+     "centre": [
+      -50.09,
+      0.355,
+      -60.86
+     ],
+     "radius": 0.0
+    }
+   ],
+   "spring": {
+    "eye": [
+     -83.9,
+     -76.2
+    ],
+    "water_y": 19.33,
+    "floor_y": 17.74,
+    "loop_seconds": 6.0,
+    "beads": [
+     {
+      "node": "spring.bead.00",
+      "path_xyz_scale": [
+       [
+        -84.041,
+        19.047,
+        -75.542,
+        0.0417
+       ],
+       [
+        -84.001,
+        19.16,
+        -75.463,
+        0.0439
+       ],
+       [
+        -83.946,
+        19.272,
+        -75.457,
+        0.0461
+       ],
+       [
+        -83.891,
+        19.382,
+        -75.552,
+        0.0338
+       ],
+       [
+        -83.854,
+        19.491,
+        -75.677,
+        0.0053
+       ],
+       [
+        -84.43,
+        18.146,
+        -75.616,
+        0.0262
+       ],
+       [
+        -84.411,
+        18.297,
+        -75.544,
+        0.0284
+       ],
+       [
+        -84.4,
+        18.434,
+        -75.449,
+        0.0306
+       ],
+       [
+        -84.342,
+        18.565,
+        -75.413,
+        0.0328
+       ],
+       [
+        -84.241,
+        18.691,
+        -75.469,
+        0.035
+       ],
+       [
+        -84.142,
+        18.812,
+        -75.561,
+        0.0372
+       ],
+       [
+        -84.078,
+        18.931,
+        -75.596,
+        0.0395
+       ],
+       [
+        -84.041,
+        19.047,
+        -75.542,
+        0.0417
+       ],
+       [
+        -84.001,
+        19.16,
+        -75.463,
+        0.0439
+       ],
+       [
+        -83.946,
+        19.272,
+        -75.457,
+        0.0461
+       ],
+       [
+        -83.891,
+        19.382,
+        -75.552,
+        0.0338
+       ],
+       [
+        -83.854,
+        19.491,
+        -75.677,
+        0.0053
+       ],
+       [
+        -84.43,
+        18.146,
+        -75.616,
+        0.0262
+       ],
+       [
+        -84.411,
+        18.297,
+        -75.544,
+        0.0284
+       ],
+       [
+        -84.4,
+        18.434,
+        -75.449,
+        0.0306
+       ],
+       [
+        -84.342,
+        18.565,
+        -75.413,
+        0.0328
+       ],
+       [
+        -84.241,
+        18.691,
+        -75.469,
+        0.035
+       ],
+       [
+        -84.142,
+        18.812,
+        -75.561,
+        0.0372
+       ],
+       [
+        -84.078,
+        18.931,
+        -75.596,
+        0.0395
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.01",
+      "path_xyz_scale": [
+       [
+        -83.648,
+        18.504,
+        -76.513,
+        0.0305
+       ],
+       [
+        -83.642,
+        18.569,
+        -76.546,
+        0.0315
+       ],
+       [
+        -83.631,
+        18.632,
+        -76.591,
+        0.0326
+       ],
+       [
+        -83.623,
+        18.694,
+        -76.636,
+        0.0337
+       ],
+       [
+        -83.626,
+        18.755,
+        -76.67,
+        0.0347
+       ],
+       [
+        -83.642,
+        18.816,
+        -76.683,
+        0.0358
+       ],
+       [
+        -83.67,
+        18.875,
+        -76.672,
+        0.0369
+       ],
+       [
+        -83.706,
+        18.934,
+        -76.638,
+        0.0379
+       ],
+       [
+        -83.744,
+        18.992,
+        -76.591,
+        0.039
+       ],
+       [
+        -83.778,
+        19.05,
+        -76.542,
+        0.04
+       ],
+       [
+        -83.804,
+        19.107,
+        -76.506,
+        0.0411
+       ],
+       [
+        -83.821,
+        19.164,
+        -76.49,
+        0.0422
+       ],
+       [
+        -83.83,
+        19.22,
+        -76.5,
+        0.0432
+       ],
+       [
+        -83.836,
+        19.276,
+        -76.531,
+        0.0443
+       ],
+       [
+        -83.842,
+        19.331,
+        -76.576,
+        0.0444
+       ],
+       [
+        -83.851,
+        19.386,
+        -76.619,
+        0.0317
+       ],
+       [
+        -83.865,
+        19.44,
+        -76.648,
+        0.0183
+       ],
+       [
+        -83.881,
+        19.494,
+        -76.653,
+        0.0042
+       ],
+       [
+        -83.414,
+        18.066,
+        -76.583,
+        0.0178
+       ],
+       [
+        -83.463,
+        18.151,
+        -76.572,
+        0.0252
+       ],
+       [
+        -83.52,
+        18.228,
+        -76.548,
+        0.0262
+       ],
+       [
+        -83.574,
+        18.301,
+        -76.522,
+        0.0273
+       ],
+       [
+        -83.616,
+        18.371,
+        -76.502,
+        0.0284
+       ],
+       [
+        -83.641,
+        18.438,
+        -76.498,
+        0.0294
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.02",
+      "path_xyz_scale": [
+       [
+        -83.958,
+        18.557,
+        -77.088,
+        0.0343
+       ],
+       [
+        -83.995,
+        18.621,
+        -77.122,
+        0.0354
+       ],
+       [
+        -84.034,
+        18.683,
+        -77.149,
+        0.0366
+       ],
+       [
+        -84.072,
+        18.744,
+        -77.159,
+        0.0378
+       ],
+       [
+        -84.106,
+        18.805,
+        -77.142,
+        0.0389
+       ],
+       [
+        -84.132,
+        18.865,
+        -77.099,
+        0.0401
+       ],
+       [
+        -84.15,
+        18.924,
+        -77.035,
+        0.0412
+       ],
+       [
+        -84.159,
+        18.982,
+        -76.962,
+        0.0424
+       ],
+       [
+        -84.165,
+        19.04,
+        -76.894,
+        0.0436
+       ],
+       [
+        -84.173,
+        19.097,
+        -76.841,
+        0.0447
+       ],
+       [
+        -84.188,
+        19.154,
+        -76.812,
+        0.0459
+       ],
+       [
+        -84.214,
+        19.21,
+        -76.805,
+        0.047
+       ],
+       [
+        -84.249,
+        19.266,
+        -76.816,
+        0.0482
+       ],
+       [
+        -84.291,
+        19.321,
+        -76.834,
+        0.0494
+       ],
+       [
+        -84.332,
+        19.376,
+        -76.845,
+        0.0372
+       ],
+       [
+        -84.365,
+        19.43,
+        -76.841,
+        0.0226
+       ],
+       [
+        -84.383,
+        19.485,
+        -76.816,
+        0.0074
+       ],
+       [
+        -83.682,
+        18.049,
+        -77.289,
+        0.0144
+       ],
+       [
+        -83.732,
+        18.136,
+        -77.241,
+        0.0273
+       ],
+       [
+        -83.78,
+        18.214,
+        -77.18,
+        0.0285
+       ],
+       [
+        -83.822,
+        18.288,
+        -77.121,
+        0.0296
+       ],
+       [
+        -83.859,
+        18.358,
+        -77.078,
+        0.0308
+       ],
+       [
+        -83.892,
+        18.426,
+        -77.058,
+        0.032
+       ],
+       [
+        -83.924,
+        18.493,
+        -77.063,
+        0.0331
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.03",
+      "path_xyz_scale": [
+       [
+        -84.723,
+        18.538,
+        -76.422,
+        0.0215
+       ],
+       [
+        -84.764,
+        18.602,
+        -76.399,
+        0.0222
+       ],
+       [
+        -84.806,
+        18.665,
+        -76.373,
+        0.0229
+       ],
+       [
+        -84.836,
+        18.726,
+        -76.342,
+        0.0237
+       ],
+       [
+        -84.844,
+        18.787,
+        -76.307,
+        0.0244
+       ],
+       [
+        -84.823,
+        18.847,
+        -76.27,
+        0.0251
+       ],
+       [
+        -84.776,
+        18.906,
+        -76.234,
+        0.0259
+       ],
+       [
+        -84.713,
+        18.965,
+        -76.201,
+        0.0266
+       ],
+       [
+        -84.647,
+        19.023,
+        -76.173,
+        0.0274
+       ],
+       [
+        -84.592,
+        19.08,
+        -76.149,
+        0.0281
+       ],
+       [
+        -84.557,
+        19.137,
+        -76.126,
+        0.0288
+       ],
+       [
+        -84.549,
+        19.193,
+        -76.103,
+        0.0296
+       ],
+       [
+        -84.563,
+        19.249,
+        -76.075,
+        0.0303
+       ],
+       [
+        -84.591,
+        19.305,
+        -76.043,
+        0.031
+       ],
+       [
+        -84.619,
+        19.36,
+        -76.007,
+        0.0262
+       ],
+       [
+        -84.635,
+        19.414,
+        -75.973,
+        0.0171
+       ],
+       [
+        -84.628,
+        19.469,
+        -75.945,
+        0.0076
+       ],
+       [
+        -84.854,
+        18.02,
+        -76.754,
+        0.004
+       ],
+       [
+        -84.832,
+        18.112,
+        -76.695,
+        0.0171
+       ],
+       [
+        -84.792,
+        18.192,
+        -76.632,
+        0.0178
+       ],
+       [
+        -84.748,
+        18.267,
+        -76.572,
+        0.0185
+       ],
+       [
+        -84.71,
+        18.338,
+        -76.52,
+        0.0193
+       ],
+       [
+        -84.692,
+        18.406,
+        -76.479,
+        0.02
+       ],
+       [
+        -84.696,
+        18.473,
+        -76.447,
+        0.0207
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.04",
+      "path_xyz_scale": [
+       [
+        -83.84,
+        19.444,
+        -76.106,
+        0.02
+       ],
+       [
+        -83.816,
+        19.498,
+        -76.079,
+        0.0037
+       ],
+       [
+        -83.975,
+        18.073,
+        -75.915,
+        0.0229
+       ],
+       [
+        -83.973,
+        18.157,
+        -75.869,
+        0.0293
+       ],
+       [
+        -83.966,
+        18.233,
+        -75.838,
+        0.0305
+       ],
+       [
+        -83.953,
+        18.306,
+        -75.831,
+        0.0318
+       ],
+       [
+        -83.937,
+        18.376,
+        -75.851,
+        0.033
+       ],
+       [
+        -83.921,
+        18.443,
+        -75.894,
+        0.0342
+       ],
+       [
+        -83.908,
+        18.509,
+        -75.949,
+        0.0355
+       ],
+       [
+        -83.899,
+        18.574,
+        -76.001,
+        0.0367
+       ],
+       [
+        -83.893,
+        18.637,
+        -76.039,
+        0.0379
+       ],
+       [
+        -83.888,
+        18.699,
+        -76.052,
+        0.0392
+       ],
+       [
+        -83.881,
+        18.76,
+        -76.039,
+        0.0404
+       ],
+       [
+        -83.869,
+        18.82,
+        -76.005,
+        0.0416
+       ],
+       [
+        -83.853,
+        18.88,
+        -75.96,
+        0.0429
+       ],
+       [
+        -83.834,
+        18.939,
+        -75.919,
+        0.0441
+       ],
+       [
+        -83.815,
+        18.997,
+        -75.894,
+        0.0453
+       ],
+       [
+        -83.803,
+        19.054,
+        -75.893,
+        0.0466
+       ],
+       [
+        -83.799,
+        19.111,
+        -75.917,
+        0.0478
+       ],
+       [
+        -83.804,
+        19.168,
+        -75.962,
+        0.049
+       ],
+       [
+        -83.818,
+        19.224,
+        -76.016,
+        0.0503
+       ],
+       [
+        -83.835,
+        19.28,
+        -76.067,
+        0.0515
+       ],
+       [
+        -83.847,
+        19.335,
+        -76.102,
+        0.0505
+       ],
+       [
+        -83.85,
+        19.39,
+        -76.116,
+        0.0356
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.05",
+      "path_xyz_scale": [
+       [
+        -83.538,
+        18.604,
+        -76.208,
+        0.0219
+       ],
+       [
+        -83.498,
+        18.667,
+        -76.224,
+        0.0226
+       ],
+       [
+        -83.477,
+        18.728,
+        -76.242,
+        0.0233
+       ],
+       [
+        -83.482,
+        18.789,
+        -76.257,
+        0.024
+       ],
+       [
+        -83.513,
+        18.849,
+        -76.268,
+        0.0247
+       ],
+       [
+        -83.564,
+        18.908,
+        -76.272,
+        0.0255
+       ],
+       [
+        -83.622,
+        18.967,
+        -76.27,
+        0.0262
+       ],
+       [
+        -83.675,
+        19.025,
+        -76.266,
+        0.0269
+       ],
+       [
+        -83.709,
+        19.082,
+        -76.264,
+        0.0276
+       ],
+       [
+        -83.72,
+        19.139,
+        -76.268,
+        0.0284
+       ],
+       [
+        -83.706,
+        19.195,
+        -76.282,
+        0.0291
+       ],
+       [
+        -83.675,
+        19.251,
+        -76.305,
+        0.0298
+       ],
+       [
+        -83.638,
+        19.306,
+        -76.334,
+        0.0305
+       ],
+       [
+        -83.608,
+        19.361,
+        -76.364,
+        0.0254
+       ],
+       [
+        -83.595,
+        19.416,
+        -76.386,
+        0.0165
+       ],
+       [
+        -83.605,
+        19.47,
+        -76.396,
+        0.0072
+       ],
+       [
+        -83.457,
+        18.023,
+        -76.074,
+        0.0044
+       ],
+       [
+        -83.5,
+        18.115,
+        -76.102,
+        0.0168
+       ],
+       [
+        -83.553,
+        18.194,
+        -76.129,
+        0.0175
+       ],
+       [
+        -83.601,
+        18.269,
+        -76.151,
+        0.0182
+       ],
+       [
+        -83.633,
+        18.34,
+        -76.166,
+        0.019
+       ],
+       [
+        -83.641,
+        18.409,
+        -76.177,
+        0.0197
+       ],
+       [
+        -83.622,
+        18.475,
+        -76.186,
+        0.0204
+       ],
+       [
+        -83.584,
+        18.54,
+        -76.196,
+        0.0211
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.06",
+      "path_xyz_scale": [
+       [
+        -83.541,
+        18.598,
+        -76.633,
+        0.0295
+       ],
+       [
+        -83.534,
+        18.66,
+        -76.677,
+        0.0305
+       ],
+       [
+        -83.539,
+        18.722,
+        -76.709,
+        0.0314
+       ],
+       [
+        -83.559,
+        18.783,
+        -76.721,
+        0.0324
+       ],
+       [
+        -83.594,
+        18.843,
+        -76.709,
+        0.0334
+       ],
+       [
+        -83.637,
+        18.902,
+        -76.676,
+        0.0344
+       ],
+       [
+        -83.682,
+        18.961,
+        -76.631,
+        0.0353
+       ],
+       [
+        -83.723,
+        19.019,
+        -76.587,
+        0.0363
+       ],
+       [
+        -83.753,
+        19.076,
+        -76.556,
+        0.0373
+       ],
+       [
+        -83.772,
+        19.133,
+        -76.546,
+        0.0383
+       ],
+       [
+        -83.782,
+        19.189,
+        -76.561,
+        0.0393
+       ],
+       [
+        -83.787,
+        19.245,
+        -76.595,
+        0.0402
+       ],
+       [
+        -83.791,
+        19.301,
+        -76.64,
+        0.0412
+       ],
+       [
+        -83.8,
+        19.356,
+        -76.682,
+        0.0357
+       ],
+       [
+        -83.814,
+        19.41,
+        -76.708,
+        0.0237
+       ],
+       [
+        -83.834,
+        19.465,
+        -76.709,
+        0.011
+       ],
+       [
+        -83.312,
+        18.011,
+        -76.585,
+        0.0036
+       ],
+       [
+        -83.367,
+        18.106,
+        -76.577,
+        0.0226
+       ],
+       [
+        -83.43,
+        18.186,
+        -76.56,
+        0.0236
+       ],
+       [
+        -83.487,
+        18.261,
+        -76.541,
+        0.0246
+       ],
+       [
+        -83.531,
+        18.333,
+        -76.529,
+        0.0256
+       ],
+       [
+        -83.555,
+        18.401,
+        -76.532,
+        0.0266
+       ],
+       [
+        -83.561,
+        18.468,
+        -76.552,
+        0.0275
+       ],
+       [
+        -83.553,
+        18.534,
+        -76.588,
+        0.0285
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.07",
+      "path_xyz_scale": [
+       [
+        -83.923,
+        19.411,
+        -76.282,
+        0.0299
+       ],
+       [
+        -83.778,
+        18.012,
+        -76.4,
+        0.0048
+       ],
+       [
+        -83.751,
+        18.187,
+        -76.489,
+        0.03
+       ],
+       [
+        -83.762,
+        18.333,
+        -76.528,
+        0.0325
+       ],
+       [
+        -83.809,
+        18.469,
+        -76.472,
+        0.0349
+       ],
+       [
+        -83.856,
+        18.598,
+        -76.374,
+        0.0374
+       ],
+       [
+        -83.877,
+        18.722,
+        -76.331,
+        0.0399
+       ],
+       [
+        -83.881,
+        18.843,
+        -76.385,
+        0.0424
+       ],
+       [
+        -83.893,
+        18.961,
+        -76.477,
+        0.0449
+       ],
+       [
+        -83.915,
+        19.076,
+        -76.507,
+        0.0474
+       ],
+       [
+        -83.93,
+        19.19,
+        -76.437,
+        0.0498
+       ],
+       [
+        -83.926,
+        19.301,
+        -76.329,
+        0.0523
+       ],
+       [
+        -83.923,
+        19.411,
+        -76.282,
+        0.0299
+       ],
+       [
+        -83.778,
+        18.012,
+        -76.4,
+        0.0048
+       ],
+       [
+        -83.751,
+        18.187,
+        -76.489,
+        0.03
+       ],
+       [
+        -83.762,
+        18.333,
+        -76.528,
+        0.0325
+       ],
+       [
+        -83.809,
+        18.469,
+        -76.472,
+        0.0349
+       ],
+       [
+        -83.856,
+        18.598,
+        -76.374,
+        0.0374
+       ],
+       [
+        -83.877,
+        18.722,
+        -76.331,
+        0.0399
+       ],
+       [
+        -83.881,
+        18.843,
+        -76.385,
+        0.0424
+       ],
+       [
+        -83.893,
+        18.961,
+        -76.477,
+        0.0449
+       ],
+       [
+        -83.915,
+        19.076,
+        -76.507,
+        0.0474
+       ],
+       [
+        -83.93,
+        19.19,
+        -76.437,
+        0.0498
+       ],
+       [
+        -83.926,
+        19.301,
+        -76.329,
+        0.0523
+       ]
+      ]
+     },
+     {
+      "node": "spring.bead.08",
+      "path_xyz_scale": [
+       [
+        -84.145,
+        19.445,
+        -76.246,
+        0.0199
+       ],
+       [
+        -84.165,
+        18.074,
+        -76.624,
+        0.0234
+       ],
+       [
+        -84.236,
+        18.234,
+        -76.657,
+        0.0307
+       ],
+       [
+        -84.253,
+        18.377,
+        -76.612,
+        0.0331
+       ],
+       [
+        -84.208,
+        18.51,
+        -76.509,
+        0.0356
+       ],
+       [
+        -84.158,
+        18.638,
+        -76.423,
+        0.0381
+       ],
+       [
+        -84.171,
+        18.761,
+        -76.4,
+        0.0406
+       ],
+       [
+        -84.25,
+        18.881,
+        -76.42,
+        0.043
+       ],
+       [
+        -84.324,
+        18.998,
+        -76.425,
+        0.0455
+       ],
+       [
+        -84.317,
+        19.112,
+        -76.382,
+        0.048
+       ],
+       [
+        -84.23,
+        19.225,
+        -76.316,
+        0.0505
+       ],
+       [
+        -84.146,
+        19.336,
+        -76.266,
+        0.0505
+       ],
+       [
+        -84.145,
+        19.445,
+        -76.246,
+        0.0199
+       ],
+       [
+        -84.165,
+        18.074,
+        -76.624,
+        0.0234
+       ],
+       [
+        -84.236,
+        18.234,
+        -76.657,
+        0.0307
+       ],
+       [
+        -84.253,
+        18.377,
+        -76.612,
+        0.0331
+       ],
+       [
+        -84.208,
+        18.51,
+        -76.509,
+        0.0356
+       ],
+       [
+        -84.158,
+        18.638,
+        -76.423,
+        0.0381
+       ],
+       [
+        -84.171,
+        18.761,
+        -76.4,
+        0.0406
+       ],
+       [
+        -84.25,
+        18.881,
+        -76.42,
+        0.043
+       ],
+       [
+        -84.324,
+        18.998,
+        -76.425,
+        0.0455
+       ],
+       [
+        -84.317,
+        19.112,
+        -76.382,
+        0.048
+       ],
+       [
+        -84.23,
+        19.225,
+        -76.316,
+        0.0505
+       ],
+       [
+        -84.146,
+        19.336,
+        -76.266,
+        0.0505
+       ]
+      ]
+     }
+    ],
+    "glow_node": "spring.glow",
+    "glow_radius": 2.3
+   },
+   "mist": [
+    {
+     "node": "mist.000",
+     "pos": [
+      -28.964,
+      -8.487,
+      -77.625
+     ],
+     "radius": 1.33,
+     "squash": 0.935,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.001",
+     "pos": [
+      -27.664,
+      -26.202,
+      -76.497
+     ],
+     "radius": 2.514,
+     "squash": 0.937,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.002",
+     "pos": [
+      -24.507,
+      -47.337,
+      -72.487
+     ],
+     "radius": 4.081,
+     "squash": 0.699,
+     "thin": true,
+     "faint": false,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.003",
+     "pos": [
+      -26.459,
+      -77.835,
+      -76.492
+     ],
+     "radius": 6.331,
+     "squash": 0.698,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.004",
+     "pos": [
+      -23.086,
+      -102.18,
+      -73.314
+     ],
+     "radius": 8.304,
+     "squash": 0.738,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.005",
+     "pos": [
+      -30.268,
+      -131.221,
+      -83.641
+     ],
+     "radius": 10.4,
+     "squash": 0.709,
+     "thin": false,
+     "faint": true,
+     "role": "drop",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.006",
+     "pos": [
+      -16.463,
+      -127.455,
+      -69.952
+     ],
+     "radius": 15.67,
+     "squash": 0.37,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.007",
+     "pos": [
+      -29.165,
+      -120.134,
+      -58.135
+     ],
+     "radius": 11.362,
+     "squash": 0.337,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.008",
+     "pos": [
+      -14.212,
+      -125.319,
+      -93.809
+     ],
+     "radius": 14.788,
+     "squash": 0.334,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.009",
+     "pos": [
+      -13.895,
+      -125.467,
+      -62.138
+     ],
+     "radius": 15.329,
+     "squash": 0.331,
+     "thin": false,
+     "faint": true,
+     "role": "bank",
+     "shade": 1.0
+    },
+    {
+     "node": "mist.010",
+     "pos": [
+      -27.778,
+      0.111,
+      -74.878
+     ],
+     "radius": 1.445,
+     "squash": 0.758,
+     "thin": false,
+     "faint": true,
+     "role": "brink",
+     "shade": 0.0
+    },
+    {
+     "node": "mist.011",
+     "pos": [
+      -28.307,
+      -0.103,
+      -75.892
+     ],
+     "radius": 1.129,
+     "squash": 0.647,
+     "thin": false,
+     "faint": true,
+     "role": "brink",
+     "shade": 0.0
+    }
+   ],
+   "spray": [
+    {
+     "pos": [
+      -76.577,
+      17.149,
+      -72.69
+     ],
+     "radius": 0.415,
+     "period": 1.144,
+     "rise": 0.037,
+     "phase": 0.223,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.398
+    },
+    {
+     "pos": [
+      -76.632,
+      17.151,
+      -73.026
+     ],
+     "radius": 0.504,
+     "period": 1.513,
+     "rise": 0.072,
+     "phase": 0.808,
+     "fall": 0,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.46
+    },
+    {
+     "pos": [
+      -76.821,
+      17.2,
+      -74.016
+     ],
+     "radius": 0.448,
+     "period": 1.393,
+     "rise": 0.063,
+     "phase": 0.983,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.405
+    },
+    {
+     "pos": [
+      -76.617,
+      17.207,
+      -74.454
+     ],
+     "radius": 0.621,
+     "period": 1.513,
+     "rise": 0.044,
+     "phase": 0.821,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.331
+    },
+    {
+     "pos": [
+      -76.923,
+      17.204,
+      -75.114
+     ],
+     "radius": 0.59,
+     "period": 1.552,
+     "rise": 0.071,
+     "phase": 0.994,
+     "fall": 0,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.343
+    },
+    {
+     "pos": [
+      -76.759,
+      17.2,
+      -75.645
+     ],
+     "radius": 0.359,
+     "period": 1.392,
+     "rise": 0.062,
+     "phase": 0.07,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.405
+    },
+    {
+     "pos": [
+      -76.909,
+      17.188,
+      -76.782
+     ],
+     "radius": 0.369,
+     "period": 1.597,
+     "rise": 0.056,
+     "phase": 0.345,
+     "fall": 0,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 17.148,
+     "squash": 0.376
+    },
+    {
+     "pos": [
+      -76.528,
+      17.217,
+      -75.286
+     ],
+     "radius": 0.305,
+     "period": 3.731,
+     "rise": 0.114,
+     "phase": 0.908,
+     "fall": 0,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.177,
+      -0.007
+     ],
+     "floor": 17.148,
+     "squash": 0.378
+    },
+    {
+     "pos": [
+      -73.732,
+      14.813,
+      -71.475
+     ],
+     "radius": 0.35,
+     "period": 1.256,
+     "rise": 0.076,
+     "phase": 0.089,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.462
+    },
+    {
+     "pos": [
+      -74.819,
+      14.802,
+      -71.908
+     ],
+     "radius": 0.339,
+     "period": 1.292,
+     "rise": 0.06,
+     "phase": 0.789,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.471
+    },
+    {
+     "pos": [
+      -74.658,
+      14.806,
+      -72.37
+     ],
+     "radius": 0.433,
+     "period": 1.217,
+     "rise": 0.034,
+     "phase": 0.22,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.478
+    },
+    {
+     "pos": [
+      -74.412,
+      14.782,
+      -72.808
+     ],
+     "radius": 0.428,
+     "period": 1.259,
+     "rise": 0.039,
+     "phase": 0.194,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.382
+    },
+    {
+     "pos": [
+      -74.657,
+      14.788,
+      -73.226
+     ],
+     "radius": 0.461,
+     "period": 1.331,
+     "rise": 0.042,
+     "phase": 0.232,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.433
+    },
+    {
+     "pos": [
+      -73.873,
+      14.822,
+      -74.867
+     ],
+     "radius": 0.387,
+     "period": 1.435,
+     "rise": 0.036,
+     "phase": 0.786,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.355
+    },
+    {
+     "pos": [
+      -73.757,
+      14.792,
+      -75.372
+     ],
+     "radius": 0.461,
+     "period": 1.21,
+     "rise": 0.052,
+     "phase": 0.839,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.451
+    },
+    {
+     "pos": [
+      -72.968,
+      14.834,
+      -75.71
+     ],
+     "radius": 0.369,
+     "period": 0.991,
+     "rise": 0.059,
+     "phase": 0.253,
+     "fall": 1,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.475
+    },
+    {
+     "pos": [
+      -72.361,
+      14.818,
+      -76.039
+     ],
+     "radius": 0.322,
+     "period": 1.468,
+     "rise": 0.038,
+     "phase": 0.17,
+     "fall": 1,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 14.779,
+     "squash": 0.449
+    },
+    {
+     "pos": [
+      -74.527,
+      14.881,
+      -73.83
+     ],
+     "radius": 0.315,
+     "period": 3.721,
+     "rise": 0.088,
+     "phase": 0.575,
+     "fall": 1,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.122,
+      0.057
+     ],
+     "floor": 14.779,
+     "squash": 0.428
+    },
+    {
+     "pos": [
+      -70.74,
+      12.884,
+      -70.251
+     ],
+     "radius": 0.323,
+     "period": 1.121,
+     "rise": 0.057,
+     "phase": 0.038,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.423
+    },
+    {
+     "pos": [
+      -71.548,
+      12.906,
+      -70.685
+     ],
+     "radius": 0.285,
+     "period": 1.319,
+     "rise": 0.049,
+     "phase": 0.607,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.482
+    },
+    {
+     "pos": [
+      -71.351,
+      12.939,
+      -71.181
+     ],
+     "radius": 0.275,
+     "period": 1.174,
+     "rise": 0.037,
+     "phase": 0.148,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.379
+    },
+    {
+     "pos": [
+      -72.025,
+      12.898,
+      -71.395
+     ],
+     "radius": 0.337,
+     "period": 1.059,
+     "rise": 0.077,
+     "phase": 0.387,
+     "fall": 2,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.459
+    },
+    {
+     "pos": [
+      -71.758,
+      12.886,
+      -71.929
+     ],
+     "radius": 0.241,
+     "period": 1.535,
+     "rise": 0.052,
+     "phase": 0.055,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.447
+    },
+    {
+     "pos": [
+      -71.51,
+      12.889,
+      -72.51
+     ],
+     "radius": 0.441,
+     "period": 1.557,
+     "rise": 0.039,
+     "phase": 0.967,
+     "fall": 2,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.41
+    },
+    {
+     "pos": [
+      -71.359,
+      12.901,
+      -73.065
+     ],
+     "radius": 0.272,
+     "period": 1.088,
+     "rise": 0.046,
+     "phase": 0.627,
+     "fall": 2,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.4
+    },
+    {
+     "pos": [
+      -70.143,
+      12.919,
+      -74.127
+     ],
+     "radius": 0.376,
+     "period": 1.175,
+     "rise": 0.063,
+     "phase": 0.823,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.33
+    },
+    {
+     "pos": [
+      -69.915,
+      12.887,
+      -74.385
+     ],
+     "radius": 0.325,
+     "period": 1.013,
+     "rise": 0.038,
+     "phase": 0.143,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.396
+    },
+    {
+     "pos": [
+      -69.332,
+      12.934,
+      -74.671
+     ],
+     "radius": 0.417,
+     "period": 1.597,
+     "rise": 0.042,
+     "phase": 0.621,
+     "fall": 2,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 12.882,
+     "squash": 0.361
+    },
+    {
+     "pos": [
+      -71.284,
+      12.95,
+      -72.133
+     ],
+     "radius": 0.41,
+     "period": 3.421,
+     "rise": 0.1,
+     "phase": 0.253,
+     "fall": 2,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.165,
+      0.065
+     ],
+     "floor": 12.882,
+     "squash": 0.393
+    },
+    {
+     "pos": [
+      -69.016,
+      10.437,
+      -70.312
+     ],
+     "radius": 0.376,
+     "period": 1.131,
+     "rise": 0.055,
+     "phase": 0.064,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.375
+    },
+    {
+     "pos": [
+      -68.867,
+      10.491,
+      -70.536
+     ],
+     "radius": 0.608,
+     "period": 1.561,
+     "rise": 0.049,
+     "phase": 0.628,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.45
+    },
+    {
+     "pos": [
+      -68.705,
+      10.457,
+      -71.185
+     ],
+     "radius": 0.568,
+     "period": 1.46,
+     "rise": 0.07,
+     "phase": 0.725,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.349
+    },
+    {
+     "pos": [
+      -68.562,
+      10.475,
+      -71.902
+     ],
+     "radius": 0.333,
+     "period": 1.414,
+     "rise": 0.041,
+     "phase": 0.218,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.417
+    },
+    {
+     "pos": [
+      -68.589,
+      10.44,
+      -72.405
+     ],
+     "radius": 0.378,
+     "period": 1.337,
+     "rise": 0.036,
+     "phase": 0.535,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.409
+    },
+    {
+     "pos": [
+      -68.612,
+      10.476,
+      -72.825
+     ],
+     "radius": 0.511,
+     "period": 1.288,
+     "rise": 0.06,
+     "phase": 0.17,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.447
+    },
+    {
+     "pos": [
+      -67.624,
+      10.462,
+      -73.836
+     ],
+     "radius": 0.367,
+     "period": 1.359,
+     "rise": 0.069,
+     "phase": 0.766,
+     "fall": 3,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.416
+    },
+    {
+     "pos": [
+      -67.642,
+      10.492,
+      -74.395
+     ],
+     "radius": 0.424,
+     "period": 1.527,
+     "rise": 0.042,
+     "phase": 0.702,
+     "fall": 3,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 10.436,
+     "squash": 0.425
+    },
+    {
+     "pos": [
+      -68.312,
+      10.491,
+      -72.735
+     ],
+     "radius": 0.39,
+     "period": 3.675,
+     "rise": 0.111,
+     "phase": 0.077,
+     "fall": 3,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.152,
+      0.017
+     ],
+     "floor": 10.436,
+     "squash": 0.366
+    },
+    {
+     "pos": [
+      -66.443,
+      9.113,
+      -71.366
+     ],
+     "radius": 0.253,
+     "period": 1.476,
+     "rise": 0.076,
+     "phase": 0.823,
+     "fall": 4,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.352
+    },
+    {
+     "pos": [
+      -67.082,
+      9.093,
+      -72.87
+     ],
+     "radius": 0.248,
+     "period": 1.426,
+     "rise": 0.053,
+     "phase": 0.675,
+     "fall": 4,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.223,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.339
+    },
+    {
+     "pos": [
+      -67.402,
+      9.074,
+      -73.514
+     ],
+     "radius": 0.297,
+     "period": 1.326,
+     "rise": 0.062,
+     "phase": 0.908,
+     "fall": 4,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.359
+    },
+    {
+     "pos": [
+      -67.516,
+      9.116,
+      -73.975
+     ],
+     "radius": 0.322,
+     "period": 1.364,
+     "rise": 0.078,
+     "phase": 0.191,
+     "fall": 4,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.223,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 9.071,
+     "squash": 0.398
+    },
+    {
+     "pos": [
+      -62.294,
+      8.447,
+      -71.958
+     ],
+     "radius": 0.219,
+     "period": 1.202,
+     "rise": 0.054,
+     "phase": 0.138,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.223,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.332
+    },
+    {
+     "pos": [
+      -62.416,
+      8.445,
+      -72.445
+     ],
+     "radius": 0.214,
+     "period": 1.533,
+     "rise": 0.053,
+     "phase": 0.71,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.476
+    },
+    {
+     "pos": [
+      -62.292,
+      8.473,
+      -73.004
+     ],
+     "radius": 0.237,
+     "period": 1.542,
+     "rise": 0.074,
+     "phase": 0.448,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.343
+    },
+    {
+     "pos": [
+      -61.616,
+      8.455,
+      -73.315
+     ],
+     "radius": 0.276,
+     "period": 1.446,
+     "rise": 0.054,
+     "phase": 0.545,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.373
+    },
+    {
+     "pos": [
+      -61.552,
+      8.435,
+      -73.954
+     ],
+     "radius": 0.219,
+     "period": 1.437,
+     "rise": 0.062,
+     "phase": 0.416,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.352
+    },
+    {
+     "pos": [
+      -60.903,
+      8.447,
+      -74.19
+     ],
+     "radius": 0.243,
+     "period": 1.041,
+     "rise": 0.079,
+     "phase": 0.303,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.4
+    },
+    {
+     "pos": [
+      -60.805,
+      8.481,
+      -74.822
+     ],
+     "radius": 0.239,
+     "period": 1.408,
+     "rise": 0.075,
+     "phase": 0.997,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.465
+    },
+    {
+     "pos": [
+      -60.187,
+      8.481,
+      -74.646
+     ],
+     "radius": 0.257,
+     "period": 1.36,
+     "rise": 0.03,
+     "phase": 0.205,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.361
+    },
+    {
+     "pos": [
+      -59.904,
+      8.461,
+      -75.177
+     ],
+     "radius": 0.227,
+     "period": 1.507,
+     "rise": 0.076,
+     "phase": 0.824,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.39
+    },
+    {
+     "pos": [
+      -59.923,
+      8.453,
+      -75.739
+     ],
+     "radius": 0.247,
+     "period": 1.581,
+     "rise": 0.062,
+     "phase": 0.123,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.223,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.376
+    },
+    {
+     "pos": [
+      -59.803,
+      8.475,
+      -76.266
+     ],
+     "radius": 0.274,
+     "period": 1.253,
+     "rise": 0.073,
+     "phase": 0.044,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.451
+    },
+    {
+     "pos": [
+      -58.524,
+      8.443,
+      -76.081
+     ],
+     "radius": 0.296,
+     "period": 1.123,
+     "rise": 0.044,
+     "phase": 0.773,
+     "fall": 5,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.371,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.453
+    },
+    {
+     "pos": [
+      -58.608,
+      8.442,
+      -76.566
+     ],
+     "radius": 0.279,
+     "period": 1.301,
+     "rise": 0.052,
+     "phase": 0.564,
+     "fall": 5,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.223,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 8.429,
+     "squash": 0.335
+    },
+    {
+     "pos": [
+      -61.094,
+      6.202,
+      -71.383
+     ],
+     "radius": 0.486,
+     "period": 1.296,
+     "rise": 0.077,
+     "phase": 0.535,
+     "fall": 6,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.346
+    },
+    {
+     "pos": [
+      -61.107,
+      6.168,
+      -71.602
+     ],
+     "radius": 0.382,
+     "period": 1.034,
+     "rise": 0.041,
+     "phase": 0.942,
+     "fall": 6,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.452
+    },
+    {
+     "pos": [
+      -60.161,
+      6.205,
+      -72.217
+     ],
+     "radius": 0.484,
+     "period": 1.552,
+     "rise": 0.077,
+     "phase": 0.128,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.369
+    },
+    {
+     "pos": [
+      -59.418,
+      6.211,
+      -72.293
+     ],
+     "radius": 0.53,
+     "period": 0.986,
+     "rise": 0.075,
+     "phase": 0.779,
+     "fall": 6,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.41
+    },
+    {
+     "pos": [
+      -58.142,
+      6.159,
+      -73.669
+     ],
+     "radius": 0.45,
+     "period": 1.023,
+     "rise": 0.078,
+     "phase": 0.74,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.404
+    },
+    {
+     "pos": [
+      -57.562,
+      6.199,
+      -74.012
+     ],
+     "radius": 0.583,
+     "period": 1.592,
+     "rise": 0.066,
+     "phase": 0.271,
+     "fall": 6,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 6.159,
+     "squash": 0.353
+    },
+    {
+     "pos": [
+      -59.047,
+      6.227,
+      -72.403
+     ],
+     "radius": 0.329,
+     "period": 3.148,
+     "rise": 0.097,
+     "phase": 0.262,
+     "fall": 6,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.102,
+      0.068
+     ],
+     "floor": 6.159,
+     "squash": 0.369
+    },
+    {
+     "pos": [
+      -58.653,
+      4.248,
+      -69.054
+     ],
+     "radius": 0.346,
+     "period": 1.159,
+     "rise": 0.071,
+     "phase": 0.829,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.493
+    },
+    {
+     "pos": [
+      -58.363,
+      4.214,
+      -69.484
+     ],
+     "radius": 0.423,
+     "period": 0.956,
+     "rise": 0.078,
+     "phase": 0.146,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.436
+    },
+    {
+     "pos": [
+      -58.28,
+      4.233,
+      -69.71
+     ],
+     "radius": 0.28,
+     "period": 0.92,
+     "rise": 0.036,
+     "phase": 0.219,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.395
+    },
+    {
+     "pos": [
+      -57.321,
+      4.256,
+      -70.418
+     ],
+     "radius": 0.495,
+     "period": 1.404,
+     "rise": 0.061,
+     "phase": 0.676,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.383
+    },
+    {
+     "pos": [
+      -56.769,
+      4.225,
+      -70.78
+     ],
+     "radius": 0.24,
+     "period": 0.963,
+     "rise": 0.066,
+     "phase": 0.918,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.443
+    },
+    {
+     "pos": [
+      -56.009,
+      4.203,
+      -71.339
+     ],
+     "radius": 0.466,
+     "period": 1.497,
+     "rise": 0.032,
+     "phase": 0.024,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.341
+    },
+    {
+     "pos": [
+      -55.255,
+      4.228,
+      -71.783
+     ],
+     "radius": 0.411,
+     "period": 1.299,
+     "rise": 0.048,
+     "phase": 0.071,
+     "fall": 7,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.454,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.432
+    },
+    {
+     "pos": [
+      -54.946,
+      4.199,
+      -72.251
+     ],
+     "radius": 0.234,
+     "period": 0.953,
+     "rise": 0.034,
+     "phase": 0.756,
+     "fall": 7,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.272,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 4.197,
+     "squash": 0.335
+    },
+    {
+     "pos": [
+      -56.09,
+      4.268,
+      -70.794
+     ],
+     "radius": 0.438,
+     "period": 3.275,
+     "rise": 0.062,
+     "phase": 0.591,
+     "fall": 7,
+     "thin": true,
+     "layer": "plume",
+     "peak": 0.16,
+     "drift": [
+      0.11,
+      0.096
+     ],
+     "floor": 4.197,
+     "squash": 0.447
+    },
+    {
+     "pos": [
+      -52.716,
+      0.106,
+      -68.097
+     ],
+     "radius": 0.631,
+     "period": 1.67,
+     "rise": 0.055,
+     "phase": 0.839,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.099,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.436
+    },
+    {
+     "pos": [
+      -52.068,
+      0.08,
+      -69.164
+     ],
+     "radius": 1.036,
+     "period": 1.914,
+     "rise": 0.119,
+     "phase": 0.795,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.099,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.353
+    },
+    {
+     "pos": [
+      -52.637,
+      0.086,
+      -70.056
+     ],
+     "radius": 0.583,
+     "period": 1.552,
+     "rise": 0.084,
+     "phase": 0.537,
+     "fall": 8,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.165,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.422
+    },
+    {
+     "pos": [
+      -52.068,
+      0.117,
+      -70.961
+     ],
+     "radius": 0.989,
+     "period": 1.846,
+     "rise": 0.058,
+     "phase": 0.45,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.099,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.358
+    },
+    {
+     "pos": [
+      -51.994,
+      0.055,
+      -71.923
+     ],
+     "radius": 0.692,
+     "period": 1.884,
+     "rise": 0.119,
+     "phase": 0.823,
+     "fall": 8,
+     "thin": false,
+     "layer": "band",
+     "peak": 0.099,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.428
+    },
+    {
+     "pos": [
+      -51.721,
+      0.081,
+      -72.698
+     ],
+     "radius": 0.512,
+     "period": 1.791,
+     "rise": 0.073,
+     "phase": 0.905,
+     "fall": 8,
+     "thin": true,
+     "layer": "band",
+     "peak": 0.165,
+     "drift": [
+      0.0,
+      -0.0
+     ],
+     "floor": 0.0,
+     "squash": 0.432
+    }
+   ],
+   "spray_fade": {
+    "band": [
+     30,
+     45
+    ],
+    "plume": [
+     60,
+     90
+    ]
+   },
+   "source_bytes": 4476176
+  }
+ }
+}

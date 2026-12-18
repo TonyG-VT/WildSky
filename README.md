@@ -1,21 +1,62 @@
-# Aetherwild: The Clockwork Archipelago
+# WildSky
 
-A browser-playable 3D adventure for first graders, made for Nerdy/Varsity Tutors (working name). A child explores a floating archipelago of living wilderness and clockwork, and first-grade math is how they understand it and set it right.
+A 3D adventure for the browser, made for first graders. A child explores a floating archipelago of living wilderness and clockwork, and first-grade math is how they understand it and set it right.
 
-Private while it's being built. Made by Claude leading a team of AIs.
+Its working name was Aetherwild: The Clockwork Archipelago, so the folder, the repo and the code still use that name.
 
-## Status
+## Run it
 
-M0, studio setup, is done (October 2026). Now: M1, choosing the engine from working builds: in about a week on this Mac, every engine team builds the same real piece of the game's opening, and the winner's build becomes the start of the game. `NEXT.md` has the current next steps, and `docs/plan.md` the full plan.
+You need [Node](https://nodejs.org) 22 or newer and [Git LFS](https://git-lfs.com), on a Mac or Linux. Git LFS carries the 3D models, about 2 GB. GitHub Desktop already has it.
 
-## Layout
+```sh
+git lfs install
+git clone https://github.com/TonyG-VT/Aetherwild.git
+cd Aetherwild
+npm ci
+npm run dev
+```
 
-- `docs/`: the plan, the brief, the decisions log and the project's state documents
-- `vendor/grassworks/`: Three.js Grassworks v1.1.1, kept as a reference for the game's own grass
-- `tools/checks/`: checks that run before every commit and push
-- `.claude/`: safety settings for the AI agents that work here
+Then open http://127.0.0.1:5400 and press Start. The first load is slow, because the models are prepared on that first visit.
 
-Engine test builds, the shared test kit and the game's own packages arrive in M1.
+If it says a world file is missing or the wrong version, run `git lfs pull`.
+
+## Build it
+
+```sh
+npm run build
+npm run preview
+```
+
+The finished game is in `dist/`. It's a plain website, so any static web host can serve that folder.
+
+## Check it
+
+```sh
+npm run check:world-files
+npm run typecheck
+npm test
+```
+
+## Where it stands
+
+This is the whole game as it was on 18 December 2026. It's still being built, and it isn't a release.
+
+- **In it:** the start screens and Parts 1 to 6. That's the ferry, the way in, the town, Rafi's roost, Plum's bakery and the first visit to Mara's windmill.
+- **Not in it yet:** Part 7 and everything after it.
+- **Being reworked now:** the first stretch, from the ferry to the first bell. In the build before this one, test players still got stuck on the ferry. The fixes are in this version, and nobody has played it all the way through yet.
+- **Stand-ins:** some characters are still simple stand-in figures, and some voices are temporary.
+
+## What's where
+
+| Folder | What's in it |
+|---|---|
+| `src/` | The game's code. Each part of the story has its own folder in `src/parts/` |
+| `content/` | The story, the spoken lines and their recordings, and the sound lists |
+| `packages/` | The lessons' rules, as plain code that runs without the 3D engine |
+| `art/`, `audio/`, `library/`, `engine-tests/greybox/` | The models, sounds and places the build reads |
+| `test/`, `checks/`, `standards/` | The tests, and the checks a build has to pass |
+| `tools/` | The scripts that build, check and prepare the game's files |
+| `docs/` | The plan, the decisions and the notes on how it's made |
 
 ## Save formats and recovery
 

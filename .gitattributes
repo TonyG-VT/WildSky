@@ -44,3 +44,10 @@ kit/assets/**/*.png filter=lfs diff=lfs merge=lfs -text
 kit/assets/**/*.wav filter=lfs diff=lfs merge=lfs -text
 kit/assets/**/*.ogg filter=lfs diff=lfs merge=lfs -text
 kit/assets/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+
+# The places' models and the data made with them. The build checks every one against its SHA-256, so they keep
+# their exact bytes.
+engine-tests/greybox/library/**/*.glb filter=lfs diff=lfs merge=lfs -text
+engine-tests/greybox/library/**/*.bin filter=lfs diff=lfs merge=lfs -text
+engine-tests/greybox/library/**/*.json -text
+art/3d/greybox/water-v13/*.json -text

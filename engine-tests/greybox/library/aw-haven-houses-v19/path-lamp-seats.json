@@ -1,0 +1,35 @@
+{
+  "ref": "AWD_Lamps/lamp.path.001",
+  "instance": "AWD_Kit_LampPost",
+  "x": -5.863447189331055,
+  "z": 31.4064998626709,
+  "baseY": -0.02064177207648754,
+  "sourceZ": -0.0199152659624815,
+  "sourceObjectPolygons": 3710,
+  "method": "Exact v37 instance geometry with nine standard material values sampled from v37. Glass uses warm emission, no point light.",
+  "base": -0.02064177207648754,
+  "ground": {
+    "low": {
+      "y": 0.0358792279566322,
+      "offsetY": 0.05652100003311974,
+      "contactResidualMm": 0,
+      "edgeDeltaMm": [
+        0.7157268643547612,
+        -1.283912082195339,
+        4.59669657952911,
+        -3.4156894052496667
+      ]
+    },
+    "high": {
+      "y": 0.040438334372910584,
+      "offsetY": 0.061080106449398125,
+      "contactResidualMm": 0,
+      "edgeDeltaMm": [
+        4.642378310852312,
+        -4.74431818181819,
+        6.249999999999867,
+        -1.1255445399068615
+      ]
+    }
+  }
+}

@@ -16,7 +16,7 @@ class WorldFileError extends Error {}
 function problem(path, sha256, reason) {
     const entry = worldFiles.find(row => row.path === path || row.preferredPath === path);
     const source = entry ? sourceOf(entry) : 'the project checkout';
-    return new WorldFileError(`${reason} world file ${path}. Expected SHA-256 ${sha256}. Restore from ${source}. Run npm run check:world-files.`);
+    return new WorldFileError(`${reason} world file ${path}. Expected SHA-256 ${sha256}. In a fresh copy from GitHub, run git lfs pull. In the studio, restore from ${source}. Then run npm run check:world-files.`);
 }
 
 // The server supplies the digest from its own lock and may have selected an

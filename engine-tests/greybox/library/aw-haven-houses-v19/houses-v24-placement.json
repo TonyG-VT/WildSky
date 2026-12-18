@@ -1,0 +1,3053 @@
+{
+  "frame": "Blender: X = layout x, Y = -layout z, Z = layout y; metres; origin = anchor.roost",
+  "seated_on": {
+    "heightfield": "/Users/tony.guillaro/ai-runs/aetherwild-world/island/heightfield_25cm.npy",
+    "modified": "2026-12-08 18:50",
+    "island_manifest_latest": "island-v25.blend",
+    "surveyed_against": "island-v26.blend",
+    "survey_evidence": "work/town-r3/craft/staged-summary.json"
+  },
+  "note": "Authored footprints, with all roots measured on the selected source. X east, Y north, Z up.",
+  "buildings": [
+    {
+      "id": "house.01",
+      "kind": "D",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.01",
+      "root": "house.01_root",
+      "at": [
+        -64.0,
+        4.0,
+        -0.02
+      ],
+      "root_at": [
+        -64.0,
+        4.0,
+        -0.019999999552965164
+      ],
+      "yaw_deg": 0.0,
+      "seat": {
+        "door_ground": -0.02,
+        "walls_ground": [
+          -0.02,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": -0.02,
+        "locked_root_z": -0.019999999552965164,
+        "flowers_rested": 87
+      },
+      "body": {
+        "w": 8.0,
+        "d": 6.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 5.9,
+        "ridge": 9.0,
+        "pitch": 37.1,
+        "rects_world": [
+          [
+            [
+              -68.0,
+              1.0
+            ],
+            [
+              -60.0,
+              1.0
+            ],
+            [
+              -60.0,
+              7.0
+            ],
+            [
+              -68.0,
+              7.0
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "tile",
+        "key": "tile_brown"
+      },
+      "walls": {
+        "plaster": "plaster_rose",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.149,
+          3.149
+        ],
+        "solid_mesh_owner": "house.01"
+      }
+    },
+    {
+      "id": "house.02",
+      "kind": "B",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.02",
+      "root": "house.02_root",
+      "at": [
+        -54.0,
+        9.5,
+        0.022
+      ],
+      "root_at": [
+        -53.375,
+        9.5,
+        0.021513557061553
+      ],
+      "yaw_deg": 0.0,
+      "seat": {
+        "door_ground": 0.014,
+        "walls_ground": [
+          0.0,
+          0.102
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.007,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.02151,
+        "locked_root_z": 0.021513557061553,
+        "flowers_rested": 35,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 6.25,
+        "d": 6.0,
+        "ox": 0.625,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 5.9,
+        "ridge": 8.8,
+        "pitch": 42.9,
+        "rects_world": [
+          [
+            [
+              -56.5,
+              6.5
+            ],
+            [
+              -50.25,
+              6.5
+            ],
+            [
+              -50.25,
+              12.5
+            ],
+            [
+              -56.5,
+              12.5
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": "house.03"
+      },
+      "roof": {
+        "material": "slate",
+        "key": "slate_green"
+      },
+      "walls": {
+        "plaster": "plaster",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119,
+          2.75
+        ],
+        "solid_mesh_owner": "house.02"
+      }
+    },
+    {
+      "id": "house.03",
+      "kind": "A",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.03",
+      "root": "house.03_root",
+      "at": [
+        -45.5,
+        8.5,
+        0.024
+      ],
+      "root_at": [
+        -46.224998474121094,
+        8.5,
+        0.023584818467497826
+      ],
+      "yaw_deg": 0.0,
+      "seat": {
+        "door_ground": 0.007,
+        "walls_ground": [
+          0.0,
+          0.104
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.017,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.02358,
+        "locked_root_z": 0.023584818467497826,
+        "flowers_rested": 25,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 8.45,
+        "d": 5.0,
+        "ox": -0.725,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 2.8,
+        "ridge": 4.4,
+        "pitch": 32.6,
+        "rects_world": [
+          [
+            [
+              -50.45,
+              6.0
+            ],
+            [
+              -42.0,
+              6.0
+            ],
+            [
+              -42.0,
+              11.0
+            ],
+            [
+              -50.45,
+              11.0
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": "house.02"
+      },
+      "roof": {
+        "material": "tile",
+        "key": "tile_red"
+      },
+      "walls": {
+        "plaster": "lw_sage",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119
+        ],
+        "solid_mesh_owner": "house.03"
+      }
+    },
+    {
+      "id": "house.04",
+      "kind": "A",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.04",
+      "root": "house.04_root",
+      "at": [
+        -45.0,
+        20.0,
+        0.113
+      ],
+      "root_at": [
+        -45.25,
+        19.0,
+        0.11313612759113312
+      ],
+      "yaw_deg": 90.0,
+      "seat": {
+        "door_ground": 0.008,
+        "walls_ground": [
+          0.0,
+          0.193
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.105,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.11314,
+        "locked_root_z": 0.11313612759113312,
+        "door_steps": {
+          "steps": 1,
+          "reach_m": 0.76
+        },
+        "flowers_rested": 33,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 9.0,
+        "d": 5.5,
+        "ox": -1.0,
+        "oy": 0.25,
+        "storeys": 2,
+        "eaves": 4.9,
+        "ridge": 7.2,
+        "pitch": 39.9,
+        "rects_world": [
+          [
+            [
+              -42.5,
+              14.5
+            ],
+            [
+              -42.5,
+              23.5
+            ],
+            [
+              -48.0,
+              23.5
+            ],
+            [
+              -48.0,
+              14.5
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "slab",
+        "key": "slab_brown"
+      },
+      "walls": {
+        "plaster": "plaster_ochre",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119,
+          2.55
+        ],
+        "solid_mesh_owner": "house.04"
+      }
+    },
+    {
+      "id": "house.05",
+      "kind": "B",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.05",
+      "root": "house.05_root",
+      "at": [
+        -55.0,
+        18.0,
+        0.059
+      ],
+      "root_at": [
+        -54.25,
+        18.0,
+        0.058932676911354065
+      ],
+      "yaw_deg": 0.0,
+      "seat": {
+        "door_ground": 0.018,
+        "walls_ground": [
+          0.0,
+          0.139
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.041,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.05893,
+        "locked_root_z": 0.058932676911354065,
+        "flowers_rested": 11,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 6.5,
+        "d": 6.0,
+        "ox": 0.75,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 5.4,
+        "ridge": 8.0,
+        "pitch": 37.8,
+        "rects_world": [
+          [
+            [
+              -57.5,
+              15.0
+            ],
+            [
+              -51.0,
+              15.0
+            ],
+            [
+              -51.0,
+              21.0
+            ],
+            [
+              -57.5,
+              21.0
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "tile",
+        "key": "tile_brown"
+      },
+      "walls": {
+        "plaster": "lw_cream",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119,
+          2.85
+        ],
+        "solid_mesh_owner": "house.05"
+      }
+    },
+    {
+      "id": "house.06",
+      "kind": "C",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.06",
+      "root": "house.06_root",
+      "at": [
+        -86.0,
+        -39.0,
+        0.0
+      ],
+      "root_at": [
+        -86.0,
+        -38.70000076293945,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.001
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 15,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "r": 2.2,
+        "oy": -0.3,
+        "apex": 9.1
+      },
+      "roof": {
+        "material": "thatch",
+        "key": "thatch_old"
+      },
+      "walls": {
+        "plaster": "plaster_rose",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          1.999
+        ],
+        "solid_mesh_owner": "house.06"
+      }
+    },
+    {
+      "id": "house.07",
+      "kind": "D",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.07",
+      "root": "house.07_root",
+      "at": [
+        -92.0,
+        -26.5,
+        0.0
+      ],
+      "root_at": [
+        -92.0,
+        -26.5,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 10,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 8.0,
+        "d": 6.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 5.6,
+        "ridge": 7.6,
+        "pitch": 26.0,
+        "rects_world": [
+          [
+            [
+              -89.0,
+              -30.5
+            ],
+            [
+              -89.0,
+              -22.5
+            ],
+            [
+              -95.0,
+              -22.5
+            ],
+            [
+              -95.0,
+              -30.5
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "slab",
+        "key": "slab_brown"
+      },
+      "walls": {
+        "plaster": "lw_bluegrey",
+        "limewash": "lws_white"
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.149,
+          3.249
+        ],
+        "solid_mesh_owner": "house.07"
+      }
+    },
+    {
+      "id": "house.08",
+      "kind": "C",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.08",
+      "root": "house.08_root",
+      "at": [
+        -78.0,
+        -33.5,
+        0.0
+      ],
+      "root_at": [
+        -78.0,
+        -33.79999923706055,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.002
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 26,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "r": 2.8,
+        "oy": 0.3,
+        "apex": 6.8
+      },
+      "roof": {
+        "material": "slate",
+        "key": "slate_blue"
+      },
+      "walls": {
+        "plaster": "lw_sage",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          1.999
+        ],
+        "solid_mesh_owner": "house.08"
+      }
+    },
+    {
+      "id": "house.09",
+      "kind": "B",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.09",
+      "root": "house.09_root",
+      "at": [
+        -52.0,
+        -36.0,
+        0.0
+      ],
+      "root_at": [
+        -52.0,
+        -36.0,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 92,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 5.0,
+        "d": 6.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": 3,
+        "eaves": 7.9,
+        "ridge": 10.6,
+        "pitch": 46.1,
+        "rects_world": [
+          [
+            [
+              -49.5,
+              -33.0
+            ],
+            [
+              -54.5,
+              -33.0
+            ],
+            [
+              -54.5,
+              -39.0
+            ],
+            [
+              -49.5,
+              -39.0
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "tile",
+        "key": "tile_orange"
+      },
+      "walls": {
+        "plaster": "plaster_warm",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          2.65,
+          5.275,
+          7.979
+        ],
+        "solid_mesh_owner": "house.09"
+      }
+    },
+    {
+      "id": "house.10",
+      "kind": "A",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.10",
+      "root": "house.10_root",
+      "at": [
+        -24.0,
+        -43.5,
+        0.018
+      ],
+      "root_at": [
+        -24.0,
+        -43.5,
+        0.017566291615366936
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.098
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.018,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.01757,
+        "locked_root_z": 0.017566291615366936,
+        "flowers_rested": 20,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 7.0,
+        "d": 5.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 3.0,
+        "ridge": 5.6,
+        "pitch": 46.1,
+        "rects_world": [
+          [
+            [
+              -20.5,
+              -41.0
+            ],
+            [
+              -27.5,
+              -41.0
+            ],
+            [
+              -27.5,
+              -46.0
+            ],
+            [
+              -20.5,
+              -46.0
+            ]
+          ],
+          [
+            [
+              -26.9,
+              -41.3
+            ],
+            [
+              -30.9,
+              -41.3
+            ],
+            [
+              -30.9,
+              -45.7
+            ],
+            [
+              -26.9,
+              -45.7
+            ]
+          ]
+        ],
+        "wings": [
+          {
+            "at": [
+              4.9,
+              0.0
+            ],
+            "w": 4.0,
+            "d": 4.4,
+            "rot": 0,
+            "face": 1,
+            "eaves": 2.4,
+            "ridge": 4.3,
+            "pitch": 40.8
+          }
+        ],
+        "joined": null
+      },
+      "roof": {
+        "material": "thatch",
+        "key": "thatch_new"
+      },
+      "walls": {
+        "plaster": "lw_apricot",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          3.059
+        ],
+        "solid_mesh_owner": "house.10"
+      }
+    },
+    {
+      "id": "house.11",
+      "kind": "D",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.11",
+      "root": "house.11_root",
+      "at": [
+        -8.3,
+        -47.3,
+        0.062
+      ],
+      "root_at": [
+        -9.300000190734863,
+        -47.29999923706055,
+        0.06227777898311615
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.025,
+        "walls_ground": [
+          0.0,
+          0.142
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.038,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.06228,
+        "locked_root_z": 0.06227777898311615,
+        "door_steps": {
+          "steps": 1,
+          "reach_m": 0.76
+        },
+        "flowers_rested": 75,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 10.0,
+        "d": 6.0,
+        "ox": 1.0,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 5.6,
+        "ridge": 9.0,
+        "pitch": 33.7,
+        "rects_world": [
+          [
+            [
+              -4.3,
+              -44.3
+            ],
+            [
+              -14.3,
+              -44.3
+            ],
+            [
+              -14.3,
+              -50.3
+            ],
+            [
+              -4.3,
+              -50.3
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "slab",
+        "key": "slab_grey"
+      },
+      "walls": {
+        "plaster": "plaster_ochre",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.149,
+          3.349
+        ],
+        "solid_mesh_owner": "house.11"
+      }
+    },
+    {
+      "id": "house.12",
+      "kind": "C",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.12",
+      "root": "house.12_root",
+      "at": [
+        -106.0,
+        6.0,
+        0.0
+      ],
+      "root_at": [
+        -106.0,
+        6.0,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "seat": {
+        "door_ground": -0.0,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 13,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "r": 2.5,
+        "oy": 0.0,
+        "apex": 7.8
+      },
+      "roof": {
+        "material": "tile",
+        "key": "tile_orange"
+      },
+      "walls": {
+        "plaster": "plaster_ochre",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          1.999
+        ],
+        "solid_mesh_owner": "house.12"
+      }
+    },
+    {
+      "id": "house.13",
+      "kind": "A",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.13",
+      "root": "house.13_root",
+      "at": [
+        -106.0,
+        -22.0,
+        0.038
+      ],
+      "root_at": [
+        -106.0,
+        -22.75,
+        0.03780977427959442
+      ],
+      "yaw_deg": 90.0,
+      "seat": {
+        "door_ground": 0.017,
+        "walls_ground": [
+          0.0,
+          0.118
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.021,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.03781,
+        "locked_root_z": 0.03780977427959442,
+        "flowers_rested": 10,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 8.5,
+        "d": 5.0,
+        "ox": -0.75,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 2.8,
+        "ridge": 4.6,
+        "pitch": 35.8,
+        "rects_world": [
+          [
+            [
+              -103.5,
+              -27.0
+            ],
+            [
+              -103.5,
+              -18.5
+            ],
+            [
+              -108.5,
+              -18.5
+            ],
+            [
+              -108.5,
+              -27.0
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_silver"
+      },
+      "walls": {
+        "plaster": "lw_apricot",
+        "limewash": "lws_white"
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119
+        ],
+        "solid_mesh_owner": "house.13"
+      }
+    },
+    {
+      "id": "house.14",
+      "kind": "B",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.14",
+      "root": "house.14_root",
+      "at": [
+        -97.0,
+        -41.0,
+        0.066
+      ],
+      "root_at": [
+        -97.70710754394531,
+        -40.29289245605469,
+        0.06644327938556671
+      ],
+      "yaw_deg": 45.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          -0.061,
+          0.146
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.066,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.06644,
+        "locked_root_z": 0.06644327938556671,
+        "flowers_rested": 40,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 5.0,
+        "d": 8.0,
+        "ox": 0.0,
+        "oy": 1.0,
+        "storeys": null,
+        "eaves": 5.4,
+        "ridge": 8.3,
+        "pitch": 49.2,
+        "rects_world": [
+          [
+            [
+              -96.646,
+              -44.889
+            ],
+            [
+              -93.111,
+              -41.354
+            ],
+            [
+              -98.768,
+              -35.697
+            ],
+            [
+              -102.303,
+              -39.232
+            ]
+          ],
+          [
+            [
+              -101.879,
+              -44.465
+            ],
+            [
+              -99.051,
+              -41.636
+            ],
+            [
+              -101.879,
+              -38.808
+            ],
+            [
+              -104.707,
+              -41.636
+            ]
+          ]
+        ],
+        "wings": [
+          {
+            "at": [
+              -3.9,
+              2.0
+            ],
+            "w": 4.0,
+            "d": 4.0,
+            "rot": 0,
+            "face": 3,
+            "eaves": 2.6,
+            "ridge": 4.3,
+            "pitch": 40.4
+          }
+        ],
+        "joined": null
+      },
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_brown"
+      },
+      "walls": {
+        "plaster": "plaster_warm",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119,
+          2.75
+        ],
+        "solid_mesh_owner": "house.14"
+      }
+    },
+    {
+      "id": "house.15",
+      "kind": "A",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.15",
+      "root": "house.15_root",
+      "at": [
+        -70.0,
+        -45.0,
+        0.0
+      ],
+      "root_at": [
+        -70.0,
+        -45.0,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.004,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 28,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 7.0,
+        "d": 5.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 3.1,
+        "ridge": 6.2,
+        "pitch": 51.1,
+        "rects_world": [
+          [
+            [
+              -66.5,
+              -42.5
+            ],
+            [
+              -73.5,
+              -42.5
+            ],
+            [
+              -73.5,
+              -47.5
+            ],
+            [
+              -66.5,
+              -47.5
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "thatch",
+        "key": "thatch_new"
+      },
+      "walls": {
+        "plaster": "lw_bluegrey",
+        "limewash": "lws_cream"
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.059
+        ],
+        "solid_mesh_owner": "house.15"
+      }
+    },
+    {
+      "id": "house.16",
+      "kind": "C",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.16",
+      "root": "house.16_root",
+      "at": [
+        -57.0,
+        -51.0,
+        0.0
+      ],
+      "root_at": [
+        -57.0,
+        -50.849998474121094,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 14,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "r": 2.35,
+        "oy": -0.15,
+        "apex": 7.5
+      },
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_silver"
+      },
+      "walls": {
+        "plaster": "lw_apricot",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          1.999
+        ],
+        "solid_mesh_owner": "house.16"
+      }
+    },
+    {
+      "id": "house.17",
+      "kind": "D",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.17",
+      "root": "house.17_root",
+      "at": [
+        -40.0,
+        -50.0,
+        0.0
+      ],
+      "root_at": [
+        -40.0,
+        -50.0,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 61,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 8.0,
+        "d": 6.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 6.0,
+        "ridge": 9.4,
+        "pitch": 39.7,
+        "rects_world": [
+          [
+            [
+              -36.0,
+              -47.0
+            ],
+            [
+              -44.0,
+              -47.0
+            ],
+            [
+              -44.0,
+              -53.0
+            ],
+            [
+              -36.0,
+              -53.0
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "slate",
+        "key": "slate_grey"
+      },
+      "walls": {
+        "plaster": "plaster",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.149,
+          3.149
+        ],
+        "solid_mesh_owner": "house.17"
+      }
+    },
+    {
+      "id": "house.18",
+      "kind": "B",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.18",
+      "root": "house.18_root",
+      "at": [
+        -18.0,
+        -29.0,
+        0.013
+      ],
+      "root_at": [
+        -18.0,
+        -29.700000762939453,
+        0.012669680640101433
+      ],
+      "yaw_deg": -90.0,
+      "seat": {
+        "door_ground": -0.002,
+        "walls_ground": [
+          0.0,
+          0.093
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.013,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.01267,
+        "locked_root_z": 0.012669680640101433,
+        "flowers_rested": 46,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 6.4,
+        "d": 6.0,
+        "ox": 0.7,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 5.0,
+        "ridge": 8.2,
+        "pitch": 45.0,
+        "rects_world": [
+          [
+            [
+              -21.0,
+              -26.5
+            ],
+            [
+              -21.0,
+              -32.9
+            ],
+            [
+              -15.0,
+              -32.9
+            ],
+            [
+              -15.0,
+              -26.5
+            ]
+          ],
+          [
+            [
+              -18.0,
+              -32.3
+            ],
+            [
+              -18.0,
+              -35.9
+            ],
+            [
+              -15.0,
+              -35.9
+            ],
+            [
+              -15.0,
+              -32.3
+            ]
+          ]
+        ],
+        "wings": [
+          {
+            "at": [
+              4.4,
+              1.5
+            ],
+            "w": 3.6,
+            "d": 3.0,
+            "rot": 0,
+            "face": 1,
+            "eaves": 2.6,
+            "ridge": 4.0,
+            "pitch": 43.0
+          }
+        ],
+        "joined": null
+      },
+      "roof": {
+        "material": "slate",
+        "key": "slate_blue"
+      },
+      "walls": {
+        "plaster": "lw_cream",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          2.709
+        ],
+        "solid_mesh_owner": "house.18"
+      }
+    },
+    {
+      "id": "house.19",
+      "kind": "A",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.19",
+      "root": "house.19_root",
+      "at": [
+        -27.0,
+        -27.5,
+        0.0
+      ],
+      "root_at": [
+        -27.0,
+        -27.5,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 18,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 7.0,
+        "d": 5.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": 1.5,
+        "eaves": 3.5,
+        "ridge": 5.4,
+        "pitch": 37.2,
+        "rects_world": [
+          [
+            [
+              -23.5,
+              -25.0
+            ],
+            [
+              -30.5,
+              -25.0
+            ],
+            [
+              -30.5,
+              -30.0
+            ],
+            [
+              -23.5,
+              -30.0
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "slab",
+        "key": "slab_brown"
+      },
+      "walls": {
+        "plaster": "plaster_ochre",
+        "limewash": "lws_ochre"
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119,
+          2.55
+        ],
+        "solid_mesh_owner": "house.19"
+      }
+    },
+    {
+      "id": "house.20",
+      "kind": "C",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.20",
+      "root": "house.20_root",
+      "at": [
+        6.0,
+        -42.0,
+        0.0
+      ],
+      "root_at": [
+        6.0,
+        -42.0,
+        0.0
+      ],
+      "yaw_deg": -135.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 21,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "r": 2.5,
+        "oy": 0.0,
+        "apex": 8.4
+      },
+      "roof": {
+        "material": "tile",
+        "key": "tile_red"
+      },
+      "walls": {
+        "plaster": "lw_bluegrey",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          1.999
+        ],
+        "solid_mesh_owner": "house.20"
+      }
+    },
+    {
+      "id": "house.21",
+      "kind": "D",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.21",
+      "root": "house.21_root",
+      "at": [
+        -97.0,
+        2.0,
+        0.0
+      ],
+      "root_at": [
+        -97.0,
+        2.0,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 45,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 8.0,
+        "d": 6.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 5.8,
+        "ridge": 9.6,
+        "pitch": 42.8,
+        "rects_world": [
+          [
+            [
+              -94.0,
+              -2.0
+            ],
+            [
+              -94.0,
+              6.0
+            ],
+            [
+              -100.0,
+              6.0
+            ],
+            [
+              -100.0,
+              -2.0
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "slate",
+        "key": "slate_grey"
+      },
+      "walls": {
+        "plaster": "lw_cream",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.149,
+          3.249
+        ],
+        "solid_mesh_owner": "house.21"
+      }
+    },
+    {
+      "id": "house.22",
+      "kind": "B",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.22",
+      "root": "house.22_root",
+      "at": [
+        -22.0,
+        52.0,
+        0.0
+      ],
+      "root_at": [
+        -22.0,
+        52.0,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.004,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 20,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 5.0,
+        "d": 6.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 5.0,
+        "ridge": 7.4,
+        "pitch": 42.7,
+        "rects_world": [
+          [
+            [
+              -19.5,
+              55.0
+            ],
+            [
+              -24.5,
+              55.0
+            ],
+            [
+              -24.5,
+              49.0
+            ],
+            [
+              -19.5,
+              49.0
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "slate",
+        "key": "slate_green"
+      },
+      "walls": {
+        "plaster": "plaster_warm",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119,
+          2.85
+        ],
+        "solid_mesh_owner": "house.22"
+      }
+    },
+    {
+      "id": "house.23",
+      "kind": "A",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.23",
+      "root": "house.23_root",
+      "at": [
+        -30.0,
+        -16.0,
+        0.0
+      ],
+      "root_at": [
+        -30.200000762939453,
+        -16.299999237060547,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.031
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 4,
+        "spot_flags_sunk": null
+      },
+      "body": {
+        "w": 7.4,
+        "d": 5.6,
+        "ox": 0.2,
+        "oy": 0.3,
+        "storeys": 2,
+        "eaves": 4.8,
+        "ridge": 7.2,
+        "pitch": 40.6,
+        "rects_world": [
+          [
+            [
+              -26.5,
+              -13.5
+            ],
+            [
+              -33.9,
+              -13.5
+            ],
+            [
+              -33.9,
+              -19.1
+            ],
+            [
+              -26.5,
+              -19.1
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "tile",
+        "key": "tile_orange"
+      },
+      "walls": {
+        "plaster": "lw_buff",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119,
+          2.55
+        ],
+        "solid_mesh_owner": "house.23"
+      }
+    },
+    {
+      "id": "house.x01",
+      "kind": "A",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.x01",
+      "root": "house.x01_root",
+      "at": [
+        -37.0,
+        -27.0,
+        0.0
+      ],
+      "root_at": [
+        -36.50358963012695,
+        -26.94019317626953,
+        0.0
+      ],
+      "yaw_deg": -30.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.009
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 33
+      },
+      "body": {
+        "w": 7.8,
+        "d": 5.6,
+        "ox": 0.4,
+        "oy": 0.3,
+        "storeys": null,
+        "eaves": 2.8,
+        "ridge": 5.6,
+        "pitch": 45.0,
+        "rects_world": [
+          [
+            [
+              -41.281,
+              -27.415
+            ],
+            [
+              -34.526,
+              -31.315
+            ],
+            [
+              -31.726,
+              -26.465
+            ],
+            [
+              -38.481,
+              -22.565
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "thatch",
+        "key": "thatch_old"
+      },
+      "walls": {
+        "plaster": "lw_bluegrey",
+        "limewash": "lws_rose"
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119
+        ],
+        "solid_mesh_owner": "house.x01"
+      }
+    },
+    {
+      "id": "house.x02",
+      "kind": "B",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.x02",
+      "root": "house.x02_root",
+      "at": [
+        -86.5,
+        6.0,
+        0.0
+      ],
+      "root_at": [
+        -87.27942657470703,
+        6.449999809265137,
+        0.0
+      ],
+      "yaw_deg": 60.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.021
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 28
+      },
+      "body": {
+        "w": 5.0,
+        "d": 7.8,
+        "ox": 0.0,
+        "oy": 0.9,
+        "storeys": null,
+        "eaves": 5.6,
+        "ridge": 8.6,
+        "pitch": 49.1,
+        "rects_world": [
+          [
+            [
+              -85.152,
+              2.335
+            ],
+            [
+              -82.652,
+              6.665
+            ],
+            [
+              -89.407,
+              10.565
+            ],
+            [
+              -91.907,
+              6.235
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "tile",
+        "key": "tile_red"
+      },
+      "walls": {
+        "plaster": "plaster",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 3,
+        "room_levels_local_m": [
+          0.119,
+          2.809,
+          5.679
+        ],
+        "solid_mesh_owner": "house.x02"
+      }
+    },
+    {
+      "id": "house.x03",
+      "kind": "D",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.x03",
+      "root": "house.x03_root",
+      "at": [
+        -78.85,
+        12.04,
+        0.55
+      ],
+      "root_at": [
+        -78.8499984741211,
+        12.039999961853027,
+        0.550000011920929
+      ],
+      "yaw_deg": 60.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          1.54
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.55,
+        "footing_reaches": false,
+        "terrain_fit_z": 0.55,
+        "locked_root_z": 0.550000011920929,
+        "door_steps": {
+          "steps": 3,
+          "reach_m": 1.36
+        },
+        "flowers_rested": 43
+      },
+      "body": {
+        "w": 8.0,
+        "d": 6.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": null,
+        "eaves": 5.6,
+        "ridge": 8.4,
+        "pitch": 34.3,
+        "rects_world": [
+          [
+            [
+              -78.252,
+              7.076
+            ],
+            [
+              -74.252,
+              14.004
+            ],
+            [
+              -79.448,
+              17.004
+            ],
+            [
+              -83.448,
+              10.076
+            ]
+          ]
+        ],
+        "wings": [],
+        "joined": null
+      },
+      "roof": {
+        "material": "slab",
+        "key": "slab_grey"
+      },
+      "walls": {
+        "plaster": "lw_buff",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.149,
+          3.349
+        ],
+        "solid_mesh_owner": "house.x03"
+      }
+    },
+    {
+      "id": "house.x04",
+      "kind": "A",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.x04",
+      "root": "house.x04_root",
+      "at": [
+        -16.0,
+        -13.5,
+        0.013
+      ],
+      "root_at": [
+        -16.0,
+        -13.5,
+        0.012556029483675957
+      ],
+      "yaw_deg": 195.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.093
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.013,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.01256,
+        "locked_root_z": 0.012556029483675957,
+        "flowers_rested": 29
+      },
+      "body": {
+        "w": 7.0,
+        "d": 5.0,
+        "ox": 0.0,
+        "oy": 0.0,
+        "storeys": 2,
+        "eaves": 4.9,
+        "ridge": 7.2,
+        "pitch": 42.6,
+        "rects_world": [
+          [
+            [
+              -13.266,
+              -10.179
+            ],
+            [
+              -20.028,
+              -11.991
+            ],
+            [
+              -18.734,
+              -16.821
+            ],
+            [
+              -11.972,
+              -15.009
+            ]
+          ],
+          [
+            [
+              -18.889,
+              -16.241
+            ],
+            [
+              -17.828,
+              -20.201
+            ],
+            [
+              -14.35,
+              -19.27
+            ],
+            [
+              -15.412,
+              -15.309
+            ]
+          ]
+        ],
+        "wings": [
+          {
+            "at": [
+              1.7,
+              3.95
+            ],
+            "w": 4.1,
+            "d": 3.6,
+            "rot": 90,
+            "face": 2,
+            "eaves": 2.6,
+            "ridge": 3.9000000000000004,
+            "pitch": 35.8
+          }
+        ],
+        "joined": null
+      },
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_brown"
+      },
+      "walls": {
+        "plaster": "lw_sage",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [
+          0.119,
+          2.55
+        ],
+        "solid_mesh_owner": "house.x04"
+      }
+    },
+    {
+      "id": "house.x05",
+      "kind": "B",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.x05",
+      "root": "house.x05_root",
+      "at": [
+        -48.0,
+        34.0,
+        0.196
+      ],
+      "root_at": [
+        -47.70000076293945,
+        35.25,
+        0.1955847442150116
+      ],
+      "yaw_deg": 0.0,
+      "seat": {
+        "door_ground": 0.196,
+        "walls_ground": [
+          -0.013,
+          0.227
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.19558,
+        "locked_root_z": 0.1955847442150116,
+        "flowers_rested": 36
+      },
+      "body": {
+        "w": 5.6,
+        "d": 8.5,
+        "ox": 0.3,
+        "oy": 1.25,
+        "storeys": null,
+        "eaves": 5.4,
+        "ridge": 8.4,
+        "pitch": 47.0,
+        "rects_world": [
+          [
+            [
+              -50.5,
+              31.0
+            ],
+            [
+              -44.9,
+              31.0
+            ],
+            [
+              -44.9,
+              39.5
+            ],
+            [
+              -50.5,
+              39.5
+            ]
+          ],
+          [
+            [
+              -44.9,
+              38.9
+            ],
+            [
+              -44.9,
+              43.0
+            ],
+            [
+              -48.1,
+              43.0
+            ],
+            [
+              -48.1,
+              38.9
+            ]
+          ]
+        ],
+        "wings": [
+          {
+            "at": [
+              1.2,
+              5.7
+            ],
+            "w": 4.1,
+            "d": 3.2,
+            "rot": 90,
+            "face": 2,
+            "eaves": 2.6,
+            "ridge": 4.0,
+            "pitch": 41.2
+          }
+        ],
+        "joined": null
+      },
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_brown"
+      },
+      "walls": {
+        "plaster": "lw_buff",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          2.909
+        ],
+        "solid_mesh_owner": "house.x05"
+      }
+    },
+    {
+      "id": "house.x06",
+      "kind": "C",
+      "model": null,
+      "file": "houses-v24.blend",
+      "collection": "house.x06",
+      "root": "house.x06_root",
+      "at": [
+        -20.5,
+        13.5,
+        0.0
+      ],
+      "root_at": [
+        -20.5,
+        13.5,
+        0.0
+      ],
+      "yaw_deg": 15.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.0
+        ],
+        "footing_m": 0.6,
+        "wall_start_m": 0.11,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 29
+      },
+      "body": {
+        "r": 2.5,
+        "oy": 0.0,
+        "apex": 7.6
+      },
+      "roof": {
+        "material": "tile",
+        "key": "tile_brown"
+      },
+      "walls": {
+        "plaster": "plaster_rose",
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [
+          0.119,
+          1.999
+        ],
+        "solid_mesh_owner": "house.x06"
+      }
+    },
+    {
+      "id": "outbuilding.x01",
+      "kind": "O",
+      "model": "shed_garden",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x01",
+      "root": "outbuilding.x01_root",
+      "at": [
+        -18.65,
+        18.57,
+        0.002
+      ],
+      "root_at": [
+        -18.649999618530273,
+        18.56999969482422,
+        0.0022622395772486925
+      ],
+      "yaw_deg": 70.0,
+      "seat": {
+        "door_ground": 0.013,
+        "walls_ground": [
+          0.0,
+          0.003
+        ],
+        "footing_m": 0.35,
+        "wall_start_m": 0.15,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.00226,
+        "locked_root_z": 0.0022622395772486925,
+        "flowers_rested": 22
+      },
+      "body": null,
+      "roof": {
+        "material": "tile",
+        "key": "tile_brown"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x01"
+      }
+    },
+    {
+      "id": "outbuilding.x02",
+      "kind": "O",
+      "model": "woodshed",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x02",
+      "root": "outbuilding.x02_root",
+      "at": [
+        -27.52,
+        47.37,
+        0.058
+      ],
+      "root_at": [
+        -27.520000457763672,
+        47.369998931884766,
+        0.05750788375735283
+      ],
+      "yaw_deg": -140.0,
+      "seat": {
+        "door_ground": 0.058,
+        "walls_ground": [
+          0.033,
+          0.087
+        ],
+        "footing_m": 0.235,
+        "wall_start_m": 0.1,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.05751,
+        "locked_root_z": 0.05750788375735283,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "slate",
+        "key": "slate_green"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 0,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x02"
+      }
+    },
+    {
+      "id": "outbuilding.x03",
+      "kind": "O",
+      "model": "henhouse",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x03",
+      "root": "outbuilding.x03_root",
+      "at": [
+        -40.5,
+        -20.94,
+        -0.02
+      ],
+      "root_at": [
+        -40.5,
+        -20.940000534057617,
+        -0.019999999552965164
+      ],
+      "yaw_deg": -60.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.01
+        ],
+        "footing_m": 0.03,
+        "wall_start_m": 0.07,
+        "moved_by": -0.02,
+        "footing_reaches": true,
+        "terrain_fit_z": -0.02,
+        "locked_root_z": -0.019999999552965164,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_silver"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 0,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x03"
+      }
+    },
+    {
+      "id": "outbuilding.x04",
+      "kind": "O",
+      "model": "shed_garden",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x04",
+      "root": "outbuilding.x04_root",
+      "at": [
+        -103.84,
+        -1.95,
+        0.0
+      ],
+      "root_at": [
+        -103.83999633789062,
+        -1.9500000476837158,
+        0.0
+      ],
+      "yaw_deg": -60.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.01
+        ],
+        "footing_m": 0.35,
+        "wall_start_m": 0.15,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 35
+      },
+      "body": null,
+      "roof": {
+        "material": "slate",
+        "key": "slate_grey"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x04"
+      }
+    },
+    {
+      "id": "outbuilding.x05",
+      "kind": "O",
+      "model": "woodshed",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x05",
+      "root": "outbuilding.x05_root",
+      "at": [
+        -62.49,
+        14.4,
+        0.146
+      ],
+      "root_at": [
+        -62.4900016784668,
+        14.399999618530273,
+        0.14616456627845764
+      ],
+      "yaw_deg": -120.0,
+      "seat": {
+        "door_ground": 0.146,
+        "walls_ground": [
+          0.103,
+          0.214
+        ],
+        "footing_m": 0.235,
+        "wall_start_m": 0.1,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.14616,
+        "locked_root_z": 0.14616456627845764,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "slate",
+        "key": "slate_green"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 0,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x05"
+      }
+    },
+    {
+      "id": "outbuilding.x06",
+      "kind": "O",
+      "model": "dovecote",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x06",
+      "root": "outbuilding.x06_root",
+      "at": [
+        10.51,
+        -43.64,
+        0.025
+      ],
+      "root_at": [
+        10.510000228881836,
+        -43.63999938964844,
+        0.02500000037252903
+      ],
+      "yaw_deg": -20.0,
+      "seat": {
+        "door_ground": 0.102,
+        "walls_ground": [
+          0.0,
+          0.087
+        ],
+        "footing_m": 0.075,
+        "wall_start_m": 0.275,
+        "moved_by": -0.056,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.025,
+        "locked_root_z": 0.02500000037252903,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "tile",
+        "key": "tile_red"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 0,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x06"
+      }
+    },
+    {
+      "id": "outbuilding.x07",
+      "kind": "O",
+      "model": "shed_garden",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x07",
+      "root": "outbuilding.x07_root",
+      "at": [
+        -62.32,
+        -51.94,
+        -0.025
+      ],
+      "root_at": [
+        -62.31999969482422,
+        -51.939998626708984,
+        -0.025162415578961372
+      ],
+      "yaw_deg": -80.0,
+      "seat": {
+        "door_ground": -0.129,
+        "walls_ground": [
+          -0.107,
+          0.095
+        ],
+        "footing_m": 0.35,
+        "wall_start_m": 0.15,
+        "moved_by": 0.076,
+        "footing_reaches": true,
+        "terrain_fit_z": -0.02516,
+        "locked_root_z": -0.025162415578961372,
+        "flowers_rested": 24
+      },
+      "body": null,
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_silver"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x07"
+      }
+    },
+    {
+      "id": "outbuilding.x08",
+      "kind": "O",
+      "model": "henhouse",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x08",
+      "root": "outbuilding.x08_root",
+      "at": [
+        -46.94,
+        -40.25,
+        0.017
+      ],
+      "root_at": [
+        -46.939998626708984,
+        -40.25,
+        0.017287366092205048
+      ],
+      "yaw_deg": -40.0,
+      "seat": {
+        "door_ground": 0.064,
+        "walls_ground": [
+          0.037,
+          0.082
+        ],
+        "footing_m": 0.03,
+        "wall_start_m": 0.07,
+        "moved_by": -0.047,
+        "footing_reaches": false,
+        "terrain_fit_z": 0.01729,
+        "locked_root_z": 0.017287366092205048,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "tile",
+        "key": "tile_orange"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 0,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x08"
+      }
+    },
+    {
+      "id": "outbuilding.x09",
+      "kind": "O",
+      "model": "woodshed",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x09",
+      "root": "outbuilding.x09_root",
+      "at": [
+        -33.64,
+        -55.34,
+        0.069
+      ],
+      "root_at": [
+        -33.63999938964844,
+        -55.34000015258789,
+        0.06852369755506516
+      ],
+      "yaw_deg": -40.0,
+      "seat": {
+        "door_ground": 0.069,
+        "walls_ground": [
+          0.057,
+          0.122
+        ],
+        "footing_m": 0.235,
+        "wall_start_m": 0.1,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.06852,
+        "locked_root_z": 0.06852369755506516,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "slate",
+        "key": "slate_grey"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 0,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x09"
+      }
+    },
+    {
+      "id": "outbuilding.x10",
+      "kind": "O",
+      "model": "barn_small",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x10",
+      "root": "outbuilding.x10_root",
+      "at": [
+        4.73,
+        -49.19,
+        0.073
+      ],
+      "root_at": [
+        4.730000019073486,
+        -49.189998626708984,
+        0.07252845913171768
+      ],
+      "yaw_deg": 80.0,
+      "seat": {
+        "door_ground": 0.073,
+        "walls_ground": [
+          0.0,
+          0.154
+        ],
+        "footing_m": 0.35,
+        "wall_start_m": 0.25,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.07253,
+        "locked_root_z": 0.07252845913171768,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "tile",
+        "key": "tile_red"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 2,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x10"
+      }
+    },
+    {
+      "id": "outbuilding.x11",
+      "kind": "O",
+      "model": "shed_garden",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x11",
+      "root": "outbuilding.x11_root",
+      "at": [
+        -108.46,
+        -15.23,
+        0.0
+      ],
+      "root_at": [
+        -108.45999908447266,
+        -15.229999542236328,
+        0.0
+      ],
+      "yaw_deg": -160.0,
+      "seat": {
+        "door_ground": 0.0,
+        "walls_ground": [
+          0.0,
+          0.099
+        ],
+        "footing_m": 0.35,
+        "wall_start_m": 0.15,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.0,
+        "locked_root_z": 0.0,
+        "flowers_rested": 22
+      },
+      "body": null,
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_silver"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 1,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x11"
+      }
+    },
+    {
+      "id": "outbuilding.x12",
+      "kind": "O",
+      "model": "dovecote",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x12",
+      "root": "outbuilding.x12_root",
+      "at": [
+        -88.4,
+        -43.16,
+        -0.02
+      ],
+      "root_at": [
+        -88.4000015258789,
+        -43.15999984741211,
+        -0.020157115533947945
+      ],
+      "yaw_deg": 60.0,
+      "seat": {
+        "door_ground": -0.036,
+        "walls_ground": [
+          -0.026,
+          0.073
+        ],
+        "footing_m": 0.075,
+        "wall_start_m": 0.275,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": -0.02016,
+        "locked_root_z": -0.020157115533947945,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_silver"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 0,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x12"
+      }
+    },
+    {
+      "id": "outbuilding.x13",
+      "kind": "O",
+      "model": "woodshed",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x13",
+      "root": "outbuilding.x13_root",
+      "at": [
+        -62.86,
+        -47.6,
+        0.04
+      ],
+      "root_at": [
+        -62.86000061035156,
+        -47.599998474121094,
+        0.03997201845049858
+      ],
+      "yaw_deg": 160.0,
+      "seat": {
+        "door_ground": 0.04,
+        "walls_ground": [
+          0.016,
+          0.094
+        ],
+        "footing_m": 0.235,
+        "wall_start_m": 0.1,
+        "moved_by": 0.0,
+        "footing_reaches": true,
+        "terrain_fit_z": 0.03997,
+        "locked_root_z": 0.03997201845049858,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "shingle",
+        "key": "shingle_brown"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 0,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x13"
+      }
+    },
+    {
+      "id": "outbuilding.x14",
+      "kind": "O",
+      "model": "henhouse",
+      "file": "houses-v24.blend",
+      "collection": "outbuilding.x14",
+      "root": "outbuilding.x14_root",
+      "at": [
+        -97.9,
+        -31.45,
+        0.036
+      ],
+      "root_at": [
+        -97.9000015258789,
+        -31.450000762939453,
+        0.0364154689013958
+      ],
+      "yaw_deg": 40.0,
+      "seat": {
+        "door_ground": 0.062,
+        "walls_ground": [
+          0.056,
+          0.132
+        ],
+        "footing_m": 0.03,
+        "wall_start_m": 0.07,
+        "moved_by": -0.026,
+        "footing_reaches": false,
+        "terrain_fit_z": 0.03642,
+        "locked_root_z": 0.0364154689013958,
+        "flowers_rested": 0
+      },
+      "body": null,
+      "roof": {
+        "material": "slab",
+        "key": "slab_brown"
+      },
+      "walls": {
+        "plaster": null,
+        "limewash": null
+      },
+      "walking": {
+        "hinged_leaves": 0,
+        "room_levels_local_m": [],
+        "solid_mesh_owner": "outbuilding.x14"
+      }
+    }
+  ],
+  "source_sha256": "fe48f8eaef394ffd0b85f82ee302394daa26c610e605c1e0b39822f0efcb3e59",
+  "version": 24
+}

@@ -1,4 +1,4 @@
-import { ballInView, frustumPlanes, outOfView } from '../../studio-skills/scene-staging/scripts/offstage.mjs';
+import { ballInView, frustumPlanes, outOfView } from './offstage.mjs';
 import { sphereClear, walkableGround } from './world.mjs';
 
 export function visibilityOf(camera) {

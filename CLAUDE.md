@@ -53,7 +53,7 @@ If another Claude started you as a helper, do only the job in your prompt, insid
 | `tools/sandbox/` | The helper sandbox: `run.sh` starts a helper inside it, `test.sh` proves it holds |
 | `tools/helpers/` | Helper runs: `clone.sh` makes a helper's clone, `codex-off.py` makes Codex's switches, `devin-loop.py` carries a Devin smart-mode run past refused commands and stalls |
 | `.claude/` | The safety guard. A copy of `~/Code/nerdy-games/.claude/`; keep them identical |
-| `studio-skills/` | A backup copy of the studio's Claude skills (the live ones are in `~/.claude/skills/`); refresh it when a skill changes |
+| `engine-tests/greybox/library/`, `art/3d/greybox/`, `art/3d/m1/world/` | The places' models the build reads, kept with Git LFS since 18 December 2026, so a fresh clone builds on its own. `tools/game/world-files.json` lists every file with its SHA-256, and `npm run check:world-files` checks them |
 
 ## Commands
 

@@ -39,7 +39,16 @@ body:not(.rough-title) .rough-stretch .direction-bar .rough-mark { display:none;
 }
 .rough-actions button { pointer-events:auto; border:3px solid #ecc27c; border-radius:40px; padding:.8em 1.2em; background:#163746; color:#fff4d6; font:700 clamp(17px,1.4vw,24px) system-ui; box-shadow:0 4px 16px #281a2352; cursor:pointer; }
 .rough-actions button:hover { background:#225766; }
-.rough-guide { position:fixed; z-index:24; left:50%; transform:translateX(-50%); top:max(76px,9vh); color:#2c2019; padding:12px 22px; border:3px solid #b28b55; border-radius:16px; background:#fff3d9; width:min(68vw,860px); text-align:center; font:600 clamp(15px,1.25vw,23px)/1.35 system-ui; text-wrap:balance; }
+/* Keep the opening directions in the top control row, above the faces. */
+.rough-guide {
+    position:fixed; z-index:24; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+    box-sizing:border-box; width:min(1060px,calc(100vw - 244px)); padding:6px 12px;
+    color:#2c2019; border:2px solid #b28b55; border-radius:16px; background:#fff3d9;
+    text-align:center; font:600 clamp(15px,1.2vw,23px)/1.25 system-ui; text-wrap:balance;
+}
+@media (max-width: 600px) {
+    .rough-guide { top:max(70px,env(safe-area-inset-top)); width:96vw; }
+}
 body.rough-title .rough-stretch .direction-bar { left: calc(96px + env(safe-area-inset-left)); }
 .aw-restart .rough-speaking { background: #ffda83; border-radius: .14em; }
 .rough-pat { position:fixed; z-index:21; transform:translate(-50%, -50%); width:clamp(42px,4vw,80px); aspect-ratio:1; padding:0; border:none; background:none; pointer-events:auto; cursor:pointer; border-radius:50%; }

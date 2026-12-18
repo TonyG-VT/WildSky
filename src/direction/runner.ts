@@ -65,6 +65,9 @@ export type Stage = Record<Channel, (action: string, entry: Readonly<Entry>) => 
     fact?: (wait: string) => boolean;
     ready?: (wait: string) => boolean;
     callback?: (line: string) => boolean;
+    // Full stretch uses a live walker. Isolated sheet rehearsals can
+    // still exercise their authored departure and re-entry gates.
+    walking?: boolean;
 };
 
 export function eventLog() {
@@ -118,6 +121,7 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     let held: 'skip' | 'away' | 'reload' | null = null;
     let tail: { event: string; stay: boolean; line: string } | undefined;
     let requested = false, waitingAtGap = false;
+    let releasedView = '', withinEarshot = '';
     let choice: string | null = options.choice ?? null;
     let applying = false, closed = false;
     let playing: string | null = null, reminder: Entry | undefined;
@@ -229,6 +233,13 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
     }
     function interrupt(reason: 'skip' | 'away', seeking = false) {
         if (closed || !row || held || applying || (clock.paused && reason !== 'skip')) return false;
+        // An input during a conversation is never a request to suspend
+        // or replay it. Only the walker can report leaving earshot.
+        if (stage.walking && reason === 'away' && (playing || row.input === 'choose' ||
+            Object.values(scene.actions).some(a => a.event === 'away' && a.at.includes(row!.id)))) {
+            note('activity', reason);
+            return true;
+        }
         if (!row.next && !Object.values(scene.actions).some(a => a.at.includes(row!.id) &&
             a.event === reason && a.outcome.mode === 'suspend')) return false;
         help.act();
@@ -382,6 +393,27 @@ export function runner(scene: Scene, bindings: Bindings, clock: GameClock, stage
             const target = leap && rows.get(leap)?.next;
             const land = typeof target === 'string' && rows.get(target);
             return !!land && land.trigger === 'actor.arrived' && enter(land, land.wait);
+        },
+        // Release only the camera, once per event. Crossing the actual
+        // boundary on foot can end the current take, never the next reply.
+        walking(steering: boolean, near: boolean | undefined, grounded: boolean) {
+            if (!stage.walking || !row || held || closed || applying || clock.paused) return;
+            if (steering && releasedView !== owner && (playing || row.input === 'choose' ||
+                Object.values(scene.actions).some(a => a.event === 'away' && a.at.includes(row!.id)))) {
+                releasedView = owner;
+                this.releaseView('walking');
+            }
+            if (!playing || near === undefined || !grounded) return;
+            if (near) { withinEarshot = owner; return; }
+            if (withinEarshot !== owner) return;
+            withinEarshot = '';
+            const exits = Object.values(scene.actions).some(a => a.event === 'away' && a.at.includes(row!.id));
+            if (!exits) return;
+            const skip = Object.keys(scene.actions).find(k => {
+                const a = scene.actions[k];
+                return a.event === 'skip' && !a.outcome.after && a.at.includes(row!.id);
+            });
+            if (skip) return this.skipLine(skip);
         },
         // A player skipping speech gives up this take, never the next
         // decision or arrival. Give late audio callbacks a stale event ID.

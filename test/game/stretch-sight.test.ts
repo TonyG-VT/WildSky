@@ -138,3 +138,21 @@ it('gives the view to a drag at once, and steering never takes a place', () => {
     for (let i=0; i<60; i++) last = fresh.update(dt,place,undefined,false,false,{ place:10, talk:0, gap:0 });
     expect(last?.subject).toBeUndefined();
 });
+
+it('turns far enough that a talker close beside his head is not hidden by it', () => {
+    // Off his mark on deck, Tassel talks from about half a metre away. Here
+    // it sits straight ahead of him at head height, so the plain view
+    // behind him looks at it through his head.
+    const talk: Subject = { key:'talk 1.27', at:[3.05,1.25,-.6], radius:.35, person:true };
+    const head: Point3 = [feet[0],feet[1]+1.2,feet[2]];
+    const apart = (v: View, a: Point3, b: Point3) =>
+        Math.acos(Math.min(1,dot(normalize(sub(a,v.eye)),normalize(sub(b,v.eye)))))*180/Math.PI;
+    const run = play(deck,150,() => ({ feet, behind:90, talker:talk }));
+    expect(apart(run[0].view,talk.at,head)).toBeLessThan(4);
+    const end = run.at(-1)!;
+    expect(end.subject).toBe(talk.key);
+    expect(apart(end.view,talk.at,head)).toBeGreaterThan(5);
+    for (const p of [talk.at,chest(feet),head]) expect(inPicture(end.view,p,16/9)).toBe(true);
+    expect(Math.max(...steps(run))).toBeLessThan(.3);
+    expect(Math.max(...turns(run))).toBeLessThan(9.01);
+});

@@ -382,6 +382,11 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (who === 'gale' && !onLand) {
             const p = galeHead.getPosition();
             head = inStage([p.x,p.y,p.z]);
+        } else if (who === 'tassel' && !onLand) {
+            // Off his mark Tassel talks from beside his head, where the
+            // plain view behind him hid it.
+            const p = tassel.getPosition();
+            head = inStage([p.x,p.y,p.z]);
         } else if (onLand && island && who && who !== 'child' && who !== 'tassel') {
             const mark = who === 'rafi' ? rafi || marks.rafi : who === 'gale' ? captain : undefined;
             const body = who === 'mara' ? island.maraHead.getPosition() : island.people[who]?.getPosition();

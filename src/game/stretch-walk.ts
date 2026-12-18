@@ -102,7 +102,8 @@ export const STRETCH_ZONES = {
     dock: circle([29.8,1.03,12.05],1.6), gap: circle([20.02,-.05,13],2.5),
     landing: circle([18.8,0,13],.5), crates: circle([14.1,1.2,13],3.7),
     top: circle([11.3,1.8,13],2.2), slide: circle([11.3,1.8,13],0),
-    foot: circle([5.567,0,13],1), mill: circle([-86,12,-48],5,2.5),
+    foot: circle([5.567,0,13],1), rafi: circle([3.92,0,12.35],4.4),
+    mill: circle([-86,12,-48],5,2.5),
     scaffold: circle([-95.5,11.86,-46.4],5,2.5),
     bea: circle([-62.6,0,3.5],7.2), orin: circle([-79.2,0,10.7],7.5),
     door: circle([0,.0122,1.8],3.5), roost: circle([0,.0122,1.8],4.8),
@@ -128,6 +129,12 @@ function inside(id: Zone, at: Point3, yaw: number) {
             if (distance > 1.6 && Math.cos(Math.atan2(dx,dz)-yaw*Math.PI/180) <= .9) return false;
     }
     return distance <= radius && Math.abs(y-at[1]) <= height;
+}
+
+// The bank is a crossing. Rafi's meeting is local, even if the child
+// crossed the bank earlier. Use her mark and walkAway distance from way-in.
+export function besideRafi(at: Point3) {
+    return inside('rafi',at,0);
 }
 
 // Sample even during speech, framing, and release. Remember arrivals only

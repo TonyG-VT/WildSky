@@ -37,7 +37,7 @@ const z = {
     planks: island('gapFar', from('landing'), from('landing')),
     crates: island('bankCrates', from('crates',2.3,-1.2), from('crates',-1.2,.6)),
     bank: island('bankTop', from('slide',-.3), from('foot')),
-    rafi: island('rafi', from('foot'), [3.92,1.1,12.35]),
+    rafi: island('rafi', from('foot'), from('rafi',0,1.1)),
     path: island('rafi', [6.35,0,9], [6.45,1.1,5]),
     mill: island('windmill', from('mill',4,.24,1.8), from('mill')),
     mara: island('mara', from('scaffold'), from('scaffold',1.95,6.56,-.45)),
@@ -76,6 +76,7 @@ function destination({ current, facts, left }: Story, beat: string): Way | null 
         case 'way-in.gap.Ready': return z.planks;
         case 'way-in.climb.Crates': return z.crates;
         case 'way-in.climb.Top': return z.bank;
+        case 'way-in.climb.Slide': return z.rafi;
         case 'way-in.rafi.Off': return z.path;
         case 'way-in.gale-again.Away': {
             // On the dock, resume the interrupted job, even on a second visit.

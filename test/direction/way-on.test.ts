@@ -23,7 +23,7 @@ const distance = (a: Point3, b: Point3) => Math.hypot(a[0]-b[0], a[2]-b[2]);
 const waits: Record<string,string> = {
     firstMove: 'steps', bowSettled: 'bow', atHelm: 'gale', hornReach: 'horn', cordPress: 'horn',
     dockOpen: 'pier', deckFree: 'bow', gapAtGate: 'gap', gapSeen: 'gap', gapLeap: 'gapFar', climbGrab: 'bankCrates',
-    climbLetGo: 'bankTop', rafiOnHerWay: 'rafi', townAtScaffold: 'windmill', beaLeft: 'windmill',
+    climbLetGo: 'bankTop', climbAtFoot: 'rafi', rafiOnHerWay: 'rafi', townAtScaffold: 'windmill', beaLeft: 'windmill',
     orinLeft: 'windmill', maraAtRoost: 'roost', detourAtRoost: 'roost', arriveAfterMara: 'windmill',
     aloneAtPerches: 'rafi', bellTakeRope: 'rope', bellPullPress: 'rope', bellDone: 'chalk', askSetsOff: 'roofSpot'
 };
@@ -102,7 +102,7 @@ it('points to the next sheet action, or back inside the return area after leavin
             case 'bankTop': expect(p[0]).toBeLessThan(c.bankTop[0]); break;
             case 'windmill': near(c.windmill,5); expect(goal.lookAt).toEqual(c.windmill); break;
             case 'roost': near(c.roost,4.8); break;
-            case 'rafi': near(c.perches ?? c.path,3.5); break;
+            case 'rafi': near(c.perches ?? c.path ?? c.bankFoot,3.5); break;
             case 'rope': case 'chalk': near(c.rope,1.45); expect(goal.lookAt).toEqual(goal.who === 'rope' ? c.rope : c.board); break;
             case 'roofSpot': expect(goal.lookAt).toEqual(c.roofSpot); break;
             default: throw Error('Unknown destination ' + why);

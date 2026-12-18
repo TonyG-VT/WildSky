@@ -222,7 +222,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
             const cue = game.scene.actions.tryTheRail.answer?.sound;
             if (cue) audio.cue(cue);
         }
-        if (queued && game.due(picture.age)) {
+        if (queued && game.speechDue(picture)) {
             const { sound, entry } = queued;
             queued = undefined;
             audio.play(sound,entry);
@@ -232,7 +232,7 @@ export async function mountStretch(shell: Shell, sky: Sky) {
         if (picture.tag === 'dock.Gate' && picture.reached) footing = undefined;
         if (game.run === run && run.event === event) observe(game, picture, !!queued);
         if (game.run.beat) {
-            game.guide(picture);
+            game.guide(picture, !!queued);
             ui.update(picture,position());
             const skip = bar.querySelector<HTMLElement>('[data-action^="skip"],[data-action="interrupt"]');
             if (skip && !skip.style.position) Object.assign(skip.style, { position:'absolute', left:'0' });

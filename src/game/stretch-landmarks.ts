@@ -1,11 +1,10 @@
 // Where a line's named place really is. The sheet's cast points for the
 // cloud, the islands, the falls and the mill ride on the ship, so Gale
 // points at empty sky while Haven comes up somewhere else. These places
-// stay in the world. The cloud sits on the straight line from the ship
-// to Haven, so the island is behind it for the whole approach.
+// stay in the world. Gale's cloud leads the way, then drifts aside.
 
 import { BUILT_FAR_ISLANDS, FALL, HAVEN } from '../core/sky/layout.ts';
-import type { V3 } from '../core/sky/vec.ts';
+import { smooth, type V3 } from '../core/sky/vec.ts';
 
 /** Haven's skyline, not the ground at its middle. */
 export const HAVEN_AIM: V3 = [HAVEN.at[0], 18, HAVEN.at[2]];
@@ -28,13 +27,20 @@ export function windAhead(ship: V3, bow: V3): V3 {
     return [ship[0] + bow[0] / span * 22, ship[1] + 6, ship[2] + bow[2] / span * 22];
 }
 
-/** A point on the way from the ship to Haven. The island stays behind it. */
+/** Keep Haven behind the cloud for the greeting. As the ferry rounds
+ * the islands, slide it to port, clear of the clock and mill. Use the
+ * same place for the puffs, the pointing hand and Gale's later callback. */
 export function cloudOnCourse(ship: V3): V3 {
     const t = 0.58;
+    const dx = HAVEN_AIM[0] - ship[0], dz = HAVEN_AIM[2] - ship[2];
+    const distance = Math.hypot(dx, dz) || 1;
+    // The last island is 227 m out. Finish drifting before the windmill
+    // shot (155 m). Keep the cloud ahead even at the berth.
+    const drift = 46 * smooth((227 - distance) / (227 - 165));
     return [
-        ship[0] + (HAVEN_AIM[0] - ship[0]) * t,
+        ship[0] + dx * t + dz / distance * drift,
         Math.max(14, ship[1] * (1 - t) + HAVEN_AIM[1] * t) + 6,
-        ship[2] + (HAVEN_AIM[2] - ship[2]) * t,
+        ship[2] + dz * t - dx / distance * drift,
     ];
 }
 

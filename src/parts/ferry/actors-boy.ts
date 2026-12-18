@@ -4,7 +4,7 @@ import {
 } from 'playcanvas';
 import { inPlaceClip, jumpActing, JUMP_CYCLE_SECONDS, landingBlend } from '../../game/morning/child-clip.ts';
 import { footFloor } from '../../game/morning/foot-placement.ts';
-import { groundGait } from '../../game/morning/ground-gait.ts';
+import { groundGait, travelFacing } from '../../game/morning/ground-gait.ts';
 import type { MorningWorld } from '../../game/morning/island-world.mjs';
 import { meshPositions } from '../../game/morning/mesh-positions.ts';
 import { group, type Shapes } from '../../game/morning/props.ts';
@@ -82,14 +82,16 @@ export function createBoy(shell: Shell, parent: Entity, make: Shapes, model: Con
     const gait = groundGait({ walk: soles.measure(anim, 'walk'), run: soles.measure(anim, 'run') });
     const floor = footFloor(world);
     const land = landingBlend(rig);
+    const face = travelFacing();
     let playing = 'idle';
     let planted = [true, true];
     const footAnchor: ({ x: number; z: number } | null)[] = [null, null];
     anim.baseLayer!.transition(playing, 0);
     shell.hook('movement', { state: movementState });
 
-    function pose({ dt, frame, position, yaw, gust }: ActorFrame) {
-        const child = frame.child;
+    function pose({ dt, frame, position, gust }: ActorFrame) {
+        const yaw = face(dt, frame.child, !!frame.touchMoving);
+        const child = { ...frame.child, facing: yaw };
         soles.restore();
         // The shared foot solver uses world-space bones and probes. Temporarily
         // pose in the walker's coordinate system, then display on the ship.

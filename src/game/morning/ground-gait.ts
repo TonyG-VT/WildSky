@@ -47,6 +47,32 @@ export function measureStride(samples: Sample[][], duration: number): Stride {
 
 export type Footwork = ReturnType<ReturnType<typeof groundGait>['step']>;
 
+// The shot turns more slowly than a child reversing direction. Lead it
+// with the drawn body only. Keep the last bearing briefly after release
+// so a short press doesn't unwind while the shot is still catching up.
+export function travelFacing() {
+    let shown: number | undefined, hold = 0, direction = 1;
+    return (dt: number, child: ChildPose, stick: boolean) => {
+        const [x, , z] = child.velocity;
+        const steering = stick && !child.blocked && !child.coasting &&
+            child.mode === 'ground' && Math.hypot(x, z) > .12;
+        if (shown === undefined || child.rescue) shown = child.facing;
+        const target = steering ? Math.atan2(x, z) * 180 / Math.PI : child.facing;
+        let delta = 360 * centred((target - shown) / 360);
+        if (steering) hold = .62;
+        else if (Math.abs(delta) < 6 || !stick || child.mode === 'climb' || child.mode === 'mantle') hold = 0;
+        else if (hold > 0) {
+            hold -= dt;
+            return shown;
+        }
+        if (Math.abs(delta) > 179) delta = direction * Math.abs(delta);
+        if (Math.abs(delta) > 1) direction = Math.sign(delta);
+        const limit = dt * (steering ? 720 : 270);
+        shown += Math.max(-limit, Math.min(limit, delta));
+        return shown;
+    };
+}
+
 // Phase zero is left mid-stance and a half-cycle later the right foot holds.
 // Never restart phase when changing gait, entering stairs or reversing.
 export function groundGait(strides: { walk: Stride; run: Stride }) {

@@ -17,6 +17,7 @@ import type { Sky } from '../world/sky/sky.ts';
 import { group, shapes } from './morning/props.ts';
 import { crouch, plantAndReach } from './morning/windmill-parts.ts';
 import type { Shell } from './shell.ts';
+import { followCamera, walkOrbit, type Space } from './stretch-camera.ts';
 import { atHelm, markWalk, type Mark } from './stretch-walk.ts';
 import { anchorView, handoff, horizon, lineShot, needsHaven, reminderView, transitionTime, type View, type Shot, type Block } from './stretch-views.ts';
 import { pointCue, pointingArm } from './stretch-point.ts';
@@ -48,6 +49,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     const actors = await createActors(shell, sky, walk.world);
     const { boy, gale, root, tassel, wheel } = actors;
     const lens = rideCamera(shell, root);
+    const orbit = followCamera();
     const clouds = cloudBreak(shell, sky, root);
     const { camera, app } = shell.stage;
     const childHead = boy.findByName('Plain head') as Entity;
@@ -133,7 +135,10 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         if (land && !island) throw Error('Haven not ready at ' + key);
         const change = land !== onLand;
         onLand = land;
-        if (change || !shown) walk.ashore(land ? island!.walk : null);
+        if (change || !shown) {
+            walk.ashore(land ? island!.walk : null);
+            orbit.reset();
+        }
         const aboard = scene.part === 'ferry';
         const pastGust = aboard && ['tassel','loom','name','islands','approach','horn','dock'].includes(scene.visit);
         const showingHaven = needsHaven(key);
@@ -295,7 +300,18 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         const projection = !onLand && lens.project(actors.horn.getPosition());
         const wantsHelp = visit === 'horn' && !input && !!prompt.view;
         manualLook ||= !!w.looking;
-        const behind = { eye: w.eye, aim: w.aim, fov: frame.camera.fov };
+        // Use the same local axes and solids as the active walker. The
+        // island cast is drawn later in this frame from these moving marks.
+        const space: Space = {
+            world: onLand ? (island!.walk as NonNullable<typeof island>['walk'] & Pick<Space,'world'>).world : walk.world,
+            deck: !onLand, bodies: []
+        };
+        for (const [name, mark] of Object.entries({ ...marks, gale:captain, rafi:rafi || marks.rafi })) {
+            if (!mark || name === 'child' || name === 'tassel') continue;
+            space.bodies.push({ name, feet:mark.position, radius:name === 'gale' ? .36 : .28,
+                height:name === 'gale' ? 1.88 : 1.58 });
+        }
+        const behind = orbit.update(space,at,walkOrbit(frame.camera),dt);
         const rig = exploring && !manualLook ? horizon(behind) : behind;
         borrowed += dt;
         // Leave a borrowed view at the first input, including throughout
@@ -452,6 +468,7 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
     }
     return { enter, draw, point, preload, release, reset(resume?: Mark) {
             walk.reset();
+            orbit.reset();
             spawn = resume;
             if (gateOpen) {
                 for (const name of ['wall.gate','wall.gate.aft','wall.gate.fore'])

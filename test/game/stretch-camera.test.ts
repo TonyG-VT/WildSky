@@ -1,0 +1,35 @@
+import { beforeAll, expect, it } from 'vitest';
+import { loadAmmo } from '../../engine-tests/movement/src/load-ammo-node.mjs';
+import { deckWalk } from '../../src/parts/ferry/walk-board.mjs';
+import { chest, followCamera, walkOrbit, type Space } from '../../src/game/stretch-camera.ts';
+import { length, sub } from '../../src/core/sky/vec.ts';
+import type { Point3 } from '../../src/core/child-pose.ts';
+
+let deck: Space;
+beforeAll(async () => {
+    deck = { world:deckWalk(await loadAmmo()).world, deck:true, bodies:[] };
+});
+const request = { behind:90, lookYaw:0, tilt:0, distance:3.5 };
+
+it('keeps a clear arm through a full drag at the cabin door, benches and back wall', () => {
+    for (const x of [-5.4,-4.5,-3.5,-2.95,-2.3,-1.6]) for (const z of [-.64,.55]) {
+        const at: Point3 = [x,.002,z];
+        const camera = followCamera();
+        for (let i=0; i<160; i++) {
+            const desired = walkOrbit({ ...request, lookYaw:2.5*i });
+            const {eye} = camera.update(deck,at,desired,1/60);
+            expect(length(sub(eye,chest(at)))).toBeGreaterThanOrEqual(1);
+            expect(deck.world.sweepSphere(chest(at),eye,.13,123).hit).toBe(false);
+        }
+    }
+});
+it('avoids a coat away from the starting mark and eases back after it moves', () => {
+    const at: Point3 = [3,0,0];
+    const camera = followCamera();
+    const coat: Space = { ...deck, bodies:[{ name:'gale', feet:[2,0,0], radius:.36, height:1.88 }] };
+    const first = camera.update(coat,at,walkOrbit(request),1/60);
+    expect(Math.abs(first.eye[2])).toBeGreaterThan(.52);
+    let restored = first;
+    for (let i=0; i<100; i++) restored = camera.update(deck,at,walkOrbit(request),1/60);
+    expect(restored.eye[2]).toBeCloseTo(0);
+});

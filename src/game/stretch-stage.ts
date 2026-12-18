@@ -387,9 +387,11 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
             { key:'place '+asked.name+' '+said, at:inStage(asked.at), radius:asked.radius, person:false } : undefined;
         const talker: Subject | undefined = follow && said && head && distance(at,head) <= 14 ?
             { key:'talk '+said, at:head, radius:.5, person:true } : undefined;
-        const swing = Math.abs(turned(bearing([(place ?? talker)?.at[0] ?? 0,0,(place ?? talker)?.at[2] ?? 0].map((x,i) =>
-            x-[at[0],0,at[2]][i]))-request.yaw));
-        const sight = sights.update(dt,place,talker,w.steering,looking,Math.max(.7,swing/90));
+        // How far his own view would have to turn for each. While he
+        // steers, the hold takes a talker only for a small turn.
+        const swing = (s?: Subject) => s ? Math.abs(turned(bearing([s.at[0]-at[0],0,s.at[2]-at[2]])-request.yaw)) : 0;
+        const sight = sights.update(dt,place,talker,w.steering,looking,
+            { place:swing(place), talk:swing(talker), gap:talker ? distance(at,talker.at) : 0 });
         const ordinary = bow ? bowOrbit(request,at,visit === 'gust' && !w.steering,looking) : request;
         const behind = orbit.update(space,at,sight.subject ?
             sightOrbit(ordinary,at,sight.subject,sight.weight) : ordinary,dt);

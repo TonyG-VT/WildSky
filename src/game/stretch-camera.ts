@@ -219,28 +219,54 @@ export function takeSight(lens: object) {
 
 // What the follow view should also hold: the place a line names, or the
 // head of whoever is talking nearby. One at a time. It eases in and out,
-// a drag always wins, and so does steering when the ask is for a place.
-// Once the player has taken the view from an ask it is left alone.
+// and a drag always wins. Steering declines a place. While he steers, a
+// talker comes in only for a small turn, and slowly, because the keys
+// walk the way the picture faces. Once he walks away from them the view
+// is his for the rest of that line.
 export type Subject = { key: string; at: Point3; radius: number; person: boolean };
+/** How far the player's own view would have to turn for each, and his distance to the talker. */
+export type Turns = { place: number; talk: number; gap: number };
+/** While he steers: the most a talker may need the view to turn, to come in and to stay in. */
+export const steerTurn = 60, steerKeep = 75;
 export function sightHold() {
     let key = '', weight = 0, gone = 0, kept: Subject | undefined;
-    let noPlace = '', noTalk = '';
+    let noPlace = '', noTalk = '', near = '', nearest = Infinity, steered = 0;
     return {
         update(dt: number, place: Subject | undefined, talker: Subject | undefined,
-            steering: boolean, looking: boolean, seconds = .7) {
+            steering: boolean, looking: boolean, turns: Turns = { place:0, talk:0, gap:0 }) {
             if (place && (steering || looking)) noPlace = place.key;
             if (talker && looking) noTalk = talker.key;
+            steered = steering ? steered+dt : 0;
+            // Walking away: a metre further from them than he has been while steering.
+            if ((talker?.key ?? '') !== near) {
+                near = talker?.key ?? '';
+                nearest = turns.gap;
+            }
+            nearest = steering ? Math.min(nearest,turns.gap) : turns.gap;
+            if (talker && steering && turns.gap > nearest+1) noTalk = talker.key;
             const ask = place && place.key !== noPlace ? place : talker && talker.key !== noTalk ? talker : undefined;
-            if (ask) {
+            const swing = ask && ask === place ? turns.place : turns.talk;
+            // The walker's own view settles behind him a moment after he sets
+            // off, so a talker already in keeps that moment before it is judged.
+            const holding = !!ask && ask.key === key && weight > 0;
+            const most = !steering ? Infinity : !holding ? steerTurn : steered > .6 ? steerKeep : Infinity;
+            if (ask && swing < most) {
                 gone = 0;
                 key = ask.key;
                 kept = ask;
             } else if ((gone += dt) > .25 || place || talker) key = '';
-            weight = key ? Math.min(1,weight+dt/Math.max(.3,seconds)) : Math.max(0,weight-dt/.45);
+            const slow = steering && !looking;
+            const easeIn = slow ? Math.max(1.5,swing/40) : Math.max(.7,swing/90);
+            weight = key ? Math.min(1,weight+dt/easeIn) : Math.max(0,weight-dt/(slow ? .9 : .45));
             if (!weight && !key) kept = undefined;
             return { subject:weight ? kept : undefined, weight:smooth(weight) };
         },
-        reset() { key = noPlace = noTalk = ''; weight = gone = 0; kept = undefined; }
+        reset() {
+            key = noPlace = noTalk = near = '';
+            weight = gone = steered = 0;
+            nearest = Infinity;
+            kept = undefined;
+        }
     };
 }
 

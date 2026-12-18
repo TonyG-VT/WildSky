@@ -523,7 +523,8 @@ export async function stretchStage(shell: Shell, sky: Sky, container: HTMLElemen
         selectShot = () => base;
         setShot(base);
     }
-    return { enter, draw, point, preload, release, lead:friend.lead, companion:friend.signals, answered:friend.answered, reset(resume?: Mark) {
+    return { enter, draw, point, preload, release, lead:friend.lead, companion:friend.signals, answered:friend.answered,
+        beckon: () => friend.react('beckon'), reset(resume?: Mark) {
             walk.reset();
             orbit.reset();
             spawn = resume;

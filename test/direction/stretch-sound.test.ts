@@ -11,6 +11,7 @@ import { sourcePlayer, spatial } from '../../src/game/placed-sound.ts';
 function harness() {
     const clock = new GameClock();
     let time = 0, awake = false;
+    const loops: { options: PlayOptions; stop: ReturnType<typeof vi.fn> }[] = [];
     const recordings = new Map<string, string>();
     const started: PlayOptions[] = [];
     const shell = {
@@ -21,12 +22,14 @@ function harness() {
             load: async (url: string) => ({ url, duration: 3 }),
             start(_buffer: unknown, _kind: string, options: PlayOptions) {
                 recordings.set(options.what!, (_buffer as { url: string }).url);
-                started.push(options);
-                return { stop() {} };
+                const stop = vi.fn();
+                if (options.loop) loops.push({ options, stop });
+                else started.push(options);
+                return { stop };
             }
         }
     } as unknown as Shell;
-    return { shell, clock, started, recordings, wake: () => { awake = true; }, time: (n: number) => { time = n; } };
+    return { shell, clock, started, recordings, loops, wake: () => { awake = true; }, time: (n: number) => { time = n; } };
 }
 
 it('loads the real assets, waits for a wake, and accepts only the current source ending', async () => {
@@ -142,4 +145,61 @@ it('plays the named recording for every sheet action and accounts for quiet mast
     expect(Math.max(...group)).toBeLessThan(-26);
     expect(gain('steps.wood.walk')).toBe(.095);
     audio.destroy();
+});
+
+it('keeps rigging under the falls and horn, even on replay and when the first command is a line', async () => {
+    const { shell, clock, wake, loops } = harness();
+    const audio = await stretchSound(shell, loadPlay(), vi.fn());
+    function enter(visit: string, command: string, line?: string, cause?: string) {
+        audio.play(command, { part: 'ferry', visit, line, cause } as Entry);
+        clock.advance(50);
+    }
+    enter('gust', 'wind');
+    expect(loops).toHaveLength(0);
+    wake();
+    enter('islands', 'deck');
+    enter('approach', 'falls');
+    enter('approach', 'falls', undefined, 'replay');
+    enter('horn', '1.41', '1.41');
+    clock.advance(60000);
+    enter('dock', 'deck');
+    expect(loops.map(l => l.options.what)).toEqual(['ferry-rigging-loop', 'haven-falls-loop']);
+    expect(loops[0].stop).not.toHaveBeenCalled();
+    expect(loops[1].stop).toHaveBeenCalledWith(.5);
+    clock.pause();
+    clock.resume();
+    clock.advance(1);
+    expect(loops.at(-1)!.options.what).toBe('ferry-rigging-loop');
+    expect(loops).toHaveLength(3);
+    loops[0].options.ended!(); // a paused source ending late must not evict its replacement
+    clock.advance(1);
+    expect(loops).toHaveLength(3);
+    loops[2].options.ended!();
+    clock.advance(20);
+    clock.advance(20);
+    expect(loops).toHaveLength(4);
+    audio.destroy();
+    expect(loops[3].stop).toHaveBeenCalledOnce();
+});
+
+it('starts the declared room sound on every saved entry and balances meadow wind against the dock', async () => {
+    const { shell, clock, wake, loops } = harness();
+    const scenes = loadPlay();
+    const audio = await stretchSound(shell, scenes, vi.fn());
+    wake();
+    for (const s of scenes.values()) {
+        audio.play('quiet', { part: s.part, visit: s.visit, beat: 'Return' } as Entry);
+        clock.advance(50);
+        const { sounds } = s as typeof s & { sounds: Record<string, { cue: string; priority: string }> };
+        const expected = Object.values(sounds).filter(t => t.priority === 'bed').map(t => t.cue);
+        expect(loops.filter(l => !l.stop.mock.calls.length).map(l => l.options.what).sort(), s.visit).toEqual(expected.sort());
+    }
+    for (const [cue, source] of Object.entries({ 'wind-meadow': -30, 'dock-sky-loop': -22.9, 'market-before-open-loop': -27.7 })) {
+        const bed = loops.find(l => l.options.what === cue)!;
+        expect(source + 20 * Math.log10(bed.options.gain!)).toBeCloseTo(-40, 1);
+        expect(bed.options.fadeIn).toBe(.5);
+    }
+    audio.destroy();
+    clock.advance(20);
+    expect(loops.every(l => l.stop.mock.calls.length === 1)).toBe(true);
 });

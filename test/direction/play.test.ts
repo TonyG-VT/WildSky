@@ -147,7 +147,10 @@ it('keeps the active speaker on early contact and retries the crates after dropp
 it('preserves Explore through early horn and Street through both side visits', () => {
     const a = session();
     a.reach('ferry.job/Explore');
+    expect(a.game.actions).toContain('reachTheHorn');
     expect(a.game.act('reachTheHorn')).toBe(true);
+    expect(a.game.run.beat).toBe('Ready1');
+    expect(a.game.actions).toContain('pull');
     a.reach('ferry.job/Explore');
     expect(a.lines().slice(-3)).toEqual(['1.10a','1.10b','1.10c']);
     a.reach('town.walk/Street');
